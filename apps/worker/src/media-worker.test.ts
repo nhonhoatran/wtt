@@ -18,6 +18,10 @@ const base = {
   IMPORT_MAX_ROWS: '5000',
   CLIENT_INTERNAL_URL: 'http://client:3000',
   REVALIDATE_SECRET: 'test-revalidate-secret-0123456789abcdef',
+  PUBLIC_SITE_URL: 'http://localhost:3001',
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: '1025',
+  MAIL_FROM: 'Kamito <no-reply@example.vn>',
 };
 
 // buildMediaDeps only stores the client; the variant-width wiring does not touch the database.
