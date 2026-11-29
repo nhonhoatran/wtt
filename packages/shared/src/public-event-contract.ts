@@ -114,6 +114,13 @@ export interface PublicEventDetail extends PublicEventCard {
   tabs: PublicEventTabs;
   stats: { players: number; playedMatches: number };
   champions: PublicChampion[];
+  /** UTC instants of the online registration window; absent or null = no online registration. The open/closed state is never baked in (cached JSON): evaluate it per request. */
+  registration?: PublicRegistrationWindow | null;
+}
+
+export interface PublicRegistrationWindow {
+  opensAt: string;
+  closesAt: string;
 }
 
 export interface PublicEventInfo {

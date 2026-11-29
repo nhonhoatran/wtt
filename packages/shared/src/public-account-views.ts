@@ -1,0 +1,68 @@
+import type { RegistrationWindowState } from './registration-window.js';
+import type { PublicRegistrationWindow } from './public-event-contract.js';
+
+/** Response shapes of the signed-in visitor endpoints. Dates are ISO strings; no contact, birth or eligibility text of other people. */
+
+export type PlayerClaimStatusName = 'PENDING' | 'APPROVED' | 'REJECTED' | 'REVOKED' | 'CANCELLED';
+export type PlayerClaimKindName = 'CLAIM_EXISTING' | 'NEW_PROFILE';
+export type RegistrationStatusName = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface PublicPlayerLookupItem {
+  id: string;
+  /** `publicDisplayName ?? fullName`: an alias suppresses the legal name. */
+  name: string;
+  club: string | null;
+}
+
+export interface PublicClaimProposed {
+  fullName: string;
+  gender: 'MALE' | 'FEMALE' | null;
+  birthDate: string | null;
+  club: string | null;
+}
+
+export interface PublicClaimView {
+  id: string;
+  kind: PlayerClaimKindName;
+  status: PlayerClaimStatusName;
+  /** Null for a NEW_PROFILE that is not approved yet. */
+  player: PublicPlayerLookupItem | null;
+  /** NEW_PROFILE only: the caller's own submitted values; gender and birthDate are null once decided. */
+  proposed: PublicClaimProposed | null;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface PublicRegistrationView {
+  id: string;
+  status: RegistrationStatusName;
+  event: { slug: string; name: string; nameEn: string | null };
+  subEvent: { code: string; name: string; nameEn: string | null };
+  players: PublicPlayerLookupItem[];
+  /** Visitors only learn that BTC will review; the eligibility codes and messages stay admin-side. */
+  needsReview: boolean;
+  note: string | null;
+  entryWithdrawn: boolean;
+  byMe: boolean;
+  canCancel: boolean;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface PublicRegistrationSubEvent {
+  id: string;
+  code: string;
+  name: string;
+  nameEn: string | null;
+  competitorKind: 'SINGLES' | 'DOUBLES';
+  genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
+  open: boolean;
+}
+
+export interface PublicRegistrationContext {
+  event: { slug: string; name: string; nameEn: string | null; timezone: string; registration: PublicRegistrationWindow | null };
+  windowState: RegistrationWindowState;
+  subEvents: PublicRegistrationSubEvent[];
+  myPlayers: PublicPlayerLookupItem[];
+}
