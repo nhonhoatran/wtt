@@ -82,6 +82,7 @@ export const APP_SETTING_GROUPS = [
   { key: 'ranking', label: 'Xếp hạng' },
   { key: 'publicAccess', label: 'Truy cập site công khai' },
   { key: 'content', label: 'Nội dung công khai' },
+  { key: 'publicAccounts', label: 'Tài khoản người xem' },
 ] as const;
 export type AppSettingGroupKey = (typeof APP_SETTING_GROUPS)[number]['key'];
 

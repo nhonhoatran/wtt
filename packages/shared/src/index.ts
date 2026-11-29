@@ -42,3 +42,6 @@ export * from './public-player-slug.js';
 export * from './content-settings.js';
 export * from './public-content-contract.js';
 export * from './safe-error-summary.js';
+export * from './public-auth-contract.js';
+export * from './public-auth-settings.js';
+export * from './public-mail-job.js';

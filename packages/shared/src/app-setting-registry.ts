@@ -5,6 +5,7 @@ import { dashboardSettings } from './dashboard-settings.js';
 import { listSettings } from './list-settings.js';
 import { importOperationalSettings } from './import-operational-settings.js';
 import { importSettings, playerSettings } from './player-settings.js';
+import { publicAuthSettings } from './public-auth-settings.js';
 import { publicSiteSettings } from './public-site-settings.js';
 import { publicSiteDisplaySettings } from './public-site-display-settings.js';
 import { contentSettings } from './content-settings.js';
@@ -38,6 +39,7 @@ export const appSettingRegistry = {
   ...publicSiteSettings,
   ...publicSiteDisplaySettings,
   ...contentSettings,
+  ...publicAuthSettings,
 } as const;
 
 export type AppSettingKey = (typeof appSettingRegistry)[keyof typeof appSettingRegistry]['key'];

@@ -6,6 +6,7 @@ export const QueueName = {
   Revalidate: 'revalidate',
   Ranking: 'ranking',
   Publishing: 'publishing',
+  PublicMail: 'public-mail',
 } as const;
 
 export type QueueName = (typeof QueueName)[keyof typeof QueueName];
@@ -25,3 +26,4 @@ export const RANKING_SWEEP_JOB = 'sweep-dirty-sub-events';
 export const PUBLISH_ARTICLE_JOB = 'publish-article';
 export const PUBLISHING_SWEEP_JOB = 'publishing-sweep';
 export const CONTACT_RETENTION_JOB = 'contact-retention';
+export const PUBLIC_AUTH_RETENTION_JOB = 'public-auth-retention';

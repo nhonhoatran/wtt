@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PUBLIC_MAIL_ENQUEUE_TIMEOUT_MS, PUBLIC_MAIL_SEND_JOB, publicMailJobOptions } from './public-mail-job.js';
 import { QueueName, RANKING_RECOMPUTE_JOB, RANKING_SNAPSHOT_JOB, RANKING_SWEEP_JOB, isQueuePrefixValid } from './queue-names.js';
 
 describe('isQueuePrefixValid', () => {
@@ -27,5 +28,16 @@ describe('ranking queue contract', () => {
   it('registers the ranking queue with three distinct job names', () => {
     expect(QueueName.Ranking).toBe('ranking');
     expect(new Set([RANKING_RECOMPUTE_JOB, RANKING_SNAPSHOT_JOB, RANKING_SWEEP_JOB]).size).toBe(3);
+  });
+});
+
+describe('public mail queue contract', () => {
+  it('registers the public-mail queue and an id-derived job id', () => {
+    expect(QueueName.PublicMail).toBe('public-mail');
+    expect(PUBLIC_MAIL_SEND_JOB).toBe('send-public-mail');
+    expect(PUBLIC_MAIL_ENQUEUE_TIMEOUT_MS).toBe(2_000);
+    const opts = publicMailJobOptions('abc');
+    expect(opts.jobId).toBe('pmail-abc');
+    expect(opts.attempts).toBe(5);
   });
 });

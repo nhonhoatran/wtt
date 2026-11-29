@@ -14,6 +14,10 @@
       "types": "./dist/redis-probe.d.ts",
       "default": "./dist/redis-probe.js"
     },
+    "./rate-limit-key": {
+      "types": "./dist/rate-limit-key.d.ts",
+      "default": "./dist/rate-limit-key.js"
+    },
     "./media": {
       "types": "./dist/media/index.d.ts",
       "default": "./dist/media/index.js"
