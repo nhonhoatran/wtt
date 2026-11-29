@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { allocatePlayerIdentity, Prisma, refreshCompetitorNames, type Player } from '@kamito/db';
-import { cleanPersonName, normalizePersonName, playerSettings, stripDiacritics, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
+import { Prisma, refreshCompetitorNames, type Player } from '@kamito/db';
+import { cleanPersonName, normalizePersonName, stripDiacritics, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { assertReadyMedia } from '../../common/crud/ready-media.js';
 import { booleanFilter, enumFilter, invalidQuery, prismaListQuery, type ListSpec } from '../../common/crud/prisma-list-query.js';
@@ -8,9 +8,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadPlayerTagContext } from '../revalidation/public-tag-context.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
-import { AppSettingsService } from '../settings/app-settings.service.js';
 import type { CreatePlayerBody, LookupQuery, UpdatePlayerBody } from './player-dtos.js';
 import { resolveBirth } from './player-birth.js';
+import { mapPlayerSlugConflict, PlayerCreationService } from './player-creation.service.js';
 import { auditFields, countEntriesByPlayer, diffFields, PLAYER_LOOKUP_SELECT, toPlayerDetail, toPlayerListItem } from './player-views.js';
 
 /** Player fields that bracket, groups, entries, schedule and match pages print next to a competitor. */
@@ -42,8 +42,8 @@ export class PlayersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly settings: AppSettingsService,
     private readonly revalidation: RevalidationEnqueueService,
+    private readonly creation: PlayerCreationService,
   ) {}
 
   async list(query: PaginationQueryShape, role: UserRoleName) {
@@ -91,44 +91,11 @@ export class PlayersService {
   }
 
   async create(body: CreatePlayerBody, role: UserRoleName) {
-    await assertReadyMedia(this.prisma, { photoMediaId: body.photoMediaId });
-    const [prefix, digits, defaultCountry] = await Promise.all([
-      this.settings.get(playerSettings.codePrefix),
-      this.settings.get(playerSettings.codeDigits),
-      this.settings.get(playerSettings.defaultCountryCode),
-    ]);
-    const birth = resolveBirth(null, body);
-    const created = await this.transact(() =>
-      this.prisma.$transaction(async (tx) => {
-        const identity = await allocatePlayerIdentity(tx, { fullName: body.fullName, fullNameEn: body.fullNameEn }, { prefix, digits });
-        const row = await tx.player.create({
-          data: {
-            ...identity,
-            gender: body.gender,
-            countryCode: body.countryCode ?? defaultCountry,
-            publicDisplayName: body.publicDisplayName,
-            ...birth,
-            club: body.club,
-            city: body.city,
-            handedness: body.handedness,
-            gripStyle: body.gripStyle,
-            playStyle: body.playStyle,
-            photoMediaId: body.photoMediaId,
-            bio: body.bio,
-            bioEn: body.bioEn,
-            phone: body.phone,
-            email: body.email,
-            // BTC keeps consent evidence externally; omitted flags never opt a new player in.
-            isPublicProfile: body.isPublicProfile ?? false,
-            noindex: body.noindex,
-            isActive: body.isActive,
-          },
-        });
-        await this.audit.record({ action: 'player.create', entity: 'Player', entityId: row.id, after: { code: row.code, slug: row.slug, ...auditFields(row) } }, tx);
-        return { id: row.id, slug: row.slug };
-      }),
-    );
-    const warnings = await this.revalidation.enqueue(() => CACHE_TAGS['player.create']({ playerSlugs: [created.slug], events: [] }));
+    const prepared = await this.creation.prepare(body);
+    const created = await this.prisma.$transaction((tx) => this.creation.createInTx(tx, body, prepared)).catch((error: unknown) => {
+      throw mapPlayerSlugConflict(error);
+    });
+    const warnings = await this.creation.afterCommit(created.slug);
     return { data: await this.get(created.id, role), ...(warnings.length > 0 && { warnings }) };
   }
 
@@ -169,18 +136,6 @@ export class PlayersService {
     }
     if (body.fullNameEn === null) data.fullNameEn = stripDiacritics(cleanPersonName(fullName ?? current.fullName));
     return data;
-  }
-
-  /** A concurrent creator of the same name can take the slug between lookup and insert. */
-  private async transact<T>(run: () => Promise<T>): Promise<T> {
-    try {
-      return await run();
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException({ code: 'PLAYER_CONFLICT', message: 'Hồ sơ vừa được tạo bởi người khác, hãy thử lại' });
-      }
-      throw error;
-    }
   }
 }
 

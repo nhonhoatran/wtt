@@ -20,6 +20,7 @@ const DRAFT_DRAW = 'draft draws are not public';
 const IMPORT = 'writes the import tables only; the worker enqueues the refresh when it commits entries';
 const RANKING_DRAFT = 'feeds drafts and the ledger; public rankings change only on snapshot publish';
 const USERS = 'staff accounts are not public';
+const ACCOUNT_LINK = 'links a public account to a player; no public page shows account links';
 
 export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'DELETE /admin/articles/:id': tags('content.write'),
@@ -104,8 +105,15 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/matches/:id/un-start': tags('match.unStart'),
   'POST /admin/media/:id/complete': none('an uploaded asset is public only once an event references it (event.update)'),
   'POST /admin/media/intents': none('creates an upload session, nothing public'),
+  'POST /admin/player-claims/:id/approve': none(ACCOUNT_LINK),
+  'POST /admin/player-claims/:id/create-player': tags('player.create'), // creates a private Player through the players create path
+  'POST /admin/player-claims/:id/link': none(ACCOUNT_LINK),
+  'POST /admin/player-claims/:id/reject': none(ACCOUNT_LINK),
+  'POST /admin/player-claims/:id/revoke': none(ACCOUNT_LINK),
   'POST /admin/players': tags('player.create'),
   'POST /admin/players/merge': tags('player.merge'),
+  'POST /admin/registrations/:id/approve': tags('entry.create'),
+  'POST /admin/registrations/:id/reject': none('pending registrations are never public'),
   'POST /admin/ranking-lists': tags('rankingList.write'),
   'POST /admin/ranking-points': none(RANKING_DRAFT),
   'POST /admin/ranking-snapshots/:id/publish': tags('ranking.publish'),

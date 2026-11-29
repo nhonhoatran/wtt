@@ -2,13 +2,27 @@ import type { Prisma } from '@kamito/db';
 import { sanitizeRichHtmlOrNull } from '../../common/html/sanitize-rich-html.js';
 import { formatDateOnly, parseDateOnly } from './date-only.js';
 import type { UpdateEventBody } from './event-dtos.js';
+import { reconvertWindow, WINDOW_COLUMN_KEYS, windowColumns, type WindowColumns } from './event-registration-window.js';
 
 export type EventFields = Partial<Omit<Prisma.EventUncheckedCreateInput, 'id'>>;
 
-/** Request body -> column values: dates parsed, rich text sanitized, omitted keys dropped. */
-export function toEventFields(body: UpdateEventBody): EventFields {
-  const { startDate, endDate, infoBody, infoBodyEn, ...rest } = body;
+/** `timezone` is the effective one (body or stored); `current` (update only) enables the wall-clock-keeping window re-conversion. */
+interface EventFieldsContext {
+  timezone: string;
+  current?: WindowColumns & { timezone: string };
+}
+
+/** Request body -> column values: dates parsed, rich text sanitized, window wall clock -> UTC, omitted keys dropped. */
+export function toEventFields(body: UpdateEventBody, { timezone, current }: EventFieldsContext): EventFields {
+  const { startDate, endDate, infoBody, infoBodyEn, registrationWindow, ...rest } = body;
   const fields: EventFields = { ...rest };
+  const window =
+    registrationWindow !== undefined
+      ? windowColumns(registrationWindow, timezone)
+      : current
+        ? reconvertWindow(current, current.timezone, timezone)
+        : null;
+  if (window) Object.assign(fields, window);
   if (startDate) fields.startDate = parseDateOnly(startDate);
   if (endDate) fields.endDate = parseDateOnly(endDate);
   if (infoBody !== undefined) fields.infoBody = sanitizeRichHtmlOrNull(infoBody);
@@ -16,16 +30,20 @@ export function toEventFields(body: UpdateEventBody): EventFields {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as EventFields;
 }
 
-const comparable = (value: unknown): unknown => (value instanceof Date ? formatDateOnly(value) : value);
+const INSTANT_KEYS = new Set<string>(WINDOW_COLUMN_KEYS);
+
+/** Date columns compare by calendar day; the window instants by full timestamp (a same-day edit must register). */
+const comparable = (value: unknown, key: string): unknown =>
+  value instanceof Date ? (INSTANT_KEYS.has(key) ? value.toISOString() : formatDateOnly(value)) : value;
 
 /** Only the keys whose value differs from the stored row, as audit before/after. */
 export function diffEventFields(current: Record<string, unknown>, fields: EventFields) {
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (comparable(current[key]) === comparable(value)) continue;
-    before[key] = comparable(current[key]);
-    after[key] = comparable(value);
+    if (comparable(current[key], key) === comparable(value, key)) continue;
+    before[key] = comparable(current[key], key);
+    after[key] = comparable(value, key);
   }
   return Object.keys(after).length ? { before, after } : null;
 }

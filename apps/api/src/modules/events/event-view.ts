@@ -1,5 +1,6 @@
-import { lifecycleFromDates, todayInTimezone, type EventLifecycle } from '@kamito/shared';
+import { lifecycleFromDates, todayInTimezone, type AdminRegistrationWindowView, type EventLifecycle } from '@kamito/shared';
 import { formatDateOnly } from './date-only.js';
+import { windowView } from './event-registration-window.js';
 
 const TIER_SELECT = { id: true, code: true, name: true, nameEn: true, colorHex: true } as const;
 
@@ -35,6 +36,8 @@ export const EVENT_LIST_SELECT = {
   summary: true,
   summaryEn: true,
   showInfoTab: true,
+  registrationOpensAt: true,
+  registrationClosesAt: true,
   createdAt: true,
   updatedAt: true,
   ...EVENT_RELATIONS,
@@ -45,12 +48,15 @@ interface DatedEvent {
   endDate: Date;
   isCancelled: boolean;
   timezone: string;
+  registrationOpensAt: Date | null;
+  registrationClosesAt: Date | null;
 }
 
-export type EventView<T extends DatedEvent> = Omit<T, 'startDate' | 'endDate'> & {
+export type EventView<T extends DatedEvent> = Omit<T, 'startDate' | 'endDate' | 'registrationOpensAt' | 'registrationClosesAt'> & {
   startDate: string;
   endDate: string;
   lifecycle: EventLifecycle;
+  registrationWindow: AdminRegistrationWindowView | null;
 };
 
 /** Dates as YYYY-MM-DD plus the derived lifecycle (today in the event's own timezone). */
@@ -63,5 +69,8 @@ export function toEventView<T extends DatedEvent>(row: T, now: Date = new Date()
     isCancelled: row.isCancelled,
     today: todayInTimezone(row.timezone, now),
   });
-  return { ...row, startDate, endDate, lifecycle };
+  const { registrationOpensAt, registrationClosesAt, ...rest } = row;
+  const registrationWindow = windowView({ registrationOpensAt, registrationClosesAt }, row.timezone);
+  // TS cannot see that the generic rest no longer holds the raw date keys.
+  return { ...rest, startDate, endDate, lifecycle, registrationWindow } as EventView<T>;
 }

@@ -1,9 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
+import { analyseAccountLinks } from './player-merge-account-links.js';
 
-type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match'>;
+type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match' | 'playerClaim' | 'registration'>;
 
-export type MergeConflictCode = 'SAME_SUB_EVENT' | 'PAIR_OF_BOTH' | 'ALREADY_MERGED' | 'SAME_PLAYER';
+export type MergeConflictCode = 'SAME_SUB_EVENT' | 'PAIR_OF_BOTH' | 'ALREADY_MERGED' | 'SAME_PLAYER' | 'CLAIMED_BY_DIFFERENT_USERS' | 'PENDING_REGISTRATION_CONFLICT';
 
 export interface MergeConflict {
   code: MergeConflictCode;
@@ -42,6 +43,8 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
       conflicts.push({ code: 'ALREADY_MERGED', message: `${player.fullName} (${player.code}) đã được gộp vào hồ sơ khác` });
     }
   }
+
+  conflicts.push(...(await analyseAccountLinks(db, targetId, sourceId)));
 
   const pairs = await db.pair.findMany({
     where: { OR: [{ playerAId: sourceId }, { playerBId: sourceId }] },

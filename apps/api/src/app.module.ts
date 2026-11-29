@@ -45,6 +45,10 @@ import { PublicPlayersModule } from './modules/public-players/public-players.mod
 import { PublicContentModule } from './modules/public-content/public-content.module.js';
 import { ContentModule } from './modules/content/content.module.js';
 import { PublicAuthModule } from './modules/public-auth/public-auth.module.js';
+import { PublicClaimsModule } from './modules/public-account/claims/public-claims.module.js';
+import { PublicRegistrationsModule } from './modules/public-account/registrations/public-registrations.module.js';
+import { AdminPlayerClaimsModule } from './modules/online-registration-admin/claims/admin-player-claims.module.js';
+import { AdminRegistrationsModule } from './modules/online-registration-admin/registrations/admin-registrations.module.js';
 
 @Module({
   imports: [
@@ -89,6 +93,10 @@ import { PublicAuthModule } from './modules/public-auth/public-auth.module.js';
     PublicContentModule,
     ContentModule,
     PublicAuthModule,
+    PublicClaimsModule,
+    PublicRegistrationsModule,
+    AdminPlayerClaimsModule,
+    AdminRegistrationsModule,
     RankingJobsModule,
     RankingListsModule,
     RankingRulesModule,

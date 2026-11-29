@@ -33,7 +33,7 @@ export class EventsService {
     await assertEventReferences(this.prisma, body);
     const slug = await this.resolveNewSlug(body);
     const timezone = body.timezone ?? (await this.settings.get(tournamentSettings.defaultTimezone));
-    const data = { ...toEventFields(body), slug, timezone } as Prisma.EventUncheckedCreateInput;
+    const data = { ...toEventFields(body, { timezone }), slug, timezone } as Prisma.EventUncheckedCreateInput;
     try {
       const created = await this.prisma.$transaction(async (tx) => {
         const row = await tx.event.create({ data, include: EVENT_RELATIONS });
@@ -65,7 +65,7 @@ export class EventsService {
     }
     if (newSlug && (await isSlugTaken(this.prisma, newSlug, id))) throw await this.slugTaken(newSlug, id);
 
-    const fields = toEventFields(body);
+    const fields = toEventFields(body, { timezone: body.timezone ?? current.timezone, current });
     const diff = diffEventFields(current, fields);
     if (!diff) return { data: toEventView(current) };
     const data = Object.fromEntries(Object.entries(fields).filter(([key]) => key in diff.after));

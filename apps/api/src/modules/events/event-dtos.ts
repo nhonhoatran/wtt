@@ -1,4 +1,4 @@
-import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema } from '@kamito/shared';
+import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema, registrationWindowInput } from '@kamito/shared';
 import { z } from 'zod';
 import { isRealDateOnly } from './date-only.js';
 
@@ -57,6 +57,8 @@ const optionalFields = {
   infoBody: optionalRichText,
   infoBodyEn: optionalRichText,
   showInfoTab: z.boolean().optional(),
+  /** Wall clock in the event timezone; null clears, omitted leaves unchanged. */
+  registrationWindow: registrationWindowInput.optional(),
 };
 
 const endNotBeforeStart = (value: { startDate?: string; endDate?: string }) =>

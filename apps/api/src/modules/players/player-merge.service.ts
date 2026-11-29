@@ -8,6 +8,7 @@ import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadPlayerTagContext } from '../revalidation/public-tag-context.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { MergeBody } from './player-dtos.js';
+import { lockAccountLinkRows, moveAccountLinks } from './player-merge-account-links.js';
 import { affectedSubEventIds, analyseMerge, toPreviewView } from './player-merge-preview.js';
 
 type Tx = Prisma.TransactionClient;
@@ -37,6 +38,7 @@ export class PlayerMergeService {
       if (current.join() !== planned.join()) {
         throw new ConflictException({ code: 'MERGE_RETRY', message: 'Dữ liệu vừa thay đổi, hãy thử lại' });
       }
+      await lockAccountLinkRows(tx, members);
       const analysis = await analyseMerge(tx, targetId, sourceId);
       if (!analysis.canMerge) {
         throw new ConflictException({
@@ -55,6 +57,7 @@ export class PlayerMergeService {
       const movedEntryIds = affected.map((entry) => entry.id);
       await this.moveSingles(tx, targetId, sourceId);
       const pairMoves = await this.movePairs(tx, targetId, sourceId);
+      const { claimMoves, registrationMoves } = await moveAccountLinks(tx, targetId, sourceId);
       await refreshCompetitorNames(tx, targetId);
       const rebuildSuggested = await this.moveRankingRows(tx, targetId, sourceId);
       const rankingDirty = await markRankingDirty(tx, planned);
@@ -67,7 +70,7 @@ export class PlayerMergeService {
           entityId: targetId,
           reason,
           before: { sourceId, sourceCode: analysis.source.code, sourceName: analysis.source.fullName, entryIds: movedEntryIds, pairIds: pairMoves.map((move) => move.fromPairId) },
-          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves },
+          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, claimMoves, registrationMoves },
         },
         tx,
       );

@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { competitorPlayerIds, entriesInLockedDraw, findOrCreateCompetitor, lockSubEvent, type Prisma } from '@kamito/db';
+import { competitorPlayerIds, entriesInLockedDraw, lockSubEvent, type Prisma } from '@kamito/db';
 import type { UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
@@ -10,13 +10,12 @@ import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadEntryTagContext } from '../revalidation/public-tag-context.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { CreateEntryBody, UpdateEntryBody } from './entry-dtos.js';
-import { EntryEligibilityService, type EntryIssue } from './entry-eligibility.service.js';
+import { EntryCreationService, issueSummary } from './entry-creation.service.js';
+import { EntryEligibilityService } from './entry-eligibility.service.js';
 import { DRAFT_DRAW_WARNING, entryNotFound, mapSeedConflict, PUBLISHED_DRAW_HINT } from './entry-errors.js';
 import { ENTRY_INCLUDE, entryAuditFields, toEntryView } from './entry-view.js';
 
 type Tx = Prisma.TransactionClient;
-
-const issueSummary = (issues: EntryIssue[]) => issues.map(({ code, message, playerId }) => ({ code, message, playerId }));
 
 @Injectable()
 export class EntriesService {
@@ -26,58 +25,13 @@ export class EntriesService {
     private readonly eligibility: EntryEligibilityService,
     private readonly ranking: RankingEnqueueService,
     private readonly revalidation: RevalidationEnqueueService,
+    private readonly creation: EntryCreationService,
   ) {}
 
   async create(subEventId: string, body: CreateEntryBody, role: UserRoleName) {
-    let rankingDirty: string[] = [];
     try {
-      const result = await this.prisma.$transaction(async (tx) => {
-        await lockSubEvent(tx, subEventId);
-        const subEvent = await this.eligibility.loadSubEvent(tx, subEventId);
-        const stage = body.stage ?? 'MAIN';
-        if (stage === 'QUALIFYING' && !subEvent.hasQualifying) throw fieldError('stage', 'Nội dung này không có vòng loại');
-
-        const players = await this.eligibility.loadPlayers(tx, body.playerIds);
-        const issues = await this.eligibility.assess(tx, subEvent, players);
-        const override = this.eligibility.resolveOverride(issues, body.overrideReason, role);
-
-        const competitor = await findOrCreateCompetitor(tx, body.playerIds);
-        const existing = await tx.entry.findUnique({ where: { subEventId_competitorId: { subEventId, competitorId: competitor.id } } });
-        if (existing?.status === 'CONFIRMED') {
-          throw new ConflictException({ code: 'ALREADY_ENTERED', message: `${competitor.displayName} đã có đăng ký trong nội dung này` });
-        }
-        const data = {
-          status: 'CONFIRMED' as const,
-          stage,
-          quotaType: body.quotaType ?? 'DIRECT',
-          seed: body.seed ?? null,
-          notes: body.notes ?? null,
-          eligibilityOverrideReason: override?.reason ?? null,
-        };
-        const row = existing
-          ? await tx.entry.update({ where: { id: existing.id }, data, include: ENTRY_INCLUDE })
-          : await tx.entry.create({ data: { subEventId, competitorId: competitor.id, ...data }, include: ENTRY_INCLUDE });
-
-        if (existing) {
-          rankingDirty = await markRankingDirty(tx, [subEventId]);
-          await this.audit.record({ action: 'entry.update', entity: 'Entry', entityId: row.id, before: entryAuditFields(existing), after: entryAuditFields(row) }, tx);
-        } else {
-          await this.audit.record(
-            { action: 'entry.create', entity: 'Entry', entityId: row.id, after: { subEventId, competitorId: competitor.id, playerIds: body.playerIds, ...entryAuditFields(row) } },
-            tx,
-          );
-        }
-        if (override) {
-          await this.audit.record(
-            { action: 'entry.override', entity: 'Entry', entityId: row.id, reason: override.reason, after: { issues: issueSummary(override.issues) } },
-            tx,
-          );
-        }
-        return { data: toEntryView(row), warnings: [] as string[] };
-      });
-      result.warnings.push(...(await this.ranking.enqueueRecompute(rankingDirty)));
-      result.warnings.push(...(await this.refreshPublic('entry.create', subEventId, body.playerIds)));
-      return result;
+      const created = await this.prisma.$transaction((tx) => this.creation.createInTx(tx, subEventId, body, role));
+      return { data: created.view, warnings: await this.creation.afterCommit(created) };
     } catch (error) {
       throw mapSeedConflict(error, body.seed);
     }

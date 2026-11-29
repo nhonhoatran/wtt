@@ -36,6 +36,8 @@ export class PublicEventDetailQuery {
         ticketUrl: true,
         showTicket: true,
         showInfoTab: true,
+        registrationOpensAt: true,
+        registrationClosesAt: true,
         infoBody: true,
         infoBodyEn: true,
         subEvents: {
@@ -106,6 +108,9 @@ export class PublicEventDetailQuery {
       summaryEn: event.summaryEn,
       presentedBy: event.presentedBy,
       ticketUrl: event.showTicket ? event.ticketUrl : null,
+      ...(event.registrationOpensAt && event.registrationClosesAt && {
+        registration: { opensAt: event.registrationOpensAt.toISOString(), closesAt: event.registrationClosesAt.toISOString() },
+      }),
       subEvents,
       days,
       tabs: {
