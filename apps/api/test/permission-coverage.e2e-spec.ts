@@ -1,8 +1,10 @@
 import { ModulesContainer } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PUBLIC_AUTH_SEGMENT } from '@kamito/shared';
+import { PUBLIC_ACCOUNT_SEGMENT, PUBLIC_AUTH_SEGMENT } from '@kamito/shared';
 import { SsrInternalGuard } from '../src/common/guards/ssr-internal.guard.js';
 import { IS_PUBLIC, REQUIRED_PERMISSION, REQUIRES_SESSION } from '../src/modules/access-control/access-decorators.js';
+import { AdminPlayerClaimsController } from '../src/modules/online-registration-admin/claims/admin-player-claims.controller.js';
+import { PublicSessionGuard } from '../src/modules/public-auth/public-session.guard.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
 
 // Nest's own metadata keys for @Get/@Post..., from @nestjs/common/constants.
@@ -53,23 +55,51 @@ describe('permission coverage', () => {
     expect(publicRoutes.filter((route) => !['(health/', '(media/public/', '(public/', `(${PUBLIC_AUTH_SEGMENT}/`].some((prefix) => route.includes(prefix)))).toEqual([]);
   });
 
-  it('every public-auth handler is guarded by SsrInternalGuard (class or method)', () => {
+  /** `Controller.handler:<bool>` per handler mounted at `segment`; true when every guard in `required` applies (class or method). */
+  function guardedHandlers(segment: string, required: unknown[]): string[] {
     const guardsOf = (target: object): unknown[] => (Reflect.getMetadata('__guards__', target) as unknown[] | undefined) ?? [];
     const handlers: string[] = [];
     for (const moduleRef of kit.app.get(ModulesContainer).values()) {
       for (const wrapper of moduleRef.controllers.values()) {
         const controller = wrapper.metatype as (new (...args: never[]) => object) | null;
-        if (!controller || Reflect.getMetadata(NEST_PATH_METADATA, controller) !== PUBLIC_AUTH_SEGMENT) continue;
+        if (!controller || Reflect.getMetadata(NEST_PATH_METADATA, controller) !== segment) continue;
         for (const name of Object.getOwnPropertyNames(controller.prototype)) {
           const handler = (controller.prototype as Record<string, unknown>)[name] as object;
           if (name === 'constructor' || typeof handler !== 'function' || Reflect.getMetadata(NEST_METHOD_METADATA, handler) === undefined) continue;
-          const guarded = [...guardsOf(controller), ...guardsOf(handler)].includes(SsrInternalGuard);
-          handlers.push(`${name}:${guarded}`);
+          const guards = [...guardsOf(controller), ...guardsOf(handler)];
+          handlers.push(`${controller.name}.${name}:${required.every((guard) => guards.includes(guard))}`);
         }
       }
     }
+    return handlers;
+  }
+
+  it('every public-auth handler is guarded by SsrInternalGuard (class or method)', () => {
+    const handlers = guardedHandlers(PUBLIC_AUTH_SEGMENT, [SsrInternalGuard]);
     expect(handlers).toHaveLength(9);
     expect(handlers.filter((entry) => !entry.endsWith(':true'))).toEqual([]);
+  });
+
+  it('every public/account handler needs SsrInternalGuard and PublicSessionGuard', () => {
+    const handlers = guardedHandlers(PUBLIC_ACCOUNT_SEGMENT, [SsrInternalGuard, PublicSessionGuard]);
+    expect(handlers).toHaveLength(8);
+    expect(handlers.filter((entry) => !entry.endsWith(':true'))).toEqual([]);
+  });
+
+  it('create-player needs players.create while link needs players.update', () => {
+    const permissionOf = (name: string) => Reflect.getMetadata(REQUIRED_PERMISSION, (AdminPlayerClaimsController.prototype as unknown as Record<string, object>)[name]!);
+    expect(permissionOf('createPlayer')).toEqual({ resource: 'players', action: 'create' });
+    expect(permissionOf('link')).toEqual({ resource: 'players', action: 'update' });
+  });
+
+  it('RESULTS_OPERATOR is refused (403) on the claim and registration admin routes', async () => {
+    const cookie = await kit.signIn(await kit.createUser({ role: 'RESULTS_OPERATOR' }));
+    const id = '00000000-0000-4000-8000-000000000000';
+    await kit.get('/api/v1/admin/player-claims', cookie).expect(403);
+    await kit.get(`/api/v1/admin/player-claims/${id}/review`, cookie).expect(403);
+    await kit.get('/api/v1/admin/registrations', cookie).expect(403);
+    await kit.write('post', `/api/v1/admin/player-claims/${id}/create-player`, cookie, { fullName: 'Probe Player', gender: 'MALE', birthDate: '2010-05-04' }).expect(403);
+    await kit.write('post', `/api/v1/admin/player-claims/${id}/link`, cookie, { playerId: id }).expect(403);
   });
 
   it('RESULTS_OPERATOR gets 403 on every ADMIN-only group that has endpoints', async () => {

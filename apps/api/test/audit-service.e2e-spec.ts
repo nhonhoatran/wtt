@@ -37,6 +37,15 @@ describe('AuditService (real database)', () => {
     expect(row.after).toEqual({ name: 'An', phone: '***', guardian: { email: '***' } });
   });
 
+  it('records a visitor action as PUBLIC_USER, taking precedence over the request-context admin user', async () => {
+    const publicUserId = `pu-${randomUUID()}`;
+    await runWithRequestContext({ requestId: 'req-2', ip: '203.0.113.9', userAgent: 'vitest', userId: 'u-admin' }, () =>
+      app.get(AuditService).record({ action: 'player-claim.create', entity: 'PlayerClaim', entityId, actorPublicUserId: publicUserId }),
+    );
+    const row = await prisma.auditLog.findFirstOrThrow({ where: { entityId, action: 'player-claim.create' } });
+    expect(row).toMatchObject({ actorType: 'PUBLIC_USER', actorId: publicUserId, requestId: 'req-2' });
+  });
+
   it('takes actor and request metadata from the request context', async () => {
     const context = { requestId: 'req-1', ip: '203.0.113.9', userAgent: 'vitest', sessionId: 's-1', userId: 'u-1' };
     await runWithRequestContext(context, () =>

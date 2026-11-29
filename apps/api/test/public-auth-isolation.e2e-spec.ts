@@ -47,7 +47,7 @@ describe('public auth: isolation from admin auth and default-deny surface (real 
   });
 
   it('answers 404 for every path outside the nine routes, even with the SSR secret', async () => {
-    const paths = ['sign-up/email', 'sign-in/email', 'get-session', 'update-user', 'change-email', 'delete-user', 'list-sessions', 'sign-in/social', 'request-password-reset', 'reset-password/x', 'send-verification-email', 'change-password', 'ok'];
+    const paths = ['sign-up/email', 'sign-in/email', 'get-session', 'update-user', 'change-email', 'delete-user', 'list-sessions', 'sign-in/social', 'request-password-reset', 'reset-password/x', 'send-verification-email', 'change-password', 'ok', 'claims', 'claims/new-profile', 'registrations'];
     for (const path of paths) {
       for (const method of ['get', 'post'] as const) {
         const res = await pa.kit.http[method](`${PUBLIC_AUTH_BASE}/${path}`).set(SSR_SECRET_HEADER, process.env.SSR_INTERNAL_SECRET!).send(method === 'post' ? { email: 'a@test.kamito.local' } : undefined);
