@@ -68,7 +68,7 @@ Với Bash, dùng `cp -n .env.example .env`.
 
 Chỉnh cấu hình trước khi khởi động:
 
-- Thay các giá trị `replace-with-*` và `change-me-*`. Bốn biến `AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT` phải khác nhau và có ít nhất 32 ký tự mỗi biến.
+- Thay các giá trị `replace-with-*` và `change-me-*`. Năm biến `AUTH_SECRET`, `PUBLIC_AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT` phải khác nhau và có ít nhất 32 ký tự mỗi biến. `PUBLIC_AUTH_SECRET` ký cookie và token của tài khoản người xem.
 - Giữ `DEV_POSTGRES_USER`, `DEV_POSTGRES_PASSWORD`, `DEV_POSTGRES_DB` và thông tin kết nối trong `DATABASE_URL`, `DATABASE_MIGRATE_URL` khớp nhau.
 - Đặt `MIGRATE_CONFIRM_TARGET` đúng dạng `host:port/database` của DB local. Mặc định mẫu là `localhost:5433/kamito_tt_dev`.
 - Mặc định `STORAGE_DRIVER=local` lưu file tại `apps/api/uploads/`; chưa cần S3 để thử tải ảnh.
@@ -105,6 +105,8 @@ wsl -d Ubuntu -- sh -lc 'cd /mnt/d/Project/wtt && docker compose --env-file .env
 ```
 
 Để thử storage S3, chạy compose trên với `up -d` không kèm tên service; compose có thêm RustFS và bước tạo bucket. Chuyển `STORAGE_DRIVER=s3` và dùng các biến `S3_*` tương ứng trong `.env`.
+
+Để thử đăng ký tài khoản người xem, thêm service `mailpit` vào lệnh khởi động (SMTP `127.0.0.1:1025`, giao diện thư `http://127.0.0.1:8025`) và chạy worker (`apps/worker`), vì thư chỉ được gửi khi worker xử lý queue `public-mail`. Biến SMTP và `MAIL_FROM` lấy từ [.env.example](.env.example); chi tiết ở [deployment-guide](./docs/deployment-guide.md#biến-môi-trường-theo-service).
 
 ### 4. Build, chuẩn bị DB và tạo quản trị viên
 

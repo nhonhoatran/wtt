@@ -3,6 +3,7 @@
 > Cập nhật: 2026-11-20. Nguồn: `plans/261111-1512-kamito-table-tennis-tournament-platform/plan.md` và đủ 12 file phase, đối chiếu code và báo cáo kiểm thử. Các số liệu gắn ngày trước là snapshot lịch sử.
 > Lịch sử thay đổi: [project-changelog.md](./project-changelog.md).
 
+> Bổ sung 2026-11-28: tài khoản người xem (public-account MVP) đã có trong working tree, chưa commit và chưa deploy; xem [mục riêng](#tài-khoản-người-xem-public-account-mvp).
 > Bổ sung 2026-11-27: API ngày xếp hạng/đồng hồ nghiệp vụ admin, E2 mobile import, E4 tracker, màu nội dung, `/search`, runner và scheduler H/L5 đã kiểm theo phạm vi; desktop/mobile mới đều đủ 8 bước/60 refresh, cleanup sạch. Debt plan 7/9, redesign 158/160; E/F rộng và C11 ảnh/review cuối còn mở. Default hồ sơ mới ẩn có API61/worker46/browser22; mobile trên default mới, desktop trước đó. G1/G2 cơ chế/consent quy trình đã duyệt, còn bảng điểm thật và bằng chứng từng VĐV; S1/S2/T2/staging vẫn mở. [Plan](../plans/261127-debt-closure/plan.md), [full flow](../plans/reports/tester-261127-admin-full-flow-continuation.md).
 
 ## Trạng thái phase
@@ -56,6 +57,22 @@ Redesign theo Figma (2026-11-25, [plan](../plans/261125-0951-figma-ui-redesign-a
 | G2 (cứng) | trước tuần 14 | BTC trả lời quy chế điểm |
 | Ra mắt | cuối tuần 19 (mục tiêu) | |
 
+## Tài khoản người xem (public-account MVP)
+
+Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.md). Trạng thái 2026-11-28: code và tài liệu đã có trong working tree, chưa commit, chưa deploy.
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Schema, contract, settings | Có trong working tree | Migration `20261128130000_add_public_auth` |
+| Env, compose, Mailpit, CI | Có trong working tree | Biến mới bắt buộc, xem [deployment-guide](./deployment-guide.md#biến-môi-trường-theo-service) |
+| API `public-auth` và e2e API | Có trong working tree | Chín route, giới hạn tốc độ, outbox thư |
+| Worker `public-mail` | Có trong working tree | nodemailer, xóa dòng sau khi gửi |
+| Client: server actions, proxy, SEO | Có trong working tree | `noindex`, `robots.txt`, bucket `auth` |
+| Client: components và header | Có trong working tree | |
+| Sáu trang, e2e trình duyệt | Chờ phase 08 | Chưa có bằng chứng trong tài liệu |
+| Tài liệu | Có (phase 09) | |
+| Cổng ra: SMTP production, SPF/DKIM/DMARC, trang quyền riêng tư, staging | Chưa đạt | [Cổng tài khoản người xem](./deployment-guide.md#cổng-tài-khoản-người-xem) |
+
 ## Việc kế tiếp
 
 1. **Chủ repo quyết định** (không tự làm):
@@ -106,6 +123,11 @@ Redesign theo Figma (2026-11-25, [plan](../plans/261125-0951-figma-ui-redesign-a
    - Xác nhận đồng ý công khai hồ sơ, nhất là VĐV nhỏ tuổi; giữ mặc định `noindex`, không JSON-LD `Person` và không sitemap VĐV.
    - Snapshot cũ thiếu `eventId` vẫn giữ điểm/ngày nhưng che nhãn/link giải nguồn. Tạo và công bố kỳ mới khi cần đầy đủ nhãn; không sửa dữ liệu kỳ đã công bố.
    - Thống kê thắng–thua theo mùa ngoài phạm vi phase 10; quy chế điểm G2 vẫn chờ BTC.
+10. **Tài khoản người xem, trước khi mở đăng ký** (chủ repo và BTC):
+    - SMTP production và SPF, DKIM, DMARC cho domain của `MAIL_FROM`.
+    - BTC công bố trang `chinh-sach-bao-mat` bằng vi và en.
+    - Deploy migration và env mới trên staging, rồi chạy luồng thử trong [cổng](./deployment-guide.md#cổng-tài-khoản-người-xem).
+    - Quyết định: tuổi tối thiểu để dọn tài khoản chưa xác minh, CAPTCHA, xóa tài khoản, job CI cho Playwright tài khoản người xem.
 
 ## Hướng mở rộng sau phạm vi hiện tại
 
@@ -117,7 +139,7 @@ Redesign theo Figma (2026-11-25, [plan](../plans/261125-0951-figma-ui-redesign-a
 
 | Nhóm | File mô tả yêu cầu | Code tại 2026-11-25 |
 |---|---|---|
-| Tài khoản người chơi | Một tài khoản nhiều vai trò (VĐV, BTC, trọng tài, host, chủ CLB); hồ sơ, khu vực, bộ môn yêu thích | Chỉ có `ADMIN` và `RESULTS_OPERATOR` (`packages/db/prisma/schema/auth.prisma`); người chơi không có tài khoản |
+| Tài khoản người chơi | Một tài khoản nhiều vai trò (VĐV, BTC, trọng tài, host, chủ CLB); hồ sơ, khu vực, bộ môn yêu thích | Chỉ có `ADMIN` và `RESULTS_OPERATOR` (`packages/db/prisma/schema/auth.prisma`) cho quản trị. Từ 2026-11-28 có tài khoản người xem (email, xác minh, đặt lại mật khẩu; không vai trò, không liên kết VĐV, xem [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public)). Hồ sơ VĐV và vai trò VĐV, BTC, trọng tài chưa có |
 | Đăng ký giải | VĐV tự đăng ký bằng form động, BTC duyệt hoặc từ chối | Entry do admin nhập hoặc import Excel; `EntryStatus` chỉ có `CONFIRMED`, `WITHDRAWN`; nút đăng ký ngoài site là link ngoài |
 | Thanh toán | Chuyển khoản thủ công, upload biên lai, BTC xác nhận, tự hủy slot quá hạn, đánh dấu chờ hoàn tiền | Chưa có bảng nào |
 | Check-in | Mỗi VĐV một mã QR cho một giải, quét hợp lệ một lần | Chưa có |

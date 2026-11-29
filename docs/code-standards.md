@@ -157,7 +157,7 @@ Action audit: danh mục dùng `auditPrefix` (`tier`, `eventType`, `matchFormat`
 ## Cấu hình và biến môi trường
 
 - **Validate lúc boot.** API và worker parse env bằng zod (`parseEnv` trong `@kamito/shared`). Thiếu hoặc sai thì dừng, báo **tên biến và lý do**, không in giá trị.
-- **Secret:** tối thiểu 32 ký tự. Giá trị bắt đầu bằng `replace-with` hoặc `change-me` bị từ chối. `AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT` phải khác nhau (api kiểm trong `env-schema.ts`).
+- **Secret:** tối thiểu 32 ký tự. Giá trị bắt đầu bằng `replace-with` hoặc `change-me` bị từ chối. `AUTH_SECRET`, `PUBLIC_AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT` phải khác nhau (api kiểm trong `env-schema.ts`).
 - **Giá trị nghiệp vụ không hard-code.** Giá trị admin có thể đổi (tên site, ngưỡng, khung thời gian, múi giờ mặc định...) đi vào bảng `AppSetting`. Mỗi key khai báo trong registry `packages/shared/src/app-setting-registry.ts` với zod schema và default.
 - **Tham số vận hành** (ngưỡng đăng nhập, khóa tạm, phiên, mật khẩu, page size, thời gian chờ tải ảnh, trần kích thước ảnh) cũng đi vào `AppSetting`, sửa ở `/settings`. Key khai báo bằng `defineNumberSetting` (`auth-settings.ts`, `list-settings.ts`, `tournament-settings.ts`) kèm khoảng min/max và mặc định, hoặc `defineAppSetting` với zod schema và `editor`. Danh sách đầy đủ: [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
 - **Tham số kỹ thuật** (timeout, concurrency, chu kỳ dọn, trần an toàn của hạ tầng) đi vào env. Giá trị mặc định nằm trong code khi biến là tùy chọn.
@@ -190,6 +190,12 @@ Phân loại:
 | Trần body JSON | tính từ `MAX_INFO_BODY` | `apps/api/src/common/http/json-body-limit.ts` | Phải đủ cho hai trường rich text tối đa. Nginx admin đặt `2m`, cũng phải lớn hơn |
 | Timeout enqueue revalidate | 2 giây | `packages/shared/src/revalidate-job-options.ts` | Hằng độ tin cậy nội bộ: khi Redis tắt, thao tác đã commit phải trả về nhanh với cảnh báo, không chờ. Dùng chung API và worker import |
 | Số lần thử và backoff revalidate | 5 lần; exponential từ 2 giây | `packages/shared/src/revalidate-job-options.ts` | Hằng độ tin cậy nội bộ. Revalidate idempotent, và trang vẫn hết TTL nếu mọi lần thử lỗi. Không phải tham số admin |
+| Số lần thử và backoff thư tài khoản người xem | 5 lần; exponential từ 10 giây | `packages/shared/src/public-mail-job.ts` | Hằng độ tin cậy của queue `public-mail`. Job id `pmail-<mailId>` chống trùng. Không phải tham số admin |
+| Giữ job thư tài khoản người xem | Job xong xóa ngay; job lỗi giữ 7 ngày | `public-mail-job.ts` | Giới hạn bộ nhớ Redis. Job không mang token nên giữ lâu cũng không lộ token |
+| Timeout enqueue thư tài khoản người xem | 2 giây (`PUBLIC_MAIL_ENQUEUE_TIMEOUT_MS`) | `public-mail-job.ts` | Redis tắt thì enqueue lỗi, dòng outbox bị xóa và API vẫn trả 202 như bình thường |
+| Hạn token xác minh và đặt lại | 24 giờ và 1 giờ | `apps/api/src/modules/public-auth/public-auth-instance.ts` | Chính sách xác thực. Đổi cần review, không để admin hạ xuống. Thời điểm hết hạn của từng thư lưu ở `PublicAuthMail.expiresAt` |
+| Trần POST tới trang tài khoản (proxy) | 30 mỗi IP trong 60 giây (`PUBLIC_AUTH_PAGE_POST_LIMIT`) | `packages/shared/src/public-auth-contract.ts` | Trần an toàn của tiến trình client. Hạn mức nghiệp vụ theo IP và email nằm ở `/settings` |
+| Phiên, độ dài mật khẩu, tên, email tài khoản người xem | Phiên 30 ngày, mật khẩu 8–128, tên tối đa 120, email tối đa 254 | `public-auth-contract.ts`, `public-auth-instance.ts` | Chính sách xác thực, không đưa vào `/settings` (khác admin: admin đổi `auth.password.minLength` ở `/settings`). Đổi cần review |
 | Timeout ghi trận | 30 giây (`MATCH_WRITE_TIMEOUT_MS`) | `apps/api/src/modules/match-results/match-write-runner.ts` | Giao dịch ghi trận giữ khóa Draw và Group. Transaction bị kẹt phải tự dừng trước khi client thử lại |
 | Timeout giao dịch lịch | 30 giây (`SCHEDULE_TX_TIMEOUT_MS`) | `apps/api/src/modules/scheduling/schedule-tx.ts` | Mặc định 5 giây của Prisma làm hỏng một lần sửa lịch hợp lệ khi phải chờ nhập tỷ số |
 | Trễ tìm kiếm trên admin | 300 ms (`SEARCH_DEBOUNCE_MS`) | `apps/admin/src/components/use-debounced-value.ts` | Cảm giác gõ phím, không phải chính sách. Ô kiểm slug có hằng riêng (`CHECK_DEBOUNCE_MS`, 400 ms) cũng giữ cố định cùng lý do |
@@ -386,11 +392,13 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 - BullMQ bắt buộc `maxmemory-policy noeviction` trên Redis. Redis dùng chung làm cache có eviction sẽ mất job.
 - Mọi khóa Redis và tên queue có tiền tố `QUEUE_PREFIX`, dạng `kamito-tt:<APP_ENV>[:...]`. Prefix sai thì api và worker không khởi động.
 - **Job payload chỉ chứa id.** Processor nạp lại bản ghi từ DB, kiểm trạng thái, rồi mới làm việc. Không tin dữ liệu trong payload. Ví dụ: `process-image` chỉ mang `{ mediaId }`.
-- Tên queue khai trong `packages/shared/src/queue-names.ts`: `media` (phase 04), `import` (phase 05), `maintenance` (chưa có job).
+- Tên queue khai trong `packages/shared/src/queue-names.ts`: `maintenance` (chưa có job), `media` (phase 04), `import` (phase 05), `revalidate` (phase 07), `public-mail` (phase 09).
+- **Token không vào queue.** Job `send-public-mail` chỉ mang `{ mailId }`. Token nằm ở bảng `PublicAuthMail` đến khi thư được gửi hoặc hết hạn. Không log token, link, địa chỉ email hay nội dung thư; worker chỉ log id và `outcome`.
 - **Job import** (`import`): job id gắn `attemptNo` (`imp-<id>-validate-<n>`, `imp-<id>-commit-<n>`). Job commit mang `attemptNo` trong payload. Worker bỏ qua job có `attemptNo` cũ hơn lượt hiện tại. Chi tiết xem [system-architecture](./system-architecture.md#queue-import).
 - **Job id cố định khi cần chống trùng:** `media-<mediaId>`. Trước khi `add`, xóa job cũ cùng id (`queue.remove`), vì BullMQ bỏ qua `add` khi job cùng id còn tồn tại.
 - **Retry:** job ảnh tối đa 3 lần, backoff exponential từ 5 giây. Lỗi tạm thời (storage, DB) để dữ liệu tạm cho lần sau. Hết lượt thử thì worker đặt trạng thái cuối (`FAILED`) và xóa dữ liệu tạm. Nếu worker chết giữa chừng, job dọn định kỳ đảm nhận.
 - **Job lặp:** dùng `upsertJobScheduler` với id cố định (`media-intent-cleanup`), không dùng `setInterval`.
+- **Job dọn tài khoản người xem:** `public-auth-retention` (`PUBLIC_AUTH_RETENTION_JOB`) chạy mỗi giờ trên queue `publishing`, xóa dòng hết hạn của `PublicAuthMail`, `PublicSession`, `PublicVerification`. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public).
 - **Revalidate** (queue `revalidate`): `revalidateTagsJobs` (`packages/shared/src/revalidate-job-options.ts`) chia tối đa 200 tag mỗi job, `jobId` duy nhất `reval-<uuid>`, hằng timeout dùng chung `REVALIDATE_ENQUEUE_TIMEOUT_MS`. Lỗi vĩnh viễn (payload sai) không retry. Chi tiết: [cache-revalidation](./cache-revalidation.md#hàng-đợi-và-thử-lại).
 - BullMQ là dependency của `apps/api` và `apps/worker` (xem [Toolchain](#toolchain-đã-ghim)). Khi thêm queue mới, kiểm license và mức bảo trì như mục [Thư viện mới](#thư-viện-mới).
 
@@ -471,6 +479,7 @@ Chi tiết: [scheduling](./scheduling.md), [match-results](./match-results.md).
   - Danh sách, tìm kiếm, lọc, phân trang: render ở server (Server Component + `searchParams`). Không tải toàn bộ dữ liệu về trình duyệt rồi lọc bằng JS.
   - `next.config.ts` dùng `output: 'standalone'`, `outputFileTracingRoot` là root monorepo.
   - Dữ liệu công khai chỉ đọc qua `publicGet()` (`lib/api-client.ts`, chỉ chạy trên server). Tham số đưa vào URL phải qua regex trước khi gọi API, để `..` hay `/` không đi ra khỏi `/public`.
+  - Dữ liệu tài khoản người xem (phiên, thông tin, thao tác) không đi qua `publicGet()` và không vào cache Redis công khai. Chỉ đi qua `callPublicAuth()` và `getPublicSession()` (`lib/public-auth/`, chỉ server); cookie chuyển cho trình duyệt bằng `relaySetCookies()`. Chi tiết: [public-site](./public-site.md#tài-khoản-người-xem).
   - Tham số query công khai (lọc, trang, năm) đi qua `toQuery()` (`lib/public-query.ts`) trước khi gọi fetch có cache. Chỉ giá trị được luật của khóa chấp nhận mới vào URL gọi API, theo thứ tự khóa cố định. Cache phản hồi/tag nằm ở Redis dùng chung; query rác không được tạo vô hạn khóa.
   - Mọi trang hiển thị nội dung gọi `pageMetadata()` hoặc `eventPageMetadata()` (`lib/page-metadata.ts`). Trang chỉ chuyển hướng và `not-found` được miễn. Không tự viết `metadata` lẻ trong từng trang.
   - Trang có `q` (tìm kiếm tự do) dùng policy `none`, không cache. Trang còn lại chọn `standard` hoặc `matchday` trong `publicGet()`.

@@ -34,12 +34,12 @@ Cả staging và production dùng cùng `docker-compose.yml`. Giá trị khác n
 
 **Yêu cầu:** Node 24.15.0, pnpm 11.3.0, Docker trong WSL2.
 
-1. Tạo `.env` từ `.env.example`. Thay mọi placeholder `replace-with-*` và `change-me-*`. Secret phải từ 32 ký tự trở lên, và bốn secret phải khác nhau.
+1. Tạo `.env` từ `.env.example`. Thay mọi placeholder `replace-with-*` và `change-me-*`. Secret phải từ 32 ký tự trở lên, và năm secret (`AUTH_SECRET`, `PUBLIC_AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT`) phải khác nhau.
 2. Dựng dependency dev (chạy từ PowerShell hoặc Git Bash trên Windows):
    ```bash
    wsl.exe -e bash -lc "cd /mnt/d/Project/wtt && docker compose --env-file .env -f docker-compose.dev.yml up -d"
    ```
-   Luôn truyền `--env-file .env`. Compose có giá trị mặc định khi thiếu `.env`, và giá trị đó không khớp `.env.example`.
+   Luôn truyền `--env-file .env`. Compose có giá trị mặc định khi thiếu `.env`, và giá trị đó không khớp `.env.example`. Mailpit (SMTP `127.0.0.1:1025`, giao diện `http://127.0.0.1:8025`) nhận thư tài khoản người xem và không relay ra ngoài.
 3. Cài và chạy:
    ```bash
    pnpm install --frozen-lockfile
@@ -88,6 +88,8 @@ Sau bổ sung metadata trang trận: client typecheck/lint/build exit 0, regress
 Ngày 2026-11-26, admin-full-flow sau redesign: runner gốc `test-results/261120-full-ui-runner.mjs`, API dist 3371, admin `vite preview` 3372, `next start` 3373, DB `localhost:5433/kamito_tt_phase12_test`. **Desktop 8/8 đạt một lượt, mobile 8/8 đạt hai lượt**; `.env` không đổi và dọn xong ở mọi lượt. Sáu lượt khác rớt: helper test đua thời điểm (đã sửa), worker thoát `0xC0000409`, server mất kết nối hai lần, và API trạng thái tác vụ xếp hạng trả `completed` kèm `result: null` (đã sửa cùng ngày). Chạy lại trên bản có sửa và helper cuối: desktop 8/8, mobile 8/8. Khi worker thoát đột ngột, bước dọn của runner từ chối chạy vì thiếu `full-ui-worker-stopped.json`; phải kiểm PID worker không còn rồi mới dọn riêng. [Báo cáo](../plans/reports/tester-261126-1620-admin-full-flow-after-redesign.md).
 
 Kiểm phát hành local nên build API/client trước, rồi chạy với `E2E_NEXT_MODE=start`, `E2E_API_MODE=dist`, cặp port riêng và `CI=1`. Ngày 2026-11-15: client 3115/API 3215 đạt 51 Playwright/7 bỏ qua theo viewport, JavaScript bật; xem `plans/reports/tester-261115-phase08-remaining-debts.md`. Đây là production build chạy local, không phải staging.
+
+Ngày 2026-11-28, cổng tài khoản người xem dùng `E2E_NEXT_MODE=start`: 130 đạt, 22 bỏ qua theo thiết kế, 0 lỗi. Đây là mốc cho cổng phát hành. Chạy mặc định `next dev` còn 5 ca desktop lỗi, đang điều tra; xem [changelog 2026-11-28](./project-changelog.md).
 
 Ngày 2026-11-19, ba spec `content-pages`, `rankings-and-players`, `site-chrome-and-seo` đạt **55/5 bỏ qua theo viewport/0 lỗi**, API 3313 và client 3314, worker 1, không retry. Dùng DB `kamito_tt_phase12_test` đã migrate/seed, Redis thật, storage local; iframe YouTube dùng fixture. Setup/teardown hoàn tất và hai port không còn listener sau chạy. Xem [báo cáo phase 12](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-2234-phase-12-bilingual-public-e2e.md).
 
@@ -205,11 +207,19 @@ Quy tắc:
 | `AUTH_SECRET` | api | có | ≥ 32 ký tự, riêng từng môi trường |
 | `REVALIDATE_SECRET` | api, client, worker | có | Khác `AUTH_SECRET`. Worker gửi trong header `x-revalidate-secret` khi gọi `/api/revalidate` của client |
 | `SSR_INTERNAL_SECRET` | api, client | có | Client gửi trong header `x-internal-secret` khi đọc `/api/v1/public/*`. API kiểm bằng `SsrInternalGuard`. Phải khác các secret còn lại (api kiểm trong `env-schema.ts`) |
-| `IP_HASH_SALT` | api | có | Hash IP của form liên hệ (phase 11) |
+| `IP_HASH_SALT` | api | có | Hash IP của form liên hệ (phase 11) và khóa giới hạn tốc độ của tài khoản người xem |
+| `PUBLIC_AUTH_SECRET` | api | có | ≥ 32 ký tự, khác bốn secret còn lại (api kiểm trong `env-schema.ts`). Ký cookie và token của tài khoản người xem. Thiếu hoặc trùng thì api không khởi động |
 | `CLIENT_INTERNAL_URL` | api, worker | có | Origin nội bộ của client, ví dụ `http://client:3000`. Compose đặt mặc định này khi không khai biến; code không có mặc định. Path con được giữ: `http://host/app` gọi `http://host/app/api/revalidate` (worker, `revalidateUrl()`; sửa 2026-11-14). Api chỉ kiểm định dạng, chưa dùng |
 | `REVALIDATE_TIMEOUT_MS` | worker | không | Mặc định 5000 (ms). Timeout mỗi lần gọi `/api/revalidate`. Compose truyền biến này (mặc định như code) |
 | `REVALIDATE_WORKER_CONCURRENCY` | worker | không | Mặc định 2. Số job revalidate chạy song song. Compose truyền biến này |
-| `PUBLIC_SITE_URL` | api, client, admin | có | Client: `metadataBase` (canonical, hreflang, Open Graph), sitemap, robots. API: kiểm `Origin` |
+| `SMTP_HOST`, `SMTP_PORT` | worker | có | Máy chủ và cổng SMTP. Dev: `127.0.0.1` và `1025` (Mailpit). Compose bắt buộc khai (`:?`) |
+| `SMTP_SECURE` | worker | không | `true` = TLS ngầm (cổng 465). `false` (mặc định) = plain hoặc STARTTLS. Compose truyền biến này |
+| `SMTP_USER`, `SMTP_PASSWORD` | worker | không | Đặt cả hai hoặc không đặt cả hai (worker kiểm khi boot). Mailpit dev không cần |
+| `MAIL_FROM` | worker | có | Địa chỉ người gửi, ví dụ `Kamito <no-reply@<domain>>`. Domain phải có SPF, DKIM, DMARC trước khi phát hành |
+| `PUBLIC_MAIL_WORKER_CONCURRENCY` | worker | không | Mặc định 2. Số thư chạy song song. Compose truyền biến này |
+| `DEV_SMTP_PORT`, `DEV_MAILPIT_UI_PORT` | compose dev | không | Mặc định 1025 và 8025. Cổng Mailpit bind trên `127.0.0.1` |
+| `MAILPIT_API_URL` | test | không | Chỉ dùng trong test (worker mail, Playwright). Mẫu `http://127.0.0.1:8025` |
+| `PUBLIC_SITE_URL` | api, client, admin, worker | có | Client: `metadataBase` (canonical, hreflang, Open Graph), sitemap, robots. API: kiểm `Origin` và origin của Better Auth người xem. Worker: dựng link trong thư |
 | `ADMIN_PUBLIC_URL` | api, admin | có | |
 | `TRUST_PROXY_HOPS` | api | có (compose) | Mã mặc định trong code là `0`. Số proxy tin cậy trước api. Phải khớp đúng số hop thật, xem [auth-and-rbac.md](./auth-and-rbac.md#chống-dò-mật-khẩu) |
 | `PAGINATION_MAX_PAGE_SIZE` | api | không | Mặc định 100. Trần cứng của `pageSize`. Page size mặc định sửa ở `/settings` |
@@ -449,6 +459,32 @@ Người dùng đã duyệt quy trình consent ngày 2026-11-27: BTC lưu bằng
 
 Default source/schema/API/admin/import đã đổi về ẩn, migration20 chỉ ALTER DEFAULT đã áp test; không backfill. Kiểm mới API 6 spec/61 test, worker 9 file/46 test và component browser 22/22 đạt; API explicit opt-in/PATCH omission giữ flags, form thật default/opt-in đúng ở 390/1440. DB test lúc migrate có 0 VĐV cũ nên phép so flags rỗng không thay test giữ dữ liệu. Mobile full-flow trên build mới đã đạt; scoped API/worker/admin lint+typecheck 6/6 đạt. Dev/staging chưa áp migration. [Bằng chứng có phạm vi](../plans/reports/tester-261127-admin-modal-continuation.md), [full flow](../plans/reports/tester-261127-admin-full-flow-continuation.md).
 
+## Cổng tài khoản người xem
+
+**Trạng thái: chưa đạt.** Code API, worker và client đã có trong working tree, chưa commit, chưa deploy, chưa áp migration ở môi trường nào. Cổng này phải đóng trước khi mở đăng ký cho người xem.
+
+| Cổng | Bằng chứng phải ghi trước khi đóng |
+|---|---|
+| Env trước khi boot | `PUBLIC_AUTH_SECRET` khác bốn secret còn lại. Worker có `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `PUBLIC_SITE_URL`. Thiếu hoặc trùng thì service thoát khi boot. Cập nhật `.env` local và biến Dokploy **trước** khi deploy |
+| Migration | `pnpm db:print-target`, `pg_dump`, rồi `migrate deploy` áp `20261128130000_add_public_auth` (chỉ thêm 5 bảng, không đụng bảng admin) và `20261128140000_public_auth_expiry_indexes` (chỉ thêm index) |
+| SMTP production | Chọn nhà cung cấp, đặt `SMTP_USER` và `SMTP_PASSWORD`, gửi thử một thư. Cấu hình SPF, DKIM, DMARC (bảng dưới). Chưa có thì không mở đăng ký |
+| Trang quyền riêng tư | BTC tạo và công bố trang tĩnh slug `chinh-sach-bao-mat` bằng `vi` và `en` ở admin. Không có trang thì link ở form đăng ký trả 404 |
+| Luồng thử | Đăng ký bằng địa chỉ thử, nhận thư, mở link, bấm xác minh, vào `/account`, đổi tên, đăng xuất, quên mật khẩu, đặt lại, đăng nhập lại |
+| Giới hạn tốc độ | Gửi quá `publicAuth.mail.emailMaxRequests` thư tới một địa chỉ trong cửa sổ và xác nhận thư thừa không đến. Redis tắt thì đăng ký trả 503 |
+| Header và robots | `X-Robots-Tag: noindex, nofollow` trên sáu trang tài khoản. `robots.txt` có `Disallow` cho các trang này |
+
+Bản ghi DNS cho domain của `MAIL_FROM` (thay `<domain>` và `<selector>`; giá trị do nhà cung cấp SMTP cấp):
+
+| Bản ghi | Mục đích | Ghi chú |
+|---|---|---|
+| TXT `<domain>` (SPF) | Khai máy chủ được phép gửi thư cho domain | Chỉ một bản ghi SPF cho mỗi domain |
+| TXT `<selector>._domainkey.<domain>` (DKIM) | Chữ ký thư | Selector do nhà cung cấp cấp |
+| TXT `_dmarc.<domain>` (DMARC) | Chính sách khi SPF và DKIM lỗi | Bắt đầu bằng `p=none` để đo, sau đó nâng dần |
+
+Thứ tự deploy: migration trước, rồi api và worker với env mới. Thư xếp hàng trong queue `public-mail` nhưng không được gửi cho tới khi worker chạy đủ env SMTP.
+
+Các việc còn mở của tính năng nằm ở [mục 24–25](#việc-còn-mở) và [giới hạn tài khoản người xem](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem).
+
 ## Kiểm tra sau deploy
 
 Chạy từ máy có quyền truy cập domain (thay `<admin-domain>`):
@@ -482,6 +518,17 @@ Kiểm bổ sung cho phase 10 sau khi có staging:
 - Nội dung gắn bảng đang bật phải có điểm theo vòng ở tab Thông tin, theo phiên bản tại ngày kết thúc giải. Đổi quy tắc phải làm mới tab qua `rankingRules.write`.
 - Phase 10 không thêm migration. Snapshot cũ không có `eventId` trong breakdown che nhãn/link giải nguồn nhưng vẫn giữ điểm; tạo kỳ mới nếu cần nhãn đầy đủ, không sửa kỳ đã công bố. Ngân sách 80 KiB của rankings đo body HTTP gzip; không áp cho JSON thô hay HTML trang.
 
+Kiểm tài khoản người xem (sau khi có staging):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<admin-domain>/api/v1/public-auth/me   # 404 (admin không chuyển tiếp)
+curl -sI https://<client-domain>/vi/sign-in | grep -i x-robots-tag                              # noindex, nofollow
+curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'                       # lớn hơn 0
+```
+
+- Log worker có `public mail processed` kèm `outcome=sent`. Log không chứa token, link hay địa chỉ email.
+- Thư không đến sau vài phút: kiểm `outcome` (`skipped-*` nghĩa là bị bỏ), hạn mức mail của địa chỉ, và thư mục spam.
+
 ## Xử lý sự cố
 
 | Triệu chứng | Nguyên nhân thường gặp | Xử lý |
@@ -510,6 +557,9 @@ Kiểm bổ sung cho phase 10 sau khi có staging:
 | Tải ảnh 413 `PAYLOAD_TOO_LARGE` hoặc 415 `CONTENT_TYPE_MISMATCH` | Vượt `media.maxImageMegabytes`, hoặc `Content-Type` không khớp loại đã khai lúc tạo intent | Giảm ảnh. Không vượt `UPLOAD_MAX_IMAGE_BYTES` |
 | Tải ảnh bị 413 từ nginx, api không nhận được | `UPLOAD_MAX_IMAGE_BYTES` của container admin khác với api | Đặt cùng một giá trị cho cả hai service, restart |
 | Ảnh dev không hiện (`STORAGE_DRIVER=local`) | api không chạy, hoặc thư mục `UPLOAD_LOCAL_DIR` không nằm cùng repo root với worker | Kiểm `apps/api/uploads/public/` có file không. Api và worker đều tính đường dẫn từ repo root |
+| Đăng ký, gửi lại hoặc quên mật khẩu trả 503 `SERVICE_UNAVAILABLE` | Redis lỗi ở đường fail-closed | Khôi phục Redis. Đăng nhập, xác minh và đặt lại không bị ảnh hưởng (fail open) |
+| Người dùng không nhận thư | Vượt `publicAuth.mail.emailMaxRequests` trong cửa sổ, worker chưa chạy, SMTP lỗi, hoặc thư vào spam | Xem log `public mail processed` (`outcome`). Chỉnh ngưỡng ở `/settings` nếu cần |
+| Link xác minh hoặc đặt lại báo `INVALID_TOKEN` | Quá hạn (24 giờ với xác minh, 1 giờ với đặt lại) hoặc đã dùng | Gửi lại thư từ trang tương ứng |
 
 ## Việc còn mở
 
@@ -538,6 +588,8 @@ Kiểm bổ sung cho phase 10 sau khi có staging:
 | 21 | Rate limit công khai và `forwardedHeaders` của Traefik chưa kiểm | Mục Traefik ở [Preflight hạ tầng](#preflight-hạ-tầng-trạng-thái) | Trên staging: gửi `X-Forwarded-For` giả từ client và xem IP mà client thấy. Chỉnh Traefik nếu nó tin header client |
 | 22 | `API_FETCH_TIMEOUT_MS` giữ ở env vì giới hạn request bootstrap API/settings | Đã đối chiếu 2026-11-15 | Không còn chờ quyết định; xem `plans/reports/reviewer-261115-phase08-review-debt-audit.md`. Timeout của revalidation nền do Next điều khiển vẫn là giới hạn riêng |
 | 23 | Phase 12 chưa nghiệm thu trên staging: CSP enforce, hiệu năng/axe/tải, E2E toàn luồng, rollback/restore | Phase 12 | Lighthouse/axe local ngày 2026-11-20 đã có bằng chứng; tiếp tục cổng [ra mắt](#cổng-nghiệm-thu-ra-mắt-phase-12) trên môi trường phát hành, không dùng local để đóng staging |
+| 24 | Tài khoản người xem: SMTP production, SPF/DKIM/DMARC, trang `chinh-sach-bao-mat`, migration `20261128130000_add_public_auth` và `20261128140000_public_auth_expiry_indexes`, env mới trên staging chưa làm | [Cổng tài khoản người xem](#cổng-tài-khoản-người-xem) | Làm theo cổng trước khi mở đăng ký |
+| 25 | Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`; chưa có CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Quyết định sau khi có dữ liệu staging |
 
 ## Liên quan
 

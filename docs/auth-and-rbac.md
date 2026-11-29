@@ -1,7 +1,8 @@
 # Đăng nhập, phân quyền và API quản trị — Kamito
 
 > Cập nhật: 2026-11-14 · Phạm vi: phase 03 (đã commit, chưa deploy staging), cộng thay đổi phase 07 (step-up khi mở lại tỷ số, quyền theo màn lịch và kết quả, AuthGate của admin).
-> Nguồn đối chiếu: `apps/api/src/modules/{auth,access-control,users,settings,audit-logs,queue}`, `apps/api/src/cli/`, `packages/shared/src/{permissions,auth-settings,list-settings,app-setting-registry,tournament-settings,public-site-settings,ranking-settings}.ts`, `packages/db/prisma/schema/auth.prisma`, `apps/admin/src/components/auth-gate.tsx`, `apps/admin/src/providers/auth-provider.ts`.
+> Nguồn đối chiếu: `apps/api/src/modules/{auth,access-control,users,settings,audit-logs,queue}`, `apps/api/src/cli/`, `packages/shared/src/{permissions,auth-settings,list-settings,app-setting-registry,tournament-settings,public-site-settings,ranking-settings,public-auth-settings}.ts`, `packages/db/prisma/schema/auth.prisma`, `apps/admin/src/components/auth-gate.tsx`, `apps/admin/src/providers/auth-provider.ts`.
+> Bổ sung 2026-11-28 (phase 09): tài khoản người xem (public-account MVP) là hệ xác thực thứ hai, tách hoàn toàn khỏi admin. Mục mới [Tài khoản người xem (public)](#tài-khoản-người-xem-public); admin không đổi. Nguồn: `apps/api/src/modules/public-auth/`, `packages/shared/src/public-auth-{contract,settings}.ts`.
 > Kiến trúc tổng thể xem [system-architecture.md](./system-architecture.md). Triển khai và tạo admin đầu tiên xem [deployment-guide.md](./deployment-guide.md#tạo-admin-đầu-tiên).
 
 ## Contents
@@ -15,6 +16,7 @@
 - [Cài đặt vận hành (/settings)](#cài-đặt-vận-hành-settings)
 - [API quản trị](#api-quản-trị)
 - [Hàng đợi (bull-board)](#hàng-đợi-bull-board)
+- [Tài khoản người xem (public)](#tài-khoản-người-xem-public)
 - [Giới hạn đã biết](#giới-hạn-đã-biết)
 
 ## Tổng quan
@@ -237,6 +239,11 @@ Hai API:
 | `site.tagline` | display | `null` (ẩn) | `null`, hoặc đủ cả tiếng Việt lẫn tiếng Anh (mỗi bản không rỗng, tối đa 300 ký tự) | — |
 | `site.registrationUrl` | display | trống (ẩn nút) | trống hoặc đường dẫn `https`, tối đa 2048 ký tự | — |
 | `public.matchRelatedLimit` | display | 4 | 1–12 | trận. Số trận cùng bảng hoặc cùng vòng ở cột bên của trang chi tiết trận |
+| `publicAuth.rateLimit.windowSeconds` | publicAccounts | 900 | 60–86400 | giây. Cửa sổ dùng chung cho mọi giới hạn tài khoản người xem |
+| `publicAuth.signIn.ipMaxRequests` | publicAccounts | 20 | 3–1000 | lần mỗi IP. Đăng nhập, xác minh, đặt lại mật khẩu |
+| `publicAuth.signUp.ipMaxRequests` | publicAccounts | 5 | 1–1000 | lần mỗi IP. Đăng ký |
+| `publicAuth.mail.ipMaxRequests` | publicAccounts | 10 | 1–1000 | lần mỗi IP. Gửi lại xác minh và quên mật khẩu |
+| `publicAuth.mail.emailMaxRequests` | publicAccounts | 3 | 1–50 | thư mỗi địa chỉ, cộng dồn mọi loại thư. Vượt thì thư bị bỏ âm thầm |
 
 **Kiểu editor trên trang `/settings`.** Trường `editor` của mỗi key quyết định ô nhập. Zod của key vẫn là nguồn sự thật, editor chỉ chặn sớm ở giao diện:
 
@@ -310,7 +317,136 @@ Các route nghiệp vụ không liệt kê ở đây. Quyền của từng route
   4. Ghi phải có Origin đúng → 403 `ORIGIN_MISMATCH`.
 - Chỉ ADMIN có quyền `queues`.
 - Request polling của UI (đường dẫn `/api/*` bên trong bull-board) **không** làm mới `lastSeenAt`. Chỉ thao tác của người dùng mới gia hạn phiên.
-- Một `Queue` BullMQ cho mỗi giá trị trong `QueueName` (`packages/shared/src/queue-names.ts`). Hiện chỉ có `maintenance`, chưa có processor nào.
+- Một `Queue` BullMQ cho mỗi giá trị trong `QueueName` (`packages/shared/src/queue-names.ts`). Có processor cho `media`, `import`, `revalidate` và `public-mail` (email tài khoản người xem, xem [mục trên](#tài-khoản-người-xem-public)). `maintenance` chưa có processor.
+
+## Tài khoản người xem (public)
+
+```mermaid
+flowchart LR
+  B[Trình duyệt] -->|Server Action| C[client]
+  C -->|x-internal-secret, IP đã xác minh| A[api /public-auth]
+  A --> BA[Better Auth người xem] --> T[(bảng Public)]
+  BA -->|PublicAuthMail + job| Q[(queue public-mail)]
+  Q --> W[worker] -->|SMTP| M[Mail server]
+```
+
+Token gửi thư chỉ nằm trong `PublicAuthMail` đến khi worker gửi xong. Queue chỉ mang `{ mailId }`, nên token không vào Redis, bull-board hay log.
+
+Tài khoản của khách truy cập site công khai (`apps/client`): email, mật khẩu và tên hiển thị. Không có vai trò, không có quyền admin, không liên kết với VĐV.
+
+Phạm vi MVP: đăng ký, bắt buộc xác minh email, đăng nhập và đăng xuất, gửi lại xác minh, quên và đặt lại mật khẩu, trang `/account` (xem email, sửa tên). Chưa có liên kết VĐV, OAuth, CAPTCHA, xóa tài khoản. Xem [giới hạn](#giới-hạn-tài-khoản-người-xem).
+
+### Tách khỏi tài khoản admin
+
+Hai hệ xác thực độc lập. Phần admin không đổi.
+
+| Thuộc tính | Admin | Người xem |
+|---|---|---|
+| Better Auth instance | `auth-instance.ts` | `public-auth-instance.ts` (`createPublicAuth`), `appName: kamito-public` |
+| Secret | `AUTH_SECRET` | `PUBLIC_AUTH_SECRET`, khác bốn secret còn lại (api kiểm trong `env-schema.ts`) |
+| Cookie | `better-auth.*` | `__Secure-kamito-public.session_token` (`PUBLIC_SESSION_COOKIE`), httpOnly, secure, `sameSite: lax`, host-only |
+| Bảng | `User`, `Session`, `Account`, `Verification` | `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification`, và outbox `PublicAuthMail`. Migration `20261128130000_add_public_auth` |
+| Đường vào HTTP | Raw handler (2 route) và Nest | Chỉ 9 route Nest dưới `/api/v1/public-auth`. Không mount Better Auth lên Express |
+| Guard | Chuỗi bốn guard | `SsrInternalGuard` (mọi route) và `PublicSessionGuard` (`/me`). Không dùng `SessionGuard`, `PermissionGuard` |
+
+- Email có thể trùng giữa hai hệ. Không có khóa ngoại tới `User`.
+- Cookie admin không xác thực được route người xem, và ngược lại. `PublicSessionGuard` chỉ đọc cookie riêng.
+- Trình duyệt không gọi API này trực tiếp. Chỉ server của client gọi, kèm header `x-internal-secret` (`SSR_SECRET_HEADER`) và IP đã xác minh (`x-verified-client-ip`).
+- Cookie trả về trình duyệt qua `relay-set-cookie.ts` luôn bị ép `HttpOnly`, `Secure`, `SameSite=Lax`, không có `Domain` (host-only). Thuộc tính upstream cho các mục này bị bỏ qua.
+
+### Route
+
+Tiền tố `/api/v1/public-auth`. Path không liệt kê trả 404. Danh sách route là hằng `PUBLIC_AUTH_ROUTES` (`packages/shared/src/public-auth-contract.ts`), controller `public-auth.controller.ts`.
+
+| Method | Path | Guard thêm | Thành công | Lỗi chính |
+|---|---|---|---|---|
+| POST | `/sign-up` | — | 202 `{ data: { accepted: true } }`, không cookie | 422 `VALIDATION_FAILED`, 429, 503 |
+| POST | `/sign-in` | — | 200 `{ data: user }` + Set-Cookie | 401 `INVALID_EMAIL_OR_PASSWORD`, 403 `EMAIL_NOT_VERIFIED`, 429 |
+| POST | `/sign-out` | — | 200 `{ data: { ok: true } }`, xóa cookie | — |
+| POST | `/verify-email` | — | 200 `{ data: user }` + Set-Cookie (tự đăng nhập) | 400 `INVALID_TOKEN`, 429 |
+| POST | `/resend-verification` | — | 202 | 429, 503 |
+| POST | `/forgot-password` | — | 202 | 429, 503 |
+| POST | `/reset-password` | — | 200 `{ data: { ok: true } }` | 400 `INVALID_TOKEN`, 429 |
+| GET | `/me` | `PublicSessionGuard` | 200 `{ data: user }` | 401 `UNAUTHORIZED` |
+| PATCH | `/me` | `PublicSessionGuard` | 200 `{ data: user }`, body `{ name }` | 401, 422 |
+
+- Body: sign-up `{ name, email, password, locale, acceptPrivacy: true, website? }`; sign-in `{ email, password, locale }`; verify-email `{ token }`; reset-password `{ token, newPassword }`; resend và forgot `{ email, locale, website? }`.
+- `website` là honeypot. Có giá trị thì trả 202 như thường và không làm gì.
+- `user` = `{ id, email, name, emailVerified, createdAt }`. Không bao giờ trả hash hay token.
+- 422 `CLIENT_IP_REQUIRED` khi thiếu IP đã xác minh ở các route ghi (trừ sign-out và `/me`).
+- 429 trả `{ error: { code: 'RATE_LIMITED' } }` kèm `Retry-After` (giây).
+- 503 `SERVICE_UNAVAILABLE` khi Redis lỗi ở route fail-closed, khi Better Auth trả 5xx, hoặc khi `PublicSessionGuard` không tra được phiên (DB lỗi). Lỗi tra cứu không phải là "chưa đăng nhập" nên không trả 401. 401 chỉ khi không có phiên hợp lệ hoặc email chưa xác minh.
+
+### Phiên và mật khẩu
+
+| Thuộc tính | Giá trị | Nơi |
+|---|---|---|
+| Thời hạn | 30 ngày tuyệt đối kể từ lúc đăng nhập (`PUBLIC_SESSION_SECONDS` = 2 592 000). Không gia hạn khi dùng (`disableSessionRefresh`) | `public-auth-instance.ts` |
+| Mật khẩu | 8–128 ký tự (`PUBLIC_PASSWORD_MIN`, `PUBLIC_PASSWORD_MAX`). Hằng số trong code, không có trong `/settings` | `public-auth-contract.ts` |
+| Đổi mật khẩu | Thu hồi mọi phiên của tài khoản (`revokeSessionsOnPasswordReset`) | `public-auth-instance.ts` |
+| Phiên hợp lệ | Tài khoản phải đã xác minh email. Chưa xác minh thì `/me` trả 401 | `public-session.guard.ts` |
+| Khóa theo tài khoản | Không có. Chống dò dựa vào giới hạn theo IP và hạn mức mail | — |
+
+### Chống liệt kê email
+
+| Route | Hành vi |
+|---|---|
+| sign-up | Email đã tồn tại: vẫn 202 cùng body, không gửi mail, không đăng nhập. Mật khẩu vẫn được băm một lần như đăng ký mới (test e2e đo thời gian) |
+| resend-verification, forgot-password | Luôn 202 cùng body, dù email có tồn tại. Kết quả của Better Auth bị bỏ qua |
+| sign-in | Sai email hoặc sai mật khẩu đều trả `INVALID_EMAIL_OR_PASSWORD` |
+
+### Giới hạn tốc độ
+
+Cửa sổ cố định, đếm trong Redis dùng chung giữa các replica (`public-auth-rate-limiter.service.ts`). Khóa Redis có dạng `{QUEUE_PREFIX}:public-auth:{bucket}:{sha256(IP_HASH_SALT:đối tượng)}:{cửa sổ}`, không chứa IP hay email thô.
+
+| Bucket | Route | Đếm theo | Setting (mặc định) | Khi Redis lỗi |
+|---|---|---|---|---|
+| `sign-in` | sign-in, verify-email, reset-password | IP | `publicAuth.signIn.ipMaxRequests` (20) | Fail open: cho qua, ghi log |
+| `sign-up` | sign-up | IP | `publicAuth.signUp.ipMaxRequests` (5) | 503 `SERVICE_UNAVAILABLE` |
+| `mail` | resend-verification, forgot-password | IP | `publicAuth.mail.ipMaxRequests` (10) | 503 `SERVICE_UNAVAILABLE` |
+| `mail-email` | Mọi thư gửi tới một địa chỉ (xác minh, gửi lại, đặt lại) | Địa chỉ email | `publicAuth.mail.emailMaxRequests` (3) | Thư bị bỏ (fail closed riêng cho mail). Đăng nhập không bị chặn |
+
+- Khóa IP: IPv4 giữ nguyên, IPv6 gom theo `/64` (một người dùng không đếm thành nhiều IP). Hàm `rateLimitKey` nằm ở subpath `@kamito/shared/rate-limit-key` (dùng `node:net` nên không có trong barrel browser-safe). API limiter và giới hạn ở client (proxy, form liên hệ) dùng cùng hàm.
+- Cửa sổ dùng chung: `publicAuth.rateLimit.windowSeconds` (mặc định 900 giây). Vượt ngưỡng ở bucket IP thì 429 `RATE_LIMITED` kèm `Retry-After`.
+- `mail-email` là một ngân sách cho cả ba loại thư. Vượt ngưỡng thì thư bị bỏ âm thầm. API không đổi phản hồi, nên người dùng không biết thư bị bỏ.
+- Client (`apps/client/src/proxy.ts`) có thêm bucket `auth`: tối đa 30 POST mỗi IP trong 60 giây tới các trang tài khoản (`PUBLIC_AUTH_PAGE_POST_LIMIT`, hằng số, không phải setting). Redis lỗi thì dùng bộ đếm cục bộ. Chi tiết ở [public-site](./public-site.md#tài-khoản-người-xem).
+
+### Thư xác minh và đặt lại mật khẩu
+
+| Loại thư | Gửi khi | Hạn | Sau khi dùng |
+|---|---|---|---|
+| Xác minh (`VERIFY_EMAIL`) | Đăng ký, đăng nhập khi chưa xác minh, gửi lại | 24 giờ | Tự đăng nhập (`autoSignInAfterVerification`) |
+| Đặt lại (`RESET_PASSWORD`) | Quên mật khẩu | 1 giờ | Thu hồi mọi phiên |
+
+- Token không đi qua Redis, bull-board hay log. API ghi token vào `PublicAuthMail` rồi đưa job `{ mailId }` vào queue `public-mail`. Worker nạp lại dòng, gửi, rồi xóa dòng. Luồng đầy đủ ở [system-architecture](./system-architecture.md#tài-khoản-người-xem-public).
+- Worker không gửi và xóa dòng khi dòng đã hết hạn, hoặc thư xác minh mà tài khoản đã xác minh. Sau 5 lần lỗi, dòng bị xóa và người dùng gửi lại được.
+- Thư không chứa tên hiển thị: chỉ có lời chào chung (`Xin chào,` / `Hello,`). Tên do người dùng nhập không được đưa vào nội dung thư gửi từ domain của site.
+- Lỗi SMTP được bọc thành `public mail send failed (<mã>)`, chỉ mang mã lỗi đã lọc. Địa chỉ người nhận và text của máy chủ không vào `failedReason` của BullMQ hay bull-board.
+- Job `public-auth-retention` (`PUBLIC_AUTH_RETENTION_JOB`) chạy mỗi giờ trên queue `publishing`, do `publishing-worker.ts` lập lịch và gọi `public-auth-expiry-sweep.ts`. Xóa mọi dòng đã hết hạn của `PublicAuthMail`, `PublicSession`, `PublicVerification`. Có index `expiresAt` (migration `20261128140000_public_auth_expiry_indexes`). Chỉ chạy khi worker đang chạy; worker tắt thì dòng hết hạn còn nằm trong DB.
+- Link trong thư: `{PUBLIC_SITE_URL}/{locale}/verify-email#token=…` hoặc `…/reset-password#token=…`. Token nằm ở fragment nên không đi tới server qua URL. Trang đọc fragment, xóa khỏi thanh địa chỉ, rồi chờ người dùng bấm nút. Không tự gửi, để trình quét thư mở link không xác minh thay người dùng.
+
+### Đồng ý quyền riêng tư (Nghị định 13/2023)
+
+- Form đăng ký có checkbox bắt buộc, dẫn tới `/{locale}/pages/chinh-sach-bao-mat`. Body phải có `acceptPrivacy: true` (zod literal), thiếu thì 422.
+- `PublicUser.privacyAcceptedAt` do `databaseHooks.user.create.before` gán `new Date()` ở server. Client không gửi được giá trị này (`input: false`).
+- Trước khi mở đăng ký ra công chúng, BTC phải tạo và công bố trang tĩnh slug `chinh-sach-bao-mat` bằng cả hai ngôn ngữ. Thiếu trang thì link ở form đăng ký trả 404. Checklist: [deployment-guide](./deployment-guide.md#cổng-tài-khoản-người-xem).
+
+### Giới hạn tài khoản người xem
+
+| Mục | Trạng thái |
+|---|---|
+| SMTP production và SPF/DKIM/DMARC cho `MAIL_FROM` | Còn mở. Chặn phát hành, không chặn code |
+| Tài khoản chưa xác minh tích lũy. Job dọn chỉ xóa phiên, verification và outbox đã hết hạn, không xóa user | Còn mở. Cần quyết định tuổi tối thiểu trước khi dọn |
+| Chưa có CAPTCHA. Có honeypot `website` và giới hạn tốc độ | Còn mở |
+| Chưa có xóa tài khoản | Còn mở |
+| CI chưa chạy Playwright `public-account.spec.ts` của client. Hiện chỉ chạy trên máy dev | Còn mở |
+| Không có liên kết VĐV, đăng ký giải, OAuth | Ngoài phạm vi MVP |
+| Redis lỗi: đăng nhập, xác minh, đặt lại fail open; đăng ký, gửi lại, quên mật khẩu trả 503; thư bị bỏ | Chủ đích |
+| Không khóa theo tài khoản | Chủ đích. Chống dò phụ thuộc giới hạn theo IP, nên kẻ dò phân tán qua nhiều IP chưa bị chặn riêng theo tài khoản |
+| Giới hạn POST ở proxy chỉ áp cho path trang tài khoản. Server action gửi tới path khác (header `Next-Action`) đi vào ngân sách trang chung | Còn mở. API limiter là kiểm soát thật |
+| Thời gian phản hồi sign-up email mới và email trùng khác nhau nhỏ, đo được qua nhiều mẫu. Chưa có sàn thời gian cố định | Còn mở |
+| Chưa có `import 'server-only'` ở `public-auth-api.ts`, `auth-action-runner.ts`, `public-session.ts` vì package chưa là dependency. Secret không có tiền tố `NEXT_PUBLIC_` nên không bị nhúng vào bundle | Còn mở. Thiếu lớp chặn import nhầm |
+| Kẻ tấn công đăng ký trước email của người khác bằng mật khẩu của mình (dòng chưa xác minh). Nạn nhân bấm xác minh sẽ tự đăng nhập vào tài khoản đó; mật khẩu của kẻ tấn công vẫn dùng được tới khi nạn nhân đặt lại | Còn mở. Ảnh hưởng thấp (chỉ dữ liệu người xem) |
 
 ## Giới hạn đã biết
 

@@ -1,6 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
-> Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
+> Bổ sung 2026-11-28 (phase 09): tài khoản người xem và sáu trang tài khoản, xem [mục Tài khoản người xem](#tài-khoản-người-xem). Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
 > Bổ sung phase 12: metadata Twitter, JSON-LD `SportsEvent` và header bảo mật đã có trong mã nguồn. CSP vẫn là report-only; chưa có báo cáo vi phạm staging để nghiệm thu chuyển sang enforce.
 > Nguồn đối chiếu: `apps/client/src/app/[locale]/`, `apps/client/src/lib/`, `apps/client/src/proxy.ts`, `apps/client/next.config.ts`, `apps/api/src/modules/{public-events,public-competition,public-rankings,public-players,public-content}/`, `apps/client/tests/e2e/`.
 > Kiến trúc chung xem [system-architecture.md](./system-architecture.md#site-công-khai-phase-08). Biến môi trường và chạy Playwright xem [deployment-guide.md](./deployment-guide.md#playwright-e2e-client). Kế hoạch: `plans/261111-1512-kamito-table-tennis-tournament-platform/phase-08-public-site-shell-event-pages-and-bracket-ui.md`.
@@ -13,6 +13,7 @@
 - [API công khai](#api-công-khai)
 - [Nội dung công khai (phase 11)](#nội-dung-công-khai-phase-11)
 - [Xếp hạng và hồ sơ VĐV (phase 10)](#xếp-hạng-và-hồ-sơ-vđv-phase-10)
+- [Tài khoản người xem](#tài-khoản-người-xem)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -110,6 +111,9 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/videos` | `page` | `getVideos` | Phân trang SSR |
 | `/videos/:slug` | — | `getVideo` | Iframe chỉ tải sau khi người dùng bấm phát |
 | `/pages/:slug` | — | `getStaticPage` | Trang tĩnh đã công bố |
+| `/account` | — | `getPublicSession` (`lib/public-auth/public-session.ts`) | Cần đăng nhập; không có phiên thì chuyển về `sign-in`. Không cache, `noindex` |
+| `/sign-in`, `/sign-up`, `/forgot-password` | — | Server Action (`lib/public-auth/`) | Form tài khoản người xem. `noindex`, không cache |
+| `/verify-email`, `/reset-password` | — | Server Action, token đọc từ `#token=` | Token nằm ở fragment. `noindex`, không cache |
 | `/contact` | — | Server Action → API | Next proxy trả HTTP 429 khi vượt hạn mức theo IP; API kiểm tra bổ sung |
 | `not-found.tsx`, `error.tsx` | — | — | Trang lỗi theo locale |
 
@@ -259,6 +263,44 @@ Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đ�
 - **Bảng điểm giải:** tab Thông tin dùng quy tắc mới nhất cho mỗi `(competitorKind, drawKind, stageCode)` có hiệu lực tại `endDate`; chỉ nội dung gắn bảng đang bật mới hiện. Tab vẫn có khi chưa có rich text hoặc lịch.
 - **Ngân sách truyền tải:** mốc 80 KiB là số byte body HTTP đã gzip, không phải JSON thô. `sendPublicJson` dùng gzip của Node cho `/rankings` và `/rankings/:listCode` khi client chấp nhận; SSR gửi `Accept-Encoding: gzip`. Kiểm HTTP thật 50 dòng × 20 khoản = 1.000 khoản giữ đầy đủ: JSON 377.129 byte, gzip 9.307 byte. JSON thô vượt mốc 80 KiB; không cắt điểm để đạt mốc. Bằng chứng: `apps/api/test-results/public-ranking-payload-budget.json`, suite `public-ranking-payload.e2e-spec.ts`.
 
+## Tài khoản người xem
+
+Sáu trang của tài khoản người xem (phase 09) nằm dưới `app/[locale]/`: `account`, `sign-in`, `sign-up`, `verify-email`, `forgot-password`, `reset-password`. Quy tắc API, phiên và giới hạn tốc độ: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public). Nguồn: `apps/client/src/lib/public-auth/`, `apps/client/src/components/auth/`.
+
+### Luồng
+
+| Trang | Người dùng làm gì | Server Action | API (`/public-auth`) |
+|---|---|---|---|
+| `sign-up` | Nhập tên, email, mật khẩu, tick checkbox quyền riêng tư | `signUpAction` (`auth-actions.ts`) | `POST sign-up`, trả 202 |
+| `verify-email` | Mở link trong thư, bấm nút xác minh | `verifyEmailAction` (`email-token-actions.ts`) | `POST verify-email`, nhận cookie và tự đăng nhập |
+| `sign-in` | Email và mật khẩu. Chưa xác minh thì có nút gửi lại thư | `signInAction`, `resendVerificationAction` | `POST sign-in`, `POST resend-verification` |
+| `account` | Xem email và tên, sửa tên, đăng xuất | `updateNameAction` (`account-actions.ts`), `signOutAction` | `GET me`, `PATCH me`, `POST sign-out` |
+| `forgot-password` | Nhập email | `forgotPasswordAction` | `POST forgot-password`, trả 202 |
+| `reset-password` | Mở link, đặt mật khẩu mới | `resetPasswordAction` | `POST reset-password` |
+
+Quy tắc:
+- **Chỉ Server Action, trình duyệt không gọi API.** Mỗi action gọi `callPublicAuth()` (`public-auth-api.ts`) trên server, kèm secret nội bộ và IP đã xác minh. Không dùng `publicGet()`, không đưa dữ liệu tài khoản vào cache công khai.
+- **Đọc phiên.** `getPublicSession()` (`public-session.ts`) lấy cookie `__Secure-kamito-public.session_token` của request và gọi `GET me` chỉ với cookie đó, `no-store`. Memo trong một request bằng `React.cache`. API lỗi thì trang báo lỗi, không coi là đã đăng xuất.
+- **Cookie.** API trả Set-Cookie. Action chuyển cho trình duyệt qua `relaySetCookies()` (`relay-set-cookie.ts`). Cookie là host-only.
+- **Nút tài khoản trên header.** Hiện "Đăng nhập" hoặc "Tài khoản" theo sự có mặt của cookie, không gọi API mỗi trang (`site-header.tsx`). Cookie cũ không hợp lệ thì `/account` chuyển về `sign-in`.
+- **Token trong link.** `useFragmentToken()` đọc `#token=` một lần sau khi mount, rồi xóa khỏi thanh địa chỉ bằng `history.replaceState`. Trang xác minh chỉ gửi khi người dùng bấm nút, không tự submit, để trình quét thư không xác minh thay người dùng.
+- **Honeypot.** `HoneypotField` là ô `website` ẩn. Có giá trị thì API trả 202 và bỏ qua.
+- **Thông báo.** Action trả `AuthActionState` (`auth-action-state.ts`), có mã field và chuỗi i18n `vi`/`en`. Lỗi mạng hoặc 5xx hiện thông báo chung. Form đăng ký và quên mật khẩu không xác nhận email có tồn tại.
+
+### Index, robots và sitemap
+
+| Thành phần | Quy tắc |
+|---|---|
+| `X-Robots-Tag: noindex, nofollow` | `proxy.ts` gắn cho GET và HEAD của sáu trang, cả `vi` và `en` |
+| `Cache-Control` | `private, no-store` (trang theo từng khách) |
+| `robots.txt` | `app/robots.ts` chặn `/{locale}/{account,sign-in,…}` cho cả hai locale, cùng `/api` |
+| Sitemap | Không có sáu trang tài khoản |
+
+### Giới hạn ở proxy
+
+- Bucket `auth` (`PUBLIC_AUTH_PAGE_POST_LIMIT`): tối đa 30 POST mỗi IP trong 60 giây tới sáu trang tài khoản. Dùng `contactRateLimitRetryAfter()` (`lib/public-contact-rate-limit.ts`) với Redis dùng chung, fallback cục bộ khi Redis lỗi. Vượt ngưỡng thì 429 kèm `Retry-After`; `/vi` có thông báo tiếng Việt.
+- Đây là trần kỹ thuật của trang, không phải setting. Giới hạn nghiệp vụ theo IP và theo địa chỉ email nằm ở API, xem [auth-and-rbac](./auth-and-rbac.md#giới-hạn-tốc-độ).
+
 ## Dữ liệu và cache
 
 Luồng:
@@ -338,6 +380,7 @@ Thông số nằm ở `/settings`, nhóm **Truy cập site công khai** (`packag
 | `public.rateLimit.maxTrackedIps` | 100 000 | 1 000 đến 1 000 000 |
 
 Lưu ý:
+- Sáu trang tài khoản người xem có thêm bucket `auth` riêng cho POST, cố định trong code. Xem [Tài khoản người xem](#tài-khoản-người-xem).
 - Client đọc IP từ header do Traefik đặt. Nếu Traefik tin `X-Forwarded-For` do client gửi (`forwardedHeaders` trusted) thì client giả được IP. Chưa kiểm trên staging.
 - Khi có CDN phía trước, phải kiểm lại chuỗi header.
 
@@ -405,6 +448,7 @@ Nguồn hiện tại sau rà ngày 2026-11-15: [đối chiếu nợ review](../p
 | Nghiệm thu SEO runtime trên dữ liệu phát hành | Phase 12 | Chia file/index, giới hạn URL/byte và browser với API thật local đã đạt; còn validator, container và dữ liệu phát hành trên staging. Quy trình consent đã duyệt 2026-11-27 giữ hồ sơ VĐV ngoài sitemap/Person; bằng chứng từng người còn phải đối chiếu |
 | CSP enforce, nguồn iframe/media động | Phase 12 | Nonce và opt-in enforce đã kiểm local; còn nghiệm thu asset/CDN/video/proxy và báo cáo vi phạm staging |
 | Lighthouse, axe, tải nhẹ và E2E toàn luồng trên staging | Phase 12 | Chưa nghiệm thu. Mục tiêu mobile: Performance ≥ 85, Accessibility ≥ 90, SEO ≥ 95; axe không có critical; tải 5 req/s trong 2 phút không có 5xx và ghi p95 |
+| Tài khoản người xem: SMTP thật, SPF/DKIM/DMARC, CAPTCHA, dọn tài khoản chưa xác minh, Playwright trên CI | Phase 09 | [Giới hạn tài khoản người xem](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem). Chưa kiểm trên staging |
 
 Đã sửa/đối chiếu: nav có `aria-current`; `LiveBadge` dùng chung ở 5 vị trí; 404 theo locale; canonical năm lịch chuẩn hóa; query `stage=main` dùng chung cache mặc định; nội dung không có draw bị chặn trước fetch. Nút vé hiện 20px/700, màu trắng/primary có tỷ lệ 4,3954:1, đạt ngưỡng chữ lớn 3:1.
 
@@ -421,5 +465,6 @@ Snapshot 2026-11-15 chạy toàn bộ trên Next production và API đã build, 
 - [system-architecture.md](./system-architecture.md): thành phần, luồng mạng, revalidate, route `/api/revalidate` của client.
 - [deployment-guide.md](./deployment-guide.md): biến môi trường client, Traefik, Playwright.
 - [code-standards.md](./code-standards.md#frontend): quy ước frontend và kiểm thử.
+- [auth-and-rbac.md](./auth-and-rbac.md#tài-khoản-người-xem-public): API, phiên, giới hạn tốc độ và thư của tài khoản người xem.
 - [match-results.md](./match-results.md): nguồn dữ liệu trận và tag revalidate.
 - [development-roadmap.md](./development-roadmap.md), [project-changelog.md](./project-changelog.md): trạng thái và lịch sử.

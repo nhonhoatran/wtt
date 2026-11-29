@@ -1,7 +1,47 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-11-27. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết.
+> Cập nhật: 2026-11-28. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết.
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-11-28 — Tài khoản người xem (public-account MVP): đã triển khai, chưa commit, chưa deploy
+
+Tài khoản email và mật khẩu cho khách truy cập site công khai: đăng ký, xác minh email bắt buộc, đăng nhập và đăng xuất, gửi lại xác minh, quên và đặt lại mật khẩu, `/account`. Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.md). Trạng thái: đã có trong working tree, chưa commit, chưa áp migration ở môi trường nào.
+
+### Thêm
+- Better Auth 1.7.21 thứ hai cho người xem (`apps/api/src/modules/public-auth/`): secret `PUBLIC_AUTH_SECRET`, cookie `__Secure-kamito-public.session_token`, bảng `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification` và outbox `PublicAuthMail`. Migration `20261128130000_add_public_auth` chỉ thêm bảng và enum.
+- Chín route `/api/v1/public-auth/*` (sign-up, sign-in, sign-out, verify-email, resend-verification, forgot-password, reset-password, `me` GET và PATCH), đều qua `SsrInternalGuard`. Không mount Better Auth lên Express.
+- Giới hạn tốc độ trong Redis dùng chung, bốn bucket, và năm setting `publicAuth.*` trong nhóm "Tài khoản người xem" của `/settings`.
+- Worker `public-mail` (`apps/worker/src/public-mail-worker.ts`, `public-mail/`): gửi thư bằng nodemailer qua SMTP. Job chỉ mang `{ mailId }`.
+- Client: sáu trang tài khoản, server actions và `getPublicSession()` (`apps/client/src/lib/public-auth/`), components (`components/auth/`), nút tài khoản ở header, checkbox quyền riêng tư, `noindex` và chặn trong `robots.txt` cho sáu trang, bucket `auth` ở proxy.
+- Dev: Mailpit `axllent/mailpit:v1.34.0` trong `docker-compose.dev.yml` (SMTP 1025, giao diện 8025). CI job `build-test` có service Mailpit.
+
+### Breaking và lưu ý cấu hình
+- **Biến mới bắt buộc, phải có trước khi api và worker boot.** API: `PUBLIC_AUTH_SECRET`, khác bốn secret còn lại. Worker: `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `PUBLIC_SITE_URL`. `SMTP_USER` và `SMTP_PASSWORD` phải đặt cùng lúc hoặc không đặt. Cập nhật `.env` local và biến Dokploy trước khi deploy. Chi tiết: [biến môi trường](./deployment-guide.md#biến-môi-trường-theo-service).
+- Kiểm trùng secret của api nay đếm năm giá trị (trước đây bốn).
+- Migration `20261128130000_add_public_auth` chỉ thêm 5 bảng và 1 enum; `20261128140000_public_auth_expiry_indexes` chỉ thêm index `expiresAt`. Không đụng bảng admin. Revert code thì bảng để lại không được dùng.
+- Admin không đổi API, quyền, cookie hay bảng.
+- Trước khi mở đăng ký ra công chúng: BTC công bố trang `chinh-sach-bao-mat` (vi và en), SMTP production có SPF, DKIM, DMARC. Xem [cổng tài khoản người xem](./deployment-guide.md#cổng-tài-khoản-người-xem).
+
+### Quyết định và giới hạn
+- Quyền riêng tư (Nghị định 13/2023): checkbox bắt buộc khi đăng ký, `privacyAcceptedAt` do server ghi.
+- Chống liệt kê email: đăng ký, gửi lại và quên mật khẩu luôn trả 202 cùng một body.
+- Redis tắt: đăng ký, gửi lại và quên mật khẩu trả 503. Đăng nhập, xác minh và đặt lại fail open.
+- Chưa có: SMTP production, SPF/DKIM/DMARC, dọn tài khoản chưa xác minh, CAPTCHA, xóa tài khoản, liên kết VĐV, CI cho Playwright tài khoản người xem. Chi tiết: [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem).
+
+### Sửa sau code review
+- Lỗi tra cứu phiên trả 503 `SERVICE_UNAVAILABLE` thay vì 401, nên DB lỗi không còn hiện như đã đăng xuất.
+- `public-auth-retention` (hằng giờ) xóa dòng hết hạn của `PublicAuthMail`, `PublicSession`, `PublicVerification`; thêm index `expiresAt`.
+- IPv6 gom theo `/64` ở limiter API và client. Hàm dùng chung `@kamito/shared/rate-limit-key`.
+- Thư không chứa tên hiển thị (lời chào chung). Lỗi SMTP chỉ mang mã đã lọc, không lộ người nhận vào BullMQ hay bull-board.
+- Cookie relay luôn `HttpOnly`, `Secure`, `SameSite=Lax`, host-only.
+- Ba server action thành `async` (sửa lỗi build). `use-auth-action` rethrow lỗi redirect, nên trạng thái lỗi không còn thoáng hiện khi chuyển trang.
+- Trường form có `label htmlFor`, gợi ý và lỗi nằm trong `aria-describedby`.
+- Giới hạn còn lại: [auth-and-rbac](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem). Báo cáo review: [code-review](../plans/261128-1036-public-account-mvp/reports/code-review-261128-public-account-w0-w1.md).
+
+### Kiểm chứng
+- Lượt chạy đầy đủ ([báo cáo tester](../plans/261128-1036-public-account-mvp/reports/tester-261128-public-account-full-run.md)): typecheck 18/18 và lint đạt (turbo, không cache); shared 134/134; worker 68/68; client unit 227/227; API 800/800 (135 file); `scripts` 18 đạt, 1 bỏ qua (win32, có chủ đích); build client đạt.
+- Playwright với `E2E_NEXT_MODE=start`: 130 đạt, 22 bỏ qua theo thiết kế, 0 lỗi. CSP `CSP_MODE=enforce`: 6/6 đạt.
+- Playwright mặc định (`next dev`): 5 ca desktop lỗi ở spec có sẵn (`accessibility` `/vi` và `/en`, `content-contact`, `content-home`, `content-pages`). Không tái hiện dưới `next start`. Không phải hồi quy: chạy lại cùng 4 spec ở dev mode đạt 11/11 trên HEAD và 11/11 trên bản có thay đổi; cả project desktop đạt 62/62. Là chập chờn của `next dev` đã ghi nhận trước đây, nguyên nhân chưa chứng minh. Cổng phát hành dùng `E2E_NEXT_MODE=start`. Báo cáo [debugger](../plans/261128-1036-public-account-mvp/reports/debugger-261128-dev-mode-e2e-failures.md).
 
 ## 2026-11-27 — Trả nợ ngày xếp hạng, mobile import, tracker, màu và search
 

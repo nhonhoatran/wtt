@@ -1,6 +1,6 @@
 # System Architecture — Kamito
 
-> Cập nhật: 2026-11-19 · Trạng thái: có mã nguồn CMS phase 11 và tiếng Anh/SEO/hardening phase 12 trong working tree; kiểm API và public Playwright trên PostgreSQL/Redis local thật đã đạt trong phạm vi báo cáo. Chưa deploy staging. Trạng thái từng phase: xem [roadmap](./development-roadmap.md).
+> Cập nhật: 2026-11-28 (bổ sung tài khoản người xem, phase 09). Trước đó 2026-11-19 · Trạng thái: có mã nguồn CMS phase 11 và tiếng Anh/SEO/hardening phase 12 trong working tree; kiểm API và public Playwright trên PostgreSQL/Redis local thật đã đạt trong phạm vi báo cáo. Chưa deploy staging. Trạng thái từng phase: xem [roadmap](./development-roadmap.md).
 > Nguồn đối chiếu: `apps/*/src`, `packages/*/src`, `packages/db/prisma`, `docker/*`, `docker-compose*.yml`.
 > Chi tiết: [bốc thăm](./draws-and-groups.md), [tiêu chuẩn code](./code-standards.md), [triển khai](./deployment-guide.md), [đăng nhập và phân quyền](./auth-and-rbac.md).
 
@@ -19,6 +19,7 @@
 - [Xếp hạng và hồ sơ công khai (phase 10)](#xếp-hạng-và-hồ-sơ-công-khai-phase-10)
 - [CMS, SEO và hardening (phase 11–12)](#cms-seo-và-hardening-phase-1112)
 - [Xác thực và phân quyền (phase 03)](#xác-thực-và-phân-quyền-phase-03)
+- [Tài khoản người xem (public)](#tài-khoản-người-xem-public)
 - [Dịch vụ dùng chung trong api](#dịch-vụ-dùng-chung-trong-api)
 - [Packages dùng chung](#packages-dùng-chung)
 - [Admin: menu và module](#admin-menu-và-module)
@@ -33,20 +34,20 @@ Nền tảng giải bóng bàn Kamito: site công khai (tiếng Việt và tiế
 - Người xem: trình duyệt → client (Next.js, SSR) → api (nội bộ).
 - Quản trị: trình duyệt → admin (nginx phục vụ SPA, proxy vào api) → api. Đăng nhập bằng session cookie (Better Auth), phân quyền ở api.
 - Ảnh: admin tải lên qua api → worker xử lý (WebP) → `public/` trên object storage hoặc thư mục local (dev).
-- Nền: api và worker dùng chung PostgreSQL, Redis (`noeviction`, dành cho queue BullMQ và khóa đăng nhập), object storage (S3 API, hoặc driver `local` khi dev). api đưa job vào queue `media`, `import` và `revalidate`, và chạy bull-board; worker chạy processor cho ba queue này.
+- Nền: api và worker dùng chung PostgreSQL, Redis (`noeviction`, dành cho queue BullMQ và khóa đăng nhập), object storage (S3 API, hoặc driver `local` khi dev). api đưa job vào queue `media`, `import`, `revalidate` và `public-mail`, và chạy bull-board; worker chạy processor cho bốn queue này.
 - Cache công khai: api đưa tag vào queue `revalidate` sau khi ghi xong; worker gọi `client` `/api/revalidate` để xóa cache theo tag. Trang công khai (phase 08) đọc dữ liệu từ api qua `/api/v1/public/*`, bằng secret nội bộ.
 
 ## Thành phần
 
 | Thành phần | Công nghệ | Cổng | Mạng | Vai trò hiện tại |
 |---|---|---|---|---|
-| `apps/client` | Next.js 16.4.5, React 19.3.1 | 3000 trong container, 3001 khi dev | `internal`, `dokploy-network` | Site công khai `[locale]` (vi, en): trang chủ, danh sách/lịch giải, trang giải 6 tab, trận, nhánh, BXH, VĐV và CMS; SSR đọc API nội bộ. Route `/api/revalidate`, `/api/csp-report`, `/api/health`, `/sitemap.xml`, `/sitemap/[id]`, `robots.ts`, `proxy.ts`. Chi tiết: [public-site.md](./public-site.md) |
+| `apps/client` | Next.js 16.4.5, React 19.3.1 | 3000 trong container, 3001 khi dev | `internal`, `dokploy-network` | Site công khai `[locale]` (vi, en): trang chủ, danh sách/lịch giải, trang giải 6 tab, trận, nhánh, BXH, VĐV và CMS; SSR đọc API nội bộ. Route `/api/revalidate`, `/api/csp-report`, `/api/health`, `/sitemap.xml`, `/sitemap/[id]`, `robots.ts`, `proxy.ts`. Tài khoản người xem (Server Action, `lib/public-auth/`). Chi tiết: [public-site.md](./public-site.md) |
 | `apps/admin` | Vite 8.3.5, React 19.3.1, antd 5.29.3, `@refinedev/core` 5.0.12 + `@refinedev/antd` 6.0.3, react-router 7.18.5, TipTap 3.33.1 | 8080 trong container (nginx-unprivileged), 5173 khi dev | `internal`, `dokploy-network` | Đăng nhập, người dùng, nhật ký, `/settings`, danh mục cấu hình, địa điểm và bàn, danh sách giải, hub giải, ô tải ảnh, ô soạn rich text, VĐV, cặp đôi, tab Danh sách đăng ký, wizard import, gộp VĐV, tab Bốc thăm (wizard sinh nhánh, bảng sơ đồ, vòng bảng, thao tác sau công bố), trang Nhập tỷ số `/results`, tab Lịch & kết quả (session, lưới xếp lịch, panel chưa xếp), in phiếu trận |
-| `apps/api` | NestJS 12.3.2 trên Express 5.3.0, Better Auth 1.7.21, BullMQ 6.5.1, sharp 0.35.5, sanitize-html 2.18.1 | `API_PORT` (3000) | `internal` | Health, error filter, pagination, audit, auth và RBAC, users, settings, nhật ký (đọc), bull-board, danh mục CRUD, địa điểm và bàn, giải và nội dung thi đấu, media (intent, nội dung, complete, public), CLI `create-admin`, VĐV và gộp VĐV, cặp đôi (đọc), đăng ký, import và export Excel (phase 05), bốc thăm, nhánh, vòng bảng, trận, đọc (phase 06), nhập, chốt, sửa và mở lại tỷ số, session và xếp lịch, phiếu trận, xuất lịch và kết quả, revalidation (phase 07), API công khai `/public/*` (phase 08) |
-| `apps/worker` | Node, ioredis, BullMQ 6.5.1, sharp 0.35.5 | `WORKER_HEALTH_PORT` (3010) | `internal` | Kiểm Redis lúc boot, health HTTP, media worker: job `process-image` và job dọn định kỳ `cleanup-expired-intents`. Import worker (queue `import`): `validate-import`, `commit-import`, dọn file import định kỳ. Revalidate worker (queue `revalidate`): job `revalidate-tags`, gọi `client` `/api/revalidate` |
+| `apps/api` | NestJS 12.3.2 trên Express 5.3.0, Better Auth 1.7.21, BullMQ 6.5.1, sharp 0.35.5, sanitize-html 2.18.1 | `API_PORT` (3000) | `internal` | Health, error filter, pagination, audit, auth và RBAC, users, settings, nhật ký (đọc), bull-board, danh mục CRUD, địa điểm và bàn, giải và nội dung thi đấu, media (intent, nội dung, complete, public), CLI `create-admin`, VĐV và gộp VĐV, cặp đôi (đọc), đăng ký, import và export Excel (phase 05), bốc thăm, nhánh, vòng bảng, trận, đọc (phase 06), nhập, chốt, sửa và mở lại tỷ số, session và xếp lịch, phiếu trận, xuất lịch và kết quả, revalidation (phase 07), API công khai `/public/*` (phase 08), `/public-auth/*` (9 route tài khoản người xem, phase 09) |
+| `apps/worker` | Node, ioredis, BullMQ 6.5.1, sharp 0.35.5 | `WORKER_HEALTH_PORT` (3010) | `internal` | Kiểm Redis lúc boot, health HTTP, media worker: job `process-image` và job dọn định kỳ `cleanup-expired-intents`. Import worker (queue `import`): `validate-import`, `commit-import`, dọn file import định kỳ. Revalidate worker (queue `revalidate`): job `revalidate-tags`, gọi `client` `/api/revalidate`. Public-mail worker (queue `public-mail`): job `send-public-mail`, gửi thư tài khoản người xem qua SMTP |
 | `migrate` (target của `api.Dockerfile`) | Prisma CLI | — (chạy một lần) | `internal` | Xác nhận target, `prisma migrate deploy` |
 | PostgreSQL | 17.11 (dev) | 5433 (dev) | ngoài compose prod | Dữ liệu nghiệp vụ, `_prisma_migrations` |
-| Redis | 8.2.11, `noeviction`, AOF (dev) | 6380 (dev) | ngoài compose prod | Queue BullMQ (`media`, `import`, `revalidate`, `maintenance`), khóa đăng nhập, bull-board |
+| Redis | 8.2.11, `noeviction`, AOF (dev) | 6380 (dev) | ngoài compose prod | Queue BullMQ (`media`, `import`, `revalidate`, `public-mail`, `maintenance`), khóa đăng nhập, giới hạn tài khoản người xem, bull-board |
 | Object storage | S3 API; dev dùng RustFS 1.0.4, hoặc driver `local` | 9010 API, 9011 console (dev) | ngoài compose prod | Ảnh: `incoming/` (riêng tư), `public/` (đã xử lý). Xem [Upload ảnh](#upload-ảnh-phase-04) |
 
 Packages: `@kamito/db`, `@kamito/shared`, `@kamito/ui-tokens`, `@kamito/config`, `@kamito/competition-engine` (phase 06 và 07, hàm thuần; phase 07 thêm `validateMatchScore`, `validateProgressGames`, `computeReopenImpact`). Chi tiết ở [Packages dùng chung](#packages-dùng-chung).
@@ -90,18 +91,15 @@ Quy tắc:
 ### Chuỗi proxy và IP thật
 
 - Chuỗi tin cậy: Traefik → nginx (admin) hoặc Next (client) → api.
-- nginx chuyển tiếp `X-Forwarded-For` nguyên vẹn, không nối thêm hop. API đặt `trust proxy` = `TRUST_PROXY_HOPS`.
+- nginx chuyển tiếp `X-Forwarded-For` nguyên vẹn, không nối thêm hop. API đặt `trust proxy` = `TRUST_PROXY_HOPS` (dev: `0`, `.env.example`; compose prod bắt buộc khai).
 - Dev không có proxy: `TRUST_PROXY_HOPS=0` (`.env.example`). Compose prod bắt buộc khai biến này.
 - Chưa kiểm: Traefik có ghi đè XFF do client gửi không, và có tin `forwardedHeaders` không. Kiểm ở Spike D.
-- Rate limit cho site công khai đặt ở `proxy.ts` của client (thấy IP thật qua `X-Real-Ip` hoặc phần tử cuối `X-Forwarded-For`), không đặt ở api. Chưa kiểm trên staging: Traefik có tin `forwardedHeaders` của client không. Chi tiết: [public-site.md](./public-site.md#proxy-locale-chặn-revalidate-rate-limit).
 
 ### Admin: cấu hình lúc chạy
 
 `docker/admin-entrypoint.sh` chạy khi container start. Ghi `/tmp/admin-config/config.json` từ **allowlist** ba khóa: `API_BASE_PATH`, `ADMIN_PUBLIC_URL`, `PUBLIC_SITE_URL`. Không khóa nào khác được ghi. `apps/admin/test/admin-entrypoint.test.mjs` kiểm việc này bằng biến chứa chuỗi `must-not-leak`.
 
-Cùng lúc đó, entrypoint đọc `UPLOAD_MAX_IMAGE_BYTES` (bắt buộc, phải là số nguyên dương; thiếu hoặc sai thì container thoát lỗi) và ghi `client_max_body_size` vào `/tmp/admin-config/upload-limit.conf`. Nginx include file này ở route tải ảnh.
-
-Vì vậy đổi URL và trần upload không cần build lại admin image. File `/config.json` có `Cache-Control: no-store`.
+Cùng lúc đó, entrypoint đọc `UPLOAD_MAX_IMAGE_BYTES` (bắt buộc, số nguyên dương; thiếu hoặc sai thì container thoát lỗi) và ghi `client_max_body_size` vào `/tmp/admin-config/upload-limit.conf`, nginx include file này ở route tải ảnh. Vì vậy đổi URL và trần upload không cần build lại admin image. File `/config.json` có `Cache-Control: no-store`.
 
 ## Luồng khởi động
 
@@ -115,11 +113,10 @@ Vì vậy đổi URL và trần upload không cần build lại admin image. Fil
 **Worker** (`apps/worker/src/main.ts`):
 1. `loadWorkerEnv()` parse env. Kiểm `QUEUE_PREFIX` đúng dạng `kamito-tt:<APP_ENV>`. Kiểm storage: `STORAGE_DRIVER=s3` thì bắt buộc đủ `S3_*`.
 2. `checkRedisEvictionPolicy(env)`:
-   - Không kết nối được Redis → `fatal` → thoát `1`.
-   - Policy khác `noeviction`: `production` → `fatal` → thoát `1`; môi trường khác → `degraded` (log lỗi, health báo `degraded`).
+   - Không kết nối được Redis → `fatal` → thoát `1`. Policy khác `noeviction`: `production` → `fatal` → thoát `1`; môi trường khác → `degraded` (log lỗi, health báo `degraded`).
    - Không đọc được policy: nếu `REDIS_EVICTION_CHECK_OVERRIDE` có giá trị → `overridden` (log cảnh báo, vẫn chạy). Nếu không → như trên.
 3. Mở health server trên `WORKER_HEALTH_PORT`. Gọi `startMediaWorker` (`media-worker.ts`): mở Prisma client, upsert job scheduler `media-intent-cleanup` (chu kỳ `MEDIA_CLEANUP_INTERVAL_MINUTES`), tạo `Worker` cho queue `media` với `concurrency` = `MEDIA_WORKER_CONCURRENCY`.
-4. `startImportWorker` (queue `import`) và `startRevalidateWorker` (`revalidate-worker.ts`, queue `revalidate`, concurrency `REVALIDATE_WORKER_CONCURRENCY`).
+4. `startImportWorker` (queue `import`) và `startRevalidateWorker` (`revalidate-worker.ts`, queue `revalidate`, concurrency `REVALIDATE_WORKER_CONCURRENCY`), và `startPublicMailWorker` (`public-mail-worker.ts`, queue `public-mail`, concurrency `PUBLIC_MAIL_WORKER_CONCURRENCY`).
 5. `SIGTERM` / `SIGINT`: đóng health server, đóng media, import và revalidate worker, ngắt Prisma, `redis.quit()`, thoát `0`.
 
 **Worker không kiểm migration lúc boot** (khác với api). Prisma client được mở khi media worker khởi động, nhưng `findPendingMigrations` không được gọi. Đây là khoảng trống đã ghi nhận ở phase 01; cần xem lại trước khi triển khai worker có thêm queue.
@@ -179,8 +176,8 @@ Migration theo thứ tự:
 18. `packages/db/prisma/migrations/20261119151407_add_content_english_fields` (phase 12: ba cột nullable `Article.categoryEn`, `StaticPage.footerGroupEn`, `Video.durationTextEn`)
 19. `packages/db/prisma/migrations/20261127090000_add_discipline_color` (màu lịch admin: `Discipline.colorHex` TEXT nullable, không default/backfill; đã áp dụng DB test riêng, chưa áp dev/staging)
 20. `packages/db/prisma/migrations/20261127110000_private_player_profile_default` (consent 2026-11-27: chỉ ALTER DEFAULT hồ sơ mới `false`, không UPDATE/backfill; đã áp DB test, chưa dev/staging; lúc áp có 0 VĐV cũ)
-
-Đợt 2026-11-19 chỉ migrate đủ 18 vào DB local riêng `localhost:5433/kamito_tt_phase12_test`; migration 17–18 chưa áp dụng DB dev/staging. SQL migration 18 chỉ thêm ba cột TEXT nullable, không rewrite hoặc xóa dữ liệu.
+21. `packages/db/prisma/migrations/20261128130000_add_public_auth` (phase 09: `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification`, outbox `PublicAuthMail`; enum `PublicAuthMailKind`; chỉ thêm bảng)
+22. `packages/db/prisma/migrations/20261128140000_public_auth_expiry_indexes` (phase 09: index `expiresAt` cho ba bảng outbox/phiên/verification để job dọn hằng giờ; chỉ thêm index)
 
 Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`.
 
@@ -194,12 +191,13 @@ Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `aut
 | `updatedAt` | TIMESTAMP(3) | `@updatedAt` |
 
 Registry gồm các nhóm dưới đây. Danh sách key, khoảng giá trị và nhóm: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-- `site.name` (`siteName`, mặc định `vi` và `en`). Chưa có editor, không sửa được trên `/settings`.
+- `site.name` (`siteName`, mặc định `vi` và `en`). Editor song ngữ trên `/settings`.
 - 10 key `auth.*` và `list.defaultPageSize`. Sửa được trên `/settings`. Bảng đầy đủ xem [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
 - 8 key phase 04 (`tournament-settings.ts`): `event.defaultTimezone`, `event.defaultDurationDays`, `venue.tablePrefix`, `header.resultsStrip.enabled`, `home.featuredEventId`, `media.maxImageMegabytes`, `media.intentTtlMinutes`, `media.processingTimeoutMinutes`. Sửa được trên `/settings`.
 - 10 key phase 05 (`player-settings.ts`, `import-operational-settings.ts`): `player.codePrefix`, `player.codeDigits`, `player.defaultCountryCode`, `player.showAge`, `entry.maxBulkItems`, `category.ageCalculation`, `import.maxFileMegabytes`, `import.maxRows`, `import.retentionDays`, `import.uploadTtlHours`. Sửa được trên `/settings`. Bảng mặc định và khoảng xem [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
 - 4 key phase 06 (`tournament-settings.ts`, nhóm `draw`): `draw.defaultSeedPercent` (25 %), `draw.defaultGroupSize` (4), `draw.defaultAdvancePerGroup` (2), `draw.defaultQualifierCount` (4). Đây là giá trị điền sẵn khi sinh nhánh; từng nội dung vẫn sửa được. Sửa được trên `/settings`.
 - 2 key lịch (phase 07, `tournament-settings.ts`, nhóm `event`): `schedule.minRestMinutes` (20 phút), `schedule.sessionMatchCap` (500 trận). Chi tiết: [scheduling](./scheduling.md#cài-đặt).
+- 5 key `publicAuth.*` (phase 09, `public-auth-settings.ts`, nhóm `publicAccounts`): giới hạn tài khoản người xem. Bảng: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
 
 **`AuditLog`** — ghi mọi thay đổi nghiệp vụ (xem bảng bên dưới).
 
@@ -601,14 +599,11 @@ Cache: tag chính xác theo mutation (`packages/shared/src/public-cache-tags.ts`
 
 Lịch công khai: `PublicScheduleQuery` trong `public-competition` đọc lịch phase 07, áp phạm vi công khai, gom session → bàn → trận và lọc bằng mã `session`/`table`. Hợp đồng `packages/shared/src/public-schedule-contract.ts`; client render ở tab Thông tin, gắn tag lịch và giải, in từng session/bàn trên trang riêng. Không thay đổi schema. Kiểm local đạt: API tích hợp, Playwright lịch (5 đạt/1 bỏ qua PDF mobile), client build/typecheck/lint (2026-11-15).
 
-Rate limit công khai ở `proxy.ts` của client, Lua atomic trong Redis dùng chung giữa replica; Redis lỗi chuyển bộ đếm RAM cục bộ có trần. Thông số ở `/settings`, nhóm "Truy cập site công khai". Cache JSON công khai cũng dùng Redis chung với generation fence; hai Next production local đã kiểm cache/invalidation/hạn mức chung, chưa thay thế staging.
-
 ## Xếp hạng và hồ sơ công khai (phase 10)
 
 `public-rankings` đọc bảng đang bật và kỳ `PUBLISHED` mới nhất; hạng, điểm, biến động và breakdown dùng `RankingSnapshotRow`, không tính lại từ sổ điểm sống. Breakdown mới lưu `eventId` nội bộ ổn định: kiểm phạm vi theo id, link theo slug hiện tại, tên/điểm giữ giá trị chốt; snapshot cũ thiếu id che nhãn/link, không sửa kỳ đã công bố. Overview giới hạn bằng setting `ranking.overviewTopN`; trang bảng lấy đủ breakdown của dòng trong trang bằng một truy vấn rows, cùng các truy vấn metadata/count/bộ lọc. API rankings hỗ trợ gzip của Node, SSR gửi `Accept-Encoding: gzip`. Ngân sách 80 KiB đo body HTTP đã nén; JSON thô có thể vượt, không cắt khoản điểm. Chi tiết phép đo: [public-site](./public-site.md#xếp-hạng-và-hồ-sơ-vđv-phase-10).
 
 `public-players` lọc và sắp xếp tên/hạng tại PostgreSQL trước phân trang. Hồ sơ chuẩn dùng `p-<UUID>` (`publicPlayerSlug` trong shared), không lộ slug sinh từ tên thật. Query đệ quy giải chuỗi gộp có chống vòng lặp; slug cũ hoặc hồ sơ đã gộp trả `{redirectTo}` khi đích công khai. Proxy Next chuyển 301; đích ẩn/ngừng hoạt động trả null và trang Next 404. Hồ sơ chuẩn có 3 truy vấn SQL: thông tin + setting, hạng, giải đã đăng ký; lịch sử kết quả phân trang ở endpoint riêng, chỉ trận `OFFICIAL` không BYE/void trong giải và draw công khai.
-
 Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ảnh, vẫn có tên trong kết quả; không SĐT/email/ngày-năm sinh. Consent 2026-11-27: BTC giữ bằng chứng ngoài ứng dụng, chỉ bật hồ sơ mới sau xác nhận; giữ `player.showAge=false`, `noindex=true`, không Person/sitemap, không model consent/backfill. [Quyết định](../plans/261127-debt-closure/btc-consent-decisions.md). Cache gắn tag hồ sơ + `players/rankings/events/settings`; mutation gửi slug cũ và ID chuẩn. Điểm tab Thông tin lấy phiên bản tại `endDate`; `rankingRules.write` refresh sau lưu ma trận. Hợp đồng: `packages/shared/src/public-ranking-contract.ts`.
 
 ## Xác thực và phân quyền (phase 03)
@@ -642,6 +637,10 @@ Quy tắc chung:
 - Vai trò, `isActive`, `mustChangePassword` đọc từ DB mỗi request. Đổi quyền có hiệu lực ngay, và thu hồi phiên khi đổi vai trò hoặc khóa.
 - Ngưỡng đăng nhập, khóa, phiên, mật khẩu, và các setting phase 04 nằm ở `/settings` (`AppSetting`). Env chỉ giữ secret (`AUTH_SECRET`), URL (`ADMIN_PUBLIC_URL` cho Origin), `TRUST_PROXY_HOPS`, và trần kỹ thuật (`UPLOAD_MAX_IMAGE_BYTES`).
 - Ghi audit cho mọi thay đổi user, setting, mật khẩu, phiên, danh mục, giải, nội dung thi đấu, và ảnh.
+
+## Tài khoản người xem (public)
+
+Hệ xác thực thứ hai cho khách truy cập, tách khỏi admin (Better Auth riêng, bảng `Public*`, queue `public-mail`). Sơ đồ và chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public), [public-site](./public-site.md#tài-khoản-người-xem).
 
 ## Dịch vụ dùng chung trong api
 
@@ -728,22 +727,18 @@ Code phía admin (`apps/admin/src`):
 ## CMS, SEO và hardening (phase 11–12)
 
 CMS có API admin/public cho tin, video, trang tĩnh, tài trợ và liên hệ; mutation ghi audit atomic rồi enqueue publishing/revalidation sau commit. Worker có job hẹn giờ, sweep và dọn liên hệ. Public SSR dùng whitelist, lọc/phân trang ở API; HTML được sanitize lúc ghi và lúc hiển thị. Nội dung tiếng Anh dùng fallback vi; phase 12 bổ sung category/duration/footer group và setting động `news.categoryLabelsEn` với kiểm own-property/kiểu chuỗi.
-
 Sitemap chạy runtime qua `/sitemap.xml` và `/sitemap/[id]`, helpers ở `src/lib/sitemap.ts`/`sitemap-xml.ts`. Payload dùng public scope; bộ chia tuân thủ 50.000 URL và 50 MiB UTF-8 sau escape/wrapper, tự tạo index, không cắt URL. Root/chunk không thương lượng locale nhưng vẫn tính vào ngân sách search động trong proxy, kể cả request giả header prefetch. Có hai locale, canonical/hreflang, OG/Twitter và JSON-LD; quyết định consent 2026-11-27 tiếp tục loại hồ sơ VĐV khỏi sitemap/`Person`.
 
 `/:locale/search` là SSR tìm giải và VĐV qua hai hàm public hiện có, chạy song song và giữ kết quả bên còn hoạt động nếu một bên lỗi. Form GET chỉ nhận `q` đã chuẩn hóa/giới hạn; bỏ trống không gọi danh sách. Kết quả tìm không cache, dùng hạn mức search hiện có và metadata `noindex`; không bổ sung API tìm tin hoặc full-text. Chi tiết: [public-site](./public-site.md#tìm-kiếm).
 
 Helmet được đăng ký trước raw auth và bull-board. HTTP log chỉ giữ request id/method/route template/status; Better Auth và worker bỏ message/stack thô. `safeErrorSummary` chỉ xuất loại/mã được phép; Prisma mặc định không log (`log: []`). Client CSP vẫn report-only, chưa nonce, chưa nghiệm thu enforce; collector chỉ log origin/scheme marker/directive cho phép. Media public có CORP `cross-origin`, phần API còn lại giữ `same-origin`.
 
-Kiểm local thật ngày 2026-11-19: API tích hợp 32 ca/7 file; public Playwright 55 đạt/5 bỏ qua viewport, không lỗi; publish admin → BullMQ → SSR cache đổi trong 212 ms. Đây là DB `_test`, Redis thật và storage local; không đóng cổng staging, S3/CDN, khôi phục hoặc E2E giải đầy đủ. Nguồn và giới hạn: [API](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-phase-12-real-api.md), [client](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-2234-phase-12-bilingual-public-e2e.md), [deployment](./deployment-guide.md#cổng-nghiệm-thu-ra-mắt-phase-12).
-
 ## Chưa xây dựng
 
 | Hạng mục | Phase | Trạng thái |
 |---|---|---|
-| Queue nghiệp vụ khác | Phase sau | `QueueName` có `maintenance` (chưa có job), `media`, `import` và `revalidate` (đang dùng) |
+| Queue nghiệp vụ khác | Phase sau | `QueueName` có `maintenance` (chưa có job), `media`, `import`, `revalidate` và `public-mail` (đang dùng) |
 | Nghiệm thu CMS và SEO trên staging | 11–12 | Code và targeted local test đã có; còn deploy, toàn bộ ma trận vận hành CMS, storage/CDN thật và cổng ra mắt ([public-site](./public-site.md)) |
-| Sửa `site.name` trên `/settings` | — | Key có trong registry, chưa có editor |
 | `S3_PRESIGN_ENDPOINT`, `S3_PUBLIC_BASE_URL` | — | Không còn dùng (đã chọn thiết kế (b)). Vẫn nằm trong `env-schema.ts`, compose và `.env.example`. Gỡ ở lần dọn env |
 
 ## Quyết định kiến trúc
@@ -789,6 +784,7 @@ Kiểm local thật ngày 2026-11-19: API tích hợp 32 ca/7 file; public Playw
 | 37 | Lịch: thứ tự khóa `SubEvent` → `Draw` → `Group` → `EventSession` → `Match`. `scheduleVersion` tách khỏi `Match.version`, nên sửa lịch không làm trượt khóa kết quả và ngược lại | Thứ tự chung ngăn vòng chờ giữa xếp lịch, đổi giờ session và nhập tỷ số. Chi tiết: [scheduling](./scheduling.md#khóa-và-đồng-thời) |
 | 38 | Mở lại tỷ số khóa mọi nhánh của nội dung (QUALIFYING, GROUP, MAIN) trước khi khóa trận. Ảnh hưởng tính bằng hàm thuần `computeReopenImpact` dùng chung cho xem trước và thực thi | Mở lại có thể chạm suất ở nhánh khác. Xem trước và thực thi không lệch nhau. Chi tiết: [match-results](./match-results.md#mở-lại-trận) |
 | 39 | Mọi route ghi `/admin` phải đăng ký trong `ROUTE_TAG_RULES`: gửi tag hoặc ghi lý do không gửi | Route mới quên tag là lỗi cache âm thầm. Test e2e buộc người viết route phải quyết định. Chi tiết: [cache-revalidation](./cache-revalidation.md#quy-tắc-phủ-route) |
+| 40 | Tài khoản người xem là hệ Better Auth thứ hai: secret, cookie, bảng và đường vào HTTP tách khỏi admin. Token gửi thư chỉ nằm ở bảng outbox, queue chỉ mang id | Admin và người xem không lẫn phiên. Lỗi cấu hình hoặc Redis ở một bên không mở cửa bên kia. Token không lộ qua Redis, bull-board hay log |
 
 Lưu ý về mục 7 và 8: nguồn gốc là phase 01 và ghi nhận của chủ repo. Chưa đối chiếu lại trong lần viết này.
 
