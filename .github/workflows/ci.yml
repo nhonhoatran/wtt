@@ -82,6 +82,12 @@ jobs:
           RUSTFS_SECRET_KEY: ci-secret-key-only
           RUSTFS_VOLUMES: /data
         ports: ["9000:9000"]
+      mailpit:
+        image: axllent/mailpit:v1.34.0
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: "1"
+          MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+        ports: ["1025:1025", "8025:8025"]
     env:
       NODE_ENV: test
       APP_ENV: test
@@ -99,12 +105,17 @@ jobs:
       S3_BUCKET: kamito-tt-ci
       S3_FORCE_PATH_STYLE: "true"
       AUTH_SECRET: ci-auth-secret-0000000000000000000000
+      PUBLIC_AUTH_SECRET: ci-public-auth-secret-00000000000000
       REVALIDATE_SECRET: ci-revalidate-secret-00000000000000000
       SSR_INTERNAL_SECRET: ci-ssr-internal-secret-000000000000000
       IP_HASH_SALT: ci-ip-hash-salt-000000000000000000000000
       CLIENT_INTERNAL_URL: http://localhost:3001
       PUBLIC_SITE_URL: http://localhost:3001
       ADMIN_PUBLIC_URL: http://localhost:5173
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      MAIL_FROM: Kamito CI <no-reply@kamito.test>
+      MAILPIT_API_URL: http://localhost:8025
       UPLOAD_MAX_IMAGE_BYTES: "5242880"
       UPLOAD_ALLOWED_IMAGE_TYPES: image/jpeg,image/png,image/webp
       MEDIA_IMAGE_VARIANT_WIDTHS: 320,640,1280

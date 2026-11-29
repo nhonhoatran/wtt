@@ -19,6 +19,7 @@ export const apiEnvSchema = z
     S3_PRESIGN_ENDPOINT: z.string().url().optional(),
     S3_PUBLIC_BASE_URL: z.string().url().optional(),
     AUTH_SECRET: secretString,
+    PUBLIC_AUTH_SECRET: secretString,
     REVALIDATE_SECRET: secretString,
     SSR_INTERNAL_SECRET: secretString,
     IP_HASH_SALT: secretString,
@@ -42,8 +43,14 @@ export const apiEnvSchema = z
     if (!isQueuePrefixValid(env.QUEUE_PREFIX, env.APP_ENV)) {
       ctx.addIssue({ code: 'custom', path: ['QUEUE_PREFIX'], message: 'must be "kamito-tt:<APP_ENV>"' });
     }
-    const distinct = new Set([env.AUTH_SECRET, env.REVALIDATE_SECRET, env.SSR_INTERNAL_SECRET, env.IP_HASH_SALT]);
-    if (distinct.size !== 4) {
+    const distinct = new Set([
+      env.AUTH_SECRET,
+      env.PUBLIC_AUTH_SECRET,
+      env.REVALIDATE_SECRET,
+      env.SSR_INTERNAL_SECRET,
+      env.IP_HASH_SALT,
+    ]);
+    if (distinct.size !== 5) {
       ctx.addIssue({ code: 'custom', path: ['AUTH_SECRET'], message: 'secrets must differ per purpose' });
     }
   });

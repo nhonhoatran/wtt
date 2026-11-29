@@ -38,8 +38,8 @@ test('creates UUID-owned storage/artifacts, fixed origins and unique shared test
   assert.equal(run.env.E2E_FULL_UI_WORLD_FILE, path.join(run.directory, 'world.json'));
   assert.equal(run.env.API_INTERNAL_URL, 'http://localhost:3371');
   assert.equal(run.env.PUBLIC_SITE_URL, 'http://localhost:3373');
-  const secrets = ['AUTH_SECRET', 'REVALIDATE_SECRET', 'SSR_INTERNAL_SECRET', 'IP_HASH_SALT'].map((key) => run.env[key]);
-  assert.equal(new Set(secrets).size, 4);
+  const secrets = ['AUTH_SECRET', 'PUBLIC_AUTH_SECRET', 'REVALIDATE_SECRET', 'SSR_INTERNAL_SECRET', 'IP_HASH_SALT'].map((key) => run.env[key]);
+  assert.equal(new Set(secrets).size, 5);
   assert.ok(secrets.every((secret) => secret.length >= 32));
 });
 

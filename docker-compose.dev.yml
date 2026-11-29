@@ -50,6 +50,16 @@ services:
     volumes:
       - s3-data:/data
 
+  # Local SMTP sink + web UI/API for public-account mail. Never relays outbound.
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:${DEV_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${DEV_MAILPIT_UI_PORT:-8025}:8025"
+
   s3-init:
     image: amazon/aws-cli:2.39.3
     depends_on: [s3]

@@ -64,9 +64,11 @@ export function createRun(root, project, source, tag = randomUUID()) {
     E2E_FULL_UI_RUN_FILE: path.join(directory, 'run.json'), E2E_FULL_UI_OUTPUT_DIR: directory,
     E2E_FULL_UI_WORKER_READY_FILE: path.join(directory, 'worker-ready.json'),
     E2E_FULL_UI_WORKER_STOP_FILE: path.join(directory, 'worker-stop.json'),
+    // The worker validates SMTP at boot; this flow sends no public mail.
+    SMTP_HOST: 'localhost', SMTP_PORT: '1025', MAIL_FROM: 'Kamito Test <no-reply@kamito.test>',
     E2E_FULL_UI_WORKER_TIMEOUT_MS: '1800000', E2E_ADMIN_URL: 'http://localhost:3372',
   };
   // Every process in this run shares these test-only secrets; none are written to a tracked file.
-  for (const key of ['AUTH_SECRET', 'REVALIDATE_SECRET', 'SSR_INTERNAL_SECRET', 'IP_HASH_SALT']) env[key] = randomBytes(32).toString('hex');
+  for (const key of ['AUTH_SECRET', 'PUBLIC_AUTH_SECRET', 'REVALIDATE_SECRET', 'SSR_INTERNAL_SECRET', 'IP_HASH_SALT']) env[key] = randomBytes(32).toString('hex');
   return { runId, directory, env };
 }

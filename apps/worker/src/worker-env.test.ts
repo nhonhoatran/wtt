@@ -16,11 +16,16 @@ const base = {
   IMPORT_MAX_ROWS: '5000',
   CLIENT_INTERNAL_URL: 'http://client:3000',
   REVALIDATE_SECRET: 'test-revalidate-secret-0123456789abcdef',
+  PUBLIC_SITE_URL: 'http://localhost:3001',
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: '1025',
+  MAIL_FROM: 'Kamito <no-reply@example.vn>',
 };
 
 describe('loadWorkerEnv', () => {
   it('parses a valid env with defaults', () => {
     expect(loadWorkerEnv(base)).toMatchObject({ WORKER_HEALTH_PORT: 3010, LOG_LEVEL: 'info', MEDIA_WORKER_CONCURRENCY: 2, IMPORT_WORKER_CONCURRENCY: 1 });
+    expect(loadWorkerEnv(base)).toMatchObject({ SMTP_SECURE: false, PUBLIC_MAIL_WORKER_CONCURRENCY: 2, SMTP_PORT: 1025 });
     expect(loadWorkerEnv(base)).toMatchObject({ RANKING_WORKER_CONCURRENCY: 1, RANKING_DIRTY_SWEEP_INTERVAL_MINUTES: 10 });
   });
 
@@ -35,6 +40,22 @@ describe('loadWorkerEnv', () => {
   it('requires S3_* only for the s3 driver', () => {
     expect(() => loadWorkerEnv({ ...base, STORAGE_DRIVER: 's3' })).toThrow(/S3_BUCKET/);
     expect(loadWorkerEnv({ ...base, STORAGE_DRIVER: 's3', S3_ENDPOINT: 'http://h', S3_REGION: 'r', S3_ACCESS_KEY_ID: 'a', S3_SECRET_ACCESS_KEY: 'b', S3_BUCKET: 'c' }).S3_BUCKET).toBe('c');
+  });
+
+  it.each(['SMTP_HOST', 'SMTP_PORT', 'MAIL_FROM', 'PUBLIC_SITE_URL'])('names missing %s', (name) => {
+    expect(() => loadWorkerEnv({ ...base, [name]: undefined })).toThrow(new RegExp(`${name}: missing`));
+  });
+
+  it('requires SMTP_USER and SMTP_PASSWORD together', () => {
+    expect(() => loadWorkerEnv({ ...base, SMTP_USER: 'u' })).toThrow(/SMTP_PASSWORD/);
+    expect(() => loadWorkerEnv({ ...base, SMTP_PASSWORD: 'p' })).toThrow(/SMTP_PASSWORD/);
+    expect(loadWorkerEnv({ ...base, SMTP_USER: 'u', SMTP_PASSWORD: 'p' })).toMatchObject({ SMTP_USER: 'u', SMTP_PASSWORD: 'p' });
+  });
+
+  it('parses SMTP_SECURE and rejects other values', () => {
+    expect(loadWorkerEnv({ ...base, SMTP_SECURE: 'true' }).SMTP_SECURE).toBe(true);
+    expect(loadWorkerEnv({ ...base, SMTP_SECURE: 'false' }).SMTP_SECURE).toBe(false);
+    expect(() => loadWorkerEnv({ ...base, SMTP_SECURE: 'yes' })).toThrow(/SMTP_SECURE/);
   });
 
   it('rejects invalid variant widths', () => {

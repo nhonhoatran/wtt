@@ -31,12 +31,23 @@ export const workerEnvSchema = z
     REVALIDATE_SECRET: secretString,
     REVALIDATE_TIMEOUT_MS: positiveInt.default(5_000),
     REVALIDATE_WORKER_CONCURRENCY: positiveInt.default(2),
+    PUBLIC_SITE_URL: z.string().url(),
+    SMTP_HOST: requiredString,
+    SMTP_PORT: positiveInt,
+    SMTP_SECURE: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    MAIL_FROM: requiredString,
+    PUBLIC_MAIL_WORKER_CONCURRENCY: positiveInt.default(2),
   })
   .superRefine((env, ctx) => {
     if (!isQueuePrefixValid(env.QUEUE_PREFIX, env.APP_ENV)) {
       ctx.addIssue({ code: 'custom', path: ['QUEUE_PREFIX'], message: 'must be "kamito-tt:<APP_ENV>"' });
     }
     refineStorageEnv(env, ctx);
+    if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+      ctx.addIssue({ code: 'custom', path: ['SMTP_PASSWORD'], message: 'SMTP_USER and SMTP_PASSWORD must be set together' });
+    }
     try {
       parseVariantWidths(env.MEDIA_IMAGE_VARIANT_WIDTHS);
     } catch (error) {
