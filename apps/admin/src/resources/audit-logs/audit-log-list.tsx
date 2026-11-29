@@ -3,7 +3,7 @@ import { Descriptions, Table, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { ListFilterBar } from '../../components/list-filter-bar';
 import { useListPageSize } from '../../providers/use-list-page-size';
-import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, type AuditLogRecord, toOptions } from './audit-log-labels';
+import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS, type AuditLogRecord, auditActorText, toOptions } from './audit-log-labels';
 import { useTableScroll } from '../../components/use-table-scroll';
 
 const json = (value: unknown) => (value === null || value === undefined ? '—' : JSON.stringify(value, null, 2));
@@ -72,7 +72,7 @@ export function AuditLogList() {
         <Table.Column<AuditLogRecord>
           key="actor"
           title="Người thực hiện"
-          render={(_, row) => (row.actorType === 'SYSTEM' ? 'Hệ thống' : (row.actorName ?? row.actorId))}
+          render={(_, row) => auditActorText(row)}
         />
         <Table.Column<AuditLogRecord>
           dataIndex="action"

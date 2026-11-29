@@ -13,6 +13,7 @@ import {
   OrderedListOutlined,
   PlaySquareOutlined,
   ProfileOutlined,
+  SafetyCertificateOutlined,
   ReadOutlined,
   SettingOutlined,
   SolutionOutlined,
@@ -23,7 +24,7 @@ import {
   UserOutlined,
   UsergroupAddOutlined,
 } from '@ant-design/icons';
-import { can, type PermissionResource, type UserRoleName } from '@kamito/shared';
+import { can, type PermissionAction, type PermissionResource, type UserRoleName } from '@kamito/shared';
 import type { ComponentType } from 'react';
 
 export type MenuIcon = ComponentType;
@@ -34,6 +35,8 @@ export interface MenuItemDef {
   path: string;
   resource: PermissionResource;
   icon: MenuIcon;
+  /** Permission needed to see the item; defaults to `list`. */
+  action?: PermissionAction;
   /** bull-board is served by the API, outside the SPA router. */
   external?: boolean;
 }
@@ -71,6 +74,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
     placement: 'main',
     items: [
       { key: 'players', label: 'Vận động viên', path: '/players', resource: 'players', icon: UsergroupAddOutlined },
+      { key: 'player-claims', label: 'Yêu cầu liên kết VĐV', path: '/player-claims', resource: 'players', action: 'update', icon: SafetyCertificateOutlined },
       { key: 'pairs', label: 'Cặp đôi', path: '/pairs', resource: 'players', icon: TeamOutlined },
       { key: 'imports', label: 'Lịch sử import', path: '/imports', resource: 'tournaments', icon: InboxOutlined },
     ],
@@ -135,7 +139,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
 ];
 
 export function visibleMenuGroups(role: UserRoleName): MenuGroupDef[] {
-  return MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => can(role, item.resource, 'list')) }))
+  return MENU_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => can(role, item.resource, item.action ?? 'list')) }))
     .filter((group) => group.items.length > 0);
 }
 

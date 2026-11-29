@@ -6,6 +6,7 @@ import { MediaUploadField } from '../../components/media-upload-field';
 import { SlugInput } from '../../components/slug-input';
 import { DATE_ONLY_FORMAT, DISPLAY_DATE_FORMAT, type EventRecord } from './event-labels';
 import type { EventFormValues } from './event-form-values';
+import { RegistrationWindowField } from './event-registration-window-field';
 import { useCatalogSelect } from './use-catalog-options';
 
 interface EventFormSectionsProps {
@@ -103,6 +104,10 @@ export function EventFormSections({ form, event, defaultDurationDays }: EventFor
         <Form.Item name="venueId" label="Địa điểm" extra="Không bắt buộc.">
           <Select {...venues.selectProps} allowClear placeholder="Chọn địa điểm" />
         </Form.Item>
+      </Card>
+
+      <Card title="Đăng ký trực tuyến">
+        <RegistrationWindowField />
       </Card>
 
       <Card title="Hiển thị">

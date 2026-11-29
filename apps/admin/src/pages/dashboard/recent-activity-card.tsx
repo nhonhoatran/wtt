@@ -3,10 +3,10 @@ import { Card, Empty, Flex, List, Skeleton, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { Link } from 'react-router';
 import { apiFetch } from '../../api/http-client';
-import { AUDIT_ACTION_LABELS } from '../../resources/audit-logs/audit-log-labels';
+import { AUDIT_ACTION_LABELS, auditActorText } from '../../resources/audit-logs/audit-log-labels';
 import { recentActivityKey, type RecentActivityRow } from './dashboard-types';
 
-const actorText = (row: RecentActivityRow) => (row.actorType === 'SYSTEM' ? 'Hệ thống' : (row.actorName ?? 'Người dùng đã xóa'));
+const actorText = (row: RecentActivityRow) => auditActorText(row, 'Người dùng đã xóa');
 
 /** Rendered only for roles that may list audit logs; the API enforces the same permission. */
 export function RecentActivityCard({ limit }: { limit: number }) {

@@ -9,6 +9,7 @@ import type { CurrentUser } from '../../providers/current-user';
 import { DASHBOARD_SUMMARY_KEY, type DashboardSummary } from './dashboard-types';
 import { LiveEventsCard } from './live-events-card';
 import { todayText } from './pending-match-status';
+import { OnlineRequestsCard } from './online-requests-card';
 import { PendingMatchesTable } from './pending-matches-table';
 import { QuickActionsCard } from './quick-actions-card';
 import { RecentActivityCard } from './recent-activity-card';
@@ -73,6 +74,7 @@ export function DashboardPage({ user }: { user: CurrentUser }) {
         <Col xs={24} xl={8}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: token.margin }}>
             <QuickActionsCard permissions={user.permissions} />
+            <OnlineRequestsCard />
             {has('audit-logs.list') && data && data.recentActivityLimit > 0 && <RecentActivityCard limit={data.recentActivityLimit} />}
           </div>
         </Col>

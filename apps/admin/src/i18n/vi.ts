@@ -39,6 +39,7 @@ export const vi: Record<string, string> = {
   'sponsors.titles.create': 'Thêm nhà tài trợ',
   'sponsors.titles.edit': 'Sửa nhà tài trợ',
   'sponsors.titles.show': 'Chi tiết nhà tài trợ',
+  'player-claims.titles.list': 'Yêu cầu liên kết VĐV',
   'table.actions': 'Thao tác',
   'notifications.success': 'Thành công',
   'notifications.error': 'Lỗi (mã {{statusCode}})',

@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs';
-import { DATE_ONLY_FORMAT, type EventRecord } from './event-labels';
+import { DATE_ONLY_FORMAT, toWindowBody, toWindowFormValues, WINDOW_CLOSES_ERROR_SLOT, type EventRecord, type RegistrationWindowFormValues } from './event-labels';
 
-export interface EventFormValues {
+export interface EventFormValues extends RegistrationWindowFormValues {
   name: string;
   slug?: string;
   eventTypeId?: string;
@@ -28,7 +28,8 @@ const blankToNull = (value: string | null | undefined) => value?.trim() || null;
 
 /** Form -> request body. Cleared inputs become null so the API clears the stored value. */
 export function toEventPayload(values: EventFormValues): Record<string, unknown> {
-  const { startDate, endDate, ...rest } = values;
+  // Window pickers are form-only; the API takes one `registrationWindow` object.
+  const { startDate, endDate, registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime, ...rest } = values;
   const payload: Record<string, unknown> = {
     ...rest,
     startDate: startDate?.format(DATE_ONLY_FORMAT),
@@ -36,12 +37,14 @@ export function toEventPayload(values: EventFormValues): Record<string, unknown>
     venueId: values.venueId ?? null,
     bannerMediaId: values.bannerMediaId ?? null,
     ticketUrl: blankToNull(values.ticketUrl),
+    registrationWindow: toWindowBody({ registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime }),
   };
   for (const key of ['city', 'nameEn', 'shortName', 'presentedBy', 'summary', 'summaryEn'] as const) {
     if (key in values) payload[key] = blankToNull(values[key]);
   }
   if ('infoBody' in values) payload.infoBody = values.infoBody || null;
   if ('infoBodyEn' in values) payload.infoBodyEn = values.infoBodyEn || null;
+  delete payload[WINDOW_CLOSES_ERROR_SLOT];
   return payload;
 }
 
@@ -67,5 +70,6 @@ export function toEventFormValues(event: EventRecord): EventFormValues {
     infoBody: event.infoBody,
     infoBodyEn: event.infoBodyEn,
     showInfoTab: event.showInfoTab,
+    ...toWindowFormValues(event.registrationWindow),
   };
 }

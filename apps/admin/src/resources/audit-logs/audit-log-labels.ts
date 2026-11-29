@@ -73,6 +73,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'user.admin.restore.cli': 'Khôi phục quản trị (dòng lệnh)',
   'auth.password.change': 'Đổi mật khẩu',
   'auth.step-up.failed': 'Nhập lại mật khẩu sai',
+  'playerClaim.create': 'Gửi yêu cầu liên kết VĐV',
+  'playerClaim.approve': 'Duyệt yêu cầu liên kết VĐV',
+  'playerClaim.reject': 'Từ chối yêu cầu liên kết VĐV',
+  'playerClaim.revoke': 'Gỡ liên kết VĐV',
+  'registration.create': 'Gửi đăng ký trực tuyến',
+  'registration.cancel': 'Hủy đăng ký trực tuyến',
+  'registration.approve': 'Duyệt đăng ký trực tuyến',
+  'registration.reject': 'Từ chối đăng ký trực tuyến',
   'setting.update': 'Đổi cài đặt',
   'setting.reset': 'Khôi phục cài đặt mặc định',
 };
@@ -87,12 +95,19 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   Player: 'Vận động viên',
 };
 
+/** Who did it: staff name, system, or a public visitor (id prefix only; no personal data in the log). */
+export function auditActorText(row: Pick<AuditLogRecord, 'actorType' | 'actorId' | 'actorName'>, deletedLabel?: string): string {
+  if (row.actorType === 'SYSTEM') return 'Hệ thống';
+  if (row.actorType === 'PUBLIC_USER') return `Người xem (tài khoản công khai) ${row.actorId.slice(0, 8)}`;
+  return row.actorName ?? deletedLabel ?? row.actorId;
+}
+
 export const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 
 export interface AuditLogRecord {
   id: string;
-  actorType: 'USER' | 'SYSTEM';
+  actorType: 'USER' | 'SYSTEM' | 'PUBLIC_USER';
   actorId: string;
   actorName: string | null;
   action: string;

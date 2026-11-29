@@ -6,6 +6,7 @@ type MessageApi = ReturnType<typeof App.useApp>['message'];
 export const WARNING_LABELS: Record<string, string> = {
   PUBLIC_REFRESH_DELAYED: 'Đã lưu. Trang công khai sẽ cập nhật chậm hơn',
   ARTICLE_PUBLISHING_DELAYED: 'Đã lưu lịch đăng. Tác vụ đăng đang chậm; hệ thống sẽ kiểm tra lại tự động',
+  ACCOUNT_NOTICE_DELAYED: 'Đã lưu. Email thông báo cho người xem sẽ gửi chậm',
   RANKING_RECOMPUTE_DELAYED: 'Đã lưu. Bảng xếp hạng sẽ cập nhật chậm hơn',
   RANKING_SNAPSHOT_REBUILD_SUGGESTED: 'Nên tạo lại bản chụp xếp hạng mới vì VĐV đã được gộp',
 };

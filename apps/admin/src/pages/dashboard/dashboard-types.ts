@@ -48,7 +48,7 @@ export interface PendingMatchesPage {
 
 export interface RecentActivityRow {
   id: string;
-  actorType: 'USER' | 'SYSTEM';
+  actorType: 'USER' | 'SYSTEM' | 'PUBLIC_USER';
   actorId: string;
   actorName: string | null;
   action: string;

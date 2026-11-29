@@ -1,5 +1,9 @@
-import type { EventLifecycle } from '@kamito/shared';
-import dayjs from 'dayjs';
+import type { AdminRegistrationWindowView, EventLifecycle, RegistrationWindowInput } from '@kamito/shared';
+import dayjs, { type Dayjs } from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat.js';
+
+// antd extends this too; repeated here so the pure helpers below also run under node --test.
+dayjs.extend(customParseFormat);
 
 export interface EventRecord {
   id: string;
@@ -25,6 +29,8 @@ export interface EventRecord {
   infoBody: string | null;
   infoBodyEn: string | null;
   showInfoTab: boolean;
+  /** Wall clock in `timezone` plus the ISO instants; null while online registration has no window. */
+  registrationWindow?: AdminRegistrationWindowView | null;
   updatedAt: string;
   lifecycle: EventLifecycle;
   eventType: { id: string; name: string; colorHex: string | null; tier: { colorHex: string } };
@@ -67,3 +73,53 @@ export const formatDateRange = (event: Pick<EventRecord, 'startDate' | 'endDate'
   `${dayjs(event.startDate).format(DISPLAY_DATE_FORMAT)} – ${dayjs(event.endDate).format(DISPLAY_DATE_FORMAT)}`;
 
 export const eventTypeColor = (event: Pick<EventRecord, 'eventType'>) => event.eventType.colorHex ?? event.eventType.tier.colorHex;
+
+/** Form side of the online registration window: pickers hold wall-clock values of the event timezone, never converted. */
+export interface RegistrationWindowFormValues {
+  registrationWindowEnabled?: boolean;
+  opensDate?: Dayjs | null;
+  opensTime?: Dayjs | null;
+  closesDate?: Dayjs | null;
+  closesTime?: Dayjs | null;
+}
+
+export const WINDOW_ORDER_MESSAGE = 'Giờ đóng phải sau giờ mở';
+/** The API reports window problems under these keys; the form registers a hidden field for each so the error has a place to show. */
+export const WINDOW_ERROR_SLOT = 'registrationWindow';
+export const WINDOW_CLOSES_ERROR_SLOT = 'registrationWindow.closesTime';
+
+const wallClock = (date: Dayjs, time: Dayjs) => `${date.format(DATE_ONLY_FORMAT)}T${time.format(TIME_FORMAT)}`;
+
+/** Request body of `registrationWindow`: the four strings as typed, or null (toggle off) to clear the window. */
+export function toWindowBody(values: RegistrationWindowFormValues): RegistrationWindowInput {
+  const { registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime } = values;
+  // The form requires all four while the toggle is on, so an incomplete set only means "no window".
+  if (!registrationWindowEnabled || !opensDate || !opensTime || !closesDate || !closesTime) return null;
+  return {
+    opensDate: opensDate.format(DATE_ONLY_FORMAT),
+    opensTime: opensTime.format(TIME_FORMAT),
+    closesDate: closesDate.format(DATE_ONLY_FORMAT),
+    closesTime: closesTime.format(TIME_FORMAT),
+  };
+}
+
+/** Event view -> form values; the wall-clock parts are already in the event timezone. */
+export function toWindowFormValues(
+  view: Pick<AdminRegistrationWindowView, 'opensDate' | 'opensTime' | 'closesDate' | 'closesTime'> | null | undefined,
+): RegistrationWindowFormValues {
+  if (!view) return { registrationWindowEnabled: false };
+  return {
+    registrationWindowEnabled: true,
+    opensDate: dayjs(view.opensDate),
+    opensTime: dayjs(view.opensTime, TIME_FORMAT),
+    closesDate: dayjs(view.closesDate),
+    closesTime: dayjs(view.closesTime, TIME_FORMAT),
+  };
+}
+
+/** Same rule as the API: closing must be after opening (both wall clock in the same zone). Null while a part is empty. */
+export function windowOrderError(values: RegistrationWindowFormValues): string | null {
+  const { opensDate, opensTime, closesDate, closesTime } = values;
+  if (!opensDate || !opensTime || !closesDate || !closesTime) return null;
+  return wallClock(opensDate, opensTime) < wallClock(closesDate, closesTime) ? null : WINDOW_ORDER_MESSAGE;
+}

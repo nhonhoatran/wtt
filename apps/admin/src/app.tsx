@@ -33,6 +33,7 @@ import { PairList } from './resources/pairs/pair-list';
 import { PlayerCreate } from './resources/players/player-create';
 import { PlayerEdit } from './resources/players/player-edit';
 import { PlayerList } from './resources/players/player-list';
+import { PlayerClaimList } from './resources/player-claims/player-claim-list';
 import { UserCreate } from './resources/users/user-create';
 import { UserEdit } from './resources/users/user-edit';
 import { UserList } from './resources/users/user-list';
@@ -49,6 +50,7 @@ const resources = [
   { name: 'events', list: '/events', create: '/events/create', show: '/events/:id', meta: { label: 'Giải đấu' } },
   ...catalogResources,
   { name: 'players', list: '/players', create: '/players/create', edit: '/players/:id/edit', meta: { label: 'Vận động viên' } },
+  { name: 'player-claims', list: '/player-claims', meta: { label: 'Yêu cầu liên kết VĐV' } },
   { name: 'pairs', list: '/pairs', meta: { label: 'Cặp đôi' } },
   { name: 'imports', list: '/imports', show: '/imports/:id', meta: { label: 'Lịch sử import' } },
   ...rankingResources,
@@ -110,6 +112,7 @@ function AdminApplication() {
                     <Route path="/players" element={<RequireAccess resource="players" action="list"><PlayerList /></RequireAccess>} />
                     <Route path="/players/create" element={<RequireAccess resource="players" action="create"><PlayerCreate /></RequireAccess>} />
                     <Route path="/players/:id/edit" element={<RequireAccess resource="players" action="read"><PlayerEdit /></RequireAccess>} />
+                    <Route path="/player-claims" element={<RequireAccess resource="players" action="update"><PlayerClaimList /></RequireAccess>} />
                     <Route path="/pairs" element={<RequireAccess resource="players" action="list"><PairList /></RequireAccess>} />
                     <Route path="/imports" element={<RequireAccess resource="tournaments" action="list"><ImportList /></RequireAccess>} />
                     <Route path="/imports/:id" element={<RequireAccess resource="tournaments" action="read"><ImportDetailPage /></RequireAccess>} />

@@ -13,6 +13,7 @@ import { EventHubHeader } from './event-hub-header';
 import { EventProgressStepper } from './event-progress-stepper';
 import { EventInfoTab } from './event-info-tab';
 import type { HubTabContext } from './hub-tab-context';
+import { OnlineRegistrationsTab } from './online-registrations-tab';
 import { ResultsTab } from './results-tab';
 import { ScheduleTab } from './schedule-tab';
 import { SubEventsTab } from './sub-events-tab';
@@ -29,6 +30,7 @@ const HUB_TABS: HubTabDef[] = [
   { key: 'info', label: 'Thông tin', render: (context) => <EventInfoTab {...context} /> },
   { key: 'sub-events', label: 'Nội dung thi đấu', render: (context) => <SubEventsTab {...context} /> },
   { key: 'entries', label: 'Danh sách đăng ký', render: (context) => <EntriesTab {...context} /> },
+  { key: 'online-registrations', label: 'Đăng ký trực tuyến', render: (context) => <OnlineRegistrationsTab {...context} /> },
   { key: 'draws', label: 'Bốc thăm', render: (context) => <DrawsTab {...context} /> },
   { key: 'schedule', label: 'Lịch thi đấu', render: (context) => <ScheduleTab {...context} /> },
   { key: 'results', label: 'Kết quả', render: (context) => <ResultsTab {...context} /> },
@@ -80,7 +82,7 @@ export function EventHubPage() {
     );
   }
 
-  const tabs = HUB_TABS.filter((item) => (item.key !== 'sponsors' || canListSponsors) && (item.key !== 'results' || canListMatches));
+  const tabs = HUB_TABS.filter((item) => (item.key !== 'sponsors' || canListSponsors) && (item.key !== 'results' || canListMatches) && (item.key !== 'online-registrations' || canUpdate));
   const activeKey = tabs.find((item) => item.key === tab)?.key ?? DEFAULT_TAB;
   const context: HubTabContext = { event: data, canUpdate, canCreate, canDelete, onChanged };
 
