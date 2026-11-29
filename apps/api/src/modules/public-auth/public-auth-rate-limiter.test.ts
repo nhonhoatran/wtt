@@ -20,6 +20,8 @@ describe('PublicAuthRateLimiter', () => {
   const limits = settingsWith({
     [publicAuthSettings.publicAuthSignUpIpMax.key]: 2,
     [publicAuthSettings.publicAuthMailEmailMax.key]: 1,
+    [publicAuthSettings.publicAccountLookupUserMax.key]: 2,
+    [publicAuthSettings.publicAccountWriteUserMax.key]: 1,
     [publicAuthSettings.publicAuthWindowSeconds.key]: 3600,
   });
 
@@ -85,5 +87,26 @@ describe('PublicAuthRateLimiter', () => {
     await expect(limiter.hit('sign-up', 'ip', 'closed')).rejects.toMatchObject({ status: 503 });
     await expect(limiter.enforce('mail', 'ip', 'closed', () => undefined)).rejects.toMatchObject({ status: 503 });
     expect(await limiter.allowMailTo('person@example.test')).toBe(false);
+  });
+
+  it('counts per user and bucket for the visitor account endpoints', async () => {
+    const limiter = new PublicAuthRateLimiter(redis, env, limits);
+    const user = randomUUID();
+    const noop = () => undefined;
+    await limiter.enforceUser('account-write', user, noop);
+    let retryAfter = 0;
+    await expect(limiter.enforceUser('account-write', user, (seconds) => { retryAfter = seconds; })).rejects.toMatchObject({ status: 429, response: { code: 'RATE_LIMITED' } });
+    expect(retryAfter).toBeGreaterThan(0);
+    // Other bucket and other user are untouched.
+    await limiter.enforceUser('account-lookup', user, noop);
+    await limiter.enforceUser('account-write', randomUUID(), noop);
+    const keys = await redis.keys(`${env.QUEUE_PREFIX}:public-auth:account-*`);
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.some((key) => key.includes(user))).toBe(false);
+  });
+
+  it('answers 503 for account buckets when Redis is unreachable', async () => {
+    const limiter = new PublicAuthRateLimiter(dead, env, limits);
+    await expect(limiter.enforceUser('account-lookup', randomUUID(), () => undefined)).rejects.toMatchObject({ status: 503 });
   });
 });

@@ -15,6 +15,8 @@ export interface AuditEntry {
   reason?: string;
   /** Omit for system jobs/CLI; then the actor is "system". */
   actorUserId?: string;
+  /** Visitor account acting; recorded as actorType PUBLIC_USER and wins over the request-context admin user. */
+  actorPublicUserId?: string;
 }
 
 type AuditWriter = Pick<Prisma.TransactionClient, 'auditLog'>;
@@ -30,10 +32,12 @@ export class AuditService {
   async record(entry: AuditEntry, tx: AuditWriter = this.prisma): Promise<void> {
     const context = getRequestContext();
     const userId = entry.actorUserId ?? context?.userId;
+    const actor = entry.actorPublicUserId
+      ? { actorType: AuditActorType.PUBLIC_USER, actorId: entry.actorPublicUserId }
+      : { actorType: userId ? AuditActorType.USER : AuditActorType.SYSTEM, actorId: userId ?? SYSTEM_ACTOR_ID };
     await tx.auditLog.create({
       data: {
-        actorType: userId ? AuditActorType.USER : AuditActorType.SYSTEM,
-        actorId: userId ?? SYSTEM_ACTOR_ID,
+        ...actor,
         action: entry.action,
         entity: entry.entity,
         entityId: entry.entityId,

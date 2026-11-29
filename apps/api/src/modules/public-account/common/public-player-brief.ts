@@ -1,0 +1,13 @@
+import type { Prisma } from '@kamito/db';
+import type { PublicPlayerLookupItem } from '@kamito/shared';
+
+export const PLAYER_BRIEF_SELECT = { id: true, fullName: true, publicDisplayName: true, club: true } satisfies Prisma.PlayerSelect;
+
+export type PlayerBriefRow = Prisma.PlayerGetPayload<{ select: typeof PLAYER_BRIEF_SELECT }>;
+
+/** Whitelist for visitors: an alias suppresses the legal name; no code, birth data or contact. */
+export const toPlayerBrief = (row: PlayerBriefRow): PublicPlayerLookupItem => ({
+  id: row.id,
+  name: row.publicDisplayName ?? row.fullName,
+  club: row.club,
+});

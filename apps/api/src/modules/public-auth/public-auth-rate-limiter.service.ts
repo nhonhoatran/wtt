@@ -8,7 +8,8 @@ import type { ApiEnv } from '../../common/config/env-schema.js';
 import { REDIS_CONNECTION } from '../queue/redis-connection.provider.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 
-export type PublicAuthBucket = 'sign-in' | 'sign-up' | 'mail' | 'mail-email';
+export type PublicAuthBucket = 'sign-in' | 'sign-up' | 'mail' | 'mail-email' | 'account-lookup' | 'account-write';
+export type PublicAccountBucket = Extract<PublicAuthBucket, 'account-lookup' | 'account-write'>;
 export type RedisFailureMode = 'open' | 'closed';
 
 const INCR_WITH_EXPIRY = `
@@ -21,6 +22,8 @@ const MAX_SETTING = {
   'sign-up': publicAuthSettings.publicAuthSignUpIpMax,
   mail: publicAuthSettings.publicAuthMailIpMax,
   'mail-email': publicAuthSettings.publicAuthMailEmailMax,
+  'account-lookup': publicAuthSettings.publicAccountLookupUserMax,
+  'account-write': publicAuthSettings.publicAccountWriteUserMax,
 } as const;
 
 /** Fixed-window counters in Redis (shared by every API replica); subjects are hashed so Redis holds no PII. */
@@ -58,9 +61,17 @@ export class PublicAuthRateLimiter {
   }
 
   /** Throws 429 when the per-IP bucket is exhausted; `setRetryAfter` lets the caller put the header on the response. */
-  async enforce(bucket: Exclude<PublicAuthBucket, 'mail-email'>, ip: string, onRedisError: RedisFailureMode, setRetryAfter: (seconds: number) => void): Promise<void> {
+  async enforce(bucket: Exclude<PublicAuthBucket, 'mail-email' | PublicAccountBucket>, ip: string, onRedisError: RedisFailureMode, setRetryAfter: (seconds: number) => void): Promise<void> {
     // An IPv6 /64 is one visitor; rotating addresses inside it must not mint fresh buckets.
     const wait = await this.hit(bucket, rateLimitKey(ip), onRedisError);
+    if (wait === 0) return;
+    setRetryAfter(wait);
+    throw new HttpException({ code: 'RATE_LIMITED', message: 'Too many requests' }, HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  /** Per-user cap of the signed-in visitor endpoints; fails closed (503) when Redis is down, 429 + Retry-After when exhausted. */
+  async enforceUser(bucket: PublicAccountBucket, publicUserId: string, setRetryAfter: (seconds: number) => void): Promise<void> {
+    const wait = await this.hit(bucket, `user:${publicUserId}`, 'closed');
     if (wait === 0) return;
     setRetryAfter(wait);
     throw new HttpException({ code: 'RATE_LIMITED', message: 'Too many requests' }, HttpStatus.TOO_MANY_REQUESTS);

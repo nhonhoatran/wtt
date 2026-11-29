@@ -24,5 +24,6 @@ import { PublicSessionGuard } from './public-session.guard.js';
     },
     PublicAuthService,
   ],
+  exports: [PublicSessionGuard, PUBLIC_AUTH_INSTANCE, PublicAuthRateLimiter, SsrInternalGuard],
 })
 export class PublicAuthModule {}
