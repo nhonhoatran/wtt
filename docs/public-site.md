@@ -112,6 +112,7 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/videos/:slug` | — | `getVideo` | Iframe chỉ tải sau khi người dùng bấm phát |
 | `/pages/:slug` | — | `getStaticPage` | Trang tĩnh đã công bố |
 | `/account` | — | `getPublicSession` (`lib/public-auth/public-session.ts`) | Cần đăng nhập; không có phiên thì chuyển về `sign-in`. Không cache, `noindex` |
+| `/account/register/:eventSlug` | — | `getRegistrationContext` (`lib/public-account/account-loaders.ts`) | Cần đăng nhập; không có phiên thì chuyển `sign-in?next=`. Slug không có giải thì 404. `noindex`, không cache |
 | `/sign-in`, `/sign-up`, `/forgot-password` | — | Server Action (`lib/public-auth/`) | Form tài khoản người xem. `noindex`, không cache |
 | `/verify-email`, `/reset-password` | — | Server Action, token đọc từ `#token=` | Token nằm ở fragment. `noindex`, không cache |
 | `/contact` | — | Server Action → API | Next proxy trả HTTP 429 khi vượt hạn mức theo IP; API kiểm tra bổ sung |
@@ -300,6 +301,30 @@ Quy tắc:
 
 - Bucket `auth` (`PUBLIC_AUTH_PAGE_POST_LIMIT`): tối đa 30 POST mỗi IP trong 60 giây tới sáu trang tài khoản. Dùng `contactRateLimitRetryAfter()` (`lib/public-contact-rate-limit.ts`) với Redis dùng chung, fallback cục bộ khi Redis lỗi. Vượt ngưỡng thì 429 kèm `Retry-After`; `/vi` có thông báo tiếng Việt.
 - Đây là trần kỹ thuật của trang, không phải setting. Giới hạn nghiệp vụ theo IP và theo địa chỉ email nằm ở API, xem [auth-and-rbac](./auth-and-rbac.md#giới-hạn-tốc-độ).
+
+### Liên kết VĐV và đăng ký (phase 16)
+
+Quy tắc API và dữ liệu: [online-registration](./online-registration.md). Thành phần nằm trong `apps/client/src/components/account/` và `components/events/event-registration-cta.tsx`.
+
+| Thành phần | Vai trò |
+|---|---|
+| `PlayerLookupForm` | Tìm VĐV công khai theo tên, chọn để xin nhận hồ sơ hoặc chọn bạn đánh đôi |
+| `MyPlayersSection` | VĐV đã liên kết và yêu cầu nhận hồ sơ, theo trạng thái |
+| `NewProfileRequestForm` | Gửi hồ sơ VĐV mới: họ tên, giới tính, ngày sinh đủ (`YYYY-MM-DD`), CLB không bắt buộc |
+| `registration-form.tsx` | Chọn nội dung và 1 hoặc 2 VĐV để đăng ký |
+| `MyRegistrationsSection` | Đăng ký của tôi, nút hủy khi còn `PENDING` |
+| `EventRegistrationCta` | Nút đăng ký trên trang giải |
+
+Quy tắc:
+- **Hồ sơ mới chỉ hiện giá trị của chính người gửi.** Không có trường ghi chú tự do.
+- **Tìm VĐV chỉ thấy người đã công khai.** Kết quả gồm `id`, tên, CLB. Không có giới tính hay năm sinh.
+- **Thông báo không nói về tư cách.** Người xem chỉ thấy trạng thái "cần BTC xem xét", không thấy lý do đủ tuổi hay trùng.
+- **CTA theo cửa sổ đăng ký** (`registrationCtaState`, `shared/registration-window.ts`). Không có cửa sổ hoặc `DISABLED`: ẩn. Chưa mở: hiện giờ mở. Đã đóng: hiện đã đóng. Đang mở: chỉ hiện khi có nội dung còn nhận đăng ký (chưa có nhánh hoặc bảng công bố). Tính trên payload đã cache, không gọi API theo phiên.
+- **Trang đăng ký** `/{locale}/account/register/{slug}`: đăng nhập rồi quay lại theo `next`. `safeRegisterNext` (`lib/public-account/safe-next-path.ts`) chỉ cho đường dẫn đăng ký cùng locale, còn lại trả `null`. Form đăng nhập giữ `next` qua trường ẩn; sau khi đăng nhập, action redirect về `next` đã kiểm, không có thì về `/account`. Trang đăng ký có `noindex` trong metadata và header.
+- **Proxy:** đường dẫn đăng ký khớp `AUTH_PAGE_PATH` nên có `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, no-store`, và POST bị giới hạn bucket `auth` như các trang tài khoản.
+- **Header** vẫn đọc `site.registrationUrl` (link ngoài, mở tab mới). Không liên quan tới trang đăng ký trực tuyến.
+
+Trạng thái tại 2026-11-29: đã gắn vào trang. `account/page.tsx` có `MyPlayersSection` và `MyRegistrationsSection` dưới `AccountPanel`. `account/register/[eventSlug]/page.tsx` dựng `RegistrationForm`. `EventRegistrationCta` nằm trên trang giải, sau `SubEventCards`.
 
 ## Dữ liệu và cache
 

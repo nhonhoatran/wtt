@@ -642,6 +642,8 @@ Quy tắc chung:
 
 Hệ xác thực thứ hai cho khách truy cập, tách khỏi admin (Better Auth riêng, bảng `Public*`, queue `public-mail`). Sơ đồ và chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public), [public-site](./public-site.md#tài-khoản-người-xem).
 
+Liên kết VĐV, hồ sơ mới và đăng ký trực tuyến (phase 16): [online-registration](./online-registration.md).
+
 ## Dịch vụ dùng chung trong api
 
 | Dịch vụ | File | Hành vi |

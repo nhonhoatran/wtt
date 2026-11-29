@@ -179,7 +179,11 @@ Thứ tự khóa cố định, mọi đường ghi phải đi theo:
 | 3 | Dòng `Draw`, `FOR UPDATE` (`lockDraw`) | Mọi thao tác ghi nhánh. `loadDrawLocked` kiểm `expectedVersion` sau khi khóa |
 | 4 | Dòng `Group` theo `id` tăng dần (`lockGroups`) | Thao tác bảng, rút lui bảng, phá hòa, recompute |
 | 5 | Dòng `Player` (phase 05) | Entry và merge. Draw không lấy khóa Player |
-| 6 | `EventMatchCounter` (upsert, khóa dòng) | Cấp `matchNo`. Lấy sau cùng, không tạo vòng chờ |
+| 6 | `PlayerClaim` / `Registration` (`lockPlayerClaimForUpdate`, `lockRegistrationForUpdate`, `lockApprovedClaimsForShare`) | Duyệt, từ chối, hủy đăng ký trực tuyến và merge VĐV. Sau khóa Player (share). Xem [online-registration](./online-registration.md#khóa-và-đồng-thời) |
+| 7 | `EventMatchCounter` (upsert, khóa dòng) | Cấp `matchNo`. Lấy sau cùng, không tạo vòng chờ |
+
+- `lockPublicUserForUpdate` (`PublicUser`) chỉ là khóa đầu tiên của giao dịch tạo yêu cầu nhận hồ sơ của người xem. Không lấy khóa này sau khóa Draw.
+- Duyệt đăng ký trực tuyến vào nội dung có bất kỳ `Draw` nào không ở `DRAFT` (đã công bố) bị từ chối 409 `SUB_EVENT_DRAW_LOCKED`. Nội dung chỉ có nháp thì được duyệt, admin thấy cảnh báo phải bốc thăm lại.
 
 - **Phase 06 không khóa dòng `Match`.** Trận chỉ được ghi trong lúc đang giữ khóa `Draw` (hoặc `Group` với trận bảng). Phase 07 khóa `Match` sau `Group`, xem [match-results](./match-results.md#khóa-và-đồng-thời).
 - Rút VĐV ở QUALIFYING có thể khóa thêm nhánh MAIN (`cascadeToMain`). Lấy sau khóa SubEvent và Draw của nhánh gốc, nên không tạo chu trình.

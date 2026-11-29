@@ -1,7 +1,48 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-11-28. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết.
+> Cập nhật: 2026-11-29. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết.
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-11-29 — Liên kết VĐV và đăng ký trực tuyến: đã triển khai, chưa commit, chưa deploy
+
+Plan: `plans/261129-1018-player-claim-and-online-registration/`. Người xem đã đăng nhập xin nhận hồ sơ VĐV có sẵn hoặc gửi hồ sơ VĐV mới, rồi đăng ký thi đấu trực tuyến trong cửa sổ đăng ký của giải. BTC duyệt mọi yêu cầu. Chi tiết: [online-registration](./online-registration.md).
+
+### Thêm
+- Schema: `PlayerClaim` (`kind` CLAIM_EXISTING | NEW_PROFILE, `proposed*`), `Registration`, cột `registrationOpensAt`/`registrationClosesAt` trên `Event`.
+- API người xem: 8 route `/api/v1/public/account/*`. API admin: `/admin/player-claims/*`, `/admin/registrations/*`, `registrationWindow` trong `PATCH /admin/events/:id`.
+- Hồ sơ VĐV mới: BTC duyệt bằng cách liên kết VĐV có sẵn hoặc tạo VĐV riêng tư (`noindex`) qua đường tạo của admin.
+- Worker: thư quyết định (job chỉ có id) và job lặp `account-notice-redrive` mỗi 15 phút.
+- Client: component tra cứu VĐV, hồ sơ mới, đăng ký, CTA giải. Admin: tab "Đăng ký trực tuyến" trong event hub, mục hồ sơ VĐV, thẻ trên dashboard.
+- Setting: `publicAccount.lookup.userMaxRequests` (60), `publicAccount.write.userMaxRequests` (20).
+- Tài liệu: `online-registration.md` (mới), cập nhật auth-and-rbac, public-site, draws-and-groups, system-architecture, deployment-guide, code-standards, cache-revalidation, development-roadmap.
+
+### Breaking và lưu ý cấu hình
+- Ba migration theo thứ tự: `20261129110000_add_player_claims_and_registrations`, `20261129110100_add_account_link_constraints`, `20261129120000_registration_entry_non_unique`. Không đổi dữ liệu có sẵn. Migration thứ ba chỉ bỏ unique `Registration.entryId`.
+- `prisma migrate dev` có thể đề xuất `DROP INDEX` cho `PlayerClaim_player_approved_key` và `PlayerClaim_user_player_active_key`. Không áp migration sinh ra từ đề xuất đó.
+- Không có env mới. Worker phải chạy để thư đi.
+- Client đã gắn trang `/account/register/[eventSlug]`, các section tài khoản và CTA trang giải (noindex, đăng nhập qua `next`). CTA chỉ hiện theo cửa sổ đăng ký.
+
+### Quyết định và giới hạn
+- Hồ sơ mới cần ngày sinh đủ ngày/tháng/năm; tối đa 5 yêu cầu chờ mỗi người. Giới tính và ngày sinh bị xóa khi có quyết định. Tên và CLB đề xuất còn giữ.
+- Giờ mở và đóng đăng ký nhập theo giờ treo tường của `Event.timezone`, đổi sang UTC khi lưu.
+- Đăng ký của người khác trùng VĐV đang chờ vẫn được nhận, gắn cờ `DUPLICATE_PENDING` (ẩn với người xem).
+- Gộp VĐV chỉ chuyển đăng ký `PENDING`. Thu hồi không gửi thư. Không có thanh toán.
+- Hai người mới không liên quan không ghép đôi được trực tuyến. Lookup dùng `contains`, chấp nhận ở quy mô hiện tại. Audit `player.create` có ngày sinh như admin tạo tay. Xem [giới hạn đã biết](./online-registration.md#giới-hạn-đã-biết).
+
+### Sửa sau code review
+- M1: đăng ký trùng của người khác không bị 409 nữa, nhận và gắn cờ `DUPLICATE_PENDING`.
+- I1: `Registration.entryId` không unique. Duyệt lại sau khi BTC rút entry không còn lỗi P2002.
+- I2: `needsReview` của người xem chỉ tính cờ không liên quan VĐV đối tác. Không lộ tuổi hay giới tính của đối tác.
+- I3: thêm job lặp gửi lại thông báo chưa gửi.
+- M2, M3: duyệt đăng ký khóa claim APPROVED của người đăng ký (`FOR SHARE`), chặn đua với thu hồi.
+- M4, M5, N3: sửa mã 401 khi mất phiên giữa chừng, đối tác của giải chưa công bố trả 404, lookup nhận input không phải object.
+
+### Kiểm chứng
+- W1 (spec phase 04–08) đạt.
+- Gate 1 (root `pnpm test`): 13/13 task. API 882/882, chạy trước khi sửa sau review.
+- Sau sửa, chạy đích: API 111/111, worker 93, client 286, shared 151.
+- Gate cuối (P15): typecheck 14/14, lint 9/9. `pnpm test` (root) xanh: api 902/902 (148 file), client 286, worker 93, shared 151, competition-engine 230, ranking-engine 36, ui-tokens 10, admin 126, scripts 18 + 1 bỏ qua. Admin browser 47/47. Build client và admin đạt. Playwright `E2E_NEXT_MODE=start`: 148 đạt, 22 bỏ qua, 0 lỗi (online-registration 14/14, accessibility 8/8, public-account 10/10). Diff `apps/api/src/modules/auth` rỗng.
+- Lỗi `ranking-date-context` của admin browser trước đó do `NODE_ENV=production` trong file env test; khi đặt lại `test` (hoặc unset) thì 47/47.
 
 ## 2026-11-28 — Tài khoản người xem (public-account MVP): đã triển khai, chưa commit, chưa deploy
 

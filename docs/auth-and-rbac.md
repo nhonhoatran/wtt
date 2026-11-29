@@ -17,6 +17,7 @@
 - [API quản trị](#api-quản-trị)
 - [Hàng đợi (bull-board)](#hàng-đợi-bull-board)
 - [Tài khoản người xem (public)](#tài-khoản-người-xem-public)
+- [Liên kết VĐV của người xem (phase 16)](#liên-kết-vđv-của-người-xem-phase-16)
 - [Giới hạn đã biết](#giới-hạn-đã-biết)
 
 ## Tổng quan
@@ -332,7 +333,7 @@ flowchart LR
 
 Token gửi thư chỉ nằm trong `PublicAuthMail` đến khi worker gửi xong. Queue chỉ mang `{ mailId }`, nên token không vào Redis, bull-board hay log.
 
-Tài khoản của khách truy cập site công khai (`apps/client`): email, mật khẩu và tên hiển thị. Không có vai trò, không có quyền admin, không liên kết với VĐV.
+Tài khoản của khách truy cập site công khai (`apps/client`): email, mật khẩu và tên hiển thị. Không có vai trò, không có quyền admin. Liên kết với VĐV (yêu cầu nhận hồ sơ, hồ sơ mới, đăng ký thi đấu) nằm ở [Liên kết VĐV của người xem](#liên-kết-vđv-của-người-xem-phase-16), tách khỏi bảng `PublicUser`.
 
 Phạm vi MVP: đăng ký, bắt buộc xác minh email, đăng nhập và đăng xuất, gửi lại xác minh, quên và đặt lại mật khẩu, trang `/account` (xem email, sửa tên). Chưa có liên kết VĐV, OAuth, CAPTCHA, xóa tài khoản. Xem [giới hạn](#giới-hạn-tài-khoản-người-xem).
 
@@ -440,13 +441,54 @@ Cửa sổ cố định, đếm trong Redis dùng chung giữa các replica (`pu
 | Chưa có CAPTCHA. Có honeypot `website` và giới hạn tốc độ | Còn mở |
 | Chưa có xóa tài khoản | Còn mở |
 | CI chưa chạy Playwright `public-account.spec.ts` của client. Hiện chỉ chạy trên máy dev | Còn mở |
-| Không có liên kết VĐV, đăng ký giải, OAuth | Ngoài phạm vi MVP |
+| Không có OAuth. Liên kết VĐV và đăng ký giải đã có (phase 16), xem [mục sau](#liên-kết-vđv-của-người-xem-phase-16) | Ngoài phạm vi: thanh toán, danh sách chờ, đồng ý của đồng đội |
 | Redis lỗi: đăng nhập, xác minh, đặt lại fail open; đăng ký, gửi lại, quên mật khẩu trả 503; thư bị bỏ | Chủ đích |
 | Không khóa theo tài khoản | Chủ đích. Chống dò phụ thuộc giới hạn theo IP, nên kẻ dò phân tán qua nhiều IP chưa bị chặn riêng theo tài khoản |
 | Giới hạn POST ở proxy chỉ áp cho path trang tài khoản. Server action gửi tới path khác (header `Next-Action`) đi vào ngân sách trang chung | Còn mở. API limiter là kiểm soát thật |
 | Thời gian phản hồi sign-up email mới và email trùng khác nhau nhỏ, đo được qua nhiều mẫu. Chưa có sàn thời gian cố định | Còn mở |
 | Chưa có `import 'server-only'` ở `public-auth-api.ts`, `auth-action-runner.ts`, `public-session.ts` vì package chưa là dependency. Secret không có tiền tố `NEXT_PUBLIC_` nên không bị nhúng vào bundle | Còn mở. Thiếu lớp chặn import nhầm |
 | Kẻ tấn công đăng ký trước email của người khác bằng mật khẩu của mình (dòng chưa xác minh). Nạn nhân bấm xác minh sẽ tự đăng nhập vào tài khoản đó; mật khẩu của kẻ tấn công vẫn dùng được tới khi nạn nhân đặt lại | Còn mở. Ảnh hưởng thấp (chỉ dữ liệu người xem) |
+
+## Liên kết VĐV của người xem (phase 16)
+
+Người xem đã đăng nhập tìm VĐV công khai, xin nhận hồ sơ VĐV hoặc gửi hồ sơ mới, rồi đăng ký thi đấu trực tuyến. BTC duyệt mọi yêu cầu. Luồng, mô hình dữ liệu, lỗi và quy tắc riêng tư ở [online-registration](./online-registration.md).
+
+### Route người xem
+
+Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_ACCOUNT_ROUTES` trong `packages/shared/src/public-account-contract.ts`). Controller `public-claims.controller.ts` và `public-registrations.controller.ts`. Guard: `SsrInternalGuard` và `PublicSessionGuard` (decorator `PublicAccountRoute`). Chỉ server của client gọi, như các route `/public-auth`. Public-auth vẫn là 9 route.
+
+| Method | Path | Bucket | Thành công |
+|---|---|---|---|
+| GET | `players/lookup?q=&purpose=claim\|partner[&subEventId=]` | `account-lookup` | 200 |
+| GET | `claims` | — | 200 |
+| POST | `claims` | `account-write` | 201 |
+| POST | `claims/new-profile` | `account-write` | 201 |
+| GET | `events/:slug/registration` | — | 200 |
+| GET | `registrations` | — | 200 |
+| POST | `registrations` | `account-write` | 201 |
+| POST | `registrations/:id/cancel` | `account-write` | 200 |
+
+- Tiền tố ở trên cộng với path, ví dụ `POST /api/v1/public/account/claims/new-profile`.
+- Không có route người xem tự hủy yêu cầu nhận hồ sơ. Admin có `revoke` (xem bảng dưới).
+- `q` 3–80 ký tự, tối đa 10 kết quả. `partner` bắt buộc `subEventId`.
+
+### Giới hạn theo người dùng
+
+Đếm theo `publicUserId` trong cùng cơ chế cửa sổ cố định của `PublicAuthRateLimiter` (Redis, khóa băm). Vượt ngưỡng: 429 `RATE_LIMITED` kèm `Retry-After`. Redis lỗi: 503 `SERVICE_UNAVAILABLE`. Khác với sign-in, bucket này fail closed.
+
+| Bucket | Setting (mặc định, min–max) | Route |
+|---|---|---|
+| `account-lookup` | `publicAccount.lookup.userMaxRequests` (60, 10–1000) | GET `players/lookup` |
+| `account-write` | `publicAccount.write.userMaxRequests` (20, 5–500) | POST `claims`, POST `claims/new-profile`, POST `registrations`, POST `.../cancel` |
+
+Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm trong `public-auth-settings.ts`.
+
+### Quyền và audit
+
+- Người xem không có vai trò admin. Phân quyền admin dùng lại quyền có sẵn: `players.update` (xem danh sách, duyệt, liên kết), `players.create` (`create-player`), `tournaments.update` (duyệt đăng ký). Danh sách yêu cầu chỉ ADMIN xem được.
+- Thao tác của người xem ghi audit với `actorType` `PUBLIC_USER` (`AuditService`, `actorPublicUserId`): `playerClaim.create`, `registration.create`, `registration.cancel`.
+- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `player.create` (tạo VĐV từ hồ sơ mới), `player.merge`.
+- `player.create` do hồ sơ mới tạo ghi cả ngày sinh và giới tính, giống admin tạo tay. Đây là hành vi có chủ đích, xem [giới hạn](./online-registration.md#giới-hạn-đã-biết).
 
 ## Giới hạn đã biết
 

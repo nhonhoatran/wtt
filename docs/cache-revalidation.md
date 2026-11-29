@@ -138,10 +138,10 @@ Bảng dưới đây liệt kê route theo mutation (cột "route") và theo lý
 | `match.confirm` | `POST /admin/matches/:id/confirm` |
 | `match.amend` | `POST /admin/matches/:id/amend-scores` |
 | `match.reopen` | `POST /admin/matches/:id/reopen` |
-| `entry.create` | `POST /admin/sub-events/:id/entries` |
+| `entry.create` | `POST /admin/sub-events/:id/entries`, `POST /admin/registrations/:id/approve` (duyệt đăng ký trực tuyến) |
 | `entry.update` | `PATCH /admin/entries/:id` |
 | `entry.bulk` | `POST /admin/entries/bulk` |
-| `player.create` | `POST /admin/players` |
+| `player.create` | `POST /admin/players`, `POST /admin/player-claims/:id/create-player` (VĐV riêng tư, `noindex`) |
 | `player.update` | `PATCH /admin/players/:id` |
 | `player.merge` | `POST /admin/players/merge` |
 | `tier.write` | `POST /admin/tiers`, `PATCH /admin/tiers/:id`, `DELETE /admin/tiers/:id` |
@@ -164,6 +164,8 @@ Bảng dưới đây liệt kê route theo mutation (cột "route") và theo lý
 |---|---|
 | Xóa khi đang được dùng, nên không có trang công khai nào hiển thị | `DELETE /admin/categories/:id`, `DELETE /admin/disciplines/:id`, `DELETE /admin/venues/:id` |
 | Bảng điểm chỉ đổi khi tính lại (`group.standings`), không phải khi đổi thang | `PATCH` và `DELETE /admin/group-scoring-rules/:id` |
+| Liên kết tài khoản người xem với VĐV, không có trang công khai nào hiển thị liên kết | `POST /admin/player-claims/:id/approve`, `.../link`, `.../reject`, `.../revoke` |
+| Đăng ký chờ duyệt không bao giờ công khai | `POST /admin/registrations/:id/reject` |
 | Thể thức không được API công khai và client hiển thị | `POST`, `PATCH`, `DELETE /admin/match-formats...`, `PATCH /admin/rounds/:id` |
 | Bàn đang được dùng trong phiên hoặc trận thì không được xóa | `DELETE /admin/venues/:id/tables/:tableId` |
 | Mới tạo, chưa có giải nào dùng | `POST /admin/categories`, `POST /admin/disciplines`, `POST /admin/group-scoring-rules`, `POST /admin/match-formats`, `POST /admin/venues`, `POST /admin/venues/:id/tables`, `POST /admin/venues/:id/tables/bulk` |

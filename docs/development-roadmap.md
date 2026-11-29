@@ -72,6 +72,8 @@ Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.
 | Sáu trang, e2e trình duyệt | Chờ phase 08 | Chưa có bằng chứng trong tài liệu |
 | Tài liệu | Có (phase 09) | |
 | Cổng ra: SMTP production, SPF/DKIM/DMARC, trang quyền riêng tư, staging | Chưa đạt | [Cổng tài khoản người xem](./deployment-guide.md#cổng-tài-khoản-người-xem) |
+| Liên kết VĐV (yêu cầu nhận hồ sơ, hồ sơ mới), đăng ký trực tuyến, merge, thư thông báo (plan `261129-1018-player-claim-and-online-registration`) | Code có trong working tree (phase 01–13), chưa commit, chưa deploy. Gate cục bộ phase 14–15 xanh (2026-11-29): Playwright 148 đạt, 22 bỏ qua, 0 lỗi; chưa chạy CI. Trang `/account/register/[eventSlug]`, section tài khoản và CTA trang giải đã gắn vào trang | [online-registration](./online-registration.md), [Cổng liên kết VĐV](./deployment-guide.md#cổng-liên-kết-vđv-và-đăng-ký-trực-tuyến-phase-16) |
+| Thanh toán đăng ký | Chưa làm, để sau | — |
 
 ## Việc kế tiếp
 
@@ -140,7 +142,7 @@ Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.
 | Nhóm | File mô tả yêu cầu | Code tại 2026-11-25 |
 |---|---|---|
 | Tài khoản người chơi | Một tài khoản nhiều vai trò (VĐV, BTC, trọng tài, host, chủ CLB); hồ sơ, khu vực, bộ môn yêu thích | Chỉ có `ADMIN` và `RESULTS_OPERATOR` (`packages/db/prisma/schema/auth.prisma`) cho quản trị. Từ 2026-11-28 có tài khoản người xem (email, xác minh, đặt lại mật khẩu; không vai trò, không liên kết VĐV, xem [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public)). Hồ sơ VĐV và vai trò VĐV, BTC, trọng tài chưa có |
-| Đăng ký giải | VĐV tự đăng ký bằng form động, BTC duyệt hoặc từ chối | Entry do admin nhập hoặc import Excel; `EntryStatus` chỉ có `CONFIRMED`, `WITHDRAWN`; nút đăng ký ngoài site là link ngoài |
+| Đăng ký giải | VĐV tự đăng ký bằng form động, BTC duyệt hoặc từ chối | Đăng ký trực tuyến theo nội dung, cửa sổ theo giờ giải, BTC duyệt hoặc từ chối đã có trong working tree (phase 16, chưa deploy). Chưa có form động. Entry vẫn do admin nhập hoặc import; `EntryStatus` chỉ có `CONFIRMED`, `WITHDRAWN` |
 | Thanh toán | Chuyển khoản thủ công, upload biên lai, BTC xác nhận, tự hủy slot quá hạn, đánh dấu chờ hoàn tiền | Chưa có bảng nào |
 | Check-in | Mỗi VĐV một mã QR cho một giải, quét hợp lệ một lần | Chưa có |
 | Duyệt giải | BTC tạo giải → chờ admin duyệt → active hoặc denied | `PublishStatus` chỉ có `DRAFT`, `PUBLISHED` |

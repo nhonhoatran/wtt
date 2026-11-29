@@ -16,6 +16,7 @@
 - [Runbook: migration lỗi](#runbook-migration-lỗi)
 - [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục)
 - [Cổng nghiệm thu ra mắt (phase 12)](#cổng-nghiệm-thu-ra-mắt-phase-12)
+- [Cổng liên kết VĐV và đăng ký trực tuyến (phase 16)](#cổng-liên-kết-vđv-và-đăng-ký-trực-tuyến-phase-16)
 - [Kiểm tra sau deploy](#kiểm-tra-sau-deploy)
 - [Xử lý sự cố](#xử-lý-sự-cố)
 - [Việc còn mở](#việc-còn-mở)
@@ -171,7 +172,7 @@ Runner build mặc định; `--skip-build` dành cho lượt lặp với đúng 
 
 Đầu ra ở `test-results/admin-full-flow-<viewport>-<uuid>/`: log từng tiến trình, bản ghi exit, `result.json`, ảnh và artifacts Playwright. Khi lỗi hoặc Ctrl+C, runner hủy lệnh đang chạy, dừng cây tiến trình sở hữu, dọn fixture đúng world/namespace và nhả lock; kiểm hash `.env` trước/sau. Worker crash không có stop marker vẫn phải chứng minh cây tiến trình đã dừng và Redis không còn worker hoạt động trước khi dọn. `cleanupError` hoặc world còn lại cần được kiểm theo manifest; không xóa dữ liệu/queue ngoài fixture hoặc gỡ lock khi PID còn sống.
 
-Kiểm helper: `node --test scripts/admin-full-flow.test.mjs`; kiểm browser component riêng: `pnpm test:admin-browser` (HTTP mock, không thay full-flow). Trên Windows có thể đặt `PLAYWRIGHT_CHANNEL=chrome` khi dùng Chrome đã cài. Runner ban đầu đạt 13 + 1 POSIX-only skip trên Windows và 14/14 trong Linux container. Sau bổ sung diagnostics T2, lượt Windows mới đạt 14 + 1 POSIX-only skip; không cộng các lượt hoặc suy ra đã sửa crash. [Review](../plans/reports/code-review-261127-debt-closure-search-runner.md), [báo cáo thành phần](../plans/reports/tester-261127-import-colors-runner.md).
+Kiểm helper: `node --test scripts/admin-full-flow.test.mjs`; kiểm browser component riêng: `pnpm test:admin-browser` (HTTP mock, không thay full-flow). Chạy với `NODE_ENV` unset hoặc `test`, không `production`: với `production`, `ranking-date-context.browser.mjs` lỗi 8/8 dù code đúng. Trên Windows có thể đặt `PLAYWRIGHT_CHANNEL=chrome` khi dùng Chrome đã cài. Runner ban đầu đạt 13 + 1 POSIX-only skip trên Windows và 14/14 trong Linux container. Sau bổ sung diagnostics T2, lượt Windows mới đạt 14 + 1 POSIX-only skip; không cộng các lượt hoặc suy ra đã sửa crash. [Review](../plans/reports/code-review-261127-debt-closure-search-runner.md), [báo cáo thành phần](../plans/reports/tester-261127-import-colors-runner.md).
 
 Bản ghi exit hiện giữ thời điểm bắt đầu/kết thúc, thời lượng, phiên bản Node/libuv/V8, nền tảng/kiến trúc và `exitCodeHex` trên Windows cùng mã số gốc. Không ghi command/env hoặc tự chạy lại lệnh lỗi. Điều tra T2 trên Node 26.13.1: reproducer upstream 30/30 sạch, Application log ba ngày không có event phù hợp và không có crash dump; runtime hiện có fix Node #61999 nhưng chưa tái hiện nguyên nhân worker cũ. Giữ T2 mở; không tự hạ Node hay đổi pool từ kết quả này. [Chẩn đoán và giới hạn](../plans/reports/debugger-261127-native-windows-t2.md).
 
@@ -484,6 +485,21 @@ Bản ghi DNS cho domain của `MAIL_FROM` (thay `<domain>` và `<selector>`; gi
 Thứ tự deploy: migration trước, rồi api và worker với env mới. Thư xếp hàng trong queue `public-mail` nhưng không được gửi cho tới khi worker chạy đủ env SMTP.
 
 Các việc còn mở của tính năng nằm ở [mục 24–25](#việc-còn-mở) và [giới hạn tài khoản người xem](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem).
+
+## Cổng liên kết VĐV và đăng ký trực tuyến (phase 16)
+
+**Trạng thái: chưa đạt.** Code (schema, API, worker, client, admin) đã có trong working tree, chưa commit, chưa deploy, chưa áp migration ở môi trường nào. Chi tiết tính năng: [online-registration](./online-registration.md).
+
+| Cổng | Bằng chứng phải ghi trước khi đóng |
+|---|---|
+| Env | Không có env mới. Cần đủ env của cổng tài khoản người xem ở trên, vì thư thông báo đi qua cùng queue `public-mail` |
+| Migration, đúng thứ tự | 1. `20261129110000_add_player_claims_and_registrations` (bảng `PlayerClaim`, `Registration`, cột `Event.registrationOpensAt`/`registrationClosesAt`). 2. `20261129110100_add_account_link_constraints` (index duy nhất từng phần và CHECK). 3. `20261129120000_registration_entry_non_unique` (bỏ unique `Registration.entryId`). Không đổi dữ liệu có sẵn; file 3 chỉ bỏ một unique index |
+| Migration và `migrate dev` | `migrate dev` có thể đề xuất `DROP INDEX` cho `PlayerClaim_player_approved_key` và `PlayerClaim_user_player_active_key`, và không biết các CHECK. Không áp migration sinh ra từ đề xuất đó. Xem [code-standards](./code-standards.md#database-và-migration) |
+| Setting | Mặc định: `publicAccount.lookup.userMaxRequests` = 60, `publicAccount.write.userMaxRequests` = 20. Chỉnh trên `/settings` nếu cần, không cần deploy |
+| Worker | Phải chạy để gửi thư thông báo. Worker tắt thì quyết định vẫn được lưu, thư chờ trong queue. Job lặp `account-notice-redrive` chạy mỗi 15 phút, xếp lại thông báo của quyết định đã duyệt/từ chối chưa có `notifiedAt`, trong khoảng 10 phút tới 7 ngày. Khi không xếp được job, API trả cảnh báo `ACCOUNT_NOTICE_DELAYED` |
+| Luồng thử | Trên staging: gửi yêu cầu nhận hồ sơ, duyệt bằng admin, nhận thư; gửi hồ sơ mới, duyệt bằng `create-player`, kiểm VĐV `noindex` và không hiện công khai; mở cửa sổ đăng ký, đăng ký một nội dung, duyệt; thử merge hai VĐV đã có claim |
+
+Thứ tự deploy: migration (ba file theo thứ tự trên), rồi api và worker. Client và admin chỉ cần build cùng bản. Trang đăng ký trực tuyến chưa có ở client (xem [public-site](./public-site.md#liên-kết-vđv-và-đăng-ký-phase-16)), nên đăng ký chưa mở cho người xem dù API đã sẵn.
 
 ## Kiểm tra sau deploy
 

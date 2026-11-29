@@ -226,6 +226,11 @@ Giữ dạng env (chốt trong plan phase 04):
   - Bước phá hủy (xóa hoặc đổi tên cột, thêm NOT NULL không default) để sang release sau, khi không còn code dùng.
   - Migration phải chạy được trước code cần nó.
 - **Partial unique index** (`WHERE "isDefault"`): Prisma không biểu diễn được `WHERE`, nên index nằm trong SQL migration. Khi sửa schema các model `MatchFormat` và `GroupScoringRule`, kiểm SQL sinh ra không có `DROP INDEX` cho `*_single_default`.
+- **Liên kết tài khoản (phase 16):** Cùng quy tắc, các ràng buộc sau nằm trong migration `20261129110100_add_account_link_constraints`, không có trong `*.prisma`:
+  - Index duy nhất từng phần: `PlayerClaim_player_approved_key` (một VĐV chỉ có một claim `APPROVED`) và `PlayerClaim_user_player_active_key` (một tài khoản không có hai claim `PENDING`/`APPROVED` cho cùng VĐV).
+  - CHECK: `PlayerClaim_kind_shape_check`, `PlayerClaim_new_profile_state_check`, `Registration_pair_order_check`, `Event_registration_window_check`.
+  - **Cảnh báo:** `prisma migrate dev` có thể đề xuất `DROP INDEX` cho hai index từng phần và không biết các CHECK. Khi migration sinh ra có lệnh `DROP` các tên trên thì không áp dụng; dừng lại và viết migration thủ công (SQL có `CREATE` lại đúng tên, hoặc không có thay đổi), theo quy tắc step 3 ở trên.
+  - Migration `20261129120000_registration_entry_non_unique` bỏ unique trên `Registration.entryId`. Một `Entry` có thể được nhiều đăng ký tham chiếu, vì entry bị rút rồi xác nhận lại.
 - Không sửa migration đã áp dụng ở bất kỳ môi trường nào. Sai thì tạo migration mới.
 - Migration được track trong git. Danh sách migration đi kèm image: `packages/db/src/migration-state.ts` (`listBundledMigrations`).
 - Kiểm tra migration chờ áp dụng: `findPendingMigrations(prisma)` trong `@kamito/db`. API dùng hàm này lúc boot và ở `/api/v1/health/ready`.
@@ -415,6 +420,9 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 - **Dữ liệu riêng tư** (SĐT, email, ngày sinh): API chỉ trả khi có `players.update` (`canSeePlayerPii`) ở danh sách và chi tiết VĐV. Lookup, export và dòng import không đưa các trường này vào select. Phần công khai (`GET /public/*`) dùng serializer whitelist và field snapshot test (phase 08), xem [Quy ước API](#quy-ước-api).
 - **Đọc file Excel:** chỉ đọc qua stream và đếm byte thật. Không tin kích thước khai trong header zip. Mọi file từ người dùng đều được coi là không tin cậy. Chi tiết và giới hạn: [system-architecture](./system-architecture.md#giới-hạn-và-bảo-vệ-file-import).
 - **Commit import idempotent.** Dòng `COMMITTED` không được xử lý lại. Lô được commit trong một transaction. Chạy lại sau lỗi không được tạo bản ghi trùng.
+- **Mọi INSERT Player trong API đi qua `PlayerCreationService.createInTx`** (`apps/api/src/modules/players/player-creation.service.ts`), gồm `POST /admin/players` và `create-player` của yêu cầu hồ sơ mới. Worker import vẫn dùng `commit-entry-write.ts` riêng. Hàm ghi audit `player.create` kèm ngày sinh và giới tính như admin tạo tay.
+- **Ô nhập ngày giờ gắn với giải** (giờ mở và đóng đăng ký, giờ thi đấu) nhập theo giờ treo tường của `Event.timezone`. Server đổi sang UTC bằng `zonedTimeToInstant` và kiểm thứ tự. Đổi múi giờ giải giữ nguyên giờ treo tường, cùng cách với session.
+- **Phản hồi công khai và người xem không bao giờ mang thông báo về tư cách** (đủ tuổi, sai giới tính, trùng). Chỉ trả `needsReview` (boolean). Cờ lưu trong DB chỉ là mã, không có thông báo.
 
 ## Bốc thăm và vòng bảng (phase 06)
 
