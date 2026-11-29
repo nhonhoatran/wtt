@@ -110,7 +110,9 @@
     "language": "Language",
     "switchTo": "Tiếng Việt",
     "register": "Register to compete",
-    "opensInNewTab": "opens in a new tab"
+    "opensInNewTab": "opens in a new tab",
+    "account": "Account",
+    "signIn": "Sign in"
   },
   "footer": {
     "links": "Footer links",
@@ -528,6 +530,84 @@
       "phone": "Phone number is too long.",
       "organization": "Organization name is too long.",
       "message": "Enter a message between 10 and 5000 characters."
+    }
+  },
+  "auth": {
+    "common": {
+      "email": "Email",
+      "password": "Password",
+      "name": "Display name",
+      "newPassword": "New password",
+      "submit": "Submit",
+      "sending": "Sending...",
+      "error": "Something went wrong. Please try again.",
+      "rateLimited": "Too many attempts. Please try again in a few minutes.",
+      "unavailable": "The service is temporarily unavailable. Please try again later.",
+      "jsRequired": "Please enable JavaScript to use this form.",
+      "passwordHint": "Password must be {min} to {max} characters."
+    },
+    "validation": {
+      "name": "Name must be 2 to 120 characters.",
+      "email": "Enter a valid email address.",
+      "password": "Password does not meet the requirements.",
+      "token": "This link is invalid or has expired.",
+      "privacyRequired": "You must agree to the privacy policy to continue."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "metaTitle": "Sign in",
+      "submit": "Sign in",
+      "invalid": "Incorrect email or password.",
+      "notVerified": "Your email is not verified yet. Check your inbox or request a new verification link.",
+      "forgotLink": "Forgot password?",
+      "signUpLink": "No account yet? Sign up",
+      "resetDone": "Password reset. Please sign in with your new password."
+    },
+    "signUp": {
+      "title": "Create an account",
+      "metaTitle": "Sign up",
+      "submit": "Sign up",
+      "success": "If the email is valid, we have sent a verification link. Please check your inbox.",
+      "signInLink": "Already have an account? Sign in",
+      "privacyLabel": "I agree to the {link}",
+      "privacyLinkText": "privacy policy"
+    },
+    "verify": {
+      "title": "Verify email",
+      "metaTitle": "Verify email",
+      "intro": "Press the button below to finish verifying your email.",
+      "submit": "Verify email",
+      "invalid": "This verification link is invalid or has expired. Request a new one.",
+      "missingToken": "Verification token is missing. Open the link from your email again."
+    },
+    "resend": {
+      "title": "Resend verification link",
+      "submit": "Resend link",
+      "success": "If the email is valid and not yet verified, we have sent a new link."
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "metaTitle": "Forgot password",
+      "intro": "Enter your email to receive a password reset link.",
+      "submit": "Send link",
+      "success": "If the email is valid, we have sent a password reset link. Please check your inbox."
+    },
+    "reset": {
+      "title": "Reset password",
+      "metaTitle": "Reset password",
+      "submit": "Reset password",
+      "invalid": "This reset link is invalid or has expired. Request a new one.",
+      "missingToken": "Reset token is missing. Open the link from your email again."
+    },
+    "account": {
+      "title": "Your account",
+      "metaTitle": "Account",
+      "emailLabel": "Email",
+      "nameLabel": "Display name",
+      "saveName": "Save name",
+      "saved": "Changes saved.",
+      "signOut": "Sign out",
+      "memberSince": "Member since {date}"
     }
   }
 }

@@ -115,6 +115,58 @@ it('charges runtime sitemap requests against the search budget without locale ne
   expect(unstable_doesMiddlewareMatch({ config, url: 'http://site.test/robots.txt' })).toBe(false);
 });
 
+const AUTH_PAGES = ['account', 'sign-in', 'sign-up', 'verify-email', 'forgot-password', 'reset-password'];
+const AUTH_LIMIT = { windowSeconds: 60, maxRequests: 30 };
+
+it('limits auth page POSTs with the auth bucket and the fixed 30/60s ceiling, in both languages', async () => {
+  contactHit.mockResolvedValue(12);
+  for (const page of AUTH_PAGES) {
+    contactHit.mockClear();
+    const vi = await proxy(new NextRequest(`http://site.test/vi/${page}`, { method: 'POST' }));
+    expect(vi.status).toBe(429);
+    expect(vi.headers.get('retry-after')).toBe('12');
+    expect(await vi.text()).toContain('Bạn thử quá nhiều lần');
+    expect(contactHit).toHaveBeenCalledExactlyOnceWith('192.0.2.1', AUTH_LIMIT, 'auth');
+    expect(await (await proxy(new NextRequest(`http://site.test/en/${page}/`, { method: 'POST' }))).text()).toBe('Too many requests');
+  }
+  expect(hit).not.toHaveBeenCalled();
+  expect(site).not.toHaveBeenCalled();
+});
+
+it('lets an auth POST through under the limit and leaves other POSTs on the page limiter', async () => {
+  expect((await proxy(new NextRequest('http://site.test/vi/sign-in', { method: 'POST' }))).status).toBe(200);
+  expect(contactHit).toHaveBeenCalledWith('192.0.2.1', AUTH_LIMIT, 'auth');
+  contactHit.mockClear();
+  await proxy(new NextRequest('http://site.test/vi/events', { method: 'POST' }));
+  await proxy(new NextRequest('http://site.test/vi/sign-in/extra', { method: 'POST' }));
+  expect(contactHit).not.toHaveBeenCalled();
+  expect(hit).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the contact POST on its own bucket', async () => {
+  await proxy(new NextRequest('http://site.test/en/contact', { method: 'POST' }));
+  expect(contactHit).toHaveBeenCalledExactlyOnceWith('192.0.2.1', { windowSeconds: 60, maxRequests: 3 });
+});
+
+it('marks account GET/HEAD pages noindex (prefetch too), keeps CSP, and leaves other pages alone', async () => {
+  for (const page of AUTH_PAGES) {
+    const response = await proxy(new NextRequest(`http://site.test/vi/${page}`));
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(response.headers.get('content-security-policy-report-only')).toContain("default-src 'self'");
+  }
+  const prefetch = await proxy(new NextRequest('http://site.test/en/account', { headers: { purpose: 'prefetch' } }));
+  expect(prefetch.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  expect((await proxy(new NextRequest('http://site.test/en/sign-in', { method: 'HEAD' }))).headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  expect((await proxy(new NextRequest('http://site.test/vi/events'))).headers.get('x-robots-tag')).toBeNull();
+  expect((await proxy(new NextRequest('http://site.test/vi/pages/account'))).headers.get('x-robots-tag')).toBeNull();
+});
+
+it('keeps auth pages inside the proxy matcher', () => {
+  for (const page of AUTH_PAGES) {
+    expect(unstable_doesMiddlewareMatch({ config, url: `http://site.test/en/${page}` })).toBe(true);
+  }
+});
+
 it('rejects an exhausted sitemap budget before rendering the expensive route', async () => {
   hit.mockResolvedValue(11);
   const response = await proxy(new NextRequest('http://site.test/sitemap/999.xml'));

@@ -190,8 +190,16 @@
   display: none;
 }
 
+.accountBar {
+  display: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .searchPanel,
-.searchBar {
+.searchBar,
+.accountPanel,
+.accountBar {
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -201,14 +209,17 @@
   text-decoration: none;
 }
 
-.searchPanel {
+.searchPanel,
+.accountPanel {
   display: flex;
   justify-content: flex-start;
   font-weight: 600;
 }
 
 .searchPanel:focus-visible,
-.searchBar:focus-visible {
+.searchBar:focus-visible,
+.accountPanel:focus-visible,
+.accountBar:focus-visible {
   outline: 2px solid var(--color-live);
   outline-offset: 2px;
 }
@@ -236,7 +247,8 @@
     display: inline-flex;
   }
 
-  .searchBar {
+  .searchBar,
+  .accountBar {
     display: inline-flex;
   }
 }

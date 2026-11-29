@@ -36,7 +36,7 @@ describe('client address and canonical rate-limit keys', () => {
   });
 
   it('groups compressed, padded, uppercase and rotating IPv6 addresses in the same /64', async () => {
-    const { rateLimitKey } = await load();
+    const { rateLimitKey } = await import('@kamito/shared/rate-limit-key');
     const key = rateLimitKey('2001:db8:0:1::1');
     for (const ip of ['2001:0DB8:0000:0001:0:0:0:2', '2001:db8:0:1:ffff:abcd:4321:1234']) expect(rateLimitKey(ip)).toBe(key);
     expect(rateLimitKey('2001:db8:0:2::1')).not.toBe(key);
@@ -44,7 +44,7 @@ describe('client address and canonical rate-limit keys', () => {
   });
 
   it('normalizes IPv4-mapped IPv6 to its IPv4 visitor', async () => {
-    const { rateLimitKey } = await load();
+    const { rateLimitKey } = await import('@kamito/shared/rate-limit-key');
     expect(rateLimitKey('::ffff:192.0.2.1')).toBe(rateLimitKey('192.0.2.1'));
     expect(rateLimitKey('0:0:0:0:0:ffff:c000:201')).toBe(rateLimitKey('192.0.2.1'));
     expect(rateLimitKey('::ffff:192.0.2.2')).not.toBe(rateLimitKey('192.0.2.1'));

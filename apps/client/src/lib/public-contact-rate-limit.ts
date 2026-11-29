@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { PublicSiteConfig } from '@kamito/shared';
 import { publicRedis, publicRedisPrefix, warnPublicRedis } from './public-redis';
-import { rateLimitKey } from './public-rate-limit';
+import { rateLimitKey } from '@kamito/shared/rate-limit-key';
 
 const HIT = `
 local clock = redis.call('TIME')
@@ -15,14 +15,18 @@ const fallback = new Map<string, { count: number; resetAt: number }>();
 let warned = false;
 
 /** Uses dynamic contact limits and a shared Redis counter; falls back to a bounded local window if Redis is down. */
-export async function contactRateLimitRetryAfter(ip: string, limits: PublicSiteConfig['contactRateLimit']): Promise<number | null> {
+export async function contactRateLimitRetryAfter(
+  ip: string,
+  limits: PublicSiteConfig['contactRateLimit'],
+  bucket: 'contact' | 'auth' = 'contact',
+): Promise<number | null> {
   const key = rateLimitKey(ip);
   if (key === 'unknown') return null;
   const redis = publicRedis();
   if (redis) {
     const digest = createHash('sha256').update(key).digest('hex');
     try {
-      const seconds = Number(await redis.eval(HIT, 1, `${publicRedisPrefix()}:contact:${digest}`, limits.windowSeconds * 1000, limits.maxRequests));
+      const seconds = Number(await redis.eval(HIT, 1, `${publicRedisPrefix()}:${bucket}:${digest}`, limits.windowSeconds * 1000, limits.maxRequests));
       return seconds > 0 ? seconds : null;
     } catch {
       warnPublicRedis();
@@ -33,11 +37,12 @@ export async function contactRateLimitRetryAfter(ip: string, limits: PublicSiteC
     console.warn('contact-rate-limit: using process-local fallback');
   }
   const now = Date.now();
-  for (const [visitor, bucket] of fallback) if (bucket.resetAt <= now) fallback.delete(visitor);
-  if (fallback.size >= 10_000 && !fallback.has(key)) return null;
-  const current = fallback.get(key);
+  const local = `${bucket}:${key}`;
+  for (const [visitor, entry] of fallback) if (entry.resetAt <= now) fallback.delete(visitor);
+  if (fallback.size >= 10_000 && !fallback.has(local)) return null;
+  const current = fallback.get(local);
   if (!current || current.resetAt <= now) {
-    fallback.set(key, { count: 1, resetAt: now + limits.windowSeconds * 1000 });
+    fallback.set(local, { count: 1, resetAt: now + limits.windowSeconds * 1000 });
     return null;
   }
   current.count += 1;

@@ -3,7 +3,7 @@ import type { PublicEventDetail, PublicMatchDetail } from '@kamito/shared';
 const { getMatch } = vi.hoisted(() => ({ getMatch: vi.fn() }));
 vi.mock('../../src/lib/public-data', () => ({ getMatch, isUrlPart: () => true }));
 import { generateMetadata as matchPageMetadata } from '../../src/app/[locale]/events/[slug]/matches/[matchNo]/page';
-import { eventPageMetadata, pageMetadata } from '../../src/lib/page-metadata';
+import { eventPageMetadata, noindexPageMetadata, pageMetadata } from '../../src/lib/page-metadata';
 
 const event = {
   name: 'Giải bóng bàn', nameEn: 'Table tennis tournament', slug: 'open', shortName: null,
@@ -14,6 +14,12 @@ const event = {
   subEvents: [], hasPublicMatches: false, days: [], tabs: { matches: false, draws: false, groups: false, players: false, info: false },
   stats: { players: 0, playedMatches: 0 }, champions: [],
 } satisfies PublicEventDetail;
+
+describe('noindexPageMetadata', () => {
+  it('blocks indexing and carries no canonical, alternates or social metadata', () => {
+    expect(noindexPageMetadata('Sign in')).toEqual({ title: 'Sign in', robots: { index: false, follow: false } });
+  });
+});
 
 describe('pageMetadata', () => {
   it('provides canonical, locale alternates, Open Graph and Twitter metadata', () => {

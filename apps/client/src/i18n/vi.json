@@ -110,7 +110,9 @@
     "language": "Ngôn ngữ",
     "switchTo": "English",
     "register": "Đăng ký thi đấu",
-    "opensInNewTab": "mở trong tab mới"
+    "opensInNewTab": "mở trong tab mới",
+    "account": "Tài khoản",
+    "signIn": "Đăng nhập"
   },
   "footer": {
     "links": "Liên kết chân trang",
@@ -528,6 +530,84 @@
       "phone": "Số điện thoại quá dài.",
       "organization": "Tên đơn vị quá dài.",
       "message": "Nội dung cần từ 10 đến 5000 ký tự."
+    }
+  },
+  "auth": {
+    "common": {
+      "email": "Email",
+      "password": "Mật khẩu",
+      "name": "Tên hiển thị",
+      "newPassword": "Mật khẩu mới",
+      "submit": "Gửi",
+      "sending": "Đang gửi...",
+      "error": "Có lỗi xảy ra. Vui lòng thử lại.",
+      "rateLimited": "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
+      "unavailable": "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.",
+      "jsRequired": "Vui lòng bật JavaScript để sử dụng biểu mẫu này.",
+      "passwordHint": "Mật khẩu từ {min} đến {max} ký tự."
+    },
+    "validation": {
+      "name": "Tên cần từ 2 đến 120 ký tự.",
+      "email": "Nhập địa chỉ email hợp lệ.",
+      "password": "Mật khẩu chưa đáp ứng yêu cầu.",
+      "token": "Liên kết không hợp lệ hoặc đã hết hạn.",
+      "privacyRequired": "Bạn cần đồng ý với chính sách bảo mật để tiếp tục."
+    },
+    "signIn": {
+      "title": "Đăng nhập",
+      "metaTitle": "Đăng nhập",
+      "submit": "Đăng nhập",
+      "invalid": "Email hoặc mật khẩu không đúng.",
+      "notVerified": "Email chưa được xác minh. Hãy kiểm tra hộp thư hoặc yêu cầu gửi lại liên kết xác minh.",
+      "forgotLink": "Quên mật khẩu?",
+      "signUpLink": "Chưa có tài khoản? Đăng ký",
+      "resetDone": "Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới."
+    },
+    "signUp": {
+      "title": "Đăng ký tài khoản",
+      "metaTitle": "Đăng ký",
+      "submit": "Đăng ký",
+      "success": "Nếu email hợp lệ, chúng tôi đã gửi liên kết xác minh. Vui lòng kiểm tra hộp thư.",
+      "signInLink": "Đã có tài khoản? Đăng nhập",
+      "privacyLabel": "Tôi đồng ý với {link}",
+      "privacyLinkText": "chính sách bảo mật"
+    },
+    "verify": {
+      "title": "Xác minh email",
+      "metaTitle": "Xác minh email",
+      "intro": "Nhấn nút bên dưới để hoàn tất xác minh email của bạn.",
+      "submit": "Xác minh email",
+      "invalid": "Liên kết xác minh không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.",
+      "missingToken": "Thiếu mã xác minh. Hãy mở lại liên kết trong email."
+    },
+    "resend": {
+      "title": "Gửi lại liên kết xác minh",
+      "submit": "Gửi lại liên kết",
+      "success": "Nếu email hợp lệ và chưa được xác minh, chúng tôi đã gửi liên kết mới."
+    },
+    "forgot": {
+      "title": "Quên mật khẩu",
+      "metaTitle": "Quên mật khẩu",
+      "intro": "Nhập email để nhận liên kết đặt lại mật khẩu.",
+      "submit": "Gửi liên kết",
+      "success": "Nếu email hợp lệ, chúng tôi đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư."
+    },
+    "reset": {
+      "title": "Đặt lại mật khẩu",
+      "metaTitle": "Đặt lại mật khẩu",
+      "submit": "Đặt lại mật khẩu",
+      "invalid": "Liên kết đặt lại không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.",
+      "missingToken": "Thiếu mã đặt lại. Hãy mở lại liên kết trong email."
+    },
+    "account": {
+      "title": "Tài khoản của bạn",
+      "metaTitle": "Tài khoản",
+      "emailLabel": "Email",
+      "nameLabel": "Tên hiển thị",
+      "saveName": "Lưu tên",
+      "saved": "Đã lưu thay đổi.",
+      "signOut": "Đăng xuất",
+      "memberSince": "Tham gia từ {date}"
     }
   }
 }

@@ -43,6 +43,11 @@ export function pageMetadata(locale: Locale, path: string, { title, description,
   };
 }
 
+/** Per-visitor account pages: no index, no canonical/alternates/Open Graph (the proxy adds X-Robots-Tag too). */
+export function noindexPageMetadata(title: string): Metadata {
+  return { title, robots: { index: false, follow: false } };
+}
+
 /** Every event tab shares the event's summary and banner; `title` is the tab's own heading. */
 export function eventPageMetadata(locale: Locale, event: PublicEventDetail, tabPath: string, title?: string): Metadata {
   const name = pickLocalized(locale, event.name, event.nameEn);

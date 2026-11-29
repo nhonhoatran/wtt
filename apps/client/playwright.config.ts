@@ -54,5 +54,15 @@ export default defineConfig({
       timeout: 120_000,
       env: { ...serverEnv, NODE_ENV: process.env.E2E_NEXT_MODE === 'start' ? 'production' : 'development' },
     },
+    {
+      // Sends the public-account mail (verify / reset) to SMTP (Mailpit); links point at the e2e client above.
+      command: process.env.E2E_WORKER_MODE === 'dist'
+        ? 'pnpm --filter @kamito/worker exec node --env-file-if-exists=../../.env dist/main.js'
+        : 'pnpm --filter @kamito/worker exec node --env-file-if-exists=../../.env --import @swc-node/register/esm-register src/main.ts',
+      url: `http://localhost:${process.env.WORKER_HEALTH_PORT ?? '3010'}/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: serverEnv,
+    },
   ],
 });

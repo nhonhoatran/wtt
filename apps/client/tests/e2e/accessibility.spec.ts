@@ -26,6 +26,13 @@ test.describe('public accessibility baseline', () => {
         `/${locale}/videos/${cms.videoSlug}`,
         `/${locale}/pages/${cms.pageSlug}`,
         `/${locale}/contact`,
+        `/${locale}/sign-in`,
+        `/${locale}/sign-in?reset=1`,
+        `/${locale}/sign-up`,
+        `/${locale}/forgot-password`,
+        `/${locale}/verify-email`,
+        `/${locale}/reset-password`,
+        `/${locale}/account`, // signed out: redirects to sign-in
       ];
       const summaries: object[] = [];
       for (const [index, route] of paths.entries()) {

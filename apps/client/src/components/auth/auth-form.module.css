@@ -1,0 +1,10 @@
+.form { composes: contactForm from '../content/contact-form.module.css'; }
+.field { composes: field from '../content/contact-form.module.css'; }
+.control { composes: control from '../content/contact-form.module.css'; }
+.error { composes: error from '../content/contact-form.module.css'; }
+.success { composes: success from '../content/contact-form.module.css'; }
+.hint { font-size: 14px; font-weight: 400; }
+.consent { composes: field; grid-template-columns: auto 1fr; align-items: start; }
+.checkbox { width: 1.25em; height: 1.25em; margin: 0; }
+.button { justify-self: start; }
+.button:disabled { opacity: 0.6; cursor: wait; }

@@ -45,6 +45,12 @@ describe('runtime sitemap', () => {
     expect(dynamic).toBe('force-dynamic');
   });
 
+  it('never lists sign-in, account or token pages', async () => {
+    getSitemap.mockResolvedValue({ events: [], articles: [], pages: [{ slug: 'about', updatedAt: '2026-11-19' }], videos: [], matches: [] });
+    const urls = (await loadSitemapEntries()).map(({ url }) => url);
+    expect(urls.some((url) => /\/(?:account|sign-in|sign-up|verify-email|forgot-password|reset-password)(?:\/|$|\?)/.test(url))).toBe(false);
+  });
+
   it('never guesses event tab routes when no public capability is available', async () => {
     getSitemap.mockResolvedValue({ events: [{ slug: 'empty', updatedAt: '2026-11-19', tabs: { info: false, matches: false }, subEvents: [] }], articles: [], pages: [], videos: [], matches: [] });
     const urls = (await loadSitemapEntries()).map(({ url }) => url);

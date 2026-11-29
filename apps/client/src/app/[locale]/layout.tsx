@@ -1,7 +1,9 @@
 import '@kamito/ui-tokens/tokens.css';
 import './global.css';
+import { PUBLIC_SESSION_COOKIE } from '@kamito/shared';
 import type { Metadata } from 'next';
 import { Archivo } from 'next/font/google';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
@@ -40,12 +42,13 @@ export default async function LocaleLayout({
   await connection();
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const signedIn = (await cookies()).has(PUBLIC_SESSION_COOKIE);
   const t = getDictionary(locale);
   const [siteName, display] = await Promise.all([getSiteName(locale), getSiteChromeDisplay()]);
   return (
     <html lang={locale} className={archivo.className}>
       <body>
-        <SiteHeader locale={locale} siteName={siteName} t={t} display={display} />
+        <SiteHeader locale={locale} siteName={siteName} t={t} display={display} signedIn={signedIn} />
         {children}
         <SiteFooter siteName={siteName} locale={locale} t={t} display={display} />
       </body>

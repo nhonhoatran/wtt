@@ -1,3 +1,4 @@
+import { PUBLIC_AUTH_PAGES, PUBLIC_AUTH_PAGE_POST_LIMIT } from '@kamito/shared';
 import { NextResponse, type NextRequest } from 'next/server';
 import { LOCALE_COOKIE, negotiateLocale } from './i18n/negotiate-locale';
 import { isLocale } from './i18n/locales';
@@ -7,7 +8,9 @@ import { getPlayerProfile, getSiteConfig, isUrlPart } from './lib/public-data';
 import { contactRateLimitRetryAfter } from './lib/public-contact-rate-limit';
 import { pageCsp } from './lib/content-security-policy';
 
-const isRevalidatePath = (path: string) => path === '/api/revalidate' || path.startsWith('/api/revalidate/');
+const AUTH_PAGE_PATH = new RegExp(`^/(vi|en)/(${PUBLIC_AUTH_PAGES.join('|')})/?$`);
+
+const isRevalidatePath =(path: string) => path === '/api/revalidate' || path.startsWith('/api/revalidate/');
 const isSitemapPath = (path: string) => path === '/sitemap.xml' || path === '/sitemap' || path.startsWith('/sitemap/');
 
 export async function proxy(request: NextRequest) {
@@ -16,6 +19,10 @@ export async function proxy(request: NextRequest) {
   const response = await routeRequest(request, csp.requestHeaders);
   response.headers.set(csp.header, csp.value);
   if (!response.headers.has('Cache-Control')) response.headers.set('Cache-Control', 'private, no-store');
+  // Account pages are per-visitor: keep them out of search indexes even if a crawler ignores robots.txt.
+  if ((request.method === 'GET' || request.method === 'HEAD') && AUTH_PAGE_PATH.test(request.nextUrl.pathname)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return response;
 }
 
@@ -47,12 +54,17 @@ async function routeRequest(request: NextRequest, headers?: Headers) {
     && (request.headers.has('next-router-prefetch') || request.headers.get('purpose') === 'prefetch')) return next();
   const ip = clientIp(request.headers);
   const contactPost = request.method === 'POST' && /^\/(vi|en)\/contact\/?$/.test(pathname);
+  // Auth page POSTs (server actions) get their own fixed per-IP ceiling; real abuse limits live in the API.
+  const authPost = request.method === 'POST' && AUTH_PAGE_PATH.test(pathname);
   const contactLimits = contactPost ? (await getSiteConfig().catch(() => null))?.contactRateLimit : undefined;
-  const retryAfter = contactLimits
-    ? await contactRateLimitRetryAfter(ip, contactLimits)
-    : await rateLimitRetryAfter(ip, Boolean(searchParams.get('q')?.trim()));
+  const retryAfter = authPost
+    ? await contactRateLimitRetryAfter(ip, PUBLIC_AUTH_PAGE_POST_LIMIT, 'auth')
+    : contactLimits
+      ? await contactRateLimitRetryAfter(ip, contactLimits)
+      : await rateLimitRetryAfter(ip, Boolean(searchParams.get('q')?.trim()));
   if (retryAfter !== null) {
-    const message = contactPost && first === 'vi' ? 'Bạn gửi quá nhiều tin. Vui lòng thử lại sau.' : 'Too many requests';
+    const viMessage = contactPost ? 'Bạn gửi quá nhiều tin. Vui lòng thử lại sau.' : authPost ? 'Bạn thử quá nhiều lần. Vui lòng thử lại sau.' : null;
+    const message = viMessage && first === 'vi' ? viMessage : 'Too many requests';
     return new NextResponse(message, { status: 429, headers: { 'Retry-After': String(retryAfter), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
   const profileRoute = /^\/(vi|en)\/players\/([^/]+)\/?$/.exec(pathname);
