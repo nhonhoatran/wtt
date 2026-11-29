@@ -1,5 +1,7 @@
 import { ModulesContainer } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { PUBLIC_AUTH_SEGMENT } from '@kamito/shared';
+import { SsrInternalGuard } from '../src/common/guards/ssr-internal.guard.js';
 import { IS_PUBLIC, REQUIRED_PERMISSION, REQUIRES_SESSION } from '../src/modules/access-control/access-decorators.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
 
@@ -48,7 +50,26 @@ describe('permission coverage', () => {
     expect(routes.length).toBeGreaterThan(10);
     expect(routes.filter((route) => route.rule === 'none')).toEqual([]);
     const publicRoutes = routes.filter((route) => route.rule === 'public').map((route) => route.route);
-    expect(publicRoutes.filter((route) => !['(health/', '(media/public/', '(public/'].some((prefix) => route.includes(prefix)))).toEqual([]);
+    expect(publicRoutes.filter((route) => !['(health/', '(media/public/', '(public/', `(${PUBLIC_AUTH_SEGMENT}/`].some((prefix) => route.includes(prefix)))).toEqual([]);
+  });
+
+  it('every public-auth handler is guarded by SsrInternalGuard (class or method)', () => {
+    const guardsOf = (target: object): unknown[] => (Reflect.getMetadata('__guards__', target) as unknown[] | undefined) ?? [];
+    const handlers: string[] = [];
+    for (const moduleRef of kit.app.get(ModulesContainer).values()) {
+      for (const wrapper of moduleRef.controllers.values()) {
+        const controller = wrapper.metatype as (new (...args: never[]) => object) | null;
+        if (!controller || Reflect.getMetadata(NEST_PATH_METADATA, controller) !== PUBLIC_AUTH_SEGMENT) continue;
+        for (const name of Object.getOwnPropertyNames(controller.prototype)) {
+          const handler = (controller.prototype as Record<string, unknown>)[name] as object;
+          if (name === 'constructor' || typeof handler !== 'function' || Reflect.getMetadata(NEST_METHOD_METADATA, handler) === undefined) continue;
+          const guarded = [...guardsOf(controller), ...guardsOf(handler)].includes(SsrInternalGuard);
+          handlers.push(`${name}:${guarded}`);
+        }
+      }
+    }
+    expect(handlers).toHaveLength(9);
+    expect(handlers.filter((entry) => !entry.endsWith(':true'))).toEqual([]);
   });
 
   it('RESULTS_OPERATOR gets 403 on every ADMIN-only group that has endpoints', async () => {

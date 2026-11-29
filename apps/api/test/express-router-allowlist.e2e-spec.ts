@@ -1,5 +1,7 @@
+import { PUBLIC_AUTH_SEGMENT, SSR_SECRET_HEADER } from '@kamito/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AUTH_BASE_PATH, AUTH_INSTANCE, type Auth } from '../src/modules/auth/auth-instance.js';
+import { PUBLIC_AUTH_BASE_PATH, PUBLIC_AUTH_INSTANCE, type PublicAuth } from '../src/modules/public-auth/public-auth-instance.js';
 import { BULL_BOARD_PATH } from '../src/modules/queue/bull-board-mount.js';
 import { AuthTestKit, randomIp } from './support/auth-test-kit.js';
 import { betterAuthRoutes, concretePath, expressRoutes, PROBE_BODY, type Probe } from './support/route-probes.js';
@@ -58,6 +60,28 @@ describe('Express router allowlist (handlers outside Nest guards)', () => {
       const res = await kit.write('post', `${AUTH_BASE_PATH}${path}`, undefined, PROBE_BODY);
       expect({ path, status: res.status }).toEqual({ path, status: 404 });
     }
+  });
+
+  it('never mounts the public Better Auth instance: no Express route and every library path is 404', async () => {
+    const server = kit.app.getHttpAdapter().getInstance();
+    // Nest registers its own controller routes on the same router: only the nine wrapper routes may exist under the segment.
+    const mounted = expressRoutes(server).filter((route) => route.path.includes(PUBLIC_AUTH_SEGMENT)).map((route) => `${route.method} ${route.path.replace(PUBLIC_AUTH_BASE_PATH, '')}`).sort();
+    expect(mounted).toEqual(['GET /me', 'PATCH /me', 'POST /forgot-password', 'POST /resend-verification', 'POST /reset-password', 'POST /sign-in', 'POST /sign-out', 'POST /sign-up', 'POST /verify-email']);
+    const probes = betterAuthRoutes(kit.app.get<PublicAuth>(PUBLIC_AUTH_INSTANCE) as unknown as Auth)
+      .map((probe) => ({ method: probe.method, path: probe.path.replace(AUTH_BASE_PATH, PUBLIC_AUTH_BASE_PATH) }));
+    expect(probes.length).toBeGreaterThanOrEqual(30);
+    const unexpected: string[] = [];
+    for (const probe of probes) {
+      const method = probe.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
+      if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue;
+      const path = concretePath(probe.path);
+      // POST /reset-password and /sign-out share their names with wrapper routes, which legitimately answer.
+      if (/\/(reset-password|sign-out)$/.test(path) && method === 'post') continue;
+      const req = kit.http[method](path).set('Origin', kit.origin).set('X-Forwarded-For', randomIp()).set(SSR_SECRET_HEADER, process.env.SSR_INTERNAL_SECRET!);
+      const res = method === 'get' ? await req : await req.send(PROBE_BODY);
+      if (res.status !== 404) unexpected.push(`${probe.method} ${path} -> ${res.status}`);
+    }
+    expect(unexpected).toEqual([]);
   });
 
   it('guards bull-board: 401 signed out, 403 for a foreign Origin on writes', async () => {

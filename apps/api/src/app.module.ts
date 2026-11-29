@@ -44,6 +44,7 @@ import { PublicRankingsModule } from './modules/public-rankings/public-rankings.
 import { PublicPlayersModule } from './modules/public-players/public-players.module.js';
 import { PublicContentModule } from './modules/public-content/public-content.module.js';
 import { ContentModule } from './modules/content/content.module.js';
+import { PublicAuthModule } from './modules/public-auth/public-auth.module.js';
 
 @Module({
   imports: [
@@ -87,6 +88,7 @@ import { ContentModule } from './modules/content/content.module.js';
     PublicPlayersModule,
     PublicContentModule,
     ContentModule,
+    PublicAuthModule,
     RankingJobsModule,
     RankingListsModule,
     RankingRulesModule,
