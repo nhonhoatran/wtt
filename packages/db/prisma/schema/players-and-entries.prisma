@@ -53,6 +53,9 @@ model Player {
   pairsAsB            Pair[]                @relation("PairPlayerB")
   rankingPoints       RankingPointsEarned[]
   rankingSnapshotRows RankingSnapshotRow[]
+  claims              PlayerClaim[]         @relation("PlayerClaims")
+  registrationsAsA    Registration[]        @relation("PlayerRegistrationA")
+  registrationsAsB    Registration[]        @relation("PlayerRegistrationB")
 
   @@index([normalizedName])
   @@index([normalizedPublicName])
@@ -135,6 +138,7 @@ model Entry {
   groupMemberships          GroupMember[]
   groupStandings            GroupStanding[]
   rankingPoints             RankingPointsEarned[]
+  registrations             Registration[]
 
   @@unique([subEventId, competitorId])
   @@unique([subEventId, stage, seed])

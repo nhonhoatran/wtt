@@ -11,3 +11,4 @@ export * from './domain/entry-guards.js';
 export * from './domain/player-locks.js';
 export * from './domain/draw-locks.js';
 export * from './domain/ranking-dirty.js';
+export * from './domain/account-link-locks.js';

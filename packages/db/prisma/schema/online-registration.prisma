@@ -1,0 +1,83 @@
+// Visitor-initiated requests reviewed by BTC. Competitor/Pair/Entry are created only at approval.
+enum PlayerClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+  // System dedupe on player merge.
+  CANCELLED
+}
+
+enum PlayerClaimKind {
+  CLAIM_EXISTING
+  NEW_PROFILE
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+// Covers "claim an existing player" and "self-declared new profile". Shape CHECKs live in SQL (account-link-constraints migration).
+model PlayerClaim {
+  id                String            @id @default(uuid())
+  publicUserId      String
+  publicUser        PublicUser        @relation(fields: [publicUserId], references: [id], onDelete: Cascade)
+  kind              PlayerClaimKind   @default(CLAIM_EXISTING)
+  // NULL while a NEW_PROFILE is pending/rejected; set at approval.
+  playerId          String?
+  player            Player?           @relation("PlayerClaims", fields: [playerId], references: [id], onDelete: Restrict)
+  // NEW_PROFILE only. Gender and birth date are personal data of a possible minor: cleared at decision.
+  proposedFullName  String?
+  proposedGender    Gender?
+  proposedBirthDate DateTime?         @db.Date
+  proposedClub      String?
+  status            PlayerClaimStatus @default(PENDING)
+  // 'vi' | 'en', language of the decision mail.
+  locale            String
+  decisionNote      String?
+  // Admin User.id; plain string, no FK (same as AuditLog.actorId).
+  reviewedById      String?
+  reviewedAt        DateTime?
+  notifiedAt        DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([playerId, status])
+  @@index([publicUserId])
+  @@index([status, createdAt])
+}
+
+model Registration {
+  id           String             @id @default(uuid())
+  registrantId String
+  registrant   PublicUser         @relation(fields: [registrantId], references: [id], onDelete: Cascade)
+  subEventId   String
+  subEvent     SubEvent           @relation(fields: [subEventId], references: [id], onDelete: Cascade)
+  playerAId    String
+  playerA      Player             @relation("PlayerRegistrationA", fields: [playerAId], references: [id], onDelete: Restrict)
+  playerBId    String?
+  playerB      Player?            @relation("PlayerRegistrationB", fields: [playerBId], references: [id], onDelete: Restrict)
+  status       RegistrationStatus @default(PENDING)
+  locale       String
+  // [{ code, playerId? }] eligibility codes only, never messages.
+  flags        Json               @default("[]")
+  decisionNote String?
+  entryId      String?
+  entry        Entry?             @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  reviewedById String?
+  reviewedAt   DateTime?
+  cancelledAt  DateTime?
+  notifiedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([subEventId, status])
+  @@index([registrantId, createdAt])
+  @@index([playerAId])
+  @@index([playerBId])
+  @@index([entryId])
+  @@index([status, createdAt])
+}

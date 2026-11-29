@@ -1,6 +1,7 @@
 enum AuditActorType {
   USER
   SYSTEM
+  PUBLIC_USER
 }
 
 model AuditLog {

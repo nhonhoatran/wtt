@@ -13,6 +13,8 @@ model PublicUser {
   sessions      PublicSession[]
   accounts      PublicAccount[]
   mails         PublicAuthMail[]
+  playerClaims  PlayerClaim[]
+  registrations Registration[]
 }
 
 model PublicSession {
