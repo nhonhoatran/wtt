@@ -1,0 +1,85 @@
+// Public (spectator) accounts: Better Auth shape, fully separate from the admin User/Session/Account/Verification tables.
+// No foreign key to admin User; the same email may exist in both worlds independently.
+model PublicUser {
+  id            String  @id
+  email         String  @unique
+  emailVerified Boolean @default(false)
+  name          String
+  image         String?
+  // Decree 13/2023 consent; set by the API hook at sign-up, never from client input.
+  privacyAcceptedAt DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  sessions      PublicSession[]
+  accounts      PublicAccount[]
+  mails         PublicAuthMail[]
+}
+
+model PublicSession {
+  id        String     @id
+  token     String     @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      PublicUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PublicAccount {
+  id                    String     @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  PublicUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  // scrypt hash written by Better Auth; never returned by the API.
+  password              String?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  @@index([userId])
+}
+
+model PublicVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@index([expiresAt])
+}
+
+enum PublicAuthMailKind {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+// Outbox carrying a one-time token to the worker; deleted after send or expiry.
+// Queue payloads stay id-only, so the token lives here instead of in Redis.
+model PublicAuthMail {
+  id        String             @id @default(uuid())
+  kind      PublicAuthMailKind
+  userId    String
+  user      PublicUser         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // 'vi' | 'en'
+  locale    String
+  token     String
+  expiresAt DateTime
+  createdAt DateTime           @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
