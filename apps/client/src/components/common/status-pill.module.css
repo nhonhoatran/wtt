@@ -17,6 +17,8 @@
 .ongoing { background: var(--color-primary-text); color: var(--color-surface); }
 .upcoming { background: var(--color-surface); color: var(--color-data); border-color: var(--color-data); }
 .completed { background: var(--color-surface-muted); color: var(--color-ink); border-color: var(--color-border); }
+.pending { background: var(--color-warning-surface); color: var(--color-warning-text); border-color: var(--color-warning-text); }
+.rejected { background: var(--color-surface); color: var(--color-primary-text); border-color: var(--color-primary-text); }
 
 .dot {
   width: 8px;

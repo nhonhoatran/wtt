@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { AuthAction } from './auth-action-state';
 import { runAuthAction } from './auth-action-runner';
+import { safeRegisterNext } from '../public-account/safe-next-path';
 import { formText, readLocale } from './auth-form-fields';
 import { callPublicAuth } from './public-auth-api';
 import { relaySetCookies } from './relay-set-cookie';
@@ -38,7 +39,10 @@ export const signInAction: AuthAction = async (_previous, formData) => {
     },
   });
   // redirect() throws NEXT_REDIRECT, so it must stay outside the try/catch inside the runner.
-  if (result.status === 'success') redirect(`/${readLocale(formData)}/account`);
+  if (result.status === 'success') {
+    const locale = readLocale(formData);
+    redirect(safeRegisterNext(locale, formText(formData, 'next')) ?? `/${locale}/account`);
+  }
   return result;
 };
 

@@ -4,8 +4,8 @@ import { getDictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { clientIp } from '../public-rate-limit';
 import type { AuthActionState } from './auth-action-state';
-import { formText, parseAuthForm, readLocale, validationState, type AuthCopy, type FormSchema } from './auth-form-fields';
-import { callPublicAuth, type PublicAuthRoute } from './public-auth-api';
+import { formText, readLocale, validationState, type AuthCopy, type FormSchema } from './auth-form-fields';
+import { callPublicAuth, type PublicAuthCall, type PublicAuthRoute } from './public-auth-api';
 
 export interface AuthActionContext {
   locale: Locale;
@@ -14,7 +14,14 @@ export interface AuthActionContext {
 }
 
 export interface AuthActionSpec<T> {
-  route: PublicAuthRoute;
+  /** Auth route; ignored when `send` is set. */
+  route?: PublicAuthRoute;
+  /** Alternative transport (account endpoints). Receives the validated body, verified IP and session cookie. */
+  send?(call: PublicAuthCall): Promise<Response>;
+  /** Copy for an API error code the shared mapping does not know (404/409 account errors). */
+  errorCopy?(code: string): string | undefined;
+  /** Replaces the default mapping of failed schema keys (to field or form messages). */
+  onInvalid?(keys: readonly string[]): AuthActionState;
   method?: 'POST' | 'PATCH';
   schema: FormSchema<T>;
   /** Raw schema input; `locale` is already validated and passed in. */
@@ -33,7 +40,7 @@ export interface AuthActionSpec<T> {
 
 interface ApiErrorBody { error?: { code?: unknown; fields?: unknown } }
 
-async function failureState(response: Response, copy: AuthCopy, spec: { invalidToken?(copy: AuthCopy): string; unauthorized?(copy: AuthCopy): string }): Promise<AuthActionState> {
+async function failureState(response: Response, copy: AuthCopy, spec: { invalidToken?(copy: AuthCopy): string; unauthorized?(copy: AuthCopy): string; errorCopy?(code: string): string | undefined }): Promise<AuthActionState> {
   const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
   const code = body?.error?.code;
   if (response.status === 429) return { status: 'error', message: copy.common.rateLimited };
@@ -46,6 +53,8 @@ async function failureState(response: Response, copy: AuthCopy, spec: { invalidT
     const keys = Array.isArray(fields) ? fields.map(String) : fields && typeof fields === 'object' ? Object.keys(fields) : [];
     return validationState(keys, copy);
   }
+  const specific = typeof code === 'string' ? spec.errorCopy?.(code) : undefined;
+  if (specific) return { status: 'error', message: specific };
   return { status: 'error', message: copy.common.error };
 }
 
@@ -54,8 +63,11 @@ export async function runAuthAction<T>(formData: FormData, spec: AuthActionSpec<
   const locale = readLocale(formData);
   const copy = getDictionary(locale).auth;
   if (spec.honeypotSuccess && formText(formData, 'website').trim()) return { status: 'success', message: spec.honeypotSuccess(copy) };
-  const parsed = parseAuthForm(spec.schema, spec.raw(formData, locale), copy);
-  if (!parsed.ok) return parsed.state;
+  const parsed = spec.schema.safeParse(spec.raw(formData, locale));
+  if (!parsed.success) {
+    const keys = parsed.error.issues.map((issue) => String(issue.path[0] ?? ''));
+    return spec.onInvalid?.(keys) ?? validationState(keys, copy);
+  }
 
   const ip = clientIp(await headers());
   if (ip === 'unknown') return { status: 'error', message: copy.common.error };
@@ -64,7 +76,10 @@ export async function runAuthAction<T>(formData: FormData, spec: AuthActionSpec<
 
   let response: Response;
   try {
-    response = await callPublicAuth(spec.route, { method: spec.method ?? 'POST', body: parsed.data, ip, sessionCookie });
+    const call: PublicAuthCall = { method: spec.method ?? 'POST', body: parsed.data, ip, sessionCookie };
+    if (spec.send) response = await spec.send(call);
+    else if (spec.route) response = await callPublicAuth(spec.route, call);
+    else throw new Error('auth action spec needs a route or send');
   } catch {
     return { status: 'error', message: copy.common.unavailable };
   }

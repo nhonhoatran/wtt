@@ -1,0 +1,49 @@
+.form { composes: form from '../auth/auth-form.module.css'; }
+.field { composes: field from '../auth/auth-form.module.css'; }
+.control { composes: control from '../auth/auth-form.module.css'; }
+.error { composes: error from '../auth/auth-form.module.css'; }
+.success { composes: success from '../auth/auth-form.module.css'; }
+.hint { composes: hint from '../auth/auth-form.module.css'; }
+.consent { composes: consent from '../auth/auth-form.module.css'; }
+.checkbox { composes: checkbox from '../auth/auth-form.module.css'; }
+.button { composes: button from '../auth/auth-form.module.css'; }
+
+.section { display: grid; gap: 16px; margin-top: 32px; }
+
+.list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+.card {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.name { margin: 0; font-size: 16px; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+.meta { margin: 0; color: var(--color-text-muted); font-size: 13px; overflow-wrap: anywhere; }
+.tag { composes: meta; font-weight: 700; }
+.values { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; color: var(--color-text-muted); font-size: 13px; }
+
+.lookupRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.lookupRow .field { flex: 1 1 220px; }
+
+.results { display: grid; gap: 12px; }
+.result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow-wrap: anywhere; }
+.resultText { display: grid; gap: 2px; min-width: 0; }
+.resultAction { display: grid; gap: 6px; justify-items: start; }
+
+.disclosure { display: grid; gap: 16px; }
+.summary { cursor: pointer; font-weight: 700; list-style: none; }
+.summary::-webkit-details-marker { display: none; }
+.summary:focus-visible { outline: 2px solid var(--color-data); outline-offset: 2px; }
+
+.fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fieldset legend { padding: 0; font-weight: 600; }
+.radioRow { display: flex; flex-wrap: wrap; gap: 16px; }
+.radio { composes: consent; align-items: center; }
+
+.cancelForm { display: grid; gap: 6px; justify-items: start; }

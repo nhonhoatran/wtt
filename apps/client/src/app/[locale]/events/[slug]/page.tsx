@@ -10,6 +10,7 @@ import { EventLiveMatches } from '../../../../components/events/event-live-match
 import { EventQuickInfo } from '../../../../components/events/event-quick-info';
 import { EventShell } from '../../../../components/events/event-shell';
 import { EventSponsorsCard } from '../../../../components/events/event-sponsors-card';
+import { EventRegistrationCta } from '../../../../components/events/event-registration-cta';
 import { SubEventCards } from '../../../../components/events/sub-event-cards';
 import styles from '../../../../components/events/event-overview.module.css';
 import { sideClubs } from '../../../../components/matches/side-name';
@@ -71,6 +72,7 @@ export default async function EventOverviewPage({ params }: OverviewProps) {
           )}
           {matches.length > 0 && <EventLiveMatches event={event} matches={matches} locale={locale} t={t} />}
           {event.subEvents.length > 0 && <SubEventCards event={event} locale={locale} t={t} />}
+          <EventRegistrationCta locale={locale} event={event} now={new Date()} copy={t.event.registration} />
           {content && content.articles.length > 0 && (
             <section aria-labelledby="event-news">
               <SectionHeading id="event-news" title={o.news} />

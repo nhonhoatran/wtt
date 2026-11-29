@@ -20,17 +20,17 @@ export interface PublicAuthCall {
 }
 
 /**
- * Server-only call into the public-auth API (the SSR secret is read here, so never import this from a
- * client component). Never cached and never routed through publicGet(); network errors and timeouts
+ * Server-only call into an internal public API path (the SSR secret is read here, so never import this from
+ * a client component). Never cached and never routed through publicGet(); network errors and timeouts
  * reject, so callers map them to a generic message.
  */
-export async function callPublicAuth(route: PublicAuthRoute, { method = 'POST', body, ip, sessionCookie }: PublicAuthCall = {}): Promise<Response> {
+export async function callInternalPublicApi(path: string, { method = 'POST', body, ip, sessionCookie }: PublicAuthCall = {}): Promise<Response> {
   const base = serverEnv.apiInternalUrl().replace(/\/+$/, '');
   const headers: Record<string, string> = { [SSR_SECRET_HEADER]: serverEnv.ssrSecret() };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (ip) headers[VERIFIED_CLIENT_IP_HEADER] = ip;
   if (sessionCookie) headers.cookie = `${PUBLIC_SESSION_COOKIE}=${encodeURIComponent(sessionCookie)}`;
-  return fetch(`${base}/${API_GLOBAL_PREFIX}/${PUBLIC_AUTH_SEGMENT}/${route}`, {
+  return fetch(`${base}/${API_GLOBAL_PREFIX}/${path}`, {
     method,
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -39,3 +39,6 @@ export async function callPublicAuth(route: PublicAuthRoute, { method = 'POST', 
     signal: AbortSignal.timeout(serverEnv.apiTimeoutMs()),
   });
 }
+
+export const callPublicAuth = (route: PublicAuthRoute, call: PublicAuthCall = {}): Promise<Response> =>
+  callInternalPublicApi(`${PUBLIC_AUTH_SEGMENT}/${route}`, call);

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './support/content-fixture';
+import { test as registrationTest, signInThroughForm } from './support/online-registration-world';
 
 test.describe('public accessibility baseline', () => {
   for (const locale of ['vi', 'en'] as const) {
@@ -58,6 +59,33 @@ test.describe('public accessibility baseline', () => {
       await testInfo.attach(`axe-${locale}-summary.json`, {
         body: JSON.stringify(summaries, null, 2), contentType: 'application/json',
       });
+    });
+  }
+});
+
+registrationTest.describe('signed-in registration accessibility', () => {
+  for (const locale of ['vi', 'en'] as const) {
+    registrationTest(`${locale} account sections and register page have no axe violations`, async ({ page, reg, visitor }, testInfo) => {
+      registrationTest.setTimeout(120_000);
+      await signInThroughForm(page, visitor.email); // the session cookie serves both locales
+      await expect(page).toHaveURL(/\/vi\/account$/);
+      await reg.grantPlayer(visitor.id, 'viewer'); // approved claim, so the register form renders its fields
+      await page.goto(`/${locale}/account`);
+      await expect(page.locator('main h2').first()).toBeVisible();
+      await page.locator('main summary').click(); // new-profile form expanded
+      await expect(page.locator('main details form')).toBeVisible();
+      for (const route of [`/${locale}/account`, `/${locale}/account/register/${reg.slug}`]) {
+        await test.step(route, async () => {
+          if (page.url() !== new URL(route, page.url()).toString()) await page.goto(route);
+          await expect(page.locator('main')).toBeVisible();
+          await page.evaluate(() => document.fonts.ready);
+          const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+          const violations = results.violations.map(({ id, impact, description, nodes }) => ({ id, impact, description, elements: nodes.map(({ target }) => target) }));
+          await testInfo.attach(`axe-${locale}-${route.replaceAll('/', '_')}.json`, { body: JSON.stringify(results, null, 2), contentType: 'application/json' });
+          expect.soft(violations, `${route}: ${JSON.stringify(violations)}`).toEqual([]);
+        });
+      }
+      await reg.dropClaims(visitor.id);
     });
   }
 });

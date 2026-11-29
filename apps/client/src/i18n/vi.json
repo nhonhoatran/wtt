@@ -249,6 +249,12 @@
     },
     "sponsors": {
       "contact": "Liên hệ tài trợ giải đấu"
+    },
+    "registration": {
+      "cta": "Đăng ký thi đấu",
+      "opensOn": "Đăng ký mở từ {date}",
+      "closesOn": "Đăng ký đóng lúc {date}",
+      "closed": "Đã đóng đăng ký"
     }
   },
   "matches": {
@@ -561,7 +567,8 @@
       "notVerified": "Email chưa được xác minh. Hãy kiểm tra hộp thư hoặc yêu cầu gửi lại liên kết xác minh.",
       "forgotLink": "Quên mật khẩu?",
       "signUpLink": "Chưa có tài khoản? Đăng ký",
-      "resetDone": "Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới."
+      "resetDone": "Đã đặt lại mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.",
+      "continueToRegister": "Đăng nhập để tiếp tục đăng ký"
     },
     "signUp": {
       "title": "Đăng ký tài khoản",
@@ -608,6 +615,106 @@
       "saved": "Đã lưu thay đổi.",
       "signOut": "Đăng xuất",
       "memberSince": "Tham gia từ {date}"
+    }
+  },
+  "account": {
+    "players": {
+      "title": "Hồ sơ VĐV của bạn",
+      "intro": "Liên kết tài khoản với hồ sơ VĐV để đăng ký thi đấu trực tuyến.",
+      "searchLabel": "Tìm VĐV theo tên",
+      "searchHint": "Nhập ít nhất 3 ký tự.",
+      "searchButton": "Tìm",
+      "noResults": "Không tìm thấy VĐV phù hợp.",
+      "claimButton": "Gửi yêu cầu liên kết",
+      "claimSent": "Đã gửi yêu cầu. BTC sẽ xem xét sớm.",
+      "verifyHint": "BTC sẽ liên hệ qua email để xác minh trước khi duyệt.",
+      "btcNote": "Ghi chú từ BTC",
+      "empty": "Bạn chưa gửi yêu cầu liên kết nào.",
+      "status": {
+        "PENDING": "Chờ duyệt",
+        "APPROVED": "Đã duyệt",
+        "REJECTED": "Không được duyệt",
+        "REVOKED": "Đã gỡ liên kết",
+        "CANCELLED": "Đã hủy"
+      }
+    },
+    "newProfile": {
+      "toggle": "Không tìm thấy hồ sơ? Gửi thông tin VĐV mới",
+      "title": "Thông tin VĐV mới",
+      "intro": "Điền thông tin để BTC tạo hồ sơ VĐV cho bạn.",
+      "fullNameLabel": "Họ và tên",
+      "genderLabel": "Giới tính",
+      "genderMale": "Nam",
+      "genderFemale": "Nữ",
+      "birthDateLabel": "Ngày sinh",
+      "birthDateHint": "Cần ngày sinh đầy đủ để xếp nhóm tuổi",
+      "clubLabel": "Câu lạc bộ (không bắt buộc)",
+      "clubHint": "Nhập tên CLB hoặc đơn vị bạn thi đấu.",
+      "submit": "Gửi thông tin",
+      "sent": "Đã gửi thông tin. BTC sẽ xem xét sớm.",
+      "privacyNote": "Thông tin này chỉ BTC xem để tạo hồ sơ. Hồ sơ mới không công khai.",
+      "kindTag": "Hồ sơ mới",
+      "submittedValues": "Thông tin đã gửi",
+      "fields": {
+        "fullName": "Họ và tên cần từ 2 đến 120 ký tự.",
+        "gender": "Hãy chọn giới tính.",
+        "birthDate": "Nhập ngày sinh hợp lệ.",
+        "club": "Tên CLB quá dài."
+      }
+    },
+    "registrations": {
+      "title": "Đăng ký thi đấu",
+      "empty": "Bạn chưa có đăng ký nào.",
+      "byOther": "Do người khác đăng ký",
+      "cancel": "Hủy đăng ký",
+      "cancelConfirm": "Bạn chắc chắn muốn hủy đăng ký này?",
+      "cancelled": "Đã hủy đăng ký.",
+      "withdrawn": "Đã rút đăng ký",
+      "needsReview": "BTC sẽ kiểm tra thêm điều kiện.",
+      "btcNote": "Ghi chú từ BTC",
+      "newCta": "Đăng ký giải mới",
+      "flashRegistered": "Đã gửi đăng ký. BTC sẽ xem xét và thông báo qua email.",
+      "flashReview": "Đã gửi đăng ký. BTC sẽ kiểm tra thêm điều kiện.",
+      "status": {
+        "PENDING": "Chờ duyệt",
+        "APPROVED": "Đã duyệt",
+        "REJECTED": "Không được duyệt",
+        "CANCELLED": "Đã hủy"
+      }
+    },
+    "register": {
+      "metaTitle": "Đăng ký thi đấu",
+      "title": "Đăng ký thi đấu: {event}",
+      "closed": "Giải đã đóng đăng ký trực tuyến.",
+      "notYetOpen": "Đăng ký trực tuyến sẽ mở từ {date}.",
+      "noPlayers": "Bạn cần có hồ sơ VĐV đã liên kết hoặc đã gửi yêu cầu trước khi đăng ký.",
+      "subEventLabel": "Nội dung thi đấu",
+      "playerLabel": "VĐV",
+      "partnerLabel": "Đồng đội",
+      "pickPartner": "Chọn đồng đội",
+      "partnerChosen": "Đồng đội đã chọn",
+      "partnerSearch": "Tìm đồng đội theo tên",
+      "partnerHint": "Chỉ cần với nội dung đôi.",
+      "submit": "Gửi đăng ký",
+      "drawLocked": "Nội dung này đã bốc thăm, không nhận đăng ký thêm.",
+      "backToEvent": "Quay lại giải đấu"
+    },
+    "errors": {
+      "PLAYER_NOT_FOUND": "Không tìm thấy VĐV.",
+      "PLAYER_UNAVAILABLE": "Hồ sơ VĐV này hiện không thể liên kết.",
+      "CLAIM_EXISTS": "Bạn đã gửi yêu cầu cho hồ sơ này rồi.",
+      "CLAIM_LIMIT": "Bạn đã đạt số yêu cầu liên kết tối đa.",
+      "REGISTRATION_CLOSED": "Giải đã đóng đăng ký trực tuyến.",
+      "PLAYER_NOT_OWNED": "Bạn chưa liên kết với VĐV này.",
+      "ENTRY_INELIGIBLE": "BTC sẽ kiểm tra thêm điều kiện.",
+      "ALREADY_ENTERED": "VĐV này đã có trong nội dung thi đấu.",
+      "REGISTRATION_EXISTS": "Bạn đã đăng ký nội dung này rồi.",
+      "REGISTRATION_LIMIT": "Bạn đã đạt số đăng ký tối đa.",
+      "REGISTRATION_NOT_FOUND": "Không tìm thấy đăng ký.",
+      "REGISTRATION_NOT_PENDING": "Đăng ký này đã được xử lý.",
+      "SUB_EVENT_NOT_FOUND": "Không tìm thấy nội dung thi đấu.",
+      "EVENT_NOT_FOUND": "Không tìm thấy giải đấu.",
+      "generic": "Có lỗi xảy ra. Vui lòng thử lại."
     }
   }
 }

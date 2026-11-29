@@ -12,7 +12,7 @@ import styles from './auth-form.module.css';
 import { ResendVerificationForm } from './resend-verification-form';
 import { useAuthAction } from './use-auth-action';
 
-export function SignInForm({ locale, copy, action, resendAction, resetDone = false }: { locale: Locale; copy: Dictionary['auth']; action: AuthAction; resendAction: AuthAction; resetDone?: boolean }) {
+export function SignInForm({ locale, copy, action, resendAction, resetDone = false, next }: { locale: Locale; copy: Dictionary['auth']; action: AuthAction; resendAction: AuthAction; resetDone?: boolean; next?: string }) {
   const [state, formAction, pending] = useAuthAction(action, copy);
   // Controlled so the address survives the post-action form reset and can prefill the resend form.
   const [email, setEmail] = useState('');
@@ -21,6 +21,8 @@ export function SignInForm({ locale, copy, action, resendAction, resetDone = fal
     <>
       <form action={formAction} className={styles.form}>
         <input type="hidden" name="locale" value={locale} />
+        {next && <input type="hidden" name="next" value={next} />}
+        {next && <p role="status" className={styles.success}>{copy.signIn.continueToRegister}</p>}
         {resetDone && <p role="status" className={styles.success}>{copy.signIn.resetDone}</p>}
         <AuthFormMessages state={state} successFallback="" errorFallback={copy.signIn.invalid} />
         <AuthField name="email" type="email" label={copy.common.email} required maxLength={PUBLIC_EMAIL_MAX} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} error={state.fieldErrors?.email} />

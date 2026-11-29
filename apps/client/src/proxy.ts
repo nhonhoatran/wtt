@@ -8,7 +8,8 @@ import { getPlayerProfile, getSiteConfig, isUrlPart } from './lib/public-data';
 import { contactRateLimitRetryAfter } from './lib/public-contact-rate-limit';
 import { pageCsp } from './lib/content-security-policy';
 
-const AUTH_PAGE_PATH = new RegExp(`^/(vi|en)/(${PUBLIC_AUTH_PAGES.join('|')})/?$`);
+// Auth pages plus the per-event register page (a server-action POST target: lookup, submit).
+const AUTH_PAGE_PATH = new RegExp(`^/(vi|en)/(?:(?:${PUBLIC_AUTH_PAGES.join('|')})|account/register/[^/]+)/?$`);
 
 const isRevalidatePath =(path: string) => path === '/api/revalidate' || path.startsWith('/api/revalidate/');
 const isSitemapPath = (path: string) => path === '/sitemap.xml' || path === '/sitemap' || path.startsWith('/sitemap/');

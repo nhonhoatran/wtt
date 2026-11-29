@@ -249,6 +249,12 @@
     },
     "sponsors": {
       "contact": "Contact us about sponsoring"
+    },
+    "registration": {
+      "cta": "Register to play",
+      "opensOn": "Registration opens {date}",
+      "closesOn": "Registration closes {date}",
+      "closed": "Registration closed"
     }
   },
   "matches": {
@@ -561,7 +567,8 @@
       "notVerified": "Your email is not verified yet. Check your inbox or request a new verification link.",
       "forgotLink": "Forgot password?",
       "signUpLink": "No account yet? Sign up",
-      "resetDone": "Password reset. Please sign in with your new password."
+      "resetDone": "Password reset. Please sign in with your new password.",
+      "continueToRegister": "Sign in to continue registering"
     },
     "signUp": {
       "title": "Create an account",
@@ -608,6 +615,106 @@
       "saved": "Changes saved.",
       "signOut": "Sign out",
       "memberSince": "Member since {date}"
+    }
+  },
+  "account": {
+    "players": {
+      "title": "Your player profiles",
+      "intro": "Link your account to a player profile to register for events online.",
+      "searchLabel": "Search players by name",
+      "searchHint": "Enter at least 3 characters.",
+      "searchButton": "Search",
+      "noResults": "No matching players found.",
+      "claimButton": "Request link",
+      "claimSent": "Request sent. The organizers will review it soon.",
+      "verifyHint": "The organizers will contact you by email to verify before approving.",
+      "btcNote": "Note from the organizers",
+      "empty": "You have not sent any link requests yet.",
+      "status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Not approved",
+        "REVOKED": "Link removed",
+        "CANCELLED": "Cancelled"
+      }
+    },
+    "newProfile": {
+      "toggle": "Can't find your profile? Submit new player details",
+      "title": "New player details",
+      "intro": "Fill in your details so the organizers can create a player profile for you.",
+      "fullNameLabel": "Full name",
+      "genderLabel": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "birthDateLabel": "Date of birth",
+      "birthDateHint": "A full date of birth is needed to place you in an age group",
+      "clubLabel": "Club (optional)",
+      "clubHint": "Enter the club or organization you play for.",
+      "submit": "Submit details",
+      "sent": "Details sent. The organizers will review them soon.",
+      "privacyNote": "Only the organizers see this, to create your profile. New profiles are not public.",
+      "kindTag": "New profile",
+      "submittedValues": "Submitted details",
+      "fields": {
+        "fullName": "Full name must be 2 to 120 characters.",
+        "gender": "Please select a gender.",
+        "birthDate": "Enter a valid date of birth.",
+        "club": "Club name is too long."
+      }
+    },
+    "registrations": {
+      "title": "Event registrations",
+      "empty": "You have no registrations yet.",
+      "byOther": "Registered by someone else",
+      "cancel": "Cancel registration",
+      "cancelConfirm": "Are you sure you want to cancel this registration?",
+      "cancelled": "Registration cancelled.",
+      "withdrawn": "Registration withdrawn",
+      "needsReview": "The organizers will check eligibility further.",
+      "btcNote": "Note from the organizers",
+      "newCta": "Register for a new event",
+      "flashRegistered": "Registration sent. The organizers will review it and notify you by email.",
+      "flashReview": "Registration sent. The organizers will check eligibility further.",
+      "status": {
+        "PENDING": "Pending",
+        "APPROVED": "Approved",
+        "REJECTED": "Not approved",
+        "CANCELLED": "Cancelled"
+      }
+    },
+    "register": {
+      "metaTitle": "Event registration",
+      "title": "Register for {event}",
+      "closed": "Online registration for this event is closed.",
+      "notYetOpen": "Online registration opens on {date}.",
+      "noPlayers": "You need a linked player profile, or a pending link request, before registering.",
+      "subEventLabel": "Competition",
+      "playerLabel": "Player",
+      "partnerLabel": "Partner",
+      "pickPartner": "Choose partner",
+      "partnerChosen": "Selected partner",
+      "partnerSearch": "Search partner by name",
+      "partnerHint": "Only needed for doubles.",
+      "submit": "Submit registration",
+      "drawLocked": "The draw for this competition is done; no more registrations.",
+      "backToEvent": "Back to event"
+    },
+    "errors": {
+      "PLAYER_NOT_FOUND": "Player not found.",
+      "PLAYER_UNAVAILABLE": "This player profile cannot be linked right now.",
+      "CLAIM_EXISTS": "You have already sent a request for this profile.",
+      "CLAIM_LIMIT": "You have reached the maximum number of link requests.",
+      "REGISTRATION_CLOSED": "Online registration for this event is closed.",
+      "PLAYER_NOT_OWNED": "You are not linked to this player.",
+      "ENTRY_INELIGIBLE": "The organizers will check eligibility further.",
+      "ALREADY_ENTERED": "This player is already in the competition.",
+      "REGISTRATION_EXISTS": "You have already registered for this competition.",
+      "REGISTRATION_LIMIT": "You have reached the maximum number of registrations.",
+      "REGISTRATION_NOT_FOUND": "Registration not found.",
+      "REGISTRATION_NOT_PENDING": "This registration has already been processed.",
+      "SUB_EVENT_NOT_FOUND": "Competition not found.",
+      "EVENT_NOT_FOUND": "Event not found.",
+      "generic": "Something went wrong. Please try again."
     }
   }
 }
