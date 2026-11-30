@@ -1,8 +1,10 @@
 import { validateMatchScore, type GameScore } from '@kamito/competition-engine';
 import { Alert, Modal, Radio, Space, Typography } from 'antd';
 import { useMemo, useState } from 'react';
+import { MatchProblemAlert } from './match-problem-alert';
 import { sideName, RESULT_TYPE_LABELS, type MatchDetail, type MatchResultType } from './match-types';
-import type { ConfirmBody } from './use-match-actions';
+import { gamesSummary } from './score-draft';
+import type { ConfirmBody, MatchProblem } from './use-match-actions';
 
 type AbandonType = Exclude<MatchResultType, 'NORMAL'>;
 const ABANDON_TYPES: AbandonType[] = ['WALKOVER', 'RETIRED', 'DISQUALIFIED'];
@@ -13,11 +15,14 @@ interface MatchAbandonModalProps {
   /** Games typed in the drawer; sent for RETIRED / DISQUALIFIED only. */
   games: GameScore[];
   busy: boolean;
+  /** Why the last submit failed; shown inside the modal, which stays open. */
+  problem: MatchProblem | null;
+  onReload: () => void;
   onCancel: () => void;
   onSubmit: (body: ConfirmBody) => void;
 }
 
-export function MatchAbandonModal({ open, detail, games, busy, onCancel, onSubmit }: MatchAbandonModalProps) {
+export function MatchAbandonModal({ open, detail, games, busy, problem, onReload, onCancel, onSubmit }: MatchAbandonModalProps) {
   const [resultType, setResultType] = useState<AbandonType>('WALKOVER');
   const [winnerSide, setWinnerSide] = useState<1 | 2 | undefined>();
   const sentGames = resultType === 'WALKOVER' ? [] : games;
@@ -38,6 +43,7 @@ export function MatchAbandonModal({ open, detail, games, busy, onCancel, onSubmi
       destroyOnHidden
     >
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        {problem && <MatchProblemAlert problem={problem} onReload={onReload} />}
         <Radio.Group value={resultType} onChange={(event) => setResultType(event.target.value as AbandonType)}>
           <Space direction="vertical">
             {ABANDON_TYPES.map((type) => (
@@ -57,7 +63,9 @@ export function MatchAbandonModal({ open, detail, games, busy, onCancel, onSubmi
             </Space>
           </Radio.Group>
         </div>
-        {resultType !== 'WALKOVER' && <Typography.Text type="secondary">Các ván đã nhập trong khung nhập tỷ số sẽ được gửi kèm.</Typography.Text>}
+        {resultType !== 'WALKOVER' && (
+          <Typography.Text type="secondary">{sentGames.length > 0 ? gamesSummary(sentGames, detail.format) : 'Các ván đã nhập trong khung nhập tỷ số sẽ được gửi kèm.'}</Typography.Text>
+        )}
         {winnerSide !== undefined && outcome.issues.length > 0 && (
           <Alert type="error" showIcon message={outcome.issues.map((issue) => issue.message).join('; ')} />
         )}

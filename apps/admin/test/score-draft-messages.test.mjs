@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analyzeDraft, confirmBlockReason, gameRuleHint } from '../src/pages/results/score-draft.ts';
+import { analyzeDraft, confirmBlockReason, draftGamesText, gameRuleHint, gamesSummary } from '../src/pages/results/score-draft.ts';
 
 const format = { name: 'BO5', bestOf: 5, pointsPerGame: 11, winBy: 2 };
 const game = (a, b) => ({ a, b });
@@ -29,4 +29,32 @@ test('block reason covers empty, half-filled and unfinished matches, and clears 
   assert.match(confirmBlockReason(unfinished, analyzeDraft(unfinished, format)), /nhập tiếp ván 2$/);
   const won = [game('11', '5'), game('11', '6'), game('11', '7'), game('', ''), game('', '')];
   assert.equal(confirmBlockReason(won, analyzeDraft(won, format)), null);
+});
+
+test('a last game still in play is a notice, not an error, and confirm stays blocked', () => {
+  const draft = blank();
+  draft[0] = game('11', '5');
+  draft[1] = game('7', '3');
+  const analysis = analyzeDraft(draft, format);
+  assert.equal(analysis.unfinishedGame, 2);
+  assert.equal(analysis.gameErrors[2], undefined);
+  assert.equal(confirmBlockReason(draft, analysis), 'Ván 2 chưa xong; nhập tiếp để xác nhận');
+  const middle = blank();
+  middle[0] = game('7', '3');
+  middle[1] = game('11', '5');
+  const bad = analyzeDraft(middle, format);
+  assert.equal(bad.unfinishedGame, null);
+  assert.match(bad.gameErrors[1], /^Ván 1: 7–3 chưa đủ 11 điểm/);
+});
+
+test('abandon summary lists the games and marks an unfinished last game', () => {
+  assert.equal(gamesSummary([{ score1: 11, score2: 5 }, { score1: 7, score2: 3 }], format), 'Sẽ gửi: 11–5, 7–3 (dang dở)');
+  assert.equal(gamesSummary([{ score1: 11, score2: 5 }], format), 'Sẽ gửi: 11–5');
+});
+
+test('restore prompt lists only fully typed games', () => {
+  const draft = blank();
+  draft[0] = game('11', '5');
+  draft[1] = game('7', '');
+  assert.equal(draftGamesText(draft), '11–5');
 });

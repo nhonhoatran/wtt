@@ -1,6 +1,7 @@
 import type { AuthProvider } from '@refinedev/core';
 import { ApiError, apiFetch } from '../api/http-client';
 import { hasReloginHandler, isReloginCode, requestRelogin } from '../api/relogin-request';
+import { browserStorage, clearAllStoredDrafts } from '../pages/results/match-draft-storage';
 import { forgetCurrentUser, loadCurrentUser, rememberSignedOutReason } from './current-user';
 
 interface LoginParams {
@@ -39,6 +40,7 @@ export const authProvider: AuthProvider = {
   logout: async () => {
     await apiFetch('/auth/sign-out', { method: 'POST', body: {} }).catch(() => undefined);
     forgetCurrentUser();
+    clearAllStoredDrafts(browserStorage());
     return { success: true, redirectTo: '/login' };
   },
   check: async () => {

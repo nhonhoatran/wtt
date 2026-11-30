@@ -32,13 +32,13 @@ function Side({ side, align }: { side: EntryBrief | null; align: 'left' | 'right
 export function MatchVersusPanel({ side1, side2, games1, games2, scored }: MatchVersusPanelProps) {
   const { token } = theme.useToken();
   return (
-    <Flex align="center" gap="middle" style={{ padding: 16, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG }}>
+    <Flex align="center" gap="middle" style={{ padding: token.padding, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG }}>
       <Side side={side1} align="left" />
       <Flex vertical align="center" style={{ flex: 'none', maxWidth: 120, textAlign: 'center' }}>
         <Typography.Text strong aria-live="polite" style={{ fontSize: 28, lineHeight: 1.2 }}>
           {scored ? `${games1} – ${games2}` : '– –'}
         </Typography.Text>
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
           Tự động tính theo các ván hợp lệ
         </Typography.Text>
       </Flex>

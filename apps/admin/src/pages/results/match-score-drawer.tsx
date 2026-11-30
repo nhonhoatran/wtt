@@ -1,9 +1,10 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
-import { Button, Drawer, Flex, Result, Skeleton, Typography } from 'antd';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, Drawer, Flex, Result, Skeleton, theme, Typography } from 'antd';
 import { useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../../api/http-client';
 import { useConfirmAction } from '../../components/confirm-action-button';
+import { browserStorage, clearStoredDraft, sweepExpiredDrafts } from './match-draft-storage';
 import { MatchDrawerBody } from './match-drawer-body';
 import type { MatchNavigation } from './match-navigation';
 import { matchDetailKey, type MatchDetail } from './match-types';
@@ -25,15 +26,23 @@ interface MatchScoreDrawerProps {
 }
 
 export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNavigate, onClose, onForeignMatch, onStarted, onConfirmed, onReload }: MatchScoreDrawerProps) {
+  const { token } = theme.useToken();
   const confirmAction = useConfirmAction();
+  const queryClient = useQueryClient();
   const dirty = useRef(false);
+  useEffect(() => sweepExpiredDrafts(browserStorage()), []);
   const setDirty = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
   const detail = useQuery({
     queryKey: matchDetailKey(matchId),
     enabled: matchId !== null,
-    queryFn: async () => (await apiFetch<{ data: MatchDetail }>(`/admin/matches/${encodeURIComponent(matchId ?? '')}`)).data,
+    refetchOnWindowFocus: true,
+    // Refetches while the drawer is open are background reads: they must not count as admin activity (the first load is the person's).
+    queryFn: async () => {
+      const background = queryClient.getQueryData(matchDetailKey(matchId)) !== undefined;
+      return (await apiFetch<{ data: MatchDetail }>(`/admin/matches/${encodeURIComponent(matchId ?? '')}`, { background })).data;
+    },
   });
   const match = detail.data;
   const foreign = match !== undefined && match.eventId !== eventId;
@@ -55,7 +64,10 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
       content: 'Tỷ số vừa nhập chưa được lưu và sẽ mất. Bấm "Lưu nháp" trước nếu muốn giữ lại.',
       okText,
       danger: true,
-      onConfirm: async () => proceed(),
+      onConfirm: async () => {
+        if (matchId) clearStoredDraft(browserStorage(), matchId);
+        proceed();
+      },
     });
   };
   const go = (direction: 'prev' | 'next') => guarded('Bỏ và chuyển trận', () => onNavigate(direction));
@@ -78,7 +90,7 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
   return (
     <Drawer open={matchId !== null} onClose={close} width={DRAWER_WIDTH} title={title} styles={{ body: { padding: 0 } }} destroyOnHidden>
       {detail.isError && <Result status="error" title="Không tải được trận" extra={<Button onClick={() => void reload()}>Tải lại</Button>} />}
-      {detail.isLoading && <Skeleton active style={{ padding: 24 }} />}
+      {detail.isLoading && <Skeleton active style={{ padding: token.paddingLG }} />}
       {match && !foreign && <MatchDrawerBody key={match.id} detail={match} timeZone={timeZone} onDirtyChange={setDirty} onStarted={onStarted} onConfirmed={onConfirmed} onReload={reload} />}
     </Drawer>
   );

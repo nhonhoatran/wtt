@@ -99,7 +99,7 @@ export function ResultsWorkspace({ event }: { event: PickerEvent }) {
           tabIndex: 0,
           style: { cursor: 'pointer' },
         })}
-        columns={resultsColumns(event.timezone, nextId)}
+        columns={resultsColumns(event.timezone, nextId, setOpenId)}
       />
       <MatchScoreDrawer
         matchId={openId}

@@ -22,6 +22,8 @@ export interface ConfirmActionOptions {
   okText: string;
   danger?: boolean;
   onConfirm: () => Promise<void>;
+  /** Runs when the prompt is dismissed without confirming (Hủy, Esc, close). */
+  onCancel?: () => void;
   /** When given, an IN_USE refusal offers "Ẩn thay vì xóa" which runs this. */
   onHide?: () => Promise<void>;
 }
@@ -78,6 +80,7 @@ export function useConfirmAction(): (options: ConfirmActionOptions) => void {
         okText: options.okText,
         cancelText: 'Hủy',
         okButtonProps: { danger: options.danger },
+        onCancel: options.onCancel,
         onOk: async () => {
           try {
             await options.onConfirm();

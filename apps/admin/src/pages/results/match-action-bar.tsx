@@ -26,23 +26,19 @@ export function MatchActionBar({ detail, actions, canEnter, blockReason, entered
   const canStart = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const canConfirm = useCan({ resource: 'matches', action: 'confirm' }).data?.can ?? false;
   const live = detail.status === 'LIVE';
+  const startShown = canStart && detail.status === 'SCHEDULED' && canEnter;
 
   return (
     <Flex
       vertical
       gap="small"
-      style={{ position: 'sticky', bottom: 0, zIndex: 1, padding: '12px 24px', background: token.colorBgElevated, borderTop: `1px solid ${token.colorBorderSecondary}` }}
+      style={{ position: 'sticky', bottom: 0, zIndex: 1, padding: `${token.paddingSM}px ${token.paddingLG}px`, background: token.colorBgElevated, borderTop: `1px solid ${token.colorBorderSecondary}` }}
     >
-      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
         Sau khi xác nhận, kết quả hiện trên trang giải và người thắng được đưa vào vòng sau.
       </Typography.Text>
       <Flex wrap gap="small" justify="space-between" align="start">
         <Flex wrap gap="small">
-          {canStart && detail.status === 'SCHEDULED' && canEnter && (
-            <Button disabled={actions.busy} onClick={() => void actions.start(detail.version).then((response) => response && onStarted())}>
-              Bắt đầu
-            </Button>
-          )}
           {canStart && live && (
             <Button disabled={actions.busy} onClick={onUnStart}>
               Hủy bắt đầu
@@ -62,13 +58,18 @@ export function MatchActionBar({ detail, actions, canEnter, blockReason, entered
               </Button>
             )}
             {canConfirm && (
-              <Button type="primary" disabled={!canEnter || blockReason !== null} loading={actions.busy} onClick={onSubmit} aria-describedby={blockReason ? REASON_ID : undefined}>
+              <Button type={startShown ? 'default' : 'primary'} disabled={!canEnter || blockReason !== null || (startShown && actions.busy)} loading={!startShown && actions.busy} onClick={onSubmit} aria-describedby={blockReason ? REASON_ID : undefined}>
                 Xác nhận kết quả
+              </Button>
+            )}
+            {startShown && (
+              <Button type="primary" loading={actions.busy} onClick={() => void actions.start(detail.version).then((response) => response && onStarted())}>
+                Bắt đầu
               </Button>
             )}
           </Flex>
           {canConfirm && blockReason && (
-            <Typography.Text id={REASON_ID} type="secondary" style={{ fontSize: 12, textAlign: 'right' }}>
+            <Typography.Text id={REASON_ID} type="secondary" style={{ fontSize: token.fontSizeSM, textAlign: 'right' }}>
               {blockReason}
             </Typography.Text>
           )}

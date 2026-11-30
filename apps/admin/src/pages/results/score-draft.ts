@@ -13,6 +13,8 @@ export interface DraftAnalysis {
   decidedAt: number | null;
   /** Red message per game number. */
   gameErrors: Record<number, string>;
+  /** Number of a last entered game that is still being played (below the target): a notice, not an error. */
+  unfinishedGame: number | null;
 }
 
 export const emptyDraft = (format: ScoreFormat): GameDraft[] => Array.from({ length: format.bestOf }, () => ({ a: '', b: '' }));
@@ -35,6 +37,8 @@ export function gameRuleHint({ pointsPerGame: points, winBy }: ScoreFormat): str
   return `Quy tắc: thắng ván khi đạt ${points} điểm và hơn ${winBy} điểm (ví dụ ${base}${extended})`;
 }
 
+export const sameDraft = (a: readonly GameDraft[], b: readonly GameDraft[]): boolean => a.length === b.length && a.every((game, index) => game.a === b[index]?.a && game.b === b[index]?.b);
+
 const filled = (game: GameDraft): boolean => game.a !== '' && game.b !== '';
 
 export function analyzeDraft(draft: readonly GameDraft[], format: ScoreFormat): DraftAnalysis {
@@ -45,7 +49,10 @@ export function analyzeDraft(draft: readonly GameDraft[], format: ScoreFormat): 
   }
   const outcome = validateMatchScore({ games: entered, format, resultType: 'NORMAL' });
   const gameErrors: Record<number, string> = {};
+  const lastIssue = entered.length > 0 ? checkGame(entered[entered.length - 1]!, format, entered.length) : null;
+  const unfinishedGame = lastIssue?.code === 'GAME_NOT_FINISHED' ? entered.length : null;
   for (const issue of outcome.issues) {
+    if (issue.game === unfinishedGame && issue.code === 'GAME_NOT_FINISHED') continue;
     if (issue.game !== undefined) gameErrors[issue.game] = `${issue.message}${GAME_RULE_CODES.has(issue.code) ? `. ${gameRuleHint(format)}` : ''}`;
   }
   const need = gamesToWin(format);
@@ -60,7 +67,7 @@ export function analyzeDraft(draft: readonly GameDraft[], format: ScoreFormat): 
     const number = index + 1;
     if (number > entered.length + 1 && (game.a !== '' || game.b !== '')) gameErrors[number] = `Ván ${number}: nhập các ván theo thứ tự`;
   });
-  return { entered, outcome, decidedAt, gameErrors };
+  return { entered, outcome, decidedAt, gameErrors, unfinishedGame };
 }
 
 export function confirmSummary(winnerName: string, outcome: MatchScoreOutcome, games: readonly GameScore[]): string {
@@ -76,7 +83,24 @@ export function confirmBlockReason(draft: readonly GameDraft[], analysis: DraftA
   if (analysis.outcome.valid) return null;
   const errored = Object.keys(analysis.gameErrors).map(Number).sort((a, b) => a - b)[0];
   if (errored !== undefined) return `Sửa ván ${errored} để xác nhận`;
+  if (analysis.unfinishedGame !== null) return `Ván ${analysis.unfinishedGame} chưa xong; nhập tiếp để xác nhận`;
   const partial = draft.findIndex(half);
   if (partial >= 0) return `Nhập đủ điểm hai bên ở ván ${partial + 1} để xác nhận`;
   return analysis.entered.length === 0 ? 'Nhập tỷ số các ván để xác nhận' : `${analysis.outcome.issues[0]?.message ?? 'Chưa đủ ván'}; nhập tiếp ván ${analysis.entered.length + 1}`;
+}
+
+const gameText = (score1: number | string, score2: number | string) => `${score1}–${score2}`;
+
+/** Games a person has typed, as "11–5, 7–3" (the restore prompt). */
+export const draftGamesText = (draft: readonly GameDraft[]): string =>
+  draft
+    .filter(filled)
+    .map((game) => gameText(game.a, game.b))
+    .join(', ');
+
+/** What the abandon modal sends for RETIRED / DISQUALIFIED; a last game below the target is marked "dang dở". */
+export function gamesSummary(games: readonly GameScore[], format: ScoreFormat): string {
+  const last = games[games.length - 1];
+  const unfinished = last !== undefined && checkGame(last, format, games.length)?.code === 'GAME_NOT_FINISHED';
+  return `Sẽ gửi: ${games.map((game) => gameText(game.score1, game.score2)).join(', ')}${unfinished ? ' (dang dở)' : ''}`;
 }

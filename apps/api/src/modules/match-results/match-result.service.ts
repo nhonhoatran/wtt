@@ -2,20 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { validateMatchScore } from '@kamito/competition-engine';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
-import { isPendingWalkover, resolveMatchFormat, type MatchDetailRow } from '../matches/match-result-view.js';
+import { resolveMatchFormat } from '../matches/match-result-view.js';
 import { advanceWinner } from './bracket-advance.js';
 import type { ConfirmMatchBody } from './match-result-dtos.js';
-import { matchNotReady, matchStateInvalid, scoreInvalid } from './match-result-errors.js';
+import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
-import { assertResultEditable, matchSnapshot } from './match-snapshot.js';
+import { assertReady, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
-
-function assertReady(m: MatchDetailRow): void {
-  assertResultEditable(m);
-  if (isPendingWalkover(m)) throw matchNotReady('Trận đang chờ xử thắng do đối thủ không đến');
-  if (!m.side1EntryId || !m.side2EntryId) throw matchNotReady();
-}
 
 @Injectable()
 export class MatchResultService {

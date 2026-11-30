@@ -1,7 +1,7 @@
 import { useCan } from '@refinedev/core';
 import { gamesToWin } from '@kamito/competition-engine';
-import { Alert, Button, Flex, Space } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { Alert, App, Button, Flex, Space, theme } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { AmendScoresModal } from './amend-scores-modal';
 import { GameScoreInputs } from './game-score-inputs';
@@ -10,14 +10,19 @@ import { MatchActionBar } from './match-action-bar';
 import { MatchDrawerHeader } from './match-drawer-header';
 import { MatchOfficialResult } from './match-official-result';
 import { MatchProblemAlert } from './match-problem-alert';
+import { MatchRemoteChangeAlert } from './match-remote-change-alert';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
 import { MatchVersusPanel } from './match-versus-panel';
 import { MatchWinnerBox } from './match-winner-box';
 import { ReopenPreviewModal } from './reopen-preview-modal';
-import { analyzeDraft, confirmBlockReason, confirmSummary, draftFromDetail, type GameDraft } from './score-draft';
+import { confirmBlockReason, confirmSummary, draftFromDetail } from './score-draft';
+import { useAutoSaveProgress } from './use-auto-save-progress';
 import { useMatchActions, type ConfirmBody } from './use-match-actions';
+import { useScoreDraftState } from './use-score-draft-state';
+import { useStoredScoreDraft } from './use-stored-score-draft';
 
 export interface MatchDrawerBodyProps {
+  /** The newest server copy; the body works on `base`, the copy the typed draft belongs to. */
   detail: MatchDetail;
   timeZone: string;
   onDirtyChange: (dirty: boolean) => void;
@@ -28,23 +33,35 @@ export interface MatchDrawerBodyProps {
 
 type Dialog = 'abandon' | 'amend' | 'reopen' | null;
 
-const sameDraft = (a: readonly GameDraft[], b: readonly GameDraft[]) => a.every((game, index) => game.a === b[index]?.a && game.b === b[index]?.b);
-
-export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, onConfirmed, onReload }: MatchDrawerBodyProps) {
+export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onStarted, onConfirmed, onReload }: MatchDrawerBodyProps) {
+  const { token } = theme.useToken();
+  const { message } = App.useApp();
   const confirmAction = useConfirmAction();
+  const canUpdate = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const canConfirm = useCan({ resource: 'matches', action: 'confirm' }).data?.can ?? false;
   const canAmend = useCan({ resource: 'matches', action: 'amend' }).data?.can ?? false;
   const canReopen = useCan({ resource: 'matches', action: 'reopen' }).data?.can ?? false;
-  const [draft, setDraft] = useState<GameDraft[]>(() => draftFromDetail(detail));
+  const { detail, setBase, draft, setDraft, analysis, dirty, newerElsewhere, reseed } = useScoreDraftState(latest);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const actions = useMatchActions(detail.id);
-  const analysis = useMemo(() => analyzeDraft(draft, detail.format), [draft, detail.format]);
+  const actions = useMatchActions(detail.id, setBase);
   const { outcome } = analysis;
   const official = detail.status === 'OFFICIAL';
   const canEnter = !official && detail.ready;
   const names = { 1: sideName(detail.side1), 2: sideName(detail.side2) };
   const blockReason = canEnter ? confirmBlockReason(draft, analysis) : null;
-  const dirty = !official && !sameDraft(draft, draftFromDetail(detail));
+  const stored = useStoredScoreDraft({ base: detail, draft, dirty, enabled: canEnter && canConfirm, onRestore: setDraft });
+  const autoSave = useAutoSaveProgress({
+    base: detail,
+    analysis,
+    enabled: canEnter && canUpdate && canConfirm,
+    actions,
+    onSaved: (startedMatch) => startedMatch && onStarted(),
+  });
+
+  const busy = actions.busy || autoSave.saving;
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  const saving = () => busy && (void message.info('Đang lưu tỷ số, thử lại sau giây lát'), true);
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
@@ -55,6 +72,7 @@ export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, on
 
   const afterConfirm = (response: MatchWriteResponse | null) => {
     if (!response) return;
+    stored.clear();
     setDialog(null);
     onConfirmed(response.data.tableId ?? null);
   };
@@ -62,19 +80,27 @@ export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, on
   // Amend / reopen / un-start change the saved games, so the typed draft is reseeded from the server copy.
   const afterRewrite = (response: MatchWriteResponse | null) => {
     if (!response) return;
+    stored.clear();
     setDraft(draftFromDetail(response.data));
     setDialog(null);
     void onReload();
   };
 
   const submit = () => {
-    if (!canConfirm || !canEnter || !outcome.valid || !outcome.winnerSide) return;
-    const body: ConfirmBody = { expectedVersion: detail.version, resultType: 'NORMAL', games: analysis.entered };
+    // A save in flight moves the version: confirm after it lands, never on the old version.
+    if (!canConfirm || !canEnter || !outcome.valid || !outcome.winnerSide || saving()) return;
+    // The games and the version are the ones the person is looking at; a save that lands meanwhile is handled by the write's own retry.
+    const games = analysis.entered;
+    const expectedVersion = detail.version;
     confirmAction({
       title: 'Xác nhận kết quả?',
-      content: `${confirmSummary(names[outcome.winnerSide], outcome, analysis.entered)}. Kết quả sẽ hiện trên trang giải và người thắng vào vòng sau.`,
+      content: `${confirmSummary(names[outcome.winnerSide], outcome, games)}. Kết quả sẽ hiện trên trang giải và người thắng vào vòng sau.`,
       okText: 'Xác nhận',
-      onConfirm: async () => afterConfirm(await actions.confirm(body)),
+      onConfirm: async () => {
+        if (busyRef.current) return void message.info('Đang lưu tỷ số, thử lại sau giây lát');
+        const body: ConfirmBody = { expectedVersion, resultType: 'NORMAL', games };
+        afterConfirm(await actions.confirm(body));
+      },
     });
   };
 
@@ -87,12 +113,16 @@ export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, on
       onConfirm: async () => afterRewrite(await actions.unStart(detail.version)),
     });
 
-  // After a conflict the server copy has moved on: show it instead of the stale typed draft.
+  // The server copy has moved on: show it instead of the stale typed draft.
+  const takeServerCopy = (fresh: MatchDetail | undefined) => {
+    if (!fresh) return;
+    stored.clear();
+    reseed(fresh);
+  };
   const reloadFromProblem = async () => {
     actions.clearProblem();
     setDialog(null);
-    const fresh = await onReload();
-    if (fresh) setDraft(draftFromDetail(fresh));
+    takeServerCopy(await onReload());
   };
 
   const scored = official ? detail.games1 !== null : analysis.entered.length > 0;
@@ -101,9 +131,10 @@ export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, on
 
   return (
     <Flex vertical>
-      <Flex vertical gap="middle" style={{ padding: 24 }}>
+      <Flex vertical gap="middle" style={{ padding: token.paddingLG }}>
         <MatchDrawerHeader detail={detail} timeZone={timeZone} />
-        {actions.problem && (dialog === null || dialog === 'abandon') && <MatchProblemAlert problem={actions.problem} onReload={() => void reloadFromProblem()} />}
+        {actions.problem && dialog === null && <MatchProblemAlert problem={actions.problem} onReload={() => void reloadFromProblem()} />}
+        {newerElsewhere && dirty && actions.problem?.kind !== 'conflict' && <MatchRemoteChangeAlert onReload={() => takeServerCopy(latest)} />}
         {!official && !detail.ready && <Alert type="info" showIcon message="Trận chưa đủ hai bên nên chưa nhập được tỷ số" />}
         <MatchVersusPanel side1={detail.side1} side2={detail.side2} games1={shown.games1} games2={shown.games2} scored={scored} />
         {official ? (
@@ -119,11 +150,13 @@ export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, on
             <GameScoreInputs
               draft={draft}
               analysis={analysis}
-              disabled={!canEnter || !canConfirm || actions.busy}
+              disabled={!canEnter || !canConfirm || (actions.busy && !autoSave.saving)}
               side1Name={names[1]}
               side2Name={names[2]}
               onChange={(index, patch) => setDraft((current) => current.map((game, i) => (i === index ? { ...game, ...patch } : game)))}
               onSubmit={submit}
+              onGameDone={autoSave.onGameDone}
+              abandonHint
             />
             <MatchWinnerBox winnerName={winnerName} bestOf={detail.format.bestOf} gamesNeeded={gamesToWin(detail.format)} />
           </>
@@ -144,7 +177,16 @@ export function MatchDrawerBody({ detail, timeZone, onDirtyChange, onStarted, on
         />
       )}
       {dialog === 'abandon' && (
-        <MatchAbandonModal open detail={detail} games={analysis.entered} busy={actions.busy} onCancel={() => setDialog(null)} onSubmit={(body) => void actions.confirm(body).then(afterConfirm)} />
+        <MatchAbandonModal
+          open
+          detail={detail}
+          games={analysis.entered}
+          busy={actions.busy}
+          problem={actions.problem}
+          onReload={() => void reloadFromProblem()}
+          onCancel={() => setDialog(null)}
+          onSubmit={(body) => void actions.confirm(body).then(afterConfirm)}
+        />
       )}
       {dialog === 'amend' && (
         <AmendScoresModal detail={detail} actions={actions} onClose={() => setDialog(null)} onAmended={afterRewrite} onReopen={() => openDialog('reopen')} onReload={() => void reloadFromProblem()} />

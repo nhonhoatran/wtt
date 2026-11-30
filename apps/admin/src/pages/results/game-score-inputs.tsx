@@ -1,4 +1,4 @@
-import { Flex, Input, Typography } from 'antd';
+import { Flex, Input, theme, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import type { DraftAnalysis, GameDraft } from './score-draft';
 
@@ -11,6 +11,10 @@ interface GameScoreInputsProps {
   onChange: (index: number, patch: Partial<GameDraft>) => void;
   /** Enter on the last cell of a game; the form submits when the result is valid. */
   onSubmit: () => void;
+  /** Focus moved from a filled game to another game's cell: the game is done being typed. */
+  onGameDone?: (number: number) => void;
+  /** Point the notice for a game still in play at "Trận không đấu đủ…" (the drawer has it, the amend modal does not). */
+  abandonHint?: boolean;
 }
 
 const MAX_SCORE_DIGITS = 3;
@@ -21,7 +25,8 @@ const WINNER_COLUMN = 'minmax(40px, 64px)';
 const digitsOnly = (value: string) => value.replace(/\D/g, '').slice(0, MAX_SCORE_DIGITS);
 const centered = { textAlign: 'center', padding: '4px 2px' } as const;
 
-export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Name, onChange, onSubmit }: GameScoreInputsProps) {
+export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Name, onChange, onSubmit, onGameDone, abandonHint = false }: GameScoreInputsProps) {
+  const { token } = theme.useToken();
   const root = useRef<HTMLDivElement>(null);
   const [touched, setTouched] = useState<ReadonlySet<number>>(new Set());
   const names = [side1Name, side2Name];
@@ -46,9 +51,9 @@ export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Nam
     <Flex vertical gap="small">
       <div ref={root} style={{ display: 'grid', gridTemplateColumns: `${LABEL_COLUMN} repeat(${draft.length}, ${GAME_COLUMN}) ${WINNER_COLUMN}`, gap: 6, alignItems: 'center' }}>
         {draft.map((_, index) => (
-          <Typography.Text key={`head-${index}`} type="secondary" style={{ gridRow: 1, gridColumn: index + 2, textAlign: 'center', fontSize: 12 }}>{`Ván ${index + 1}`}</Typography.Text>
+          <Typography.Text key={`head-${index}`} type="secondary" style={{ gridRow: 1, gridColumn: index + 2, textAlign: 'center', fontSize: token.fontSizeSM }}>{`Ván ${index + 1}`}</Typography.Text>
         ))}
-        <Typography.Text type="secondary" style={{ gridRow: 1, gridColumn: draft.length + 2, textAlign: 'center', fontSize: 12 }}>
+        <Typography.Text type="secondary" style={{ gridRow: 1, gridColumn: draft.length + 2, textAlign: 'center', fontSize: token.fontSizeSM }}>
           Ván thắng
         </Typography.Text>
         {names.map((name, side) => (
@@ -59,6 +64,7 @@ export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Nam
         {draft.map((game, index) => {
           const number = index + 1;
           const invalid = touched.has(number) && Boolean(analysis.gameErrors[number]);
+          const inPlay = analysis.unfinishedGame === number;
           const pastDecision = analysis.decidedAt !== null && number > analysis.decidedAt;
           const locked = disabled || (pastDecision && game.a === '' && game.b === '');
           return [0, 1].map((side) => (
@@ -68,12 +74,17 @@ export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Nam
               aria-label={`Ván ${number}: điểm ${names[side]}`}
               aria-invalid={invalid}
               inputMode="numeric"
-              status={invalid ? 'error' : undefined}
+              status={invalid ? 'error' : inPlay ? 'warning' : undefined}
               disabled={locked}
               value={side === 0 ? game.a : game.b}
               style={{ ...centered, gridRow: side + 2, gridColumn: index + 2, opacity: pastDecision && !invalid ? 0.45 : 1 }}
               onChange={(event) => onChange(index, side === 0 ? { a: digitsOnly(event.target.value) } : { b: digitsOnly(event.target.value) })}
-              onBlur={() => game.a !== '' && game.b !== '' && touch(number)}
+              onBlur={(event) => {
+                if (game.a === '' || game.b === '') return;
+                touch(number);
+                const next = event.relatedTarget instanceof HTMLElement ? event.relatedTarget.dataset.cell : undefined;
+                if (next !== undefined && !next.startsWith(`${index}-`)) onGameDone?.(number);
+              }}
               onFocus={(event) => event.target.select()}
               onPressEnter={() => onEnter(index, side)}
             />
@@ -85,6 +96,10 @@ export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Nam
           </Typography.Text>
         ))}
       </div>
+      {/* Shown as soon as it is true, not on blur: a line that appears on blur would shift the buttons under a click in progress. */}
+      {analysis.unfinishedGame !== null && (
+        <Typography.Text type="warning">{`Ván ${analysis.unfinishedGame} chưa xong.${abandonHint ? ' Nếu trận dừng giữa chừng, bấm "Trận không đấu đủ…".' : ''}`}</Typography.Text>
+      )}
       {shownErrors.map((number) => (
         <Typography.Text key={number} type="danger" role="alert">
           {analysis.gameErrors[number]}

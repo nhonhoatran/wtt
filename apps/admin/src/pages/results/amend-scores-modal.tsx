@@ -1,6 +1,8 @@
+import { useCan } from '@refinedev/core';
 import { MATCH_REASON_MAX_LENGTH, MATCH_REASON_MIN_LENGTH } from '@kamito/shared';
-import { Button, Flex, Form, Input, Modal, Typography, theme } from 'antd';
+import { Alert, Button, Flex, Form, Input, Modal, Typography, theme } from 'antd';
 import { useMemo, useState } from 'react';
+import { resultsLink } from '../dashboard/pending-match-status';
 import { GameScoreInputs } from './game-score-inputs';
 import { MatchProblemAlert } from './match-problem-alert';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
@@ -20,6 +22,7 @@ interface AmendScoresModalProps {
 
 export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen, onReload }: AmendScoresModalProps) {
   const { token } = theme.useToken();
+  const canReopen = useCan({ resource: 'matches', action: 'reopen' }).data?.can ?? false;
   const [draft, setDraft] = useState<GameDraft[]>(() => draftFromDetail(detail));
   const [reason, setReason] = useState('');
   const analysis = useMemo(() => analyzeDraft(draft, detail.format), [draft, detail.format]);
@@ -36,7 +39,10 @@ export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen
     onAmended(await actions.amend(detail.version, analysis.entered, trimmed));
   };
 
-  const reopenAction = problem && 'code' in problem && problem.code && POINTS_TO_REOPEN_CODES.includes(problem.code) ? <Button onClick={onReopen}>Mở lại</Button> : undefined;
+  const needsReopen = problem !== null && 'code' in problem && problem.code !== undefined && POINTS_TO_REOPEN_CODES.includes(problem.code);
+  // Without the reopen right "Tải lại" would only close this modal and drop the typed amendment, so no action at all.
+  const reopenAction = needsReopen ? (canReopen ? <Button onClick={onReopen}>Mở lại</Button> : null) : undefined;
+  const link = new URL(resultsLink({ eventId: detail.eventId, id: detail.id }), window.location.origin).toString();
 
   return (
     <Modal
@@ -52,6 +58,14 @@ export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen
     >
       <Flex vertical gap={token.margin}>
         {problem && <MatchProblemAlert problem={problem} onReload={onReload} action={reopenAction} />}
+        {!canReopen && (needsReopen || winnerChanged) && (
+          <Alert
+            type="info"
+            showIcon
+            message={`Báo quản trị viên mở lại trận #${detail.matchNo}`}
+            description={<Typography.Text copyable={{ text: link, tooltips: ['Sao chép', 'Đã sao chép'] }}>{link}</Typography.Text>}
+          />
+        )}
         <GameScoreInputs
           draft={draft}
           analysis={analysis}
@@ -63,7 +77,7 @@ export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen
         />
         {winnerChanged && (
           <Typography.Text type="danger" role="alert">
-            Sửa tỷ số không được đổi người thắng — dùng Mở lại
+            {canReopen ? 'Sửa tỷ số không được đổi người thắng — dùng Mở lại' : 'Sửa tỷ số không được đổi người thắng'}
           </Typography.Text>
         )}
         <Form layout="vertical">
