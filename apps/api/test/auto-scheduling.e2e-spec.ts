@@ -62,7 +62,7 @@ describe('automatic schedule preview and atomic apply (real Postgres)', () => {
     expect(await kit.prisma.auditLog.count({ where: { entityId: { in: before.map((m) => m.id) } } })).toBe(auditBefore);
   });
 
-  it('rejects stale result version, schedule version, participant/source, duration and session changes without partial writes', async () => {
+  it('rejects stale match status, schedule version, participant/source, duration and session changes without partial writes', async () => {
     const selected = sf.singles[1]!.id;
     const mutate = async (change: () => Promise<unknown>) => {
       const proposal = (await preview().expect(200)).body.data;
@@ -72,7 +72,8 @@ describe('automatic schedule preview and atomic apply (real Postgres)', () => {
       expect(stale.body.error.code).toBe('AUTO_SCHEDULE_STALE');
       expect(await rows()).toEqual(before);
     };
-    await mutate(() => kit.prisma.match.update({ where: { id: selected }, data: { version: { increment: 1 } } }));
+    try { await mutate(() => kit.prisma.match.update({ where: { id: selected }, data: { status: 'LIVE', startedAt: new Date('2099-05-01T08:00:00Z') } })); }
+    finally { await kit.prisma.match.update({ where: { id: selected }, data: { status: 'SCHEDULED', startedAt: null } }); }
     await mutate(() => kit.prisma.match.update({ where: { id: selected }, data: { scheduleVersion: { increment: 1 } } }));
     const original = await kit.prisma.match.findUniqueOrThrow({ where: { id: selected } });
     await mutate(() => kit.prisma.match.update({ where: { id: selected }, data: { side1Source: { type: 'QUALIFIER', index: 99 } } }));

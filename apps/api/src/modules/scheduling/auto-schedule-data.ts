@@ -10,7 +10,7 @@ type Db = Pick<Prisma.TransactionClient, 'event' | 'eventSession' | 'match' | 'a
 const PLAYER = { select: { id: true, fullName: true } } as const;
 const ENTRY = { select: { id: true, status: true, competitor: { select: { id: true, player: PLAYER, pair: { select: { id: true, playerA: PLAYER, playerB: PLAYER } } } } } } as const;
 const SELECT = {
-  id: true, matchNo: true, version: true, scheduleVersion: true, status: true, resultType: true,
+  id: true, matchNo: true, scheduleVersion: true, status: true, resultType: true,
   winnerSide: true, isVoided: true, sessionId: true, tableId: true, orderInSession: true,
   scheduledAt: true, startedAt: true, officialAt: true, nextMatchId: true, nextMatchSide: true,
   side1Source: true, side2Source: true, side1Entry: ENTRY, side2Entry: ENTRY,
@@ -62,7 +62,8 @@ export async function loadAutoSchedule(db: Db, eventId: string, sessionIds: stri
     durationMinutes: matchDurationMinutes(m), sides: [side(m.side1Entry, m.side1Source), side(m.side2Entry, m.side2Source)],
   }));
   const selected: AutoSession[] = sessions.map((s) => ({ id: s.id, code: s.code, start: s.startTime.getTime(), end: s.endTime!.getTime(), tables: s.tables.map((t) => ({ id: t.tableId, code: t.table.code, order: t.order })) }));
-  // Hash source data, including both optimistic versions and participant/source/config/duration changes.
-  const fingerprint = createHash('sha256').update(JSON.stringify(canonical({ algorithm: 1, event, selection, sessions, rows, minRest, cap }))).digest('hex');
+  // Hash plan-relevant source data: schedule version, status, timing, participants/sources, config and duration changes.
+  // The match result `version` is not selected: saving progress on a live match must not invalidate a proposal.
+  const fingerprint = createHash('sha256').update(JSON.stringify(canonical({ algorithm: 2, event, selection, sessions, rows, minRest, cap }))).digest('hex');
   return { matches, sessions: selected, minRest, cap, timeZone: event.timezone, fingerprint };
 }

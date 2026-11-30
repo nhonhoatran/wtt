@@ -54,4 +54,24 @@ describe('AuditService (real database)', () => {
     const row = await prisma.auditLog.findFirstOrThrow({ where: { entityId, action: 'match.result.confirm' } });
     expect(row).toMatchObject({ actorType: 'USER', actorId: 'u-1', ip: '203.0.113.9', requestId: 'req-1', sessionId: 's-1' });
   });
+
+  it('recordMany writes every entry in one call, masks PII and falls back to the system actor', async () => {
+    const ids = [`${entityId}-a`, `${entityId}-b`, `${entityId}-c`];
+    const entries = ids.map((id) => ({ action: 'match.schedule', entity: 'Match', entityId: id, before: { sessionId: null }, after: { phone: '0901234567', n: 1 } }));
+    await prisma.$transaction((tx) => app.get(AuditService).recordMany(entries, tx));
+    const found = await prisma.auditLog.findMany({ where: { entityId: { in: ids } } });
+    expect(found).toHaveLength(3);
+    for (const row of found) expect(row).toMatchObject({ actorType: 'SYSTEM', actorId: SYSTEM_ACTOR_ID, after: { phone: '***', n: 1 } });
+    await app.get(AuditService).recordMany([]);
+    await prisma.auditLog.deleteMany({ where: { entityId: { in: ids } } });
+  });
+
+  it('recordMany takes the actor and request id from the request context', async () => {
+    const id = `${entityId}-ctx`;
+    await runWithRequestContext({ requestId: 'req-many', ip: '203.0.113.9', userAgent: 'vitest', userId: 'u-many' }, () =>
+      app.get(AuditService).recordMany([{ action: 'match.schedule', entity: 'Match', entityId: id }]),
+    );
+    expect(await prisma.auditLog.findFirstOrThrow({ where: { entityId: id } })).toMatchObject({ actorType: 'USER', actorId: 'u-many', requestId: 'req-many' });
+    await prisma.auditLog.deleteMany({ where: { entityId: id } });
+  });
 });
