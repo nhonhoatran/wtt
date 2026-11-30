@@ -1,4 +1,6 @@
 import { MoreOutlined } from '@ant-design/icons';
+import { useCan } from '@refinedev/core';
+import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Dropdown, Flex, Tooltip } from 'antd';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
@@ -8,6 +10,9 @@ import { drawSectionTitle } from './draw-labels';
 import type { DrawKind, DrawRef, DrawSummary } from './draw-types';
 import type { EntrySubEvent } from './entry-labels';
 import { subEventTitle } from './sub-event-labels';
+
+/** Prefix of every sub-events list query key; a deleted draft unlocks the sub-event's rule fields there. */
+const SUB_EVENTS_KEY_PREFIX = 'admin-sub-events';
 import type { DrawCall } from './use-draw-call';
 
 interface DrawActionBarProps {
@@ -26,6 +31,8 @@ interface DrawActionBarProps {
 export function DrawActionBar({ subEvent, kind, draws, draw, call, report, onChanged, onReroll, onUnpublish }: DrawActionBarProps) {
   const { message } = App.useApp();
   const [placing, setPlacing] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const canDelete = useCan({ resource: 'tournaments', action: 'delete' }).data?.can ?? false;
   const draft = draw.status === 'DRAFT';
   const sectionTitle = drawSectionTitle(kind, subEvent.format);
 
@@ -33,6 +40,12 @@ export function DrawActionBar({ subEvent, kind, draws, draw, call, report, onCha
     await call(() => apiFetch(`/admin/draws/${draw.id}/publish`, { method: 'POST', body: { expectedVersion: draw.version } }));
     message.success(`Đã công bố ${sectionTitle.toLowerCase()}`);
     await onChanged();
+  };
+
+  const removeDraft = async () => {
+    await call(() => apiFetch(`/admin/draws/${draw.id}?expectedVersion=${draw.version}`, { method: 'DELETE' }));
+    message.success(`Đã xóa bản nháp ${sectionTitle.toLowerCase()}`);
+    await Promise.all([onChanged(), queryClient.invalidateQueries({ queryKey: [SUB_EVENTS_KEY_PREFIX] })]);
   };
 
   const place = async (action: 'place-qualifiers' | 'place-group-qualifiers', done: string) => {
@@ -76,6 +89,16 @@ export function DrawActionBar({ subEvent, kind, draws, draw, call, report, onCha
       {draft && (
         <>
           <Button onClick={onReroll}>Bốc thăm lại</Button>
+          {canDelete && (
+            <ConfirmActionButton
+              label="Xóa bản nháp"
+              title={`Xóa bản nháp ${sectionTitle.toLowerCase()} ${subEventTitle(subEvent)}?`}
+              content="Bản nháp bị xóa hẳn, không khôi phục được. Sau đó có thể đổi thể thức của nội dung rồi bốc thăm lại."
+              okText="Xóa bản nháp"
+              danger
+              onConfirm={removeDraft}
+            />
+          )}
           <ConfirmActionButton
             label="Công bố"
             title={`Công bố ${sectionTitle.toLowerCase()} ${subEventTitle(subEvent)}?`}

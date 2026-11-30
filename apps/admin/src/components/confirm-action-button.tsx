@@ -12,6 +12,8 @@ const DEPENDANT_LABELS: Record<string, string> = {
   registrations: 'lượt đăng ký',
   pointsEarned: 'dòng điểm',
   snapshots: 'kỳ chốt',
+  rounds: 'vòng đấu',
+  draws: 'nhánh đấu',
 };
 
 export interface ConfirmActionOptions {

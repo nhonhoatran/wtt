@@ -1,14 +1,21 @@
 import { App, Form, Input, InputNumber, Modal, Switch } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
+import { RulesLockedAlert } from '../../components/rules-locked-alert';
+import { overallDrawState } from './draw-labels';
+import type { DrawRef } from './draw-types';
 import { SubEventFormatFields } from './sub-event-format-fields';
 import { SubEventRankingField } from './sub-event-ranking-field';
-import { subEventTitle, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
+import { subEventRulesLockedText, subEventTitle, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
 
 interface SubEventEditModalProps {
   eventId: string;
   subEvent: SubEventRecord | null;
+  /** Draws of this sub-event from the draws overview; undefined while it loads. */
+  draws?: DrawRef[];
+  /** The overview is still loading: rule fields stay read-only until it is known. */
+  drawsLoading?: boolean;
   onClose: () => void;
   onSaved: () => Promise<unknown>;
 }
@@ -23,10 +30,17 @@ interface EditValues {
   rankingListId?: string | null;
 }
 
-export function SubEventEditModal({ eventId, subEvent, onClose, onSaved }: SubEventEditModalProps) {
+export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onClose, onSaved }: SubEventEditModalProps) {
+  const locked = overallDrawState(draws) !== 'NONE';
+  const readOnly = Boolean(drawsLoading) || locked;
   const { message } = App.useApp();
   const [form] = Form.useForm<EditValues>();
   const [saving, setSaving] = useState(false);
+
+  // A draw can appear while the modal is open; drop edits to rule fields that are now frozen.
+  useEffect(() => {
+    if (locked) form.resetFields(['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying']);
+  }, [form, locked]);
 
   const save = async (values: EditValues) => {
     if (!subEvent) return;
@@ -68,12 +82,13 @@ export function SubEventEditModal({ eventId, subEvent, onClose, onSaved }: SubEv
       confirmLoading={saving}
       destroyOnHidden
     >
+      {subEvent && locked && <RulesLockedAlert message={subEventRulesLockedText(draws)} />}
       {subEvent && (
         <Form form={form} layout="vertical" preserve={false} onFinish={save} initialValues={{ ...subEvent, matchFormatId: subEvent.matchFormatId }}>
           <Form.Item name="name" label="Tên hiển thị" extra="Để trống thì dùng tên theo nội dung và nhóm tuổi / trình độ.">
             <Input maxLength={200} />
           </Form.Item>
-          <SubEventFormatFields form={form} />
+          <SubEventFormatFields form={form} disabled={readOnly} />
           <SubEventRankingField
             form={form}
             targets={[{ kind: subEvent.discipline.competitorKind, genderRule: subEvent.discipline.genderRule, categoryId: subEvent.category?.id ?? null }]}
@@ -83,7 +98,7 @@ export function SubEventEditModal({ eventId, subEvent, onClose, onSaved }: SubEv
             <InputNumber min={1} precision={0} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="hasQualifying" label="Có vòng loại" valuePropName="checked">
-            <Switch />
+            <Switch disabled={readOnly} />
           </Form.Item>
         </Form>
       )}

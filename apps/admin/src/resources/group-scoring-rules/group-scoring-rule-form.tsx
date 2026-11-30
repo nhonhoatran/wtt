@@ -1,5 +1,6 @@
 import type { TiebreakCriterion } from '@kamito/shared';
 import { Alert, Form, Input, InputNumber, Select, Switch, theme } from 'antd';
+import { RulesLockedAlert } from '../../components/rules-locked-alert';
 import { CatalogCreatePage, CatalogEditPage, IsActiveField } from '../catalog-common/catalog-form-pages';
 import { TiebreakerListField } from './tiebreaker-list-field';
 
@@ -18,7 +19,11 @@ export interface GroupScoringRuleRecord {
   tiebreakers: TiebreakCriterion[];
   isDefault: boolean;
   isActive: boolean;
+  /** Server flag: a drawn sub-event uses this rule. */
+  rulesLocked?: boolean;
 }
+
+const RULES_LOCKED_TEXT = 'Luật này đang dùng ở nội dung đã có bốc thăm nên không đổi được cách tính điểm. Hãy tạo luật mới với cách tính cần dùng.';
 
 export const UNFINISHED_OPTIONS = [
   { value: 'COUNT_PLAYED_ONLY', label: 'Chỉ tính phần đã đánh' },
@@ -31,12 +36,20 @@ export const WITHDRAWAL_OPTIONS = [
 
 const requiredPoints = (message: string) => [{ required: true, message }];
 
-function GroupScoringRuleFields({ isDefault }: { isDefault?: boolean }) {
+interface FieldsProps {
+  isDefault?: boolean;
+  rulesLocked?: boolean;
+  /** An unset policy stays settable: it is how BTC unblocks a mid-group withdrawal. */
+  policyLocked?: boolean;
+}
+
+function GroupScoringRuleFields({ isDefault, rulesLocked, policyLocked }: FieldsProps) {
   const mode = Form.useWatch('unfinishedMatchScoring');
   const withdrawal = Form.useWatch('withdrawalPolicy');
   const { token } = theme.useToken();
   return (
     <>
+      {rulesLocked && <RulesLockedAlert message={RULES_LOCKED_TEXT} />}
       <Form.Item name="name" label="Tên luật" rules={[{ required: true, message: 'Nhập tên' }]}>
         <Input autoFocus />
       </Form.Item>
@@ -44,27 +57,27 @@ function GroupScoringRuleFields({ isDefault }: { isDefault?: boolean }) {
         <Input />
       </Form.Item>
       <Form.Item name="pointsWin" label="Điểm khi thắng" rules={requiredPoints('Nhập điểm')}>
-        <InputNumber min={0} max={100} precision={0} />
+        <InputNumber min={0} max={100} precision={0} disabled={rulesLocked} />
       </Form.Item>
       <Form.Item name="pointsLoss" label="Điểm khi thua" rules={requiredPoints('Nhập điểm')}>
-        <InputNumber min={0} max={100} precision={0} />
+        <InputNumber min={0} max={100} precision={0} disabled={rulesLocked} />
       </Form.Item>
       <Form.Item name="pointsWalkoverLoss" label="Điểm khi thua do bỏ cuộc" rules={requiredPoints('Nhập điểm')}>
-        <InputNumber min={0} max={100} precision={0} />
+        <InputNumber min={0} max={100} precision={0} disabled={rulesLocked} />
       </Form.Item>
       <Form.Item name="pointsUnfinishedLoss" label="Điểm khi thua trận dang dở" rules={requiredPoints('Nhập điểm')}>
-        <InputNumber min={0} max={100} precision={0} />
+        <InputNumber min={0} max={100} precision={0} disabled={rulesLocked} />
       </Form.Item>
       <Form.Item name="unfinishedMatchScoring" label="Cách tính trận dang dở" rules={[{ required: true, message: 'Chọn cách tính' }]}>
-        <Select options={UNFINISHED_OPTIONS} placeholder="Chọn cách tính" />
+        <Select options={UNFINISHED_OPTIONS} placeholder="Chọn cách tính" disabled={rulesLocked} />
       </Form.Item>
       {mode === 'AWARD_REMAINING_TO_WINNER' && (
         <Form.Item name="awardedGamePoints" label="Số ván cộng cho người thắng" rules={[{ required: true, message: 'Nhập số ván cộng' }]}>
-          <InputNumber min={0} max={50} precision={0} />
+          <InputNumber min={0} max={50} precision={0} disabled={rulesLocked} />
         </Form.Item>
       )}
       <Form.Item name="withdrawalPolicy" label="Khi VĐV rút lui giữa bảng" getValueFromEvent={(value?: string) => value ?? null}>
-        <Select allowClear options={WITHDRAWAL_OPTIONS} placeholder="Chưa chọn" />
+        <Select allowClear options={WITHDRAWAL_OPTIONS} placeholder="Chưa chọn" disabled={policyLocked} />
       </Form.Item>
       {!withdrawal && <Alert type="warning" showIcon message="Chưa chọn cách xử lý rút lui giữa bảng" style={{ marginBottom: token.margin }} />}
       <Form.Item
@@ -73,7 +86,7 @@ function GroupScoringRuleFields({ isDefault }: { isDefault?: boolean }) {
         rules={[{ required: true, type: 'array', min: 1, message: 'Chọn ít nhất một tiêu chí' }]}
         extra="Tiêu chí đứng trên được xét trước."
       >
-        <TiebreakerListField />
+        <TiebreakerListField disabled={rulesLocked} />
       </Form.Item>
       <Form.Item
         name="isDefault"
@@ -104,7 +117,7 @@ export function GroupScoringRuleCreate() {
 export function GroupScoringRuleEdit() {
   return (
     <CatalogEditPage<GroupScoringRuleRecord> resource="group-scoring-rules" title={(record) => (record ? `Sửa: ${record.name}` : 'Sửa luật vòng bảng')}>
-      {(record) => <GroupScoringRuleFields isDefault={record?.isDefault} />}
+      {(record) => <GroupScoringRuleFields isDefault={record?.isDefault} rulesLocked={record?.rulesLocked} policyLocked={Boolean(record?.rulesLocked) && record?.withdrawalPolicy !== null} />}
     </CatalogEditPage>
   );
 }

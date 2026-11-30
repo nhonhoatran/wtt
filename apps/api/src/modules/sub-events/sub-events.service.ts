@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { Prisma } from '@kamito/db';
+import { lockSubEvent, Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
@@ -10,6 +10,7 @@ import type { BulkSubEventsBody, CreateSubEventBody, UpdateSubEventBody } from '
 import { resolveFormat } from './sub-event-format.js';
 import { resolveItems, SUB_EVENT_INCLUDE } from './sub-event-items.js';
 import { assertRankingListFits } from './sub-event-ranking-list.js';
+import { resolveRuleUpdate } from './sub-event-rules-lock.js';
 
 @Injectable()
 export class SubEventsService {
@@ -103,21 +104,15 @@ export class SubEventsService {
 
   async update(eventId: string, id: string, body: UpdateSubEventBody) {
     const current = await this.requireSubEvent(eventId, id);
-    const nextFormat = body.format ?? current.format;
-    const resolved = await resolveFormat(
-      this.prisma,
-      {
-        format: nextFormat,
-        matchFormatId: body.matchFormatId ?? current.matchFormatId,
-        groupScoringRuleId: body.groupScoringRuleId ?? current.groupScoringRuleId,
-      },
-      { matchFormatId: current.matchFormatId, groupScoringRuleId: current.groupScoringRuleId ?? undefined },
-    );
-    const data = { ...body, ...resolved };
     const listChanged = body.rankingListId !== undefined && body.rankingListId !== current.rankingListId;
     if (listChanged) await assertRankingListFits(this.prisma, body.rankingListId, [current.disciplineId]);
     let dirty: string[] = [];
     const row = await this.prisma.$transaction(async (tx) => {
+      // Same lock order as draw generation, so an edit and a first draw cannot interleave.
+      await lockSubEvent(tx, id);
+      const locked = await tx.subEvent.findUnique({ where: { id } });
+      if (!locked) throw new NotFoundException({ code: 'SUB_EVENT_NOT_FOUND', message: 'Sub-event not found' });
+      const data = await resolveRuleUpdate(tx, locked, body);
       const row = await tx.subEvent.update({ where: { id }, data, include: SUB_EVENT_INCLUDE });
       if (listChanged) dirty = await markRankingDirty(tx, [id]);
       await this.audit.record(
@@ -125,7 +120,7 @@ export class SubEventsService {
           action: 'subEvent.update',
           entity: 'SubEvent',
           entityId: id,
-          before: { format: current.format, matchFormatId: current.matchFormatId, groupScoringRuleId: current.groupScoringRuleId, rankingListId: current.rankingListId },
+          before: { format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId },
           after: data,
         },
         tx,

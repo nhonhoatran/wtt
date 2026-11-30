@@ -6,7 +6,7 @@ import { apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useTableScroll } from '../../components/use-table-scroll';
 import { BulkSubEventModal } from './bulk-sub-event-modal';
-import { drawsOverviewKey } from './draw-labels';
+import { drawsOverviewKey, overviewOf } from './draw-labels';
 import type { DrawOverviewRow } from './draw-types';
 import { entryCountsKey, type EntryCount } from './entry-labels';
 import type { HubTabContext } from './hub-tab-context';
@@ -83,7 +83,7 @@ export function SubEventsTab({ event, canCreate, canUpdate, canDelete, onChanged
         </Typography.Paragraph>
       )}
       <BulkSubEventModal eventId={event.id} open={bulkOpen} onClose={() => setBulkOpen(false)} onCreated={refresh} />
-      <SubEventEditModal eventId={event.id} subEvent={editing} onClose={() => setEditing(null)} onSaved={refresh} />
+      <SubEventEditModal eventId={event.id} subEvent={editing} draws={editing ? overviewOf(overview.data, editing.id)?.draws : undefined} drawsLoading={overview.isPending} onClose={() => setEditing(null)} onSaved={refresh} />
     </Card>
   );
 }

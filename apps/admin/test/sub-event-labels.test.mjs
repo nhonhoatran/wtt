@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { entryUnit, matchFormatSummary } from '../src/pages/event-hub/sub-event-labels.ts';
+import { entryUnit, matchFormatSummary, SUB_EVENT_RULES_LOCKED_TEXT, subEventRulesLockedText } from '../src/pages/event-hub/sub-event-labels.ts';
 
 test('matchFormatSummary builds the text from the numbers', () => {
   assert.equal(matchFormatSummary({ bestOf: 5, pointsPerGame: 11, winBy: 2 }), '5 ván, ván 11 điểm, cách biệt 2');
@@ -10,4 +10,9 @@ test('matchFormatSummary builds the text from the numbers', () => {
 test('entryUnit follows the competitor kind', () => {
   assert.equal(entryUnit('SINGLES'), 'VĐV');
   assert.equal(entryUnit('DOUBLES'), 'cặp');
+});
+
+test('subEventRulesLockedText adds the delete-the-draft hint only for draft-only sub-events', () => {
+  assert.equal(subEventRulesLockedText([{ status: 'PUBLISHED' }, { status: 'DRAFT' }]), SUB_EVENT_RULES_LOCKED_TEXT);
+  assert.equal(subEventRulesLockedText([{ status: 'DRAFT' }]), SUB_EVENT_RULES_LOCKED_TEXT + ' Bấm “Xóa bản nháp” ở tab Bốc thăm rồi đổi thể thức.');
 });

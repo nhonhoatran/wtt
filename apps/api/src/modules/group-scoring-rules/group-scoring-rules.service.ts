@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { type GroupScoringRule, UnfinishedMatchScoring } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { type CatalogConfig, CatalogCrudService, type CrudDelegate,
@@ -6,6 +6,7 @@ import { type CatalogConfig, CatalogCrudService, type CrudDelegate,
 import { resolveDefaultFlag } from '../../common/crud/default-flag.js';
 import { defaultRowConflict } from '../../common/crud/delete-guard.js';
 import { booleanFilter } from '../../common/crud/prisma-list-query.js';
+import { assertRuleFieldsUnchanged, CATALOG_FIELD_LOCKED_TEXT, DRAWN_SUB_EVENTS, isRulesLocked, lockedFieldErrors, ruleView } from '../../common/crud/rule-catalog-lock.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -15,6 +16,16 @@ export const GROUP_SCORING_RULE_LIST_SPEC = {
   searchFields: ['name', 'nameEn'],
   filters: { isActive: booleanFilter('isActive'), isDefault: booleanFilter('isDefault') },
 } as const;
+
+const LOCKED_FIELDS = ['pointsWin', 'pointsLoss', 'pointsWalkoverLoss', 'pointsUnfinishedLoss', 'unfinishedMatchScoring', 'awardedGamePoints', 'tiebreakers'] as const;
+
+function groupScoringRuleLocked(changed: string[]): ConflictException {
+  return new ConflictException({
+    code: 'GROUP_SCORING_RULE_LOCKED',
+    message: 'Luật này đang dùng ở nội dung đã có bốc thăm nên không đổi được cách tính điểm. Hãy tạo luật mới với cách tính cần dùng.',
+    fields: lockedFieldErrors(changed, CATALOG_FIELD_LOCKED_TEXT),
+  });
+}
 
 interface RuleInput {
   isDefault?: boolean;
@@ -31,6 +42,8 @@ export class GroupScoringRulesService extends CatalogCrudService<GroupScoringRul
     notFoundCode: 'GROUP_SCORING_RULE_NOT_FOUND',
     defaultLockName: 'GroupScoringRule.default',
     listSpec: GROUP_SCORING_RULE_LIST_SPEC,
+    // Residual (legacy only): the default-rule fallback of a GROUP_KNOCKOUT row with a null rule is not counted as a reference.
+    include: { _count: { select: { subEvents: DRAWN_SUB_EVENTS } } },
   };
 
   constructor(prisma: PrismaService, audit: AuditService) {
@@ -48,11 +61,17 @@ export class GroupScoringRulesService extends CatalogCrudService<GroupScoringRul
       throw fieldError('awardedGamePoints', 'Nhập số ván cộng cho người thắng');
     }
     const isDefault = await resolveDefaultFlag(tx, 'GroupScoringRule.default', tx.groupScoringRule, input, existing);
-    return {
+    const data = {
       ...input,
       ...(mode === UnfinishedMatchScoring.COUNT_PLAYED_ONLY && { awardedGamePoints: null }),
       ...(isDefault !== undefined && { isDefault }),
     };
+    if (existing && isRulesLocked(existing as { _count?: object })) {
+      // A policy that is still unset stays settable: it is how BTC unblocks WITHDRAWAL_POLICY_MISSING.
+      const fields = existing.withdrawalPolicy === null ? LOCKED_FIELDS : [...LOCKED_FIELDS, 'withdrawalPolicy'];
+      assertRuleFieldsUnchanged(data, existing, fields, groupScoringRuleLocked);
+    }
+    return data;
   }
 
   protected override assertDeletable(row: GroupScoringRule): void {
@@ -64,6 +83,6 @@ export class GroupScoringRulesService extends CatalogCrudService<GroupScoringRul
   }
 
   protected override toView(row: GroupScoringRule) {
-    return { ...row, withdrawalPolicyMissing: row.withdrawalPolicy === null };
+    return { ...ruleView(row as GroupScoringRule & { _count?: object }), withdrawalPolicyMissing: row.withdrawalPolicy === null };
   }
 }

@@ -38,3 +38,10 @@ export const matchFormatSummary = (format: Pick<SubEventRecord['matchFormat'], '
 
 /** Unit next to an entry count: players for singles, pairs for doubles. */
 export const entryUnit = (kind: SubEventRecord['discipline']['competitorKind']) => (kind === 'DOUBLES' ? 'cặp' : 'VĐV');
+
+export const SUB_EVENT_RULES_LOCKED_TEXT = 'Nội dung đã có bốc thăm nên không đổi được thể thức. Muốn đổi thể thức trận cho một vòng loại trực tiếp, chọn ở tab Bốc thăm.';
+const SUB_EVENT_DRAFT_HINT = ' Bấm “Xóa bản nháp” ở tab Bốc thăm rồi đổi thể thức.';
+
+/** Notice text; a sub-event with only draft draws also learns how to unlock it. */
+export const subEventRulesLockedText = (draws?: { status: string }[]) =>
+  draws?.some((draw) => draw.status === 'PUBLISHED') ? SUB_EVENT_RULES_LOCKED_TEXT : SUB_EVENT_RULES_LOCKED_TEXT + SUB_EVENT_DRAFT_HINT;
