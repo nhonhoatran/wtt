@@ -36,7 +36,7 @@ Related, not blocking: [platform](../261111-1512-kamito-table-tennis-tournament-
 | 05 | [Shared round-code labels](phase-05-shared-round-code-labels.md) | B | completed (47f8aa9) |
 | 06 | [Queue producers and ranking dedupe](phase-06-queue-producers-and-ranking-dedupe.md) | B | completed (25aac7f) |
 | 07 | [Committed write runner](phase-07-committed-write-runner.md) | C | completed (1c2ee2d) |
-| 08 | [Batched auto-schedule apply](phase-08-batched-auto-schedule-apply.md) | C | pending |
+| 08 | [Batched auto-schedule apply](phase-08-batched-auto-schedule-apply.md) | C | completed (239bfa7) |
 | 09 | [Live game totals on public pages](phase-09-live-game-totals-on-public-pages.md) | C | completed (1e49206) |
 | 10 | [Results list refresh and server order](phase-10-results-list-refresh-and-server-order.md) | D | pending |
 | 11 | [Score drawer hardening](phase-11-score-drawer-hardening.md) | D | pending |
