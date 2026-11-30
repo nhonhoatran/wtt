@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@kamito/db';
+import type { PrismaClient } from '@kamito/db';
 import { QueueName, RANKING_RECOMPUTE_JOB, RANKING_SNAPSHOT_JOB, RANKING_SWEEP_JOB, rankingRecomputeJob, safeErrorSummary } from '@kamito/shared';
 import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
@@ -12,8 +12,7 @@ import type { WorkerEnv } from './worker-env.js';
 const SWEEP_SCHEDULER_ID = 'ranking-dirty-sweep';
 
 /** Starts the ranking worker (recompute, snapshot build, dirty sweep); the returned function stops it. */
-export async function startRankingWorker(env: WorkerEnv, redis: Redis, logger: Logger): Promise<() => Promise<void>> {
-  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL });
+export async function startRankingWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
   const queue = new Queue(QueueName.Ranking, queueOptions);
   const deps: RankingDeps = {
@@ -54,6 +53,5 @@ export async function startRankingWorker(env: WorkerEnv, redis: Redis, logger: L
   return async () => {
     await worker.close();
     await queue.close();
-    await prisma.$disconnect();
   };
 }

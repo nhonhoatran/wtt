@@ -15,22 +15,22 @@ export class PublicSiteQuery {
   ) {}
 
   async config(): Promise<PublicSiteConfig> {
-    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, timezone] = await Promise.all([
-      this.settings.get(appSettingRegistry.siteName),
-      this.settings.get(publicSiteSettings.rateLimitWindowSeconds),
-      this.settings.get(publicSiteSettings.rateLimitMaxRequests),
-      this.settings.get(publicSiteSettings.rateLimitSearchMaxRequests),
-      this.settings.get(publicSiteSettings.rateLimitMaxTrackedIps),
-      this.settings.get(contentSettings.contactRateWindowSeconds),
-      this.settings.get(contentSettings.contactRateMaxRequests),
-      this.settings.get(publicSiteDisplaySettings.navItems),
-      this.settings.get(publicSiteDisplaySettings.socialLinks),
-      this.settings.get(publicSiteDisplaySettings.tagline),
-      this.settings.get(publicSiteDisplaySettings.registrationUrl),
-      this.settings.get(rankingSettings.expiringSoonDays),
-      this.settings.get(rankingSettings.pointsGuidePageSlug),
-      this.settings.get(publicSiteDisplaySettings.matchRelatedLimit),
-      this.settings.get(tournamentSettings.defaultTimezone),
+    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, timezone] = await this.settings.getMany([
+      appSettingRegistry.siteName,
+      publicSiteSettings.rateLimitWindowSeconds,
+      publicSiteSettings.rateLimitMaxRequests,
+      publicSiteSettings.rateLimitSearchMaxRequests,
+      publicSiteSettings.rateLimitMaxTrackedIps,
+      contentSettings.contactRateWindowSeconds,
+      contentSettings.contactRateMaxRequests,
+      publicSiteDisplaySettings.navItems,
+      publicSiteDisplaySettings.socialLinks,
+      publicSiteDisplaySettings.tagline,
+      publicSiteDisplaySettings.registrationUrl,
+      rankingSettings.expiringSoonDays,
+      rankingSettings.pointsGuidePageSlug,
+      publicSiteDisplaySettings.matchRelatedLimit,
+      tournamentSettings.defaultTimezone,
     ]);
     return {
       siteName,

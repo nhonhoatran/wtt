@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@kamito/db';
+import type { PrismaClient } from '@kamito/db';
 import { CONTACT_RETENTION_JOB, PUBLIC_AUTH_RETENTION_JOB, PUBLISH_ARTICLE_JOB, PUBLISHING_SWEEP_JOB, QueueName, safeErrorSummary } from '@kamito/shared';
 import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
@@ -11,8 +11,7 @@ const PUBLISHING_SWEEP_ID = 'publishing-due-articles';
 const CONTACT_RETENTION_ID = 'contact-retention-daily';
 const PUBLIC_AUTH_RETENTION_ID = 'public-auth-retention-hourly';
 
-export async function startPublishingWorker(env: WorkerEnv, redis: Redis, logger: Logger): Promise<() => Promise<void>> {
-  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL });
+export async function startPublishingWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
   const options = { connection: redis, prefix: env.QUEUE_PREFIX };
   const publishing = new Queue(QueueName.Publishing, options);
   const revalidate = new Queue(QueueName.Revalidate, options);
@@ -65,6 +64,5 @@ export async function startPublishingWorker(env: WorkerEnv, redis: Redis, logger
     await worker.close();
     await publishing.close();
     await revalidate.close();
-    await prisma.$disconnect();
   };
 }

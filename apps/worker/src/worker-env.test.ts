@@ -23,6 +23,19 @@ const base = {
 };
 
 describe('loadWorkerEnv', () => {
+  it('applies the worker DB pool defaults (one client, max 8, lock and idle-in-tx timeouts off)', () => {
+    expect(loadWorkerEnv(base)).toMatchObject({
+      DB_POOL_MAX: 8, DB_POOL_CONNECT_TIMEOUT_MS: 120_000, DB_POOL_IDLE_TIMEOUT_MS: 10_000,
+      DB_LOCK_TIMEOUT_MS: 0, DB_IDLE_IN_TX_TIMEOUT_MS: 0, DB_STATEMENT_TIMEOUT_MS: 0,
+    });
+  });
+
+  it('reads DB pool overrides and treats empty compose values as unset', () => {
+    expect(loadWorkerEnv({ ...base, DB_POOL_MAX: '12', DB_LOCK_TIMEOUT_MS: '5000' })).toMatchObject({ DB_POOL_MAX: 12, DB_LOCK_TIMEOUT_MS: 5000 });
+    expect(loadWorkerEnv({ ...base, DB_POOL_MAX: '', DB_LOCK_TIMEOUT_MS: '' })).toMatchObject({ DB_POOL_MAX: 8, DB_LOCK_TIMEOUT_MS: 0 });
+    expect(() => loadWorkerEnv({ ...base, DB_POOL_MAX: '0' })).toThrow(/DB_POOL_MAX/);
+  });
+
   it('parses a valid env with defaults', () => {
     expect(loadWorkerEnv(base)).toMatchObject({ WORKER_HEALTH_PORT: 3010, LOG_LEVEL: 'info', MEDIA_WORKER_CONCURRENCY: 2, IMPORT_WORKER_CONCURRENCY: 1 });
     expect(loadWorkerEnv(base)).toMatchObject({ SMTP_SECURE: false, PUBLIC_MAIL_WORKER_CONCURRENCY: 2, SMTP_PORT: 1025 });

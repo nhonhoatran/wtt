@@ -1,6 +1,9 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { safeErrorSummary } from '@kamito/shared';
+import { mapDbError, type ErrorResult } from './db-error-map.js';
+
+export { DB_BUSY_RETRY_AFTER_SECONDS, isRetryableDbConflict } from './db-error-map.js';
 
 export interface ApiErrorBody {
   error: {
@@ -34,24 +37,9 @@ const STATUS_CODES: Record<number, string> = {
   429: 'TOO_MANY_REQUESTS',
 };
 
-const RETRYABLE_SQLSTATES = new Set(['40P01', '40001']);
-
-/** Prisma P2034 (write conflict / deadlock) or Postgres deadlock / serialization failure, however Prisma wrapped it. */
-export function isRetryableDbConflict(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const { code, meta, message } = error as { code?: unknown; meta?: { code?: unknown; message?: unknown }; message?: unknown };
-  if (code === 'P2034') return true;
-  if (typeof meta?.code === 'string' && RETRYABLE_SQLSTATES.has(meta.code)) return true;
-  if (typeof code === 'string' && RETRYABLE_SQLSTATES.has(code)) return true;
-  return typeof message === 'string' && /deadlock detected/i.test(message);
-}
-
-export function toErrorBody(exception: unknown): { status: number; body: ApiErrorBody } {
-  if (!(exception instanceof HttpException) && isRetryableDbConflict(exception)) {
-    return { status: 409, body: { error: { code: 'CONCURRENT_UPDATE_RETRY', message: 'Có thao tác khác đang ghi cùng lúc. Thử lại sau giây lát' } } };
-  }
+export function toErrorBody(exception: unknown): ErrorResult {
   if (!(exception instanceof HttpException)) {
-    return { status: 500, body: { error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } } };
+    return mapDbError(exception) ?? { status: 500, body: { error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } } };
   }
   const status = exception.getStatus();
   const payload = exception.getResponse();
@@ -75,8 +63,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const { status, body } = toErrorBody(exception);
-    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) this.logger.error({ msg: 'request handler failed', err: safeErrorSummary(exception) });
-    host.switchToHttp().getResponse<Response>().status(status).json(body);
+    const { status, body, headers, logDetail } = toErrorBody(exception);
+    const detail = { status, code: body.error.code, ...logDetail };
+    // A busy database is expected under load and already answered with Retry-After; any other 5xx is a failure.
+    if (body.error.code === 'DB_BUSY_RETRY') this.logger.warn({ msg: 'database busy', ...detail });
+    else if (status >= HttpStatus.INTERNAL_SERVER_ERROR) this.logger.error({ msg: 'request handler failed', ...detail, err: safeErrorSummary(exception) });
+    else if (logDetail) this.logger.warn({ msg: 'database error mapped', ...detail });
+    const res = host.switchToHttp().getResponse<Response>();
+    if (headers) res.set(headers);
+    res.status(status).json(body);
   }
 }

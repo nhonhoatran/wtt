@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@kamito/db';
+import type { PrismaClient } from '@kamito/db';
 import { ACCOUNT_NOTICE_JOB, ACCOUNT_NOTICE_REDRIVE_JOB, PUBLIC_MAIL_SEND_JOB, QueueName, safeErrorSummary } from '@kamito/shared';
 import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
@@ -35,8 +35,7 @@ export async function handlePublicMailJob(deps: PublicMailWorkerDeps, job: Pick<
 }
 
 /** Starts the public auth mail worker; the returned function stops it and closes its resources. */
-export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, logger: Logger): Promise<() => Promise<void>> {
-  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL });
+export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
   const transport = createPublicMailTransport(env);
   const deps: PublicMailWorkerDeps = {
     prisma,
@@ -71,6 +70,5 @@ export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, logger
     await worker.close();
     await queue.close();
     transport.close();
-    await prisma.$disconnect();
   };
 }

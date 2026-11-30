@@ -1,4 +1,4 @@
-import { appEnvSchema, csvList, isQueuePrefixValid, parseEnv, requiredString, secretString } from '@kamito/shared';
+import { appEnvSchema, csvList, dbPoolEnvShape, isQueuePrefixValid, parseEnv, requiredString, secretString, WORKER_DB_POOL_DEFAULTS } from '@kamito/shared';
 import { parseVariantWidths, refineStorageEnv, storageEnvShape } from '@kamito/shared/media';
 import { z } from 'zod';
 
@@ -10,6 +10,7 @@ export const workerEnvSchema = z
     TZ: requiredString,
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     DATABASE_URL: requiredString,
+    ...dbPoolEnvShape(WORKER_DB_POOL_DEFAULTS),
     REDIS_URL: requiredString,
     QUEUE_PREFIX: requiredString,
     REDIS_EVICTION_CHECK_OVERRIDE: z.string().optional(),

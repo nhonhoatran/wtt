@@ -1,4 +1,4 @@
-import { createPrismaClient } from '@kamito/db';
+import type { PrismaClient } from '@kamito/db';
 import { QueueName, REVALIDATE_ENQUEUE_TIMEOUT_MS, revalidateTagsJobs, safeErrorSummary, withTimeout } from '@kamito/shared';
 import { createObjectStorage } from '@kamito/shared/object-storage';
 import { Queue, Worker, type Job } from 'bullmq';
@@ -17,8 +17,7 @@ export const IMPORT_CLEANUP_JOB = 'cleanup-import-files';
 const CLEANUP_SCHEDULER_ID = 'import-file-cleanup';
 
 /** Starts the import worker (validate, commit, periodic file cleanup); the returned function stops it. */
-export async function startImportWorker(env: WorkerEnv, redis: Redis, logger: Logger): Promise<() => Promise<void>> {
-  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL });
+export async function startImportWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
   const revalidateQueue = new Queue(QueueName.Revalidate, queueOptions);
   const deps: ImportDeps = {
@@ -40,7 +39,7 @@ export async function startImportWorker(env: WorkerEnv, redis: Redis, logger: Lo
       { name: IMPORT_CLEANUP_JOB, opts: { removeOnComplete: { count: 10 }, removeOnFail: { count: 50 } } },
     );
   } catch (error) {
-    await Promise.allSettled([scheduler.close(), revalidateQueue.close(), prisma.$disconnect()]);
+    await Promise.allSettled([scheduler.close(), revalidateQueue.close()]);
     throw error;
   }
 
@@ -70,6 +69,5 @@ export async function startImportWorker(env: WorkerEnv, redis: Redis, logger: Lo
     await worker.close();
     await scheduler.close();
     await revalidateQueue.close();
-    await prisma.$disconnect();
   };
 }

@@ -17,6 +17,9 @@ export interface EditableSettingView {
   updatedAt: Date | null;
 }
 
+/** Resolved values of a tuple of definitions, positionally. */
+type SettingValues<D extends readonly AppSettingDefinition[]> = { -readonly [K in keyof D]: D[K] extends AppSettingDefinition<infer T> ? z.infer<T> : never };
+
 @Injectable()
 export class AppSettingsService {
   constructor(
@@ -29,6 +32,14 @@ export class AppSettingsService {
     const row = await this.prisma.appSetting.findUnique({ where: { key: def.key } });
     const value = resolveAppSetting(def, row?.value);
     return value;
+  }
+
+  /** Several settings in one query; values resolve exactly like get() and keep the order of defs. */
+  async getMany<const D extends readonly AppSettingDefinition[]>(defs: D): Promise<SettingValues<D>> {
+    const rows = await this.prisma.appSetting.findMany({ where: { key: { in: defs.map((def) => def.key) } } });
+    const byKey = new Map(rows.map((row) => [row.key, row.value]));
+    // The mapped return type is positional; TypeScript cannot relate it to the runtime array, hence the cast.
+    return defs.map((def) => resolveAppSetting(def, byKey.get(def.key))) as SettingValues<D>;
   }
 
   async listEditable(): Promise<EditableSettingView[]> {

@@ -1,6 +1,7 @@
+import { createPrismaClient } from '@kamito/db';
 import { Redis } from 'ioredis';
 import { pino } from 'pino';
-import { safeErrorSummary } from '@kamito/shared';
+import { dbPoolSettings, safeErrorSummary } from '@kamito/shared';
 import { startImportWorker } from './import-worker.js';
 import { startMediaWorker } from './media-worker.js';
 import { startRankingWorker } from './ranking-worker.js';
@@ -34,12 +35,15 @@ async function main(): Promise<void> {
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   redis.on('error', (error) => logger.error({ err: safeErrorSummary(error) }, 'redis connection error'));
 
-  const stopMedia = await startMediaWorker(env, redis, logger);
-  const stopImport = await startImportWorker(env, redis, logger);
+  // One client (pool) for every worker: the pool size is the whole process's DB budget.
+  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL, pool: dbPoolSettings(env, 'kamito-worker') });
+
+  const stopMedia = await startMediaWorker(env, redis, prisma, logger);
+  const stopImport = await startImportWorker(env, redis, prisma, logger);
   const stopRevalidate = await startRevalidateWorker(env, redis, logger);
-  const stopRanking = await startRankingWorker(env, redis, logger);
-  const stopPublishing = await startPublishingWorker(env, redis, logger);
-  const stopPublicMail = await startPublicMailWorker(env, redis, logger);
+  const stopRanking = await startRankingWorker(env, redis, prisma, logger);
+  const stopPublishing = await startPublishingWorker(env, redis, prisma, logger);
+  const stopPublicMail = await startPublicMailWorker(env, redis, prisma, logger);
 
   const server = await startWorkerHealthServer(env.WORKER_HEALTH_PORT, () => health);
   logger.info({ queuePrefix: env.QUEUE_PREFIX, healthPort: env.WORKER_HEALTH_PORT }, 'worker started');
@@ -53,6 +57,7 @@ async function main(): Promise<void> {
     await stopRanking();
     await stopPublishing();
     await stopPublicMail();
+    await prisma.$disconnect();
     await redis.quit();
     process.exit(0);
   };

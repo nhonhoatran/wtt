@@ -50,3 +50,4 @@ export * from './public-account-views.js';
 export * from './online-registration-admin-contract.js';
 export * from './registration-window.js';
 export * from './account-notice-job.js';
+export * from './db-pool-env.js';

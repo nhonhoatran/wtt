@@ -1,4 +1,4 @@
-import { createPrismaClient, type PrismaClient } from '@kamito/db';
+import type { PrismaClient } from '@kamito/db';
 import { QueueName, safeErrorSummary, tournamentSettings } from '@kamito/shared';
 import { effectiveMaxImageBytes, MEDIA_CLEANUP_JOB, MEDIA_PROCESS_JOB, parseVariantWidths } from '@kamito/shared/media';
 import { createObjectStorage } from '@kamito/shared/object-storage';
@@ -27,8 +27,7 @@ export function buildMediaDeps(env: WorkerEnv, prisma: PrismaClient): MediaProce
 }
 
 /** Starts the media worker (image processing + intent cleanup); the returned function stops it. */
-export async function startMediaWorker(env: WorkerEnv, redis: Redis, logger: Logger): Promise<() => Promise<void>> {
-  const prisma = createPrismaClient({ connectionString: env.DATABASE_URL });
+export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
   const deps = buildMediaDeps(env, prisma);
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
 
@@ -62,6 +61,5 @@ export async function startMediaWorker(env: WorkerEnv, redis: Redis, logger: Log
   return async () => {
     await worker.close();
     await scheduler.close();
-    await prisma.$disconnect();
   };
 }
