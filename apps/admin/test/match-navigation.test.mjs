@@ -28,3 +28,19 @@ test('a match that is not on the page gets no navigation', () => {
   assert.equal(matchNavigation(ids, 'z', 1, 3, 9), null);
   assert.equal(matchNavigation(ids, null, 1, 3, 9), null);
 });
+
+test('a whole list on antd page 2 numbers rows by index and never points to a page', () => {
+  const rows = Array.from({ length: 25 }, (_, index) => `m${index + 1}`);
+  const nav = matchNavigation(rows, 'm22', 2, 20, 25, true);
+  assert.equal(nav.position, 22);
+  assert.equal(nav.total, 25);
+  assert.deepEqual(nav.prev, { kind: 'row', id: 'm21' });
+  assert.deepEqual(nav.next, { kind: 'row', id: 'm23' });
+  assert.equal(matchNavigation(rows, 'm25', 2, 20, 25, true).next, null);
+  assert.equal(matchNavigation(rows, 'm1', 2, 20, 25, true).prev, null);
+});
+
+test('the same ids as a paged list still point to the neighbouring page', () => {
+  const nav = matchNavigation(['a', 'b'], 'b', 1, 2, 5);
+  assert.deepEqual(nav.next, { kind: 'page', page: 2, pick: 'first' });
+});

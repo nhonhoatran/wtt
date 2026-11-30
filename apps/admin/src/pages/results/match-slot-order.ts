@@ -1,13 +1,6 @@
 import { apiFetch } from '../../api/http-client';
 import { firstOpenMatch, type MatchListItem } from './match-types';
 
-/** Table by its column order in the session, then slot order, then match number; unplaced matches go last. */
-export function sortBySlot(rows: readonly MatchListItem[], tableOrder: ReadonlyMap<string, number>): MatchListItem[] {
-  const rank = (row: MatchListItem) => (row.tableId ? (tableOrder.get(row.tableId) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER);
-  const slot = (row: MatchListItem) => row.orderInSession ?? Number.MAX_SAFE_INTEGER;
-  return rows.toSorted((a, b) => rank(a) - rank(b) || slot(a) - slot(b) || a.matchNo - b.matchNo);
-}
-
 interface NextOnTableQuery {
   eventId: string;
   tableId: string;

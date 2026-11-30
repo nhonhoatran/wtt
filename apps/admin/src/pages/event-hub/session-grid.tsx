@@ -1,7 +1,7 @@
 import { Button, Flex, Result, Skeleton, Table, Typography } from 'antd';
 import { GridSlot, type ScheduleBoard } from './session-grid-cell';
 import { TruncatedNotice } from './truncated-notice';
-import { tableLabel, type SessionRecord } from './schedule-types';
+import { tableLabel, todayInZone, type SessionRecord } from './schedule-types';
 import { useSessionGridMatches } from './use-session-grid-matches';
 import { ScheduleDisciplineLegend } from './schedule-discipline-legend';
 
@@ -24,10 +24,11 @@ interface SlotRow {
 
 /** Columns are the session's tables, rows are turns (existing matches plus one empty row to append to). */
 export function SessionGrid({ eventId, timeZone, session, canUpdate, board }: SessionGridProps) {
-  const matches = useSessionGridMatches(eventId, session.id);
+  const matches = useSessionGridMatches(eventId, session.id, session.date === todayInZone(timeZone) && !board.picked);
 
   if (matches.isLoading) return <Skeleton active />;
-  if (matches.isError || !matches.data) {
+  // A failed refresh keeps the grid it already has; only a grid that never loaded shows the error.
+  if (!matches.data) {
     return <Result status="error" title="Không tải được lưới xếp lịch" extra={<Button onClick={() => matches.refetch()}>Thử lại</Button>} />;
   }
 

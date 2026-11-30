@@ -74,13 +74,13 @@ export class MatchQueryService {
   /**
    * Result-entry and scheduling list of an event: published draws only; BYEs and voided group matches never listed.
    * Filtered by session it returns the whole session unpaged (capped by a setting) with `conflicts[]` per match, as the
-   * schedule grid needs; other lists carry conflicts only with `include=conflicts` (the computation spans the whole event).
+   * schedule grid needs; other lists carry conflicts only with `include=conflicts`; `include=none` drops them from a session list too (the results list never shows them). The computation spans the whole event.
    */
-  async listForEvent(eventId: string, query: PaginationQueryShape, options: { includeConflicts?: boolean } = {}) {
+  async listForEvent(eventId: string, query: PaginationQueryShape, options: { includeConflicts?: boolean; skipConflicts?: boolean } = {}) {
     const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(query.q)] };
     const page = query.filter.sessionId ? await this.listSession(query, base) : await prismaListQuery<MatchResultRow>(this.prisma, this.prisma.match as unknown as ListDelegate<MatchResultRow>, { ...query, q: undefined }, EVENT_MATCH_LIST_SPEC, { baseWhere: base, include: MATCH_RESULT_INCLUDE });
     const items = page.data.map(toMatchResultItem);
-    if (!query.filter.sessionId && !options.includeConflicts) return { ...page, data: items };
+    if (options.skipConflicts || (!query.filter.sessionId && !options.includeConflicts)) return { ...page, data: items };
     const conflicts = await this.conflicts.forEvent(eventId);
     return { ...page, data: items.map((m) => ({ ...m, conflicts: conflicts.get(m.id) ?? [] })) };
   }
@@ -88,8 +88,11 @@ export class MatchQueryService {
   private async listSession(query: PaginationQueryShape, base: Prisma.MatchWhereInput) {
     const cap = await this.settings.get(tournamentSettings.scheduleSessionMatchCap);
     const where = buildListWhere({ ...query, q: undefined }, EVENT_MATCH_LIST_SPEC, base as Record<string, unknown>);
+    // Play order unless the caller asked for another (whitelisted) sort; play order and match number break its ties.
+    const orderBy: Prisma.MatchOrderByWithRelationInput[] = [{ orderInSession: 'asc' }, { matchNo: 'asc' }];
+    if (query.sort) orderBy.unshift({ [query.sort.field]: query.sort.direction });
     const [data, total] = await this.prisma.$transaction([
-      this.prisma.match.findMany({ where: where as Prisma.MatchWhereInput, include: MATCH_RESULT_INCLUDE, orderBy: [{ orderInSession: 'asc' }, { matchNo: 'asc' }], take: cap }),
+      this.prisma.match.findMany({ where: where as Prisma.MatchWhereInput, include: MATCH_RESULT_INCLUDE, orderBy, take: cap }),
       this.prisma.match.count({ where: where as Prisma.MatchWhereInput }),
     ]);
     return { data, total, page: 1, pageSize: Math.max(data.length, 1), truncated: total > data.length };
