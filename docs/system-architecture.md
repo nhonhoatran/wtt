@@ -10,6 +10,7 @@
 - [Luồng mạng (staging và production)](#luồng-mạng-staging-và-production)
 - [Luồng khởi động](#luồng-khởi-động)
 - [Health endpoints](#health-endpoints)
+- [Kết nối database và timeout (phase 03)](#kết-nối-database-và-timeout-phase-03)
 - [Dữ liệu](./architecture-data-and-media.md#dữ-liệu)
 - [Upload ảnh (phase 04)](./architecture-data-and-media.md#upload-ảnh-phase-04)
 - [Vận động viên và đăng ký (phase 05)](./architecture-players-and-imports.md#vận-động-viên-và-đăng-ký-phase-05)
@@ -115,9 +116,9 @@ Cùng lúc đó, entrypoint đọc `UPLOAD_MAX_IMAGE_BYTES` (bắt buộc, số 
 2. `checkRedisEvictionPolicy(env)`:
    - Không kết nối được Redis → `fatal` → thoát `1`. Policy khác `noeviction`: `production` → `fatal` → thoát `1`; môi trường khác → `degraded` (log lỗi, health báo `degraded`).
    - Không đọc được policy: nếu `REDIS_EVICTION_CHECK_OVERRIDE` có giá trị → `overridden` (log cảnh báo, vẫn chạy). Nếu không → như trên.
-3. Mở health server trên `WORKER_HEALTH_PORT`. Gọi `startMediaWorker` (`media-worker.ts`): mở Prisma client, upsert job scheduler `media-intent-cleanup` (chu kỳ `MEDIA_CLEANUP_INTERVAL_MINUTES`), tạo `Worker` cho queue `media` với `concurrency` = `MEDIA_WORKER_CONCURRENCY`.
+3. Mở health server trên `WORKER_HEALTH_PORT`. Tạo một Prisma client dùng chung cho mọi worker (`createPrismaClient`, pool `WORKER_DB_POOL_MAX`, xem [Kết nối database](#kết-nối-database-và-timeout-phase-03)). Gọi `startMediaWorker` (`media-worker.ts`) với client đó, rồi upsert job scheduler `media-intent-cleanup` (chu kỳ `MEDIA_CLEANUP_INTERVAL_MINUTES`), tạo `Worker` cho queue `media` với `concurrency` = `MEDIA_WORKER_CONCURRENCY`.
 4. `startImportWorker` (queue `import`) và `startRevalidateWorker` (`revalidate-worker.ts`, queue `revalidate`, concurrency `REVALIDATE_WORKER_CONCURRENCY`), và `startPublicMailWorker` (`public-mail-worker.ts`, queue `public-mail`, concurrency `PUBLIC_MAIL_WORKER_CONCURRENCY`).
-5. `SIGTERM` / `SIGINT`: đóng health server, đóng media, import và revalidate worker, ngắt Prisma, `redis.quit()`, thoát `0`.
+5. `SIGTERM` / `SIGINT`: đóng health server, đóng media, import và revalidate worker, dừng mọi worker, `$disconnect` một lần, `redis.quit()`, thoát `0`.
 
 **Worker không kiểm migration lúc boot** (khác với api). Prisma client được mở khi media worker khởi động, nhưng `findPendingMigrations` không được gọi. Đây là khoảng trống đã ghi nhận ở phase 01; cần xem lại trước khi triển khai worker có thêm queue.
 
@@ -152,6 +153,15 @@ Chi tiết `/health/ready`:
 - Tổng hợp: có `down` → `not_ready`; có `degraded` → `degraded`; còn lại `ready`.
 
 Health không được ghi log (`autoLogging.ignore`). Admin và client không chuyển tiếp `/health/*` ra ngoài; nginx admin trả 404.
+
+## Kết nối database và timeout (phase 03)
+
+- **Một client mỗi tiến trình.** API dùng `PrismaService` (`apps/api/src/modules/prisma/prisma.service.ts`) với `application_name=kamito-api`. Worker dùng một client trong `main.ts` với `application_name=kamito-worker`. Cả hai dựng bằng `createPrismaClient` (`packages/db/src/prisma-client-factory.ts`) qua adapter `pg`.
+- **Chờ có giới hạn.** API chờ mở hoặc lấy kết nối tối đa `API_DB_POOL_CONNECT_TIMEOUT_MS` (2 s). Giao dịch chờ theo `maxWait` mặc định của Prisma. Quá hạn thì trả 503 `DB_BUSY_RETRY` thay vì xếp hàng vô hạn.
+- **Timeout phía Postgres** gửi như tham số khởi động: `lock_timeout`, `idle_in_transaction_session_timeout`, `statement_timeout`. Giá trị `0` thì không gửi.
+- **Ngân sách.** Tổng kết nối = replica API × `API_DB_POOL_MAX` + `WORKER_DB_POOL_MAX` + migrate, phải dưới `max_connections`.
+- **Ánh xạ lỗi** (503 `DB_BUSY_RETRY`, 409 `CONCURRENT_UPDATE_RETRY`, fallback 404/409): [code-standards](./code-standards.md#lỗi-database-phase-03).
+- **Bảng biến và checklist trước deploy:** [deployment-guide](./deployment-guide.md#kết-nối-database-api-và-worker), [checklist](./deployment-guide.md#checklist-kết-nối-database).
 
 ## Dữ liệu
 

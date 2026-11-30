@@ -15,6 +15,7 @@
 - [Quy ước API](#quy-ước-api)
 - [Danh mục, danh sách và xóa (phase 04)](#danh-mục-danh-sách-và-xóa-phase-04)
 - [URL và rich text (phase 04)](#url-và-rich-text-phase-04)
+- [Lỗi database (phase 03)](#lỗi-database-phase-03)
 - [Worker và queue](#worker-và-queue)
 - [Nghiệp vụ VĐV và import (phase 05)](#nghiệp-vụ-vđv-và-import-phase-05)
 - [Bốc thăm và vòng bảng (phase 06)](#bốc-thăm-và-vòng-bảng-phase-06)
@@ -160,7 +161,8 @@ Action audit: danh mục dùng `auditPrefix` (`tier`, `eventType`, `matchFormat`
 - **Secret:** tối thiểu 32 ký tự. Giá trị bắt đầu bằng `replace-with` hoặc `change-me` bị từ chối. `AUTH_SECRET`, `PUBLIC_AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT` phải khác nhau (api kiểm trong `env-schema.ts`).
 - **Giá trị nghiệp vụ không hard-code.** Giá trị admin có thể đổi (tên site, ngưỡng, khung thời gian, múi giờ mặc định...) đi vào bảng `AppSetting`. Mỗi key khai báo trong registry `packages/shared/src/app-setting-registry.ts` với zod schema và default.
 - **Tham số vận hành** (ngưỡng đăng nhập, khóa tạm, phiên, mật khẩu, page size, thời gian chờ tải ảnh, trần kích thước ảnh) cũng đi vào `AppSetting`, sửa ở `/settings`. Key khai báo bằng `defineNumberSetting` (`auth-settings.ts`, `list-settings.ts`, `tournament-settings.ts`) kèm khoảng min/max và mặc định, hoặc `defineAppSetting` với zod schema và `editor`. Danh sách đầy đủ: [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-- **Tham số kỹ thuật** (timeout, concurrency, chu kỳ dọn, trần an toàn của hạ tầng) đi vào env. Giá trị mặc định nằm trong code khi biến là tùy chọn.
+- **Tham số kỹ thuật** (timeout, concurrency, chu kỳ dọn, trần an toàn của hạ tầng) đi vào env. Giá trị mặc định nằm trong code khi biến là tùy chọn. Pool và timeout DB là env (`API_DB_*`, `WORKER_DB_*`, xem [deployment-guide](./deployment-guide.md#kết-nối-database-api-và-worker)). Env rỗng được coi như không khai.
+- **Đọc nhiều setting:** `AppSettingsService.getMany(defs)` lấy nhiều key trong một truy vấn, trả giá trị đúng thứ tự `defs` và resolve giống `get()`. Trang `/site` dùng cách này: 15 truy vấn còn 1.
 - **Không có giá trị kết nối trong code hay compose.** `.env.example` chỉ chứa placeholder. Danh sách biến theo service xem [deployment-guide.md](./deployment-guide.md#biến-môi-trường-theo-service).
 - **`.env` không được commit** (`.gitignore`). Gitleaks chạy trong CI.
 - **Khi lệnh có đụng database:**
@@ -349,6 +351,7 @@ Create, update, delete chạy trong transaction và ghi audit `<auditPrefix>.cre
 | Phụ thuộc được tạo giữa lúc đếm và lúc xóa (FK P2003) | 409 | `IN_USE` | Lưới an toàn (`rethrowForeignKeyAsInUse`) |
 | Xóa mục mặc định | 409 | `IS_DEFAULT` | `MatchFormat`, `GroupScoringRule` |
 | Giải không phải nháp, hoặc đã có nội dung thi đấu | 409 | `IN_USE` | `dependants.subEvents` |
+| Thể thức trận đang được nội dung, nhánh hoặc vòng ghi đè dùng | 409 | `IN_USE` | `dependants: { subEvents, draws, rounds }`. Xem [khóa luật](#khóa-luật-khi-đã-bốc-thăm-phase-02) |
 | Xóa nội dung thi đấu khi giải đã công bố | 409 | `EVENT_PUBLISHED` | Hủy công bố trước |
 | Mặc định bị đổi giữa chừng | 409 | `DEFAULT_CHANGED` | Vi phạm partial unique index |
 
@@ -362,9 +365,23 @@ Quy ước UI (theo plan phase 04, cần đối chiếu lại trong giao diện)
 
 Seed chỉ đặt mặc định khi chưa có mặc định nào.
 
+### Khóa luật khi đã bốc thăm (phase 02)
+
+`MatchFormat` và `GroupScoringRule` khóa các trường tính kết quả khi đang được dùng: nội dung đã có nhánh (`DRAWN_SUB_EVENTS`), `Draw` có `matchFormatId`, hoặc `Round` ghi đè. Helper nằm trong `common/crud/rule-catalog-lock.ts`:
+
+| Helper | Việc làm |
+|---|---|
+| `ruleView(row)` | Thay `_count` bằng `rulesLocked: boolean`. Chỉ cờ này ra khỏi server, số đếm không lộ |
+| `assertRuleFieldsUnchanged(data, existing, fields, error)` | So giá trị đã chuẩn hóa với bản đang lưu. Chỉ xét key có trong `data` |
+| `lockedFieldErrors(changed, text)` | Tạo `fields` cho 409: mỗi trường bị đổi một lý do |
+
+Luồng sửa catalog: `lockDefault` → đọc lại dòng cùng `_count` trong transaction → `prepare` → kiểm khóa → ghi. Đếm lại sau khóa nên hai lần sửa đồng thời không lọt qua cùng lúc.
+
+Nội dung thi đấu dùng `sub-event-rules-lock.ts` (`resolveRuleUpdate`), chạy sau khóa dòng `SubEvent`. Quy tắc nghiệp vụ và bảng mã: [draws-and-groups](./draws-and-groups.md#khóa-luật-sau-bốc-thăm-phase-02).
+
 ### Mã trùng
 
-- Mã (`code`) và các khóa unique khác: P2002 → 422 `DUPLICATE` gắn vào field (`uniqueField`).
+- Mã (`code`) và các khóa unique khác: P2002 → 422 `DUPLICATE` gắn vào field (`uniqueField`). Khi module không bắt lỗi này, fallback toàn cục trả 409 `DUPLICATE` (xem [Lỗi database](#lỗi-database-phase-03)).
 - Slug giải: 422 `SLUG_TAKEN` với `suggestion`. Slug đã công bố không đổi được: 422 `SLUG_LOCKED`.
 
 ## URL và rich text (phase 04)
@@ -392,6 +409,27 @@ Allowlist:
 
 Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đấu (phase 08) không render rich text. Trang nào render HTML từ DB phải sanitize lại trước khi render. Đó là lớp thứ hai, để allowlist đổi không làm dữ liệu cũ thành nguy hiểm.
 
+## Lỗi database (phase 03)
+
+Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-error-map.ts`) trong `HttpExceptionFilter`. Thứ tự ưu tiên:
+1. Mapper của module đi trước. Lỗi có `code` riêng (ví dụ `IN_USE` từ `rethrowForeignKeyAsInUse`) không bị fallback ghi đè. `HttpException` luôn được xử lý trước `mapDbError`.
+2. `mapDbError` kiểm theo thứ tự: xung đột ghi retry được → lock timeout → statement timeout/hủy → bận (503) → mã Prisma (P2025/P2003/P2002).
+
+| Điều kiện (mã Prisma hoặc SQLSTATE) | HTTP | `code` | Ghi chú |
+|---|---|---|---|
+| P2034; `40P01` (deadlock); `40001` (serialization); message “deadlock detected” | 409 | `CONCURRENT_UPDATE_RETRY` | Client thử lại |
+| `55P03` (quá `lock_timeout`) | 409 | `CONCURRENT_UPDATE_RETRY` | Khóa bị giữ quá lâu |
+| `57014` (quá `statement_timeout` hoặc bị hủy) | 409 | `CONCURRENT_UPDATE_RETRY` | Truy vấn chậm hơn ngưỡng |
+| P2028, P2024, P2037; SQLSTATE `53300`, `57P03`; lỗi pool “timeout exceeded when trying to connect” hoặc “Connection terminated due to connection timeout” | 503 | `DB_BUSY_RETRY` | Kèm `Retry-After: 2` (`DB_BUSY_RETRY_AFTER_SECONDS`). Hết chỗ trong pool, hết kết nối, hoặc không mở được kết nối |
+| P2025 | 404 | `NOT_FOUND` | |
+| P2003 | 409 | `IN_USE` | Dữ liệu liên quan đã đổi hoặc đang được dùng |
+| P2002 | 409 | `DUPLICATE` | |
+| Khác | 500 | `INTERNAL_ERROR` | Thân lỗi cố định, không lộ chi tiết |
+
+- Hai mã retry (`DB_BUSY_RETRY`, `CONCURRENT_UPDATE_RETRY`) là lỗi tạm thời: chờ `Retry-After` (nếu có) rồi thử lại.
+- Lỗi đã ánh xạ chỉ log `status`, `code`, `prismaCode` và `sqlState` (đã kiểm định dạng), không log thông điệp gốc của driver. 503 ghi mức `warn` (`database busy`). Lỗi 5xx chưa ánh xạ ghi `error` kèm `safeErrorSummary`.
+- Giới hạn đã biết: 57014 hiện là 409 retry. Xem lại khi bật `statement_timeout`. P2003 cũng đến từ thao tác không phải xóa; khi đó mã `IN_USE` dễ gây hiểu nhầm.
+
 ## Worker và queue
 
 - BullMQ bắt buộc `maxmemory-policy noeviction` trên Redis. Redis dùng chung làm cache có eviction sẽ mất job.
@@ -405,6 +443,7 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 - **Job lặp:** dùng `upsertJobScheduler` với id cố định (`media-intent-cleanup`), không dùng `setInterval`.
 - **Job dọn tài khoản người xem:** `public-auth-retention` (`PUBLIC_AUTH_RETENTION_JOB`) chạy mỗi giờ trên queue `publishing`, xóa dòng hết hạn của `PublicAuthMail`, `PublicSession`, `PublicVerification`. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public).
 - **Revalidate** (queue `revalidate`): `revalidateTagsJobs` (`packages/shared/src/revalidate-job-options.ts`) chia tối đa 200 tag mỗi job, `jobId` duy nhất `reval-<uuid>`, hằng timeout dùng chung `REVALIDATE_ENQUEUE_TIMEOUT_MS`. Lỗi vĩnh viễn (payload sai) không retry. Chi tiết: [cache-revalidation](./cache-revalidation.md#hàng-đợi-và-thử-lại).
+- **Một Prisma client cho mọi worker:** `apps/worker/src/main.ts` tạo một client (`createPrismaClient`, pool `WORKER_DB_POOL_MAX`) và truyền vào từng worker. Pool là ngân sách DB của cả tiến trình: tăng concurrency của job nào thì kiểm lại pool.
 - BullMQ là dependency của `apps/api` và `apps/worker` (xem [Toolchain](#toolchain-đã-ghim)). Khi thêm queue mới, kiểm license và mức bảo trì như mục [Thư viện mới](#thư-viện-mới).
 
 ## Nghiệp vụ VĐV và import (phase 05)

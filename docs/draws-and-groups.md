@@ -2,6 +2,7 @@
 
 > Cập nhật quyết định: 2026-11-27 · Code phase 06 đã commit, chưa deploy staging. Người dùng đã duyệt G1a/G1b trong phiên: giữ mẫu seed/pot hiện tại, không tránh CLB, `KEEP_PLAYED_RESULTS`; default seed mới được triển khai/kiểm riêng, không ghi đè rule cũ. [Bản quyết định](../plans/261127-debt-closure/btc-consent-decisions.md).
 > Nguồn đối chiếu: `packages/competition-engine/src/`, `apps/api/src/modules/{draws,groups,matches}/`, `packages/db/prisma/schema/{draws-and-matches,groups-and-standings}.prisma`, `packages/db/src/domain/draw-locks.ts`, `packages/shared/src/tournament-settings.ts`.
+> Bổ sung 2026-11-30: khóa luật thi đấu sau bốc thăm (phase 02, commit `fce65bb`). Xem [Khóa luật sau bốc thăm](#khóa-luật-sau-bốc-thăm-phase-02).
 > Tổng quan kiến trúc: [system-architecture](./system-architecture.md). Quy ước code: [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
 
 ## Contents
@@ -14,6 +15,7 @@
 - [Vòng bảng](#vòng-bảng)
 - [Walkover treo](#walkover-treo)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
+- [Khóa luật sau bốc thăm (phase 02)](#khóa-luật-sau-bốc-thăm-phase-02)
 - [Mã lỗi](#mã-lỗi)
 - [Chưa làm](#chưa-làm)
 
@@ -81,7 +83,7 @@ Base `/api/v1/admin`. Quyền theo `PERMISSION_MATRIX` (`packages/shared/src/per
 | `POST /draws/:id/swap` | `tournaments.update` | Đổi chỗ hai ô cùng nhánh con, chỉ khi nháp |
 | `POST /draws/:id/swap-group-members` | `tournaments.update` | Đổi chỗ hai VĐV của vòng bảng nháp (xem mục dưới) |
 | `POST /draws/:id/publish` | `tournaments.publish` | Kiểm VĐV còn hiệu lực, hoàn tất walkover treo |
-| `DELETE /draws/:id?expectedVersion=N` | `tournaments.delete` | Chỉ nháp |
+| `DELETE /draws/:id?expectedVersion=N` | `tournaments.delete` | Chỉ nháp. Nút “Xóa bản nháp” ở tab Bốc thăm gọi route này. Khi nội dung không còn nhánh nào thì mở khóa luật |
 | `POST /draws/:id/place-qualifiers` | `tournaments.update` | Xếp suất vòng loại vào MAIN |
 | `POST /draws/:id/place-group-qualifiers` | `tournaments.update` | Xếp nhất/nhì bảng vào MAIN (ô `GROUP_PLACE`) |
 | `POST /draws/:id/unpublish` | `tournaments.update` | Về nháp. Hỗ trợ `dryRun` |
@@ -175,7 +177,7 @@ Thứ tự khóa cố định, mọi đường ghi phải đi theo:
 | Thứ tự | Khóa | Ai lấy |
 |---|---|---|
 | 1 | Advisory lock theo import (phase 05) | Commit import |
-| 2 | Dòng `SubEvent`, `FOR UPDATE` | Mọi thao tác ghi draw (`loadDrawLocked`, `generate`), ghi entry, bulk, merge |
+| 2 | Dòng `SubEvent`, `FOR UPDATE` | Mọi thao tác ghi draw (`loadDrawLocked`, `generate`), ghi entry, bulk, merge, sửa luật nội dung |
 | 3 | Dòng `Draw`, `FOR UPDATE` (`lockDraw`) | Mọi thao tác ghi nhánh. `loadDrawLocked` kiểm `expectedVersion` sau khi khóa |
 | 4 | Dòng `Group` theo `id` tăng dần (`lockGroups`) | Thao tác bảng, rút lui bảng, phá hòa, recompute |
 | 5 | Dòng `Player` (phase 05) | Entry và merge. Draw không lấy khóa Player |
@@ -188,6 +190,41 @@ Thứ tự khóa cố định, mọi đường ghi phải đi theo:
 - **Phase 06 không khóa dòng `Match`.** Trận chỉ được ghi trong lúc đang giữ khóa `Draw` (hoặc `Group` với trận bảng). Phase 07 khóa `Match` sau `Group`, xem [match-results](./match-results.md#khóa-và-đồng-thời).
 - Rút VĐV ở QUALIFYING có thể khóa thêm nhánh MAIN (`cascadeToMain`). Lấy sau khóa SubEvent và Draw của nhánh gốc, nên không tạo chu trình.
 - Lỗi xung đột phiên bản: 409 `DRAW_VERSION_CONFLICT` kèm `currentVersion` (xem [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06)).
+
+## Khóa luật sau bốc thăm (phase 02)
+
+Khi một nội dung đã có nhánh, luật thi đấu của nội dung và của các danh mục nó dùng không đổi được nữa. Trận đã đấu hoặc sắp đấu theo luật đang có, nên đổi luật giữa chừng sẽ làm sai kết quả đã ghi.
+
+**Nội dung thi đấu** (`PATCH /admin/events/:eventId/sub-events/:id`). Trường luật gồm `format`, `matchFormatId`, `groupScoringRuleId`, `hasQualifying`.
+
+| Tình trạng nội dung | Gửi trường luật khác giá trị đang lưu |
+|---|---|
+| Chưa có nhánh | Được. Server resolve thể thức và luật mặc định như trước |
+| Có nhánh nháp (kể cả sau “Bỏ công bố” hoặc “Bốc thăm lại”) | 409 `SUB_EVENT_HAS_DRAFT_DRAW` |
+| Có nhánh đã công bố | 409 `SUB_EVENT_RULES_LOCKED` |
+
+- Các trường khác (tên, tên tiếng Anh, thứ tự, số VĐV tối đa, bảng xếp hạng) vẫn sửa được.
+- Gửi đúng giá trị đang lưu không bị 409: server so sánh giá trị, không xét việc có gửi trường hay không.
+- Khi khóa, server bỏ trường luật khỏi dữ liệu ghi, nên giá trị `null` cũ không bị resolve lại.
+- Lỗi trả `fields` theo từng trường bị đổi, cùng một lý do.
+- Sửa luật đồng thời với sinh nhánh: server khóa dòng `SubEvent` (`FOR UPDATE`) trước, đọc lại nhánh rồi mới ghi. Thứ tự này khớp với sinh nhánh (xem [Khóa và đồng thời](#khóa-và-đồng-thời)).
+
+**Đường đi khi cần đổi luật:**
+- **Chỉ có nháp:** bấm “Xóa bản nháp” ở tab Bốc thăm (`DELETE /draws/:id?expectedVersion=N`, quyền `tournaments.delete`). Bản nháp bị xóa hẳn. Sau đó sửa thể thức rồi bốc thăm lại. Bốc thăm lại không mở khóa, vì nhánh nháp vẫn còn.
+- **Đã công bố:** không đổi luật của nội dung. Muốn đổi thể thức cho một vòng, dùng thể thức ghi đè theo vòng (`PATCH /rounds/:id`) trên tab Bốc thăm, với vòng loại trực tiếp. Đây là đường đổi thể thức giữa giải.
+
+**Danh mục dùng chung:** một thể thức hoặc luật đang được dùng (nội dung có nhánh, nhánh có `matchFormatId`/`groupScoringRuleId`, hoặc vòng ghi đè) bị khóa các trường tính kết quả:
+
+| Danh mục | Trường bị khóa | Mã 409 |
+|---|---|---|
+| Thể thức trận (`MatchFormat`) | `bestOf`, `pointsPerGame`, `winBy` | `MATCH_FORMAT_LOCKED` |
+| Luật vòng bảng (`GroupScoringRule`) | `pointsWin`, `pointsLoss`, `pointsWalkoverLoss`, `pointsUnfinishedLoss`, `unfinishedMatchScoring`, `awardedGamePoints`, `tiebreakers` | `GROUP_SCORING_RULE_LOCKED` |
+
+- Các trường còn lại vẫn sửa được. Hết khóa khi không còn nội dung hay nhánh nào dùng.
+- API trả `rulesLocked: true|false` cho admin. Admin hiện một cảnh báo chung và vô hiệu hóa các ô luật; nút Lưu vẫn còn.
+- Xóa thể thức đang được nội dung, nhánh hoặc vòng ghi đè dùng → 409 `IN_USE` với `dependants: { subEvents, draws, rounds }`. Một thể thức chỉ dùng cho vòng ghi đè không còn bị xóa lặng lẽ làm vòng đó quay về thể thức của nội dung.
+
+Trong code: `sub-event-rules-lock.ts` (`resolveRuleUpdate`) và `common/crud/rule-catalog-lock.ts` (catalog). Chi tiết quy ước: [code-standards](./code-standards.md#khóa-luật-khi-đã-bốc-thăm-phase-02).
 
 ## Mã lỗi
 
@@ -220,6 +257,10 @@ Lỗi 409 mang thêm khóa chi tiết (whitelist trong `common/filters/http-exce
 | `ADVANCEMENT_CONFLICT` | 409 | Trận kế đã có VĐV khác ở vị trí đó |
 | `MATCH_IN_PROGRESS` | 409 | Rút VĐV khi trận của họ đang LIVE |
 | `DEPENDENT_DRAW_EXISTS` | 409 | Bỏ công bố bảng khi đã có MAIN từ bảng đó |
+| `SUB_EVENT_HAS_DRAFT_DRAW` | 409 | Đổi luật nội dung (`PATCH` sub-event) khi đã có nhánh nháp. Có `fields`. [Chi tiết](#khóa-luật-sau-bốc-thăm-phase-02) |
+| `SUB_EVENT_RULES_LOCKED` | 409 | Đổi luật nội dung khi đã có nhánh công bố. Có `fields` |
+| `MATCH_FORMAT_LOCKED` | 409 | Sửa `bestOf`, `pointsPerGame`, `winBy` của thể thức đang dùng. Có `fields` |
+| `GROUP_SCORING_RULE_LOCKED` | 409 | Sửa trường tính điểm của luật vòng bảng đang dùng. Có `fields` |
 | `KIND_NOT_ALLOWED` | 422 | Thao tác không áp dụng cho loại nhánh này |
 | `CROSS_SECTION_SWAP` | 422 | Đổi chỗ khác nhánh con |
 | `BYE_VS_BYE`, `QUALIFIER_VS_BYE` | 422 | Đổi chỗ làm BYE gặp BYE, hoặc suất vòng loại gặp BYE |

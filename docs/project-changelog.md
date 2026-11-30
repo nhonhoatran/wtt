@@ -1,7 +1,36 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-11-29. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-11-30. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-11-30 — Match-day hardening, nhóm A: tách docs, khóa luật sau bốc thăm, pool và lỗi DB (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm A: phase 01–03). Commit: `1f69de4` (phase 01, tách tài liệu kiến trúc và changelog dưới 800 dòng), `fce65bb` (phase 02, khóa luật sau bốc thăm), `d53e579` (phase 03, pool, timeout và ánh xạ lỗi DB). Tài liệu cập nhật cùng nhóm này: [draws-and-groups](./draws-and-groups.md), [code-standards](./code-standards.md), [deployment-guide](./deployment-guide.md), [system-architecture](./system-architecture.md).
+
+### Thêm
+- **Khóa luật sau bốc thăm** (`fce65bb`): sửa `format`, `matchFormatId`, `groupScoringRuleId`, `hasQualifying` của nội dung đã có nhánh bị 409 `SUB_EVENT_HAS_DRAFT_DRAW` hoặc `SUB_EVENT_RULES_LOCKED`. Thể thức trận (`bestOf`, `pointsPerGame`, `winBy`) và luật vòng bảng (trường tính điểm) đang dùng bị 409 `MATCH_FORMAT_LOCKED` hoặc `GROUP_SCORING_RULE_LOCKED`. Admin thấy `rulesLocked`. Chi tiết: [draws-and-groups](./draws-and-groups.md#khóa-luật-sau-bốc-thăm-phase-02).
+- Tab Bốc thăm có nút “Xóa bản nháp” (`DELETE /draws/:id`). Đây là đường để đổi luật nội dung khi chỉ có nháp.
+- Thể thức đang được nội dung, nhánh hoặc vòng ghi đè dùng không xóa được: 409 `IN_USE` với `dependants` gồm `subEvents`, `draws`, `rounds`.
+- **Pool và timeout DB theo env** (`d53e579`): `API_DB_*` (pool 10, chờ kết nối 2 s, `lock_timeout` 10 s, idle-in-transaction 60 s) và `WORKER_DB_*` (pool 8, chờ 120 s). Mặc định và checklist: [deployment-guide](./deployment-guide.md#kết-nối-database-api-và-worker).
+- **Ánh xạ lỗi DB** (`d53e579`): 503 `DB_BUSY_RETRY` kèm `Retry-After: 2`; 409 `CONCURRENT_UPDATE_RETRY` cho deadlock, lock timeout và statement timeout; fallback 404 `NOT_FOUND`, 409 `IN_USE`, 409 `DUPLICATE`. Module mapper đi trước. Chi tiết: [code-standards](./code-standards.md#lỗi-database-phase-03).
+- Worker dùng một Prisma client chung cho mọi worker.
+- `AppSettingsService.getMany`: đọc nhiều setting trong một truy vấn. `/site` từ 15 truy vấn còn 1.
+- `.env.example` ghi chú về PgBouncer, ngân sách kết nối và cách biến `API_DB_*`/`WORKER_DB_*` đi vào container.
+
+### Breaking và lưu ý cấu hình
+- Nội dung đã có nhánh không đổi được luật qua `PATCH`. Muốn đổi: nếu chỉ có nháp thì xóa bản nháp rồi bốc lại. Nếu đã công bố thì dùng thể thức ghi đè theo vòng.
+- Không có env bắt buộc mới. Mọi `API_DB_*` và `WORKER_DB_*` là tùy chọn; để trống thì dùng mặc định.
+- Trước deploy đầu tiên: làm [checklist kết nối database](./deployment-guide.md#checklist-kết-nối-database). Nếu có PgBouncer, các timeout khởi động phải về 0 và đặt trên role.
+- Client cần xử lý 503 `DB_BUSY_RETRY` và 409 `CONCURRENT_UPDATE_RETRY` như lỗi tạm thời.
+
+### Sửa sau code review
+- Review P03 nêu: ánh xạ thêm `53300` và lỗi connect timeout của pg-pool sang 503; API chờ kết nối 2 s thay vì 5 s; cảnh báo PgBouncer và checklist trước deploy. Đã đối chiếu code: các điểm này có trong `d53e579`.
+- Review P02 nêu: nút “Xóa bản nháp” và chặn xóa thể thức đang dùng bởi vòng hoặc nhánh. Đã đối chiếu code: có trong `fce65bb`.
+
+### Kiểm chứng
+- P02 (trước commit, theo báo cáo review): e2e khóa luật và race sửa luật đồng thời với sinh nhánh; e2e danh mục và bốc thăm; typecheck và lint `api`, `admin` đạt.
+- P03 (trước commit, theo báo cáo review): test `shared`, `worker`, filter lỗi và hai e2e mới đều đạt; typecheck `api`, `worker`, `shared`, `db` đạt.
+- Chưa kiểm: cap 8 kết nối dưới tải đột biến; pooler, `max_connections` và số replica production (plan Q3).
 
 ## 2026-11-29 — Liên kết VĐV và đăng ký trực tuyến: đã triển khai, chưa commit, chưa deploy
 

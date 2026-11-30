@@ -11,8 +11,10 @@
 - [Playwright e2e (client)](#playwright-e2e-client)
 - [Admin full-flow có runner trong git](#admin-full-flow-có-runner-trong-git)
 - [Biến môi trường theo service](#biến-môi-trường-theo-service)
+- [Kết nối database (API và worker)](#kết-nối-database-api-và-worker)
 - [Dokploy: compose và domain](#dokploy-compose-và-domain)
 - [Quy trình phát hành](#quy-trình-phát-hành)
+- [Checklist kết nối database](#checklist-kết-nối-database)
 - [Runbook: migration lỗi](#runbook-migration-lỗi)
 - [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục)
 - [Cổng nghiệm thu ra mắt (phase 12)](#cổng-nghiệm-thu-ra-mắt-phase-12)
@@ -245,6 +247,31 @@ Quy tắc:
 
 `MEDIA_INTENT_TTL_MINUTES` đã bỏ (2026-11-12): thời gian chờ tải ảnh là setting `media.intentTtlMinutes`, thời gian tối đa xử lý ảnh là `media.processingTimeoutMinutes`, số ngày kết thúc mặc định của giải là `event.defaultDurationDays`, đều sửa ở `/settings`.
 
+### Kết nối database (API và worker)
+
+Pool và timeout nằm trong `packages/shared/src/db-pool-env.ts`. Biến rỗng hoặc không khai thì dùng mặc định. Timeout phía Postgres bằng `0` nghĩa là tắt, và tham số đó không được gửi tới Postgres.
+
+Compose đọc `API_DB_*` và `WORKER_DB_*` rồi truyền vào container với tên `DB_*`. Chạy ngoài compose (`pnpm dev`, CLI) thì đọc thẳng `DB_*`. Giới hạn: `POOL_MAX` từ 1 đến 100, `CONNECT_TIMEOUT_MS` tối thiểu 100, các timeout khác tối thiểu 0.
+
+| Biến (compose) | Service | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `API_DB_POOL_MAX` | api | 10 | Số kết nối tối đa của một replica API |
+| `API_DB_POOL_CONNECT_TIMEOUT_MS` | api | 2000 | Chờ lấy hoặc mở kết nối quá lâu thì trả 503 `DB_BUSY_RETRY` |
+| `API_DB_POOL_IDLE_TIMEOUT_MS` | api | 10000 | Đóng kết nối rỗi sau thời gian này |
+| `API_DB_LOCK_TIMEOUT_MS` | api | 10000 | Tham số khởi động `lock_timeout`. Chờ khóa quá lâu thì 409 `CONCURRENT_UPDATE_RETRY` |
+| `API_DB_IDLE_IN_TX_TIMEOUT_MS` | api | 60000 | Tham số `idle_in_transaction_session_timeout`. Giao dịch treo quá lâu bị Postgres ngắt |
+| `API_DB_STATEMENT_TIMEOUT_MS` | api | 0 (tắt) | Tham số `statement_timeout`. Chưa bật; cân nhắc khoảng 15 s sau đợt k6 W3 |
+| `WORKER_DB_POOL_MAX` | worker | 8 | Một client cho mọi job. Phải ≥ tổng concurrency của job dùng DB: media + import + ranking + publishing (2) + public-mail |
+| `WORKER_DB_POOL_CONNECT_TIMEOUT_MS` | worker | 120000 | Worker không có người chờ trực tiếp nên để rộng |
+| `WORKER_DB_POOL_IDLE_TIMEOUT_MS` | worker | 10000 | Như API |
+| `WORKER_DB_LOCK_TIMEOUT_MS` | worker | 0 (tắt) | Job tự giới hạn transaction của nó |
+| `WORKER_DB_IDLE_IN_TX_TIMEOUT_MS` | worker | 0 (tắt) | Như trên |
+| `WORKER_DB_STATEMENT_TIMEOUT_MS` | worker | 0 (tắt) | Như trên |
+
+Ràng buộc:
+- **Ngân sách kết nối:** replica API × `API_DB_POOL_MAX` + `WORKER_DB_POOL_MAX` + kết nối của migrate phải nhỏ hơn `max_connections` của Postgres.
+- **Sau PgBouncer:** các tham số khởi động (`lock_timeout`, `idle_in_transaction_session_timeout`, `statement_timeout`) bị PgBouncer từ chối ở mọi chế độ pool. Nếu `ignore_startup_parameters` liệt kê chúng, PgBouncer bỏ qua âm thầm và timeout không có hiệu lực. Làm theo [checklist](#checklist-kết-nối-database).
+
 ### Bucket công khai
 
 Ảnh gốc vừa tải lên nằm ở prefix `incoming/` cho tới khi worker xử lý xong rồi xóa (vài giây; tối đa bằng `media.processingTimeoutMinutes` nếu worker gặp sự cố). Nếu **cả bucket** cho đọc công khai (policy public-read trên toàn bucket), file gốc chưa xử lý đọc được qua URL trong khoảng đó. Chọn một trong hai:
@@ -342,6 +369,20 @@ Lưu ý:
 - Khóa so khớp có **port**. Staging và prod có thể trùng host nhưng khác database. Trước đây không xét port, đã sửa ở review phase 01 (M4).
 - Mật khẩu không bao giờ được in ra.
 - `migrate status` thoát khác 0 khi còn migration chờ. Điều này là bình thường trong bước này.
+
+### Checklist kết nối database
+
+Làm trước lần deploy staging hoặc production đầu tiên, và sau mỗi lần đổi endpoint DB.
+
+| # | Việc | Cách kiểm hoặc lệnh |
+|---|---|---|
+| 1 | `DATABASE_URL` của api và worker trỏ thẳng tới Postgres, không qua PgBouncer | Nếu có pooler ở giữa: đặt `API_DB_LOCK_TIMEOUT_MS=0`, `API_DB_IDLE_IN_TX_TIMEOUT_MS=0`, `API_DB_STATEMENT_TIMEOUT_MS=0` và ba biến `WORKER_DB_*` tương ứng. Sau đó đặt giới hạn trên role: `ALTER ROLE <app_role> SET lock_timeout = '10s';` và `ALTER ROLE <app_role> SET idle_in_transaction_session_timeout = '60s';`. Role này cũng áp cho worker nếu dùng chung role; muốn tách thì tạo role worker riêng |
+| 2 | Không để PgBouncer nhận các tham số khởi động của timeout | Mọi chế độ pool đều từ chối. Với `ignore_startup_parameters`, timeout mất hiệu lực âm thầm. Xem mục 1 |
+| 3 | Sau deploy, `database` của readiness là `up` | `GET /api/v1/health/ready`. `/health/live` và healthcheck của compose không chạm DB, nên container có thể báo healthy dù DB lỗi |
+| 4 | Ngân sách kết nối đủ | replica API × `API_DB_POOL_MAX` + `WORKER_DB_POOL_MAX` + migrate < `max_connections` (`SHOW max_connections;`). `WORKER_DB_POOL_MAX` ≥ tổng concurrency của job dùng DB |
+| 5 | Mỗi service nằm trong pool của mình | `SELECT application_name, count(*) FROM pg_stat_activity GROUP BY 1;`. `kamito-api` và `kamito-worker` không vượt pool size |
+
+Số liệu production còn mở (pooler, `max_connections`, số replica API) ghi ở [Việc còn mở](#việc-còn-mở), mục 26.
 
 ## Tạo admin đầu tiên
 
@@ -606,6 +647,7 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 23 | Phase 12 chưa nghiệm thu trên staging: CSP enforce, hiệu năng/axe/tải, E2E toàn luồng, rollback/restore | Phase 12 | Lighthouse/axe local ngày 2026-11-20 đã có bằng chứng; tiếp tục cổng [ra mắt](#cổng-nghiệm-thu-ra-mắt-phase-12) trên môi trường phát hành, không dùng local để đóng staging |
 | 24 | Tài khoản người xem: SMTP production, SPF/DKIM/DMARC, trang `chinh-sach-bao-mat`, migration `20261128130000_add_public_auth` và `20261128140000_public_auth_expiry_indexes`, env mới trên staging chưa làm | [Cổng tài khoản người xem](#cổng-tài-khoản-người-xem) | Làm theo cổng trước khi mở đăng ký |
 | 25 | Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`; chưa có CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Quyết định sau khi có dữ liệu staging |
+| 26 | Kết nối DB production: pooler có đứng giữa không, `max_connections`, số replica API (plan Q3). Quyết định `API_DB_POOL_MAX` và việc chuyển ba timeout sang role | Phase 03 (`plans/261130-0948-match-day-hardening-and-feature-program`) | Trả lời trước staging; làm [checklist kết nối database](#checklist-kết-nối-database) |
 
 ## Liên quan
 

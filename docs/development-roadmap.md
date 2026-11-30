@@ -1,8 +1,9 @@
 # Development Roadmap — Kamito
 
-> Cập nhật: 2026-11-20. Nguồn: `plans/261111-1512-kamito-table-tennis-tournament-platform/plan.md` và đủ 12 file phase, đối chiếu code và báo cáo kiểm thử. Các số liệu gắn ngày trước là snapshot lịch sử.
+> Cập nhật: 2026-11-30. Nguồn: `plans/261111-1512-kamito-table-tennis-tournament-platform/plan.md` và đủ 12 file phase, đối chiếu code và báo cáo kiểm thử. Các số liệu gắn ngày trước là snapshot lịch sử.
 > Lịch sử thay đổi: [project-changelog.md](./project-changelog.md).
 
+> Bổ sung 2026-11-30: chương trình hardening match-day đã bắt đầu, plan [261130-0948-match-day-hardening-and-feature-program](../plans/261130-0948-match-day-hardening-and-feature-program/plan.md). Nhóm A xong trong code: phase 01 tách tài liệu (`1f69de4`), phase 02 khóa luật sau bốc thăm (`fce65bb`), phase 03 pool và lỗi DB (`d53e579`). Nhóm B trở đi chưa bắt đầu. Chi tiết: [changelog 2026-11-30](./project-changelog.md).
 > Bổ sung 2026-11-28: tài khoản người xem (public-account MVP) đã có trong working tree, chưa commit và chưa deploy; xem [mục riêng](#tài-khoản-người-xem-public-account-mvp).
 > Bổ sung 2026-11-27: API ngày xếp hạng/đồng hồ nghiệp vụ admin, E2 mobile import, E4 tracker, màu nội dung, `/search`, runner và scheduler H/L5 đã kiểm theo phạm vi; desktop/mobile mới đều đủ 8 bước/60 refresh, cleanup sạch. Debt plan 7/9, redesign 158/160; E/F rộng và C11 ảnh/review cuối còn mở. Default hồ sơ mới ẩn có API61/worker46/browser22; mobile trên default mới, desktop trước đó. G1/G2 cơ chế/consent quy trình đã duyệt, còn bảng điểm thật và bằng chứng từng VĐV; S1/S2/T2/staging vẫn mở. [Plan](../plans/261127-debt-closure/plan.md), [full flow](../plans/reports/tester-261127-admin-full-flow-continuation.md).
 
