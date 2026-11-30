@@ -20,6 +20,7 @@
 - [Nghiệp vụ VĐV và import (phase 05)](#nghiệp-vụ-vđv-và-import-phase-05)
 - [Bốc thăm và vòng bảng (phase 06)](#bốc-thăm-và-vòng-bảng-phase-06)
 - [Lịch và nhập tỷ số (phase 07)](#lịch-và-nhập-tỷ-số-phase-07)
+- [Ghi sau commit và CommittedWriteRunner (nhóm C)](#ghi-sau-commit-và-committedwriterunner-nhóm-c)
 - [Route ghi admin phải đăng ký tag](#route-ghi-admin-mới-phải-đăng-ký-tag)
 - [Cảnh báo ghi (warnings) ở admin](#cảnh-báo-ghi-warnings)
 - [Request và ghi ở admin (phase 04)](#request-và-ghi-ở-admin-phase-04)
@@ -205,7 +206,7 @@ Phân loại:
 | Hạn token xác minh và đặt lại | 24 giờ và 1 giờ | `apps/api/src/modules/public-auth/public-auth-instance.ts` | Chính sách xác thực. Đổi cần review, không để admin hạ xuống. Thời điểm hết hạn của từng thư lưu ở `PublicAuthMail.expiresAt` |
 | Trần POST tới trang tài khoản (proxy) | 30 mỗi IP trong 60 giây (`PUBLIC_AUTH_PAGE_POST_LIMIT`) | `packages/shared/src/public-auth-contract.ts` | Trần an toàn của tiến trình client. Hạn mức nghiệp vụ theo IP và email nằm ở `/settings` |
 | Phiên, độ dài mật khẩu, tên, email tài khoản người xem | Phiên 30 ngày, mật khẩu 8–128, tên tối đa 120, email tối đa 254 | `public-auth-contract.ts`, `public-auth-instance.ts` | Chính sách xác thực, không đưa vào `/settings` (khác admin: admin đổi `auth.password.minLength` ở `/settings`). Đổi cần review |
-| Timeout ghi trận | 30 giây (`MATCH_WRITE_TIMEOUT_MS`) | `apps/api/src/modules/match-results/match-write-runner.ts` | Giao dịch ghi trận giữ khóa Draw và Group. Transaction bị kẹt phải tự dừng trước khi client thử lại |
+| Timeout ghi trận | 30 giây (`MATCH_WRITE_TIMEOUT_MS`) | `apps/api/src/modules/match-results/match-write-runner.ts` | Giao dịch ghi trận giữ khóa Draw và Group, và có cả việc đọc chi tiết trận trả về. Transaction bị kẹt phải tự dừng trước khi client thử lại |
 | Timeout giao dịch lịch | 30 giây (`SCHEDULE_TX_TIMEOUT_MS`) | `apps/api/src/modules/scheduling/schedule-tx.ts` | Mặc định 5 giây của Prisma làm hỏng một lần sửa lịch hợp lệ khi phải chờ nhập tỷ số |
 | Trễ tìm kiếm trên admin | 300 ms (`SEARCH_DEBOUNCE_MS`) | `apps/admin/src/components/use-debounced-value.ts` | Cảm giác gõ phím, không phải chính sách. Ô kiểm slug có hằng riêng (`CHECK_DEBOUNCE_MS`, 400 ms) cũng giữ cố định cùng lý do |
 
@@ -348,7 +349,7 @@ Các hook cần override:
 | `assertDeletable(row)` | Chặn xóa theo quy tắc riêng. `MatchFormat` và `GroupScoringRule` chặn mục mặc định |
 | `toView(row)` | Định dạng response |
 
-Create, update, delete chạy trong transaction và ghi audit `<auditPrefix>.create|update|delete` cùng transaction.
+Create, update, delete chạy trong transaction và ghi audit `<auditPrefix>.create|update|delete` cùng transaction. Update khóa dòng `FOR NO KEY UPDATE` rồi mới đọc ảnh cũ; delete khóa `FOR UPDATE`. Chi tiết: [mục ghi sau commit](#ghi-sau-commit-và-committedwriterunner-nhóm-c).
 
 ### Xóa và 409
 
@@ -497,8 +498,35 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 - **Xung đột lịch chỉ cảnh báo:** `computeScheduleConflicts` không được dùng để chặn xếp lịch.
 - **Múi giờ:** lưu instant UTC, đọc theo múi giờ của giải. Đổi múi giờ gọi `reconvertSessionsTimezone` trong cùng transaction với thao tác đổi.
 - **Ảnh hưởng khi mở lại tỷ số:** chỉ tính ở `computeReopenImpact` (`packages/competition-engine/src/reopen-impact.ts`). Không viết lại logic này trong service.
+- **Xếp tự động:** áp dụng chạy READ COMMITTED, khóa `SubEvent` và `EventSession` trước rồi mới đọc snapshot. Không đổi sang SERIALIZABLE, vì snapshot sẽ cũ hơn lúc khóa. Chi tiết: [scheduling](./scheduling.md#xếp-tự-động-và-áp-dụng).
 
 Chi tiết: [scheduling](./scheduling.md), [match-results](./match-results.md).
+
+## Ghi sau commit và CommittedWriteRunner (nhóm C)
+
+Sáu mutation ghi trận (`start`, `unStart`, `saveProgress`, `confirm`, `amend`, `reopen`) và CRUD danh mục đi qua `CommittedWriteRunner` (`apps/api/src/common/write/committed-write-runner.ts`, module `CommittedWriteModule`). Ghi trận gọi qua `MatchWriteRunner` (`modules/match-results/match-write-runner.ts`).
+
+```ts
+return this.committed.run(
+  async (tx) => ({
+    data: await this.query.detail(matchId, tx), // đọc trong transaction, trước commit
+    tags: () => CACHE_TAGS[mutation](ctx),      // hàm: chạy sau commit
+    rankingSubEventIds: [subEventId],           // đánh dấu dirty trong cùng transaction
+  }),
+  { timeout: MATCH_WRITE_TIMEOUT_MS },
+);
+```
+
+| Quy tắc | Lý do |
+|---|---|
+| Dựng `data` từ `tx`, không đọc qua `this.prisma` sau commit | Response không có đoạn đọc sau commit |
+| Tag và enqueue xếp hạng sau commit, mỗi cái trong guard riêng, không ném lỗi | Commit xong thì không được trả 500. Một tail lỗi không làm mất tail kia |
+| Lỗi tail thêm `PUBLIC_REFRESH_DELAYED` hoặc `RANKING_RECOMPUTE_DELAYED` vào `warnings` | Admin hiện qua helper ở mục [Cảnh báo ghi](#cảnh-báo-ghi-warnings) |
+| `tags` là hàm khi cần đọc DB để dựng tag | Hàm chạy sau commit nên thấy dữ liệu đã commit |
+| Đánh dấu xếp hạng trong transaction (`markRankingDirty`) | Dirty mark còn lại nếu enqueue lỗi. Quét dirty là lưới an toàn |
+
+- **Khóa dòng danh mục** (`common/crud/catalog-row-lock.ts`): update khóa `FOR NO KEY UPDATE`, delete khóa `FOR UPDATE`. Delete dùng `FOR UPDATE` để insert con đang chạy (FK xin `KEY SHARE`) xong trước, rồi kiểm tra "đang dùng" mới thấy dòng đó.
+- **Tail còn viết tay:** một số service vẫn gọi `revalidation.enqueue` và `enqueueRecompute` sau transaction của riêng chúng, ví dụ `AutoScheduleService.apply`. Chuyển sang runner ở W8 (plan P35). Route ghi mới dùng runner, không viết tail tay.
 
 ## Route ghi admin mới phải đăng ký tag
 

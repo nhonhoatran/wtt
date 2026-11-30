@@ -3,6 +3,34 @@
 > Cập nhật: 2026-11-30. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-11-30 — Match-day hardening, nhóm C: ghi sau commit, xếp tự động, tổng ván trực tiếp (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm C: phase 07–09, cộng sửa test). Commit: `1c2ee2d` (phase 07, `CommittedWriteRunner`), `239bfa7` (phase 08, áp dụng xếp tự động một lượt ghi), `1e49206` (phase 09, tổng ván trực tiếp trên site), `4d876a6` (sửa test xếp hạng: chờ đúng job của burst). Tài liệu cập nhật: [code-standards](./code-standards.md#ghi-sau-commit-và-committedwriterunner-nhóm-c), [system-architecture](./system-architecture.md#ghi-sau-commit-và-committedwriterunner-nhóm-c), [architecture-competition-and-public](./architecture-competition-and-public.md#ghi-sau-commit-committedwriterunner-nhóm-c), [scheduling](./scheduling.md#xếp-tự-động-và-áp-dụng), [match-results](./match-results.md), [public-site](./public-site.md#tổng-số-ván-trên-site-nhóm-c).
+
+### Thêm
+- **Ghi sau commit thống nhất** (`1c2ee2d`): `CommittedWriteRunner` dựng response ngay trong transaction; sau commit, gửi revalidate và enqueue xếp hạng trong hai guard độc lập, không ném lỗi. Lỗi trả `PUBLIC_REFRESH_DELAYED` hoặc `RANKING_RECOMPUTE_DELAYED`. Ghi trận (sáu mutation) và CRUD danh mục đều dùng runner.
+- **Khóa dòng danh mục** (`1c2ee2d`): update khóa dòng `FOR NO KEY UPDATE` và đọc ảnh cũ trong transaction. Delete khóa `FOR UPDATE`, nên insert con đang chạy (FK khóa `KEY SHARE`) xong trước, và kiểm tra "đang dùng" thấy được.
+- **Xếp tự động một lượt ghi** (`239bfa7`): áp dụng chạy READ COMMITTED, khóa `SubEvent` → `EventSession` trước, rồi mới đọc snapshot và so fingerprint v2. Một `UPDATE ... FROM (VALUES ...)` và một lệnh ghi audit thay cho hai lệnh mỗi trận (30 trận: 93 → 34 lệnh SQL). Fingerprint v2 bỏ `Match.version`: lưu ván không làm bản gợi ý cũ thành STALE.
+- **Tổng ván trên site cho trận LIVE** (`1e49206`): thẻ trận, chi tiết, bảng và nhánh tính số ván thắng từ các ván đã đấu xong, theo thể thức của vòng (có ghi đè). Trận chưa có tổng hiện "–" thay vì "0 – 0" giả. Giá trị lưu không đổi.
+
+### Breaking và lưu ý
+- Không có env mới và không có migration. Mã lỗi không đổi.
+- Kết quả đã commit không còn trả 500 khi tail sau commit lỗi. Response có thêm `PUBLIC_REFRESH_DELAYED` hoặc `RANKING_RECOMPUTE_DELAYED` trong trường hợp đó.
+- Áp dụng xếp tự động có thể trả 409 `CONCURRENT_UPDATE_RETRY` trong một cuộc đua hiếm: có sub-event mới vào session đích lúc đang chờ khóa. Admin nên xem lại gợi ý rồi thử lại. Màn xếp tự động chưa có thông báo riêng cho mã này (xem giới hạn).
+- Tổng ván LIVE là số tính từ ván đã xong. Ván đang dở không được đếm; ván đầu chưa xong thì hiện 0 – 0 thật.
+
+### Giới hạn đã biết (ghi cho W3 và W8)
+- Dải kết quả đầu trang (`results-strip`) không nhận tag khi bắt đầu, hủy bắt đầu hay lưu ván. Trận mới bắt đầu hoặc tỷ số đang nhập chỉ hiện trên dải khi hết TTL. Sửa ở W3 P16.
+- Các tail viết tay còn lại chuyển sang runner ở W8 (P35): `AutoScheduleService.apply` và nhiều service khác. Danh sách trong [phase 07](../plans/261130-0948-match-day-hardening-and-feature-program/phase-07-committed-write-runner.md).
+- Màn xếp tự động (`auto-schedule-modal.tsx`) chưa có nhánh riêng cho `AUTO_SCHEDULE_STALE` và `CONCURRENT_UPDATE_RETRY` (W8).
+- Walkover rút VĐV nhóm lưu tổng null, khác walkover xác nhận (lưu 0 – 0). Chưa thống nhất; quyết định ở W8.
+- `pg` 8.x in cảnh báo deprecation trong e2e (`client.query()` khi client đang chạy). Ghim `pg` dưới 9 là việc W8.
+
+### Kiểm chứng
+- Review theo báo cáo `plans/261130-0948-match-day-hardening-and-feature-program/reports/code-reviewer-261130-p07-write-runner.md`, `code-reviewer-261130-p08-auto-schedule.md` (kèm mục "Re-review" sau sửa I1 sang READ COMMITTED), `code-reviewer-261130-p09-live-totals.md`.
+- Báo cáo review ghi: P07 16/16 file e2e và 98/98 test, vitest `src` 293/293. P08 re-review 9 file spec, 54 test, gồm spec race mới. P09 API 10 file 73/73 test, client unit 51 file 299/299 test.
+- Kết quả gate nhóm C của tester chưa có trong mục này. Ghi khi tester báo cáo.
+
 ## 2026-11-30 — Match-day hardening, nhóm B: request admin, nhãn vòng, queue producer (đã commit)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm B: phase 04–06). Commit: `f306186` (phase 04, request admin), `47f8aa9` (phase 05, nhãn vòng dùng chung), `25aac7f` (phase 06, queue producer và dedupe xếp hạng). Tài liệu cập nhật: [code-standards](./code-standards.md#request-và-ghi-ở-admin-phase-04), [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc), [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05), [public-site](./public-site.md#nhãn-vòng-trên-site-phase-05), [system-architecture](./system-architecture.md#queue-producer-và-request-admin-phase-04-06).

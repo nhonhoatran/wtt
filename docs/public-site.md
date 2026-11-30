@@ -13,6 +13,7 @@
 - [API công khai](#api-công-khai)
 - [Nội dung công khai (phase 11)](#nội-dung-công-khai-phase-11)
 - [Nhãn vòng trên site (phase 05)](#nhãn-vòng-trên-site-phase-05)
+- [Tổng số ván trên site (nhóm C)](#tổng-số-ván-trên-site-nhóm-c)
 - [Xếp hạng và hồ sơ VĐV (phase 10)](#xếp-hạng-và-hồ-sơ-vđv-phase-10)
 - [Tài khoản người xem](#tài-khoản-người-xem)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
@@ -261,6 +262,22 @@ Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đ�
 - Mã không khớp parser (`R8`, `R24`…) rơi về `rounds.R` ("Vòng {n}" hoặc "Round of {n}"). Mã lạ hoàn toàn được hiện nguyên.
 - **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng dùng `rankingStageLabel` (`apps/client/src/i18n/ranking-stage-label.ts`) truyền số k của `QF-k` làm `number`. Bảng hiện QF-3 là "Lượt 3", còn thẻ trận cùng vòng hiện "Lượt 1". Hai nơi không khớp nhau cho tới khi sửa.
 
+## Tổng số ván trên site (nhóm C)
+
+Áp dụng cho thẻ trận, chi tiết trận, lịch, bảng đấu, nhánh và dải kết quả. Hàm tính: `publicGameTotals` và `publicMatchFormat` (`apps/api/src/modules/public-competition/public-live-games.ts`).
+
+| Trạng thái | `games1` / `games2` trên site |
+|---|---|
+| `LIVE` | Số ván đã thắng, tính từ ván đã đấu xong theo luật engine (`checkGame`, `gamesToWin`). Ván đang dở không được tính. Ván sau khi một bên đã đủ số ván thắng không được tính. Chưa có ván xong thì là `0 – 0` thật |
+| `OFFICIAL` | Giá trị đã lưu lúc chốt. Walkover rút VĐV nhóm lưu `null` |
+| `SCHEDULED` | `null` |
+
+- Thể thức để tính là thể thức của vòng, rồi nhánh, rồi nội dung, giống admin. Có tính ghi đè theo vòng.
+- `null` hiện là `–` (en dash, `NO_VALUE` trong `apps/client/src/lib/match-display.ts`), không hiện `0 – 0` giả.
+- Lưu tạm không ghi `games1` và `games2`. Chúng chỉ được ghi khi chốt hoặc sửa. Trước khi chốt, tổng hiển thị đến từ tính toán trên ván đã lưu.
+- Không có trường mới trong API. `matchFormat` chỉ dùng để tính, không được trả ra.
+- Chi phí truy vấn: thẻ trận đi từ 11 lên 14 câu SQL, do thêm một `IN` cho format của vòng, nhánh và nội dung. Số câu không tăng theo số dòng. Theo dõi bằng k6 ở W3.
+
 ## Xếp hạng và hồ sơ VĐV (phase 10)
 
 - **Kỳ công bố là nguồn điểm:** hạng, biến động, số kết quả tính và breakdown lấy từ `RankingSnapshotRow` của kỳ `PUBLISHED` mới nhất theo `asOfDate`, rồi `publishedAt`. Sửa sổ điểm sống không đổi dữ liệu của kỳ đang công khai. Bảng bị tắt không hiện.
@@ -473,6 +490,7 @@ Nguồn hiện tại sau rà ngày 2026-11-15: [đối chiếu nợ review](../p
 
 | Việc | Nguồn | Hướng xử lý |
 |---|---|---|
+| Dải kết quả không làm mới khi bắt đầu, hủy bắt đầu, lưu ván | Review P09 M1 | `match.start`, `match.unStart`, `match.saveProgress` không gửi tag `results-strip`. Dải cập nhật theo TTL của `policy` ([Dữ liệu và cache](#dữ-liệu-và-cache)) đến khi W3 P16 thêm tag |
 | Kiểm lịch trên staging | Phase 08 mục 10, bổ sung 2026-11-15 | API tích hợp và Playwright lịch local đã đạt; tiếp tục kiểm trên staging |
 | Mốc M1: deploy staging, chạy Playwright trên staging | Phase 08 bước 4 | Chờ staging (phase 01 và 02) |
 | Traefik: quy tắc chặn `/api/revalidate` theo path và `forwardedHeaders` | Phase 08 Spike E | Kiểm trên staging. Rate limit và IP phụ thuộc vào đây |

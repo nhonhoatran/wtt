@@ -68,13 +68,15 @@ admin ──POST /admin/matches/:id/confirm──> api
 
 | Thứ tự | Khóa | Dùng bởi |
 |---|---|---|
-| 1 | `SubEvent` (`FOR UPDATE`, theo `id` tăng dần khi có nhiều nội dung) | Trận, lịch, mở lại |
+| 1 | `SubEvent` (`FOR UPDATE`, theo `id` tăng dần khi có nhiều nội dung) | Trận, lịch, mở lại, áp dụng xếp tự động |
 | 2 | `Draw` (`FOR UPDATE`), kiểm `PUBLISHED` | Trận, lịch. Mở lại khóa mọi nhánh của nội dung: QUALIFYING, GROUP, MAIN |
 | 3 | `Group` theo `id` tăng dần | Trận bảng, mở lại khi có bảng |
-| 4 | `EventSession` theo `id` tăng dần (`FOR UPDATE`) | Xếp lịch, sửa session, đổi múi giờ, giải phóng ô |
+| 4 | `EventSession` theo `id` tăng dần (`FOR UPDATE`) | Xếp lịch, sửa session, đổi múi giờ, giải phóng ô, áp dụng xếp tự động |
 | 5 | `Match` (`FOR UPDATE`), rồi kiểm phiên bản | Mọi thao tác trên trận |
 
 Luồng nhập tỷ số không khóa `Player`. Thứ tự khóa của đăng ký và nhánh ở phase 05 và 06 nằm ở [Thứ tự khóa](./architecture-players-and-imports.md#thứ-tự-khóa). Phase 07 chèn `EventSession` trước `Match`.
+
+Áp dụng xếp tự động khóa `SubEvent` và `EventSession` theo thứ tự trên, nhưng chạy READ COMMITTED và đọc snapshot sau khi đã khóa. Chi tiết: [scheduling](./scheduling.md#xếp-tự-động-và-áp-dụng).
 
 ### Revalidate
 
@@ -90,6 +92,24 @@ Tag gửi sau commit qua queue `revalidate` (job `revalidate-tags`, tối đa 20
 | 4. Body | `{tags}`: 1 đến `REVALIDATE_MAX_TAGS` (200) tag, mỗi tag qua `isValidCacheTag` | 400 `invalid tags` |
 
 Thành công: vô hiệu phiên bản tag trong Redis response cache dùng chung, trả `{revalidated}`. Redis lỗi trả 503 để worker retry. Lớp Host là phòng thủ nhiều lớp. Quy tắc chặn ở Traefik cần kiểm trên hạ tầng thật; secret vẫn được kiểm trước invalidation.
+
+## Ghi sau commit: CommittedWriteRunner (nhóm C)
+
+Ghi trận (sáu mutation qua `MatchWriteRunner`) và CRUD danh mục dùng cùng một đường (`common/write/committed-write-runner.ts`):
+
+```
+runner.run(work, { timeout })
+  transaction: work(tx) dựng data từ tx, đánh dấu rankingDirtyAt   (cùng commit)
+  commit
+  guard 1: revalidation.enqueue(tags)        lỗi → PUBLIC_REFRESH_DELAYED
+  guard 2: ranking.enqueueRecompute(ids)     lỗi → RANKING_RECOMPUTE_DELAYED
+  response: { data, ...extra, warnings? }
+```
+
+- Hai guard độc lập: guard 1 lỗi không bỏ qua guard 2. Không tail nào ném lỗi, nên kết quả đã commit không thành 500.
+- Dựng `data` trong transaction nên không có đoạn đọc sau commit. Các tag đọc DB dùng hàm, chạy sau commit.
+- Khóa dòng danh mục: update `FOR NO KEY UPDATE`, delete `FOR UPDATE` (chặn insert con đang chạy). Chi tiết: [code-standards](./code-standards.md#ghi-sau-commit-và-committedwriterunner-nhóm-c).
+- Tail viết tay còn lại (ví dụ `AutoScheduleService.apply`) chuyển sang runner ở W8.
 
 ## Site công khai (phase 08)
 
@@ -120,7 +140,7 @@ Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ả
 
 ### Tính lại xếp hạng và queue (phase 06)
 
-Thao tác đã commit đánh dấu `rankingDirtyAt` trên sub-event, rồi gọi `RankingEnqueueService.enqueueRecompute` (`apps/api/src/modules/ranking-jobs/ranking-enqueue.service.ts`). Hàm này không ném lỗi. Enqueue lỗi hoặc quá 2 giây thì response đã commit mang cảnh báo `RANKING_RECOMPUTE_DELAYED`, và dirty mark vẫn còn.
+Thao tác đã commit đánh dấu `rankingDirtyAt` trên sub-event (trong cùng transaction, qua runner ở trên), rồi gọi `RankingEnqueueService.enqueueRecompute` (`apps/api/src/modules/ranking-jobs/ranking-enqueue.service.ts`). Hàm này không ném lỗi. Enqueue lỗi hoặc quá 2 giây thì response đã commit mang cảnh báo `RANKING_RECOMPUTE_DELAYED`, và dirty mark vẫn còn.
 
 Job dựng lại có `jobId` duy nhất và dedupe theo sub-event (`deduplication.id = rank-se-<subEventId>`, `keepLastIfActive`):
 

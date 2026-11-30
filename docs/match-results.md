@@ -1,6 +1,6 @@
 # Nhập, chốt, sửa và mở lại tỷ số (phase 07)
 
-> Cập nhật: 2026-11-14 · Trạng thái: đã commit (`4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
+> Cập nhật: 2026-11-30 (nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
 > Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
 > Hợp đồng API theo màn admin (tóm tắt): [phase-07-api-contract](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md).
@@ -115,7 +115,7 @@ Mã trong `issues[].code` (422 `SCORE_INVALID`): `GAME_SCORE_INVALID`, `GAME_NOT
 - **`un-start`** (`match-progress.service.ts`): dùng để hoàn tác khi bấm nhầm. Xóa mọi ván đã lưu, đặt `SCHEDULED`, xóa `startedAt`, tăng `version`, ghi audit `match.unStart` với ván cũ trong `before`.
 - **`save-progress`**: thay toàn bộ ván của trận `LIVE` bằng danh sách gửi lên, tăng `version`, ghi audit `match.saveProgress` (ván cũ và mới). Dùng để không mất tỷ số đang nhập khi tải lại trang.
 
-Ba thao tác này không đổi kết quả và không đẩy người thắng. Chúng gửi tag cache của trận, không gửi `results-strip`.
+Ba thao tác này không đổi kết quả và không đẩy người thắng. Chúng gửi tag cache của trận, không gửi `results-strip` (dải kết quả chưa làm mới ngay, xem [public-site](./public-site.md#việc-còn-mở)). Lưu tạm không ghi `games1` và `games2`; trên site, tổng ván của trận `LIVE` được tính từ ván đã lưu ([public-site](./public-site.md#tổng-số-ván-trên-site-nhóm-c)).
 
 ## Chốt kết quả
 
@@ -194,7 +194,7 @@ Riêng `reopen` (`loadMatchLockedAcrossDraws`): khóa **mọi nhánh** của n�
 
 Luồng nhập tỷ số không khóa `Player`. Đọc tên VĐV để tạo tag là đọc thường.
 
-- `MATCH_WRITE_TIMEOUT_MS` = 30 giây cho transaction nhập tỷ số, vì phải khóa nhiều dòng.
+- `MATCH_WRITE_TIMEOUT_MS` = 30 giây cho transaction nhập tỷ số, vì phải khóa nhiều dòng. Việc đọc chi tiết trận trả về cũng nằm trong transaction này, nên nằm trong cùng giới hạn.
 - Hai người cùng chốt một trận với cùng `expectedVersion`: người vào sau nhận 409 `MATCH_VERSION_CONFLICT` kèm `currentVersion`. Có e2e cho trường hợp này (`apps/api/test/match-concurrency.e2e-spec.ts`).
 - Tranh chấp khóa (Postgres `40P01`, `40001`, Prisma `P2034`) → 409 `CONCURRENT_UPDATE_RETRY`, thông báo "thử lại".
 - `scheduleVersion` của lịch tách riêng, không bị nhập tỷ số làm lệch.
@@ -211,7 +211,7 @@ Tag do `CACHE_TAGS` (`apps/api/src/modules/revalidation/cache-tags.ts`) dựng t
 Quy tắc:
 - Enqueue chạy sau commit, không nằm trong transaction. Lỗi enqueue (Redis lỗi, quá 2 giây) không làm hỏng thao tác đã commit. API trả kèm `warnings: ["PUBLIC_REFRESH_DELAYED"]`.
 - Tag sai bị bỏ, các tag còn lại vẫn gửi, kèm `PUBLIC_REFRESH_DELAYED`.
-- Mutation có ảnh hưởng tới điểm xếp hạng đánh dấu ranking cần tính lại (`MatchWriteRunner`), đây là việc của phase 09.
+- Mọi ghi trận đi qua `MatchWriteRunner`, rồi `CommittedWriteRunner`. Dựng chi tiết và đánh dấu xếp hạng trong cùng transaction. Sau commit, gửi tag và enqueue xếp hạng trong hai guard độc lập. Lỗi xếp hạng trả `RANKING_RECOMPUTE_DELAYED`. Chi tiết: [code-standards](./code-standards.md#ghi-sau-commit-và-committedwriterunner-nhóm-c).
 
 ## Màn hình nhập tỷ số
 
@@ -261,6 +261,7 @@ Filter lỗi chỉ giữ các khóa chi tiết trong whitelist `DETAIL_KEYS` (`c
 | `settleDeferredWalkover` không tăng `version` của trận được điền | Đã sửa | Sửa tại `apps/api/src/modules/draws/knockout-walkover.ts:32` (ghi nợ phase 06 L10) |
 | Màn nhập tỷ số chưa chạy thử trên trình duyệt với API thật ở 1024 px | Chưa kiểm | Báo cáo `ui-verifier-261114-phase-07` chỉ đọc code |
 | Mở lại trận bảng gỡ mọi suất của bảng khỏi nhánh chính | Cố ý | Preview phải nêu rõ. Chưa có thao tác gán lại từng suất riêng |
+| Dải kết quả không làm mới khi bắt đầu, hủy bắt đầu, lưu ván | Chờ W3 P16 | Chi tiết: [public-site](./public-site.md#việc-còn-mở) |
 
 Nguồn: `plans/reports/code-review-and-test-261113-phase-07-slice.md`, `plans/reports/ui-verifier-261114-phase-07.md`.
 

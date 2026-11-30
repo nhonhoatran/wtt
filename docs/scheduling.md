@@ -1,6 +1,6 @@
 # Xếp lịch thi đấu (phase 07, đợt 2)
 
-> Cập nhật: 2026-11-15 · Trạng thái: phase 07 đã commit (`4c7124b`, `a356255`, `f3c78ce`, `07f2500`, `856cac9`), chưa deploy staging. Phase 08 đã bổ sung lịch công khai (`GET /public/events/:slug/schedule`) và bản in lịch trong working tree; API tích hợp 24 test/3 spec đạt; Playwright lịch 5 đạt/1 bỏ qua có chủ đích (PDF mobile).
+> Cập nhật: 2026-11-30 · Trạng thái: áp dụng xếp tự động một lượt ghi (`239bfa7`, mục [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng)); phase 07 đã commit (`4c7124b`, `a356255`, `f3c78ce`, `07f2500`, `856cac9`), chưa deploy staging. Phase 08 đã bổ sung lịch công khai (`GET /public/events/:slug/schedule`) và bản in lịch trong working tree; API tích hợp 24 test/3 spec đạt; Playwright lịch 5 đạt/1 bỏ qua có chủ đích (PDF mobile).
 > Nguồn đối chiếu: `apps/api/src/modules/{sessions,scheduling,exports}/`, `apps/api/src/modules/matches/match-query.service.ts`, `packages/db/prisma/schema/sessions.prisma`, `packages/shared/src/tournament-settings.ts`, `apps/admin/src/pages/event-hub/` (tab "Lịch & kết quả").
 > Hợp đồng API theo màn admin: [plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md). Tài liệu này là bản mô tả hành vi thực tế; khi hai bên lệch thì code thắng.
 > Nhập và mở lại tỷ số: [match-results](./match-results.md). Revalidate cache: [cache-revalidation](./cache-revalidation.md).
@@ -14,6 +14,7 @@
 - [Xung đột (cảnh báo)](#xung-đột-cảnh-báo)
 - [Múi giờ](#múi-giờ)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
+- [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng)
 - [Giải phóng ô lịch](#giải-phóng-ô-lịch)
 - [Phiếu trận và xuất file](#phiếu-trận-và-xuất-file)
 - [Revalidate](#revalidate)
@@ -186,6 +187,43 @@ Thứ tự khóa chung của mọi thao tác lịch, và cũng khớp với thao
 - Lỗi tranh chấp của Postgres (`40P01` deadlock, `40001` serialization) và Prisma `P2034` được filter chung đổi thành 409 `CONCURRENT_UPDATE_RETRY` (xem [code-standards](./code-standards.md#quy-ước-api)).
 - `scheduleVersion` và `Match.version` là hai khóa tách nhau. Nhập tỷ số không làm lệch khóa lịch, và ngược lại.
 
+## Xếp tự động và áp dụng
+
+Xếp tự động gồm hai bước: `preview` tính gợi ý, `apply` ghi đúng gợi ý đó. Cả hai cần quyền `tournaments.update`. Nguồn: `scheduling/admin-auto-scheduling.controller.ts`, `auto-schedule.service.ts`, `auto-schedule-apply.ts`, `auto-schedule-data.ts`.
+
+| Method và đường dẫn | Body | Response |
+|---|---|---|
+| `POST /admin/events/:eventId/auto-schedule/preview` | `{sessionIds}`: 1 đến 32 UUID, không trùng | `{data: <kế hoạch>, fingerprint, timeZone, minRestMinutes}` |
+| `POST /admin/events/:eventId/auto-schedule/apply` | `{sessionIds, expectedFingerprint}`: chuỗi hex 64 ký tự | `{data: <kế hoạch đã ghi>, warnings?}` |
+
+`apply` chạy trong một transaction (`SCHEDULE_TX_TIMEOUT_MS`, 30 giây) theo thứ tự sau:
+
+1. Lấy ứng viên của giải: trận chưa xếp, `SCHEDULED`, không void, thuộc nhánh `PUBLISHED`.
+2. Khóa `SubEvent` theo `id` tăng dần, rồi `EventSession` theo `id` (`lockScheduleScope`). Trận ứng viên không khóa riêng; dòng của chúng được khóa bởi UPDATE ở bước 5.
+3. Đọc snapshot và tính lại fingerprint. Khác `expectedFingerprint`: STALE.
+4. Xếp bằng engine (`planAutoSchedule`).
+5. Một `UPDATE "Match" ... FROM (VALUES ...)` cho mọi gán, có guard `sessionId IS NULL AND status = 'SCHEDULED'`. Số dòng trả về khác số gán: STALE.
+6. Một lệnh ghi audit `match.schedule` cho mọi gán.
+
+Sau commit gửi tag `schedule.update`. Các gán ghi `scheduleVersion + 1` và `updatedAt` theo giờ lúc ghi.
+
+**Mức cô lập: READ COMMITTED, khóa trước.** Không dùng SERIALIZABLE: snapshot của SERIALIZABLE được chụp trước khi chờ khóa, nên một thay đổi đã commit trong lúc chờ sẽ không được thấy. Sau khi đã khóa, mọi thay đổi đã commit của các thao tác cùng giữ khóa (xếp lịch, bắt đầu, chốt, mở nhánh) được snapshot thấy. Thay đổi nào chưa commit thì phải chờ, và apply chỉ đọc sau khi chúng xong.
+
+**Fingerprint v2** (`algorithm: 2`) băm dữ liệu quyết định kế hoạch: trạng thái, `startedAt`, `officialAt`, người thắng, các bên và nguồn, lịch hiện tại (`scheduleVersion`, session, bàn, thứ tự, giờ), trạng thái và `version` của nhánh, thời lượng thể thức, cài đặt nghỉ và sức chứa session, múi giờ. Không băm `Match.version` (kết quả từng ván). Vì vậy lưu ván không làm bản gợi ý thành cũ.
+
+Trường hợp trả 409 `AUTO_SCHEDULE_STALE`. Không ghi gì, transaction rollback:
+
+| Trường hợp | Ví dụ |
+|---|---|
+| Fingerprint lệch | Trận bị dời, bắt đầu, chốt hoặc đổi nhánh; session đổi giờ hoặc bàn; nhánh bỏ công bố |
+| Guard hoặc số dòng UPDATE lệch | Ứng viên đã được xếp, hoặc đổi trạng thái lúc chờ khóa |
+| Lỗi giao dịch `40P01` hoặc `40001` | Deadlock hoặc tranh chấp ghi |
+| Nạp snapshot gặp 404 hoặc 422 | Session bị xóa lúc chờ khóa |
+
+Một cuộc đua hiếm trả 409 `CONCURRENT_UPDATE_RETRY`, không phải STALE: sub-event mới vào session đích lúc đang chờ khóa. Lúc đó `lockScheduleScope` thấy tập sub-event đã đổi. Admin xem lại gợi ý và áp dụng lại.
+
+Số lệnh SQL không tăng theo số gán: 30 trận giảm từ 93 xuống 34 lệnh (commit `239bfa7`). Test: `apps/api/test/auto-schedule-apply-batch.e2e-spec.ts` (số lệnh, fingerprint) và `apps/api/test/auto-schedule-apply-race.e2e-spec.ts` (writer đổi dữ liệu lúc chờ khóa phải ra 409).
+
 ## Giải phóng ô lịch
 
 Trận không còn đấu được thì bỏ ô và tính lại giờ session (`scheduling/release-schedule-slots.ts`). Ba đường gọi:
@@ -243,6 +281,7 @@ Hằng số trong code: `MAX_TABLES` = 200 bàn mỗi session (trần kỹ thu�
 | `SCHEDULE_SLOT_OCCUPIED` | 409 | Ô đích có trận không đổi chỗ được, hoặc `expectedOccupantId` lệch |
 | `SESSION_FULL` | 409 | Session đã đủ `schedule.sessionMatchCap` |
 | `CONCURRENT_UPDATE_RETRY` | 409 | Tranh chấp khóa (deadlock, serialization) hoặc tập `SubEvent` đổi lúc khóa |
+| `AUTO_SCHEDULE_STALE` | 409 | Áp dụng xếp tự động khi gợi ý không còn khớp dữ liệu. Không ghi gì. Xem [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng) |
 | `TABLE_NOT_IN_SESSION` | 422 | Bàn không thuộc session (`fields.tableId`) |
 | `VALIDATION_FAILED` | 422 | Sai schema hoặc sai quy tắc session (ngày ngoài giải, giờ kết thúc không sau giờ bắt đầu, bàn không thuộc địa điểm, bàn ngừng hoạt động, trùng bàn). Lỗi nằm ở `fields` |
 
@@ -276,6 +315,7 @@ Kiểm local: 5 ca API thật xác nhận migration/persistence/quyền/metadata
 | Kéo thả chỉ có `PointerSensor` | Đã sửa 2026-11-25 | Space nhấc, mũi tên chuyển ô, Space/Enter thả, Esc hủy (`schedule-keyboard-drag.ts`); đã kiểm trên Chromium, Firefox, WebKit ([báo cáo](../plans/reports/tester-261125-a8-browser-gates.md)). Mục C |
 | Tooltip cảnh báo trùng không focus được | Đã sửa (đối chiếu code 2026-11-26) | Dòng cảnh báo có `tabIndex={0}`, `role="note"` và `aria-label` đầy đủ (`session-grid-cell.tsx:131`). Mục C |
 | Trang in: lỗi tải session không có nút thử lại | Đã sửa (đối chiếu code 2026-11-26) | Cả lỗi tải phiếu và lỗi tải danh sách buổi đều có nút "Thử lại" (`match-sheets-print-page.tsx:125`, `:161`). Mục E |
+| Xếp tự động: tail sau commit của `apply` còn viết tay; màn xếp tự động chưa có nhánh riêng cho `AUTO_SCHEDULE_STALE` và `CONCURRENT_UPDATE_RETRY` | Chờ W8 (P35) | Chuyển tail sang `CommittedWriteRunner`. Hiện `auto-schedule-modal.tsx` không có chuỗi riêng nào cho hai mã này. Xem [code-standards](./code-standards.md#ghi-sau-commit-và-committedwriterunner-nhóm-c) |
 | Chưa render: cỡ lưới thật, khổ A4, focus, tương phản | Chưa kiểm | `ui-verifier-261114-phase-07` chỉ đọc code, không chạy trình duyệt |
 
 Nguồn báo cáo: `plans/reports/reviewer-261114-phase07-scheduling.md` (review trước các sửa, đã đối chiếu lại một phần trong code ngày 2026-11-14), `plans/reports/ui-verifier-261114-phase-07.md`.

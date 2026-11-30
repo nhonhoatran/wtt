@@ -12,6 +12,7 @@
 - [Health endpoints](#health-endpoints)
 - [Kết nối database và timeout (phase 03)](#kết-nối-database-và-timeout-phase-03)
 - [Queue producer và request admin (phase 04, 06)](#queue-producer-và-request-admin-phase-04-06)
+- [Ghi sau commit và CommittedWriteRunner (nhóm C)](#ghi-sau-commit-và-committedwriterunner-nhóm-c)
 - [Dữ liệu](./architecture-data-and-media.md#dữ-liệu)
 - [Upload ảnh (phase 04)](./architecture-data-and-media.md#upload-ảnh-phase-04)
 - [Vận động viên và đăng ký (phase 05)](./architecture-players-and-imports.md#vận-động-viên-và-đăng-ký-phase-05)
@@ -179,6 +180,10 @@ Health không được ghi log (`autoLogging.ignore`). Admin và client không c
 
 - **Request admin.** Timeout theo loại request (đọc 30 giây, ghi 75 giây, trong trận 20 giây), header nền `x-kamito-background` để polling không gia hạn phiên, và modal đăng nhập lại khi hết phiên giữa lúc làm việc. Chi tiết: [code-standards](./code-standards.md#request-và-ghi-ở-admin-phase-04), [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc).
 - **Giới hạn đã biết (W8):** worker-side producer chưa qua factory; bull-board vẫn chờ nếu Redis không sẵn sàng từ lúc API khởi động; polling admin còn lại chưa gắn header nền.
+
+## Ghi sau commit và CommittedWriteRunner (nhóm C)
+
+Ghi trận và CRUD danh mục dựng response trong transaction. Sau commit, tag revalidate và enqueue xếp hạng chạy trong hai guard độc lập, không ném lỗi, và trả `PUBLIC_REFRESH_DELAYED` hoặc `RANKING_RECOMPUTE_DELAYED` khi lỗi. Chi tiết và luồng: [architecture-competition-and-public](./architecture-competition-and-public.md#ghi-sau-commit-committedwriterunner-nhóm-c). Quy tắc khi viết route mới: [code-standards](./code-standards.md#ghi-sau-commit-và-committedwriterunner-nhóm-c).
 
 ## Dữ liệu
 
@@ -389,6 +394,8 @@ Helmet được đăng ký trước raw auth và bull-board. HTTP log chỉ gi�
 | 38 | Mở lại tỷ số khóa mọi nhánh của nội dung (QUALIFYING, GROUP, MAIN) trước khi khóa trận. Ảnh hưởng tính bằng hàm thuần `computeReopenImpact` dùng chung cho xem trước và thực thi | Mở lại có thể chạm suất ở nhánh khác. Xem trước và thực thi không lệch nhau. Chi tiết: [match-results](./match-results.md#mở-lại-trận) |
 | 39 | Mọi route ghi `/admin` phải đăng ký trong `ROUTE_TAG_RULES`: gửi tag hoặc ghi lý do không gửi | Route mới quên tag là lỗi cache âm thầm. Test e2e buộc người viết route phải quyết định. Chi tiết: [cache-revalidation](./cache-revalidation.md#quy-tắc-phủ-route) |
 | 40 | Tài khoản người xem là hệ Better Auth thứ hai: secret, cookie, bảng và đường vào HTTP tách khỏi admin. Token gửi thư chỉ nằm ở bảng outbox, queue chỉ mang id | Admin và người xem không lẫn phiên. Lỗi cấu hình hoặc Redis ở một bên không mở cửa bên kia. Token không lộ qua Redis, bull-board hay log |
+| 41 | Ghi sau commit đi qua một runner: response dựng trong transaction, tail sau commit trong guard riêng không ném lỗi | Kết quả đã commit không thành 500 và không mất cache refresh. Hai tail lỗi độc lập, có cảnh báo riêng. Tail viết tay còn lại chuyển sang runner ở W8 |
+| 42 | Xếp tự động áp dụng ở READ COMMITTED, khóa trước khi đọc snapshot, một lệnh UPDATE cho mọi gán | Thay đổi lúc chờ khóa được snapshot thấy, và fingerprint lệch thì STALE. Không dùng SERIALIZABLE, vì snapshot chụp trước khi khóa thì không thấy thay đổi đó |
 
 Lưu ý về mục 7 và 8: nguồn gốc là phase 01 và ghi nhận của chủ repo. Chưa đối chiếu lại trong lần viết này.
 
