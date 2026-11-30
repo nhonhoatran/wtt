@@ -207,3 +207,92 @@ jobs:
             test-results/admin-full-flow-*/full-ui-cleanup.json
             test-results/admin-full-flow-*/artifacts/**/*.png
             test-results/admin-full-flow-*/artifacts/**/*.pdf
+
+  client-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17.11-alpine3.23
+        env:
+          POSTGRES_USER: kamito
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: kamito_tt_ci_e2e_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kamito -d kamito_tt_ci_e2e_test" --health-interval 5s --health-timeout 3s --health-retries 10
+      # Redis defaults to maxmemory-policy noeviction, which BullMQ requires.
+      redis:
+        image: redis:8.2.11-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.34.0
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: "1"
+          MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      TZ: UTC
+      LOG_LEVEL: warn
+      DATABASE_URL: postgresql://kamito:ci-only-password@localhost:5432/kamito_tt_ci_e2e_test
+      # e2e fixtures only run against a confirmed *_test database.
+      MIGRATE_CONFIRM_TARGET: localhost:5432/kamito_tt_ci_e2e_test
+      REDIS_URL: redis://localhost:6379
+      QUEUE_PREFIX: kamito-tt:test
+      # The public suite does not touch object storage.
+      STORAGE_DRIVER: local
+      AUTH_SECRET: ci-auth-secret-0000000000000000000000
+      PUBLIC_AUTH_SECRET: ci-public-auth-secret-00000000000000
+      REVALIDATE_SECRET: ci-revalidate-secret-00000000000000000
+      SSR_INTERNAL_SECRET: ci-ssr-internal-secret-000000000000000
+      IP_HASH_SALT: ci-ip-hash-salt-000000000000000000000000
+      CLIENT_INTERNAL_URL: http://localhost:3001
+      PUBLIC_SITE_URL: http://localhost:3001
+      ADMIN_PUBLIC_URL: http://localhost:5173
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      MAIL_FROM: Kamito CI <no-reply@kamito.test>
+      MAILPIT_API_URL: http://localhost:8025
+      UPLOAD_MAX_IMAGE_BYTES: "5242880"
+      UPLOAD_ALLOWED_IMAGE_TYPES: image/jpeg,image/png,image/webp
+      MEDIA_IMAGE_VARIANT_WIDTHS: 320,640,1280
+      IMPORT_MAX_FILE_BYTES: "5242880"
+      IMPORT_MAX_UNZIPPED_BYTES: "52428800"
+      IMPORT_MAX_ROWS: "5000"
+      PUBLIC_REVALIDATE_SECONDS: "60"
+      MATCHDAY_REVALIDATE_SECONDS: "30"
+      CSP_MODE: enforce
+      E2E_NEXT_MODE: start
+      E2E_API_MODE: dist
+      E2E_WORKER_MODE: dist
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24.15.0 }
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kamito/client exec playwright install --with-deps chromium
+      - run: pnpm db:print-target
+      - run: pnpm --filter @kamito/db exec prisma migrate deploy
+      # seed:config imports the built package (dist/ is not committed).
+      - run: pnpm exec turbo run build --filter=@kamito/db
+      - run: pnpm --filter @kamito/db seed:config
+      - run: pnpm exec turbo run build --filter=@kamito/api --filter=@kamito/worker --filter=@kamito/client
+      # Step timeout (not only the job's) so a hung run still fails here and uploads its traces.
+      - run: pnpm --filter @kamito/client test:e2e --workers=1
+        timeout-minutes: 30
+      - name: Save client e2e report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-e2e-report
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            apps/client/playwright-report/**
+            apps/client/test-results/**
