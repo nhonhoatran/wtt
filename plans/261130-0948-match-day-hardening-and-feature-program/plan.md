@@ -32,9 +32,9 @@ Related, not blocking: [platform](../261111-1512-kamito-table-tennis-tournament-
 | 01 | [Split near-cap docs](phase-01-split-near-cap-docs.md) | A | completed (1f69de4) |
 | 02 | [Lock match rules once a draw exists](phase-02-lock-match-rules-once-draw-exists.md) | A | completed (fce65bb) |
 | 03 | [DB pool, timeouts and error mapping](phase-03-db-pool-timeouts-and-error-mapping.md) | A | completed (d53e579) |
-| 04 | [Admin request and mutation foundation](phase-04-admin-request-and-mutation-foundation.md) | B | pending |
-| 05 | [Shared round-code labels](phase-05-shared-round-code-labels.md) | B | pending |
-| 06 | [Queue producers and ranking dedupe](phase-06-queue-producers-and-ranking-dedupe.md) | B | pending |
+| 04 | [Admin request and mutation foundation](phase-04-admin-request-and-mutation-foundation.md) | B | completed (f306186) |
+| 05 | [Shared round-code labels](phase-05-shared-round-code-labels.md) | B | completed (47f8aa9) |
+| 06 | [Queue producers and ranking dedupe](phase-06-queue-producers-and-ranking-dedupe.md) | B | completed (25aac7f) |
 | 07 | [Committed write runner](phase-07-committed-write-runner.md) | C | pending |
 | 08 | [Batched auto-schedule apply](phase-08-batched-auto-schedule-apply.md) | C | pending |
 | 09 | [Live game totals on public pages](phase-09-live-game-totals-on-public-pages.md) | C | pending |
@@ -50,7 +50,7 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
 |---|---|
-| W3 match-day visibility | 16 cache tags + single-flight + k6 (B-F3, F20 tags) · 17 HQ table board + busy-player warning (F04) · 18 public auto-refresh + venue TV board + match-day rate limits (F05) · 19 player next match + follow (F07) · 20 account my-matches + schedule notices (F08) · 21 player-in-event console + QR check-in (F12) · 22 phone score entry + conflict panel (F02, F11) |
+| W3 match-day visibility | 16 cache tags + single-flight + k6 (B-F3, F20 tags; add `resultsStrip` to match.start/unStart/saveProgress tags — P09 review M1; measure P09's +3 format lookups per card query) · 17 HQ table board + busy-player warning (F04) · 18 public auto-refresh + venue TV board + match-day rate limits (F05) · 19 player next match + follow (F07) · 20 account my-matches + schedule notices (F08) · 21 player-in-event console + QR check-in (F12) · 22 phone score entry + conflict panel (F02, F11) |
 | W4 registration | 23 payment backend (fees, VietQR, private receipts, confirm, expiry sweep, refund flag) · 24 payment UI (account + admin inbox) · 25 doubles pairing for new players · 26 dynamic registration form |
 | W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
