@@ -100,13 +100,14 @@ Response: `{data: <chi tiết trận> + {conflicts, sessionId, sessionCode, tabl
 
 | Tham số | Ý nghĩa |
 |---|---|
-| `filter[sessionId]` | Trả trọn session: không phân trang, sắp theo `orderInSession` rồi `matchNo`, mỗi trận có `conflicts[]`. Có `truncated` khi vượt `schedule.sessionMatchCap` |
+| `filter[sessionId]` | Trả trọn session: không phân trang. Mặc định sắp theo `orderInSession` rồi `matchNo`; có `sort` thì `sort` đứng trước, hai khóa kia làm tie-break. Mỗi trận có `conflicts[]` trừ khi `include=none`. Có `truncated` khi vượt `schedule.sessionMatchCap` |
 | `filter[tableId]` | Lọc theo bàn |
 | `filter[unscheduled]` | `true` = chưa xếp, `false` = đã xếp |
 | `filter[status]`, `filter[subEventId]`, `filter[roundId]` | Như màn nhập tỷ số |
 | `q` | Tên VĐV hoặc `#matchNo` |
-| `sort` | `scheduledAt`, `orderInSession`, `matchNo` (danh sách phân trang) |
-| `include=conflicts` | Có `conflicts[]` khi không lọc session. Tính trên toàn giải nên tốn hơn |
+| `sort` | `<field>:<asc\|desc>` với `field` là `scheduledAt`, `orderInSession` hoặc `matchNo`. Áp dụng cho danh sách phân trang và cho `filter[sessionId]` (ví dụ `sort=scheduledAt:asc`) |
+| `include=conflicts` | Thêm `conflicts[]` khi không lọc session. Tính trên toàn giải nên tốn hơn |
+| `include=none` | Không tính `conflicts[]`, kể cả khi có `filter[sessionId]`. Màn nhập tỷ số dùng tham số này cho danh sách |
 
 Nguồn: `matches/match-query.service.ts`, `matches/admin-matches.controller.ts`.
 
@@ -292,6 +293,7 @@ Tab **Lịch & kết quả** trong hub giải (`pages/event-hub/schedule-tab.tsx
 - **Session**: nút thêm, sửa, xóa ở hàng tiêu đề. Form `session-form-modal.tsx` dùng `SortableListField` để sắp thứ tự bàn.
 - **Lưới** (`session-grid.tsx`, `session-grid-cell.tsx`): một cột cho mỗi bàn, mỗi ô là một thứ tự. Trận có nút bỏ xếp và cảnh báo trùng lịch. Bấm trận rồi bấm ô trống là xếp (hai cú bấm). Có thể kéo thả bằng chuột (`@dnd-kit`, `PointerSensor`). Đổi chỗ: bấm hoặc kéo trận vào ô đã có trận.
 - **Panel chưa xếp** (`unscheduled-panel.tsx`): danh sách trận chưa xếp, có lọc nội dung, vòng và tìm tên. Bấm một trận từ panel rồi bấm ô trống để xếp.
+- **Làm mới**: lưới của session hôm nay (khi người dùng chưa chọn session khác) đọc lại mỗi 15 giây và khi quay lại tab, bằng yêu cầu nền (`x-kamito-background`, không gia hạn phiên). Gặp 401 do hết phiên thì dừng làm mới và yêu cầu đăng nhập lại. Lỗi tải sau lần đọc đầu thành công không xóa lưới đang hiện (`use-session-grid-matches.ts`).
 - **Báo cắt bớt**: khi session vượt cap, lưới hiện cảnh báo, không tải đủ.
 - **In phiếu trận** và **xuất lịch, kết quả** nằm trên thanh công cụ của tab. Nút "Làm mới trang công khai" gọi `POST /admin/events/:id/revalidate`.
 

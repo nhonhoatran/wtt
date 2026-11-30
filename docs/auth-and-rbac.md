@@ -533,7 +533,7 @@ Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase
 | — | `@RequireStepUp` chưa gắn cho `PUT/DELETE /admin/settings/:key` và `POST /admin/users/:id/reset-password`. Đã gắn cho gộp VĐV, mở lại tỷ số, và điểm/chụp xếp hạng | **Còn mở** (quyết định của chủ repo) |
 | — | E2E (`apps/api/test/*.e2e-spec.ts`, 13 file) | Đã chạy 2026-11-12 trên Postgres + Redis dev local: API 18 file / 87 test pass |
 | — | CLI `create-admin` chết ở câu hỏi thứ hai khi stdin là pipe | Đã sửa (một line reader dùng chung, có test) |
-| — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên | **Còn mở** (W8) |
+| — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên. Danh sách nhập tỷ số và lưới session hôm nay đã gắn (nhóm D, 2026-11-30) | **Còn mở** (W8) |
 | — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Còn mở** (W8) |
 
 Ghi chú rủi ro vận hành:

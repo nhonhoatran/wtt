@@ -10,6 +10,7 @@
 - [Luồng mạng (staging và production)](#luồng-mạng-staging-và-production)
 - [Luồng khởi động](#luồng-khởi-động)
 - [Health endpoints](#health-endpoints)
+- [Quan sát lỗi và cảnh báo job (nhóm D, E)](#quan-sát-lỗi-và-cảnh-báo-job-nhóm-d-e)
 - [Kết nối database và timeout (phase 03)](#kết-nối-database-và-timeout-phase-03)
 - [Queue producer và request admin (phase 04, 06)](#queue-producer-và-request-admin-phase-04-06)
 - [Ghi sau commit và CommittedWriteRunner (nhóm C)](#ghi-sau-commit-và-committedwriterunner-nhóm-c)
@@ -142,8 +143,9 @@ Thứ tự triển khai: `migrate` hoàn tất → api và worker khởi động
 | Service | Endpoint | Nội dung | Mã HTTP |
 |---|---|---|---|
 | api | `GET /api/v1/health/live` | `{"status":"ok"}`, không gọi dependency. Dùng cho healthcheck container | 200 |
-| api | `GET /api/v1/health/ready` | Kiểm 4 mục: `database`, `migrations`, `redis`, `storage`. Mỗi kiểm tra có timeout 3 giây | 200 khi `ready` hoặc `degraded`; 503 khi `not_ready` |
-| worker | `GET /health` (cổng `WORKER_HEALTH_PORT`) | `{"status":"ok"}` hoặc `{"status":"degraded","detail":...}` | 200 cả khi degraded; path khác 404 |
+| api | `GET /api/v1/health/jobs` | Cảnh báo cho uptime monitor trên mạng `internal`: `{"status":"ok"}` hoặc `{"status":"alert","reasons":[...]}`. Không có số đếm | 200 khi ok; 503 khi alert |
+| api | `GET /api/v1/health/ready` | Kiểm 4 mục: `database`, `migrations`, `redis`, `storage`, và `worker` (chỉ báo `degraded`). Mỗi kiểm tra có timeout 3 giây | 200 khi `ready` hoặc `degraded`; 503 khi `not_ready` |
+| worker | `GET /health` (cổng `WORKER_HEALTH_PORT`) | `{"status":"ok"}` hoặc `{"status":"degraded","detail":...}`; `down` khi Redis chưa sẵn sàng quá 30 giây. Kèm `redis`, `heartbeatAt`, `queues`, `revalidateWaiting` | 200 khi ok hoặc degraded; 503 khi down; path khác 404 |
 | client | `GET /api/health` | `{"status":"ok"}` | 200 |
 | admin | `GET /healthz` (nginx) | `{"status":"ok"}` | 200 |
 
@@ -155,6 +157,27 @@ Chi tiết `/health/ready`:
 - Tổng hợp: có `down` → `not_ready`; có `degraded` → `degraded`; còn lại `ready`.
 
 Health không được ghi log (`autoLogging.ignore`). Admin và client không chuyển tiếp `/health/*` ra ngoài; nginx admin trả 404.
+
+## Quan sát lỗi và cảnh báo job (nhóm D, E)
+
+Ba đường tách nhau: lỗi gửi tới collector (chỉ khi có DSN), cảnh báo job đọc từ Redis cho monitor và dashboard, và sao lưu chạy tay ngoài container. Vận hành: [deployment-guide](./deployment-guide.md#theo-dõi-lỗi-và-cảnh-báo-job). Quy tắc khi sửa code: [code-standards](./code-standards.md#theo-dõi-lỗi-và-job-nhóm-d-e).
+
+```
+lỗi ≥ 500, lỗi job, lỗi trình duyệt ──scrubber allowlist──> collector (chỉ khi có DSN)
+job lỗi + heartbeat worker ──> Redis ──> /api/v1/health/jobs (monitor)
+                                      └─> /api/v1/admin/job-health (thẻ dashboard)
+```
+
+| Thành phần | Vai trò | Mã nguồn |
+|---|---|---|
+| Cấu hình SDK và heartbeat dùng chung | Options, scrubber, reporter không ném lỗi; khóa heartbeat | `packages/shared/src/error-tracking.ts`, `packages/shared/src/worker-heartbeat.ts` |
+| api | Báo lỗi ≥ 500 (trừ `DB_BUSY_RETRY`, có giới hạn tần suất) kèm route template. Cảnh báo job, cache 5 giây | `common/error-tracking/api-error-tracking.ts`, `common/filters/http-exception.filter.ts`, `modules/health/job-health.service.ts`, `health-jobs.controller.ts`, `admin-job-health.controller.ts` |
+| worker | Báo lỗi job cuối cùng; heartbeat; `/health`; dừng song song có deadline | `apps/worker/src/worker-activity.ts`, `worker-heartbeat.ts`, `worker-health-server.ts`, `worker-shutdown.ts`, `worker-error-tracking.ts` |
+| client | Hook server (`instrumentation.ts`); SDK trình duyệt tải động khi có DSN; `connect-src` của CSP thêm origin của DSN | `apps/client/src/instrumentation.ts`, `src/lib/error-tracking/`, `src/components/layout/error-tracking-init.tsx`, `src/lib/content-security-policy.ts` |
+| admin | SDK trình duyệt (`onUncaughtError`, `onCaughtError`); DSN lấy từ `/config.json`; thẻ "Hàng đợi xử lý" | `apps/admin/src/error-tracking.ts`, `pages/dashboard/failed-jobs-card.tsx` |
+| Sao lưu | `pnpm db:backup`, `pnpm db:restore`, chạy từ máy vận hành, không trong container | `scripts/db-backup.mjs`, `scripts/db-restore.mjs`, `scripts/db-dump-tools.mjs` |
+
+Dừng worker: compose đặt `stop_grace_period: 30s`; deadline mặc định 20 giây cho job đang chạy. Deadline luôn thấp hơn grace ít nhất 10 giây, vì sau deadline còn flush, ngắt Prisma và Redis.
 
 ## Kết nối database và timeout (phase 03)
 
@@ -348,6 +371,7 @@ Helmet được đăng ký trước raw auth và bull-board. HTTP log chỉ gi�
 |---|---|---|
 | Queue nghiệp vụ khác | Phase sau | `QueueName` có `maintenance` (chưa có job), `media`, `import`, `revalidate` và `public-mail` (đang dùng) |
 | Nghiệm thu CMS và SEO trên staging | 11–12 | Code và targeted local test đã có; còn deploy, toàn bộ ma trận vận hành CMS, storage/CDN thật và cổng ra mắt ([public-site](./public-site.md)) |
+| Gắn release cho lỗi gửi đi | W8 (tùy chọn) | Chưa có trường `release` trong options của SDK. Không ảnh hưởng cảnh báo job |
 | `S3_PRESIGN_ENDPOINT`, `S3_PUBLIC_BASE_URL` | — | Không còn dùng (đã chọn thiết kế (b)). Vẫn nằm trong `env-schema.ts`, compose và `.env.example`. Gỡ ở lần dọn env |
 
 ## Quyết định kiến trúc

@@ -27,6 +27,7 @@
 - [Frontend](#frontend)
 - [Xếp hạng và hồ sơ công khai (phase 10)](#xếp-hạng-và-hồ-sơ-công-khai-phase-10)
 - [Song ngữ, SEO và log (phase 12)](#song-ngữ-seo-và-log-phase-12)
+- [Theo dõi lỗi và job (nhóm D, E)](#theo-dõi-lỗi-và-job-nhóm-d-e)
 - [Kiểm thử](#kiểm-thử)
 - [Git và commit](#git-và-commit)
 - [Thư viện mới](#thư-viện-mới)
@@ -549,7 +550,7 @@ return this.committed.run(
 - **Lỗi `TIMEOUT`** mang `kind: 'timeout'` và câu "Thao tác có thể đã được lưu, kiểm tra lại trước khi gửi lại". Timeout không bật banner mất kết nối.
 - **Không rõ kết quả.** Với `kind` `offline`, `timeout` hoặc `conflict`, `useApiMutation` gọi `reconcile` nếu màn khai báo. Nếu `reconcile` trả bản ghi đã lưu, toast là "Đã lưu" và thao tác coi như thành công. Không có `reconcile` thì hiện lỗi, người dùng tự kiểm.
 - **Toast sau ghi.** Toast thành công (`successText`, nếu khai) và toast cảnh báo (`showWarnings` cho `warnings` của cùng response) hiện cùng lúc, theo thứ tự đó. Lỗi sau ghi (invalidate, `onSuccess`) chỉ ghi console, không biến thành lỗi ghi. Màn có lỗi inline khai `toastErrors: false` và hiện `problem.text`.
-- **Polling nền.** Polling không do người dùng bấm gọi `apiFetch(path, { background: true })`. Với GET/HEAD, request gửi header `x-kamito-background: 1` (`ADMIN_BACKGROUND_HEADER`, `packages/shared/src/public-api.ts`). API vẫn kiểm phiên nhưng không ghi `lastSeenAt`, nên polling không kéo dài phiên không thao tác. Header bị bỏ qua với mọi method khác. Hiện chỉ `re-login-modal` dùng; các polling còn lại chuyển ở W8.
+- **Polling nền.** Polling không do người dùng bấm gọi `apiFetch(path, { background: true })`. Với GET/HEAD, request gửi header `x-kamito-background: 1` (`ADMIN_BACKGROUND_HEADER`, `packages/shared/src/public-api.ts`). API vẫn kiểm phiên nhưng không ghi `lastSeenAt`, nên polling không kéo dài phiên không thao tác. Header bị bỏ qua với mọi method khác. Đang dùng: `re-login-modal`, danh sách nhập tỷ số (`use-results-list.ts`) và lưới session hôm nay (`use-session-grid-matches.ts`). Chưa dùng, chuyển ở W8: `use-ranking-date-context.ts` (60 giây), `snapshot-jobs-tracker.tsx`, `use-import-job.ts`, đếm tin liên hệ (`contact-message-list.tsx`).
 - **Hết phiên giữa lúc làm việc.** `SESSION_IDLE_TIMEOUT`, `SESSION_EXPIRED`, `UNAUTHORIZED` mở modal đăng nhập lại, giữ nguyên form đang nhập. Đăng nhập đúng tài khoản thì thao tác được thử lại một lần. `ACCOUNT_DISABLED` không qua modal: về `/login` kèm lý do. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc).
 - **Mất kết nối.** Banner "Mất kết nối" (`apps/admin/src/layout/offline-banner.tsx`) hiện khi trình duyệt báo offline hoặc request gần nhất trả `NETWORK_ERROR`. Banner ẩn ngay khi có một phản hồi từ máy chủ.
 
@@ -601,9 +602,22 @@ return this.committed.run(
 - Dữ liệu CMS có nhãn nghiệp vụ vi/en qua schema/DTO/admin/public whitelist/SSR; dùng fallback vi khi bản en trống. Không làm mất tóm tắt chỉ có tiếng Anh. `Article.categoryEn`, `Video.durationTextEn`, `StaticPage.footerGroupEn` đi qua migration nullable. Nhãn bộ lọc lấy từ setting động `news.categoryLabelsEn`, chỉ dùng own-property có kiểu chuỗi và mã chuyên mục được cấu hình; không hardcode bản dịch trong component.
 - Metadata tập trung ở `page-metadata.ts`, JSON-LD qua helper an toàn, URL canonical/hreflang cùng nguồn dữ liệu. Sitemap runtime phải kiểm public scope và cả giới hạn 50.000 URL lẫn 50 MiB UTF-8 sau escape/wrapper; đây là giới hạn giao thức, không phải tham số nghiệp vụ. Tách index/chunk thay vì truncate; chunk không hợp lệ trả 404 và không cache. Root/chunk bỏ qua thương lượng locale nhưng vẫn dùng ngân sách search động hiện có; header prefetch không bỏ qua giới hạn. Không thêm hồ sơ VĐV vào sitemap/`Person` khi gate đồng ý công khai chưa chốt.
 - Log HTTP dùng allowlist request id, method, route template và status. Không log raw URL/query, headers, body, IP, tokens, email, error message/stack/cause. Dùng `safeErrorSummary` cho loại/mã cho phép; Better Auth và worker giữ ngữ cảnh cố định. Prisma mặc định `log: []`; opt-in chỉ khi có mục đích rõ và không chứa dữ liệu nhạy cảm. Probe SQL lỗi phải có negative control để chứng minh phép kiểm phát hiện được rò rỉ.
-- CSP client hiện report-only; không đổi sang enforce chỉ dựa vào test header. Cần nonce/script policy, nguồn media hợp lệ và báo cáo staging sạch. Collector chỉ giữ origin/scheme marker/directive cho phép, không ghi nguyên báo cáo.
+- CSP client mặc định report-only (`CSP_MODE`). Job `client-e2e` chạy `enforce` trên build production nên lỗi CSP bị bắt trước deploy. Bật enforce trên staging hay production vẫn là quyết định vận hành, không chỉ dựa vào test header. Cần nonce/script policy, nguồn media hợp lệ và báo cáo staging sạch. Collector chỉ giữ origin/scheme marker/directive cho phép, không ghi nguyên báo cáo.
 - Fixture CMS/public browser phải nhận `DATABASE_URL` process-only là PostgreSQL local có tên kết thúc `_test` và `MIGRATE_CONFIRM_TARGET` khớp chính xác `host:port/database`; root `.env` trỏ dev bị từ chối có chủ đích. Đặt `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, không sửa root `.env` hoặc chạy fixture ghi đồng thời trên cùng DB. Migrate/seed theo [deployment guide](./deployment-guide.md#playwright-e2e-client), không dùng `prisma db push`.
 - Báo cáo phải tách unit, API tích hợp, browser, mock và staging; không cộng các lượt chạy đè cùng test. Kết quả local không thay cho Lighthouse/axe/load, container, S3/CDN, rollback/restore hoặc luồng giải 8 bước.
+
+## Theo dõi lỗi và job (nhóm D, E)
+
+Vận hành và endpoint: [deployment-guide](./deployment-guide.md#theo-dõi-lỗi-và-cảnh-báo-job). Quy tắc khi sửa code:
+
+- **Một nơi cấu hình.** Mọi runtime khởi tạo SDK qua `packages/shared/src/error-tracking.ts` (`errorTrackingOptions`, `nodeErrorTrackingOptions`, `browserErrorTrackingOptions`, `createErrorReporter`). Không gọi `Sentry.init` trực tiếp trong app.
+- **Tắt khi không có DSN.** Không DSN thì không `init`, `report` là no-op, và trình duyệt không tải chunk SDK.
+- **Allowlist.** `scrubErrorEvent` chỉ giữ khóa event trong `KEEP_EVENT_KEYS`; tag thuộc `service`, `route`, `route_type`, `queue`, `job` và giá trị không chứa `@ ? = &`; `server_name` chỉ là tên dịch vụ đã biết. Không gửi message, request, user, breadcrumbs, extra hay contexts. Trường mới phải vào allowlist kèm test âm trong `packages/shared/src/error-tracking.test.ts`.
+- **Không tracing, không trace header, không session trình duyệt.** Không đặt `tracesSampleRate`, kể cả `0`, vì SDK vẫn cài tích hợp tracing. `tracePropagationTargets: []`. Browser lọc tích hợp `BrowserSession`.
+- **Unhandled rejection strict** ở Node (api, worker, client server): `onUnhandledRejectionIntegration({ mode: 'strict' })`. Process vẫn thoát như khi không có SDK. Không đổi sang `warn`.
+- **Báo lỗi job.** Worker chỉ báo lỗi job cuối cùng (hết attempts hoặc `UnrecoverableError`), mỗi job một lần. Sự kiện `error` của worker giới hạn 60 giây mỗi hàng đợi. Lỗi tạm thời đang retry không báo.
+- **Heartbeat và shutdown.** Heartbeat không ghi khi Redis chưa sẵn sàng. `stopAll` (`worker-shutdown.ts`) dừng các worker song song, có deadline `WORKER_SHUTDOWN_DEADLINE_MS`, rồi disconnect Prisma và Redis một lần. Thoát `1` nếu có dừng lỗi hoặc còn treo.
+- **Test.** `packages/shared/src/error-tracking.test.ts`, `apps/worker/src/worker-*.test.ts`, `apps/api/test/error-tracking.e2e-spec.ts`, `apps/api/test/job-health.e2e-spec.ts`.
 
 ## Kiểm thử
 

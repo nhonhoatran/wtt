@@ -16,6 +16,7 @@
 - [Quy trình phát hành](#quy-trình-phát-hành)
 - [Checklist kết nối database](#checklist-kết-nối-database)
 - [Runbook: migration lỗi](#runbook-migration-lỗi)
+- [Theo dõi lỗi và cảnh báo job](#theo-dõi-lỗi-và-cảnh-báo-job)
 - [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục)
 - [Cổng nghiệm thu ra mắt (phase 12)](#cổng-nghiệm-thu-ra-mắt-phase-12)
 - [Cổng liên kết VĐV và đăng ký trực tuyến (phase 16)](#cổng-liên-kết-vđv-và-đăng-ký-trực-tuyến-phase-16)
@@ -78,6 +79,7 @@ pnpm --filter @kamito/client test:e2e
 | Dữ liệu | `global-setup` dọn world cũ, seed giải công khai (`apps/api/test/playwright/public-world.seed.ts`, gọi `setupPublicWorld`), gọi `/api/revalidate`, warm up route. `global-teardown` dọn lại | `tests/e2e/global-setup.ts`, `global-teardown.ts` |
 | Project | `desktop` 1440×900; `mobile` 390×844 (cập nhật 2026-11-20) | `playwright.config.ts` |
 | Spec | `event-pages.spec.ts` (danh sách, trang giải, nhánh, bảng đấu, VĐV); `site-chrome-and-seo.spec.ts` (locale, canonical/hreflang, Twitter/JSON-LD, header bảo mật và CSP report-only, 390 px không tràn ngang, in nhánh). Ca mới phải chạy lại trước khi nghiệm thu | `tests/e2e/` |
+| CI | Job `client-e2e` trong `.github/workflows/ci.yml` (`66bd539`). Service Postgres 17.11, Redis 8.2.11 và Mailpit; migrate và seed trên `kamito_tt_ci_e2e_test`; build api, worker, client; chạy `pnpm --filter @kamito/client test:e2e --workers=1` với `CSP_MODE=enforce`, `E2E_NEXT_MODE=start`, `E2E_API_MODE=dist`, `E2E_WORKER_MODE=dist`, storage `local`. Timeout job 40 phút, bước test 30 phút. Trace và report chỉ tải lên khi lỗi (giữ 7 ngày). Chạy đầy đủ `tests/e2e`, gồm `public-account.spec.ts`. Lượt local tương đương ngày 2026-11-30: 170 ca, 154 đạt, 16 bỏ qua theo thiết kế, 0 lỗi, 297 giây. Chưa có lượt GitHub đầu tiên (chủ repo chưa push) | `.github/workflows/ci.yml` |
 | Đầu ra | `apps/client/test-results/` và `apps/client/playwright-report/` (đều gitignore) | `.gitignore` |
 
 Ngày 2026-11-25 (sau redesign Figma): chạy mặc định (Next dev, API từ mã nguồn) qua wrapper đặt `DATABASE_URL` chỉ trong tiến trình, `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, `CI=1`, API 3413, client 3414, `--workers=1 --retries=0`: **113 đạt, 21 bỏ qua theo viewport, 0 lỗi, 0 flaky** (desktop 54/13, mobile 59/8). Lượt đầu có ca đọc sitemap trả HTTP 500 (`Cannot find module './sitemap.ts'` từ Next dev) khi một Next dev khác của cùng checkout đang chạy ở cổng 3001; lượt sau cùng mã không tái hiện. Nguyên nhân chưa xác định (nghi ngờ thư mục `.next/dev` dùng chung); nên chạy e2e khi không có Next dev nào khác, hoặc dùng `E2E_NEXT_MODE=start`. Luồng `playwright.admin-full-flow.config.ts` cần runner gốc, bản dựng và cổng 3371–3373, không chạy kiểu mặc định này.
@@ -106,7 +108,7 @@ API thật ngày 2026-11-20 đạt **132 ca duy nhất/21 spec**, gồm publishi
 
 Lượt Lighthouse r01 có ba trang SEO 92 do thiếu `meta-description` và route BXH native crash không có LHR. Đã sửa description home và fallback event trong dictionary, giữ summary nonblank/canonical/hreflang, rebuild/typecheck/lint đạt và client unit **83/83**. Trên build mới, `metadata-after` chọn toàn bộ SEO/chrome và axe: **32 liệt kê, 27 đạt/5 skip viewport, 0 lỗi/flaky**, regression bốn core × vi/en × hai viewport đạt, axe 36 scan vẫn 0 violation. Full-03 **96/8** là lượt trước metadata; chưa gọi focused này là full suite mới. Retained world hash khớp, không global setup/teardown; Lighthouse đo lại sau bản sửa, không hạ ngưỡng để đạt.
 
-Runner Lighthouse yêu cầu URL đích rõ ràng, ví dụ `pnpm --filter @kamito/client audit:lighthouse https://<staging-client>/vi`. Truyền các URL trang chủ/giải/nhánh/BXH đã công bố. Ngưỡng mặc định 85/90/95 có thể đổi bằng `LIGHTHOUSE_MIN_PERFORMANCE`, `LIGHTHOUSE_MIN_ACCESSIBILITY`, `LIGHTHOUSE_MIN_SEO`; `LIGHTHOUSE_OUTPUT_DIR` chọn nơi lưu JSON/HTML. Exit 1 khi đo lỗi hoặc dưới ngưỡng, 2 khi thiếu target. Nonzero có diagnostic exit/signal ngay cả khi stderr trống. Self-check của runner không được ghi thành số đo sản phẩm; kết quả local không thay cổng staging/ra mắt.
+Runner Lighthouse yêu cầu URL đích rõ ràng, ví dụ `pnpm --filter @kamito/client audit:lighthouse https://<staging-client>/vi`. Truyền các URL trang chủ/giải/nhánh/BXH đã công bố. Ngưỡng mặc định 85/90/95 có thể đổi bằng `LIGHTHOUSE_MIN_PERFORMANCE`, `LIGHTHOUSE_MIN_ACCESSIBILITY`, `LIGHTHOUSE_MIN_SEO`; `LIGHTHOUSE_OUTPUT_DIR` chọn nơi lưu JSON/HTML. Exit 1 khi đo lỗi hoặc dưới ngưỡng, 2 khi thiếu target. Nonzero có diagnostic exit/signal ngay cả khi stderr trống. Self-check của runner không được ghi thành số đo sản phẩm; kết quả local không thay cổng staging/ra mắt. Khi tự chạy `next start` để đo local (ngoài Playwright), đặt đủ biến runtime của client, nhất là `API_FETCH_TIMEOUT_MS=5000`: Playwright tự đưa biến này vào, còn chạy tay mà thiếu thì trang trận trả 500 (gặp trong cổng W1–W2 ngày 2026-11-30).
 
 Lighthouse sản phẩm **r02** trên build metadata cuối đã đạt cả bốn URL local với ngưỡng giữ **85/90/95**, exit 0: home **100/100/100**, event **99/100/100**, draw **100/100/100**, BXH **100/100/100** theo thứ tự Performance/Accessibility/SEO. Raw `summary.json` và bốn LHR JSON/HTML tại `apps/client/test-results/261120-real-lighthouse/r02/`; Lighthouse **13.6.0**, mobile/simulated throttling, mọi `runtimeError=null`, meta-description audit đạt. R01 fail giữ nguyên. Đây là `next start` từ build local với fixture, không chứng minh standalone image/Dokploy/Traefik/domain TLS hoặc dữ liệu phát hành.
 
@@ -272,6 +274,18 @@ Ràng buộc:
 - **Ngân sách kết nối:** replica API × `API_DB_POOL_MAX` + `WORKER_DB_POOL_MAX` + kết nối của migrate phải nhỏ hơn `max_connections` của Postgres.
 - **Sau PgBouncer:** các tham số khởi động (`lock_timeout`, `idle_in_transaction_session_timeout`, `statement_timeout`) bị PgBouncer từ chối ở mọi chế độ pool. Nếu `ignore_startup_parameters` liệt kê chúng, PgBouncer bỏ qua âm thầm và timeout không có hiệu lực. Làm theo [checklist](#checklist-kết-nối-database).
 
+### Theo dõi lỗi và cảnh báo job (tùy chọn)
+
+Tắt mặc định. Không đặt DSN thì SDK không khởi động và không gửi gì. Nhà cung cấp (sentry.io hoặc GlitchTip tự host) và giá trị DSN là quyết định của chủ sở hữu; mã không đổi.
+
+| Biến | Service | Ghi chú |
+|---|---|---|
+| `ERROR_TRACKING_DSN` | api, worker, client (server) | DSN phía server. Trống = tắt |
+| `ERROR_TRACKING_BROWSER_DSN` | client (trình duyệt, và `connect-src` của CSP), admin | DSN công khai, không phải bí mật. Admin nhận qua `/config.json` khi container khởi động, đổi giá trị cần restart |
+| `APP_ENV` | api, worker, client (bắt buộc trong compose); admin (tùy chọn) | Tên môi trường trong sự kiện: `development`, `test`, `staging`, `production` |
+| `JOB_ALERT_WINDOW_MINUTES`, `JOB_ALERT_FAILED_THRESHOLD`, `JOB_ALERT_REVALIDATE_BACKLOG` | api | Mặc định 15, 10, 500. Xem [cảnh báo](#theo-dõi-lỗi-và-cảnh-báo-job) |
+| `WORKER_HEARTBEAT_STALE_SECONDS`, `WORKER_HEARTBEAT_INTERVAL_SECONDS`, `WORKER_SHUTDOWN_DEADLINE_MS` | api, worker | Mặc định 60, 10, 20000. Chi tiết và ràng buộc trong `.env.example` |
+
 ### Bucket công khai
 
 Ảnh gốc vừa tải lên nằm ở prefix `incoming/` cho tới khi worker xử lý xong rồi xóa (vài giây; tối đa bằng `media.processingTimeoutMinutes` nếu worker gặp sự cố). Nếu **cả bucket** cho đọc công khai (policy public-read trên toàn bucket), file gốc chưa xử lý đọc được qua URL trong khoảng đó. Chọn một trong hai:
@@ -350,7 +364,7 @@ Kết quả preflight chưa có trong repo. Ghi lại khi có, kèm output lện
 
 1. **Build image.** Qua CI hoặc build trực tiếp trên Dokploy. Phương án build ở CI cần registry (chưa chốt).
 2. **Xác nhận target.** Người phát hành đọc output của `migrate` (host, port, database) và danh sách migration chờ. Xác nhận đúng môi trường trước khi tiếp tục.
-3. **Sao lưu.** `pg_dump` DB của môi trường đó ra nơi chủ hạ tầng chỉ định. Không ghi đè bản trước. Chưa có nơi lưu đã chốt: không nạp dữ liệu thật cho đến khi có.
+3. **Sao lưu.** `pnpm db:backup` DB của môi trường đó trước migrate (xem [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục)); nơi lưu ngoài máy do chủ hạ tầng chỉ định. Không ghi đè bản trước. Chưa có nơi lưu đã chốt: không nạp dữ liệu thật cho đến khi có.
 4. **Migrate.** Chạy qua `depends_on` (tự động) hoặc tay qua profile `tools` (nếu đã cấu hình).
 5. **Đổi container** api, worker, client, admin. Kiểm `/api/v1/health/live` và smoke test.
 6. **Lỗi:** rollback về image trước. Schema mới vẫn chạy được với code cũ nhờ [quy tắc tương thích ngược](./code-standards.md#database-và-migration). Migration lỗi giữa chừng: xem [runbook](#runbook-migration-lỗi).
@@ -461,15 +475,87 @@ Quy trình:
 
 Cú pháp `--applied` và `--rolled-back` đã đối chiếu với `prisma migrate resolve --help` (Prisma 7.10.1, 2026-11-12).
 
+## Theo dõi lỗi và cảnh báo job
+
+Nguồn: `packages/shared/src/error-tracking.ts`, `apps/api/src/modules/health/job-health.service.ts`, `apps/worker/src/worker-health-server.ts`. Quyền riêng tư của lỗi gửi đi: [code-standards](./code-standards.md#theo-dõi-lỗi-và-job-nhóm-d-e).
+
+| Endpoint | Ai gọi | Kết quả |
+|---|---|---|
+| `GET /api/v1/health/jobs` | Uptime monitor trên mạng `internal` (ví dụ `http://api:3000/api/v1/health/jobs`) | `200 {"status":"ok"}`, hoặc `503 {"status":"alert","reasons":[...]}` |
+| `GET /api/v1/admin/job-health` | Thẻ "Hàng đợi xử lý" trên dashboard (quyền `queues.read`, chỉ ADMIN) | Số job lỗi và chờ theo hàng đợi, trạng thái worker. `503 QUEUES_UNAVAILABLE` khi không đọc được hàng đợi |
+| `GET /health` của worker (cổng 3010) | Healthcheck compose, monitor nội bộ (`http://worker:3010/health`) | `ok` và `degraded` trả 200; `down` trả 503 |
+
+`reasons` của `/health/jobs`:
+
+| Reason | Điều kiện mặc định |
+|---|---|
+| `WORKER_STALE` | Heartbeat cũ hơn 60 giây, hoặc không đọc được Redis |
+| `FAILED_JOBS` | Job lỗi kết thúc trong 15 phút gần nhất ≥ 10 |
+| `REVALIDATE_BACKLOG` | Job `revalidate` chờ ≥ 500 |
+
+- Heartbeat: worker ghi `<QUEUE_PREFIX>:worker-heartbeat` mỗi 10 giây. Key sống `max(3 × interval, WORKER_HEARTBEAT_STALE_SECONDS)`. Không ghi khi Redis chưa sẵn sàng.
+- Worker `down`: Redis không sẵn sàng quá 30 giây. Khi Redis lên lại, `/health` tự về `ok`.
+- Monitor đặt trên mạng `internal`. Nginx admin và client không chuyển `/health/*`. Đưa ra domain công khai cần sửa nginx và CI smoke, chưa làm.
+- Dừng: compose đặt `stop_grace_period: 30s`. Worker chờ job đang chạy tối đa `WORKER_SHUTDOWN_DEADLINE_MS` (20 giây), rồi flush lỗi, ngắt Prisma và Redis. Giữ deadline thấp hơn grace ít nhất 10 giây; Docker mặc định chỉ 10 giây.
+- CSP client: khi có `ERROR_TRACKING_BROWSER_DSN`, origin của DSN được thêm vào `connect-src`. Không có DSN thì `connect-src 'self'`. Sau khi bật trên staging, kiểm header CSP để xác nhận collector được phép.
+
+### Runbook: worker không khỏe
+
+1. Xem trạng thái từ trong container: `docker exec <worker-container> wget -qO- http://127.0.0.1:3010/health`. Đọc `status`, `detail` và `redis`.
+2. `down` hoặc `Redis not ready`: kiểm Redis và mục `redis` của `/api/v1/health/ready`. Redis phải `noeviction`. Khôi phục Redis trước.
+3. `WORKER_STALE` mà `/health` vẫn `ok`: kiểm key `<QUEUE_PREFIX>:worker-heartbeat` có TTL. Không có key thì worker không ghi beat, xem log.
+4. Xem log: `docker logs --tail 200 <worker-container>`. Tìm dòng shutdown, lỗi kết nối, hoặc lỗi job cuối cùng.
+5. Khi nguyên nhân đã sửa: `docker restart <worker-container>`. Job đang chờ trong Redis không mất.
+6. `FAILED_JOBS`: xem lý do lỗi của job trong bull-board, sửa nguyên nhân trước khi chạy lại.
+
 ## Sao lưu và khôi phục
 
-**Trạng thái: chưa chốt.** Chưa có chủ sở hữu, RPO, lịch, thời gian giữ, và nơi lưu.
+**Trạng thái:** công cụ đã có trong repo (`scripts/db-backup.mjs`, `scripts/db-restore.mjs`, `scripts/db-dump-tools.mjs`), đã diễn tập local ngày 2026-11-30. Chủ sở hữu, nơi lưu ngoài máy, mã hóa, RPO và lịch chưa chốt; đây là việc của chủ hạ tầng.
 
-Mục tiêu trước pilot (tuần 9 theo phase 01):
-- Chốt chủ sở hữu sao lưu PostgreSQL và object storage.
-- Chốt RPO và lịch.
-- Diễn tập khôi phục trên staging. Diễn tập phải xong **trước khi nạp dữ liệu thật đầu tiên**.
-- Mỗi lần phát hành có bản `pg_dump` trước migration (bước 3 của quy trình).
+Trước pilot (tuần 9 theo phase 01):
+- Chốt chủ sở hữu, nơi lưu off-site, mã hóa (age, gpg hoặc bucket), RPO và lịch. Dump chứa dữ liệu cá nhân. `backups/` đã gitignore và không đưa vào artifact CI.
+- Diễn tập khôi phục trên staging, xong **trước khi nạp dữ liệu thật đầu tiên**.
+- Mỗi lần phát hành chạy `pnpm db:backup` trước migration (bước 3 của quy trình).
+
+### Sao lưu
+
+```bash
+set -a; . <env-file>; set +a   # DATABASE_URL vào tiến trình, không in giá trị
+pnpm db:backup --confirm-target <host>:<port>/<database> [--via local|docker] [--container <name>] [--out-dir backups] [--keep 7]
+```
+
+- `--confirm-target` phải khớp đúng dòng `DB target` in ra (hoặc đặt `BACKUP_CONFIRM_TARGET`).
+- Đầu ra: `<database>-YYYYMMDD-HHmmss.dump` (UTC, `pg_dump -Fc`) và `.dump.json` (số dòng các bảng chính, danh sách migration, sha256, số byte; không có secret). Ghi vào `.partial` rồi đổi tên khi xong.
+- `--via`: mặc định `local` nếu có `pg_dump`, `psql`, `pg_restore`; không thì `docker`. `docker` chỉ dùng khi host của `DATABASE_URL` là `localhost` hoặc `127.0.0.1`. Máy chủ từ xa dùng `--via local`.
+- Retention: giữ `--keep` bản mới nhất (mặc định 7) cho cùng tên database và cùng `host:port`. Chỉ xóa file đúng mẫu tên và manifest của nó. Lỗi khi xóa không làm hỏng bản vừa tạo; script chỉ in cảnh báo.
+- PgBouncer: chạy thẳng tới PostgreSQL, không qua pool ở chế độ transaction. Backup giữ snapshot (`pg_export_snapshot`) trong một session.
+
+### Khôi phục
+
+```bash
+pnpm db:restore --file backups/<dump> --into <new_database> --confirm-target <host>:<port>/<new_database> [--via local|docker] [--container <name>]
+pnpm db:restore --drill --file backups/<dump> --into <database>_restore_drill_test --confirm-target <host>:<port>/<database>_restore_drill_test
+```
+
+- `--into` là tên mới, khớp `^[a-z][a-z0-9_]{0,62}$`, khác DB nguồn và DB trong `DATABASE_URL`. Script không ghi đè DB đã có.
+- Trước khi restore, dump phải khớp `.json` (kích thước, sha256). Không khớp thì không restore.
+- Xác nhận: gõ đúng `host:port/<into>`, hoặc `--confirm-target`. Không có TTY và không có `--confirm-target` thì không restore.
+- Restore dùng `pg_restore --no-owner --no-privileges`. Sau đó so migration và số dòng với manifest.
+- Cần quyền `CREATEDB`: dùng URL của owner hoặc migrate role.
+- `--drill`: restore, kiểm, rồi xóa DB `_restore_drill_test`.
+- Trỏ app vào DB đã khôi phục: đổi tên DB trong `DATABASE_URL` của api và worker, khởi động lại. Thay DB gốc là thao tác tay của chủ sở hữu sau khi đã kiểm.
+
+| Mã | Lệnh | Ý nghĩa |
+|---|---|---|
+| 0 | cả hai | Thành công. Restore in `verify ok` |
+| 1 | cả hai | Lỗi khi chạy: pg tools, kết nối, hoặc DB `--into` đã tồn tại. Backup xóa `.partial` |
+| 2 | cả hai | Sai tham số, thiếu `DATABASE_URL`, thiếu dump hoặc manifest, manifest hỏng, tên `--into` sai, dump không khớp manifest |
+| 3 | cả hai | Xác nhận đích không khớp, hoặc không có xác nhận |
+| 4 | restore | Verify lệch migration hoặc số dòng. DB được giữ để kiểm, không trỏ app vào |
+| 5 | restore | Diễn tập: không xóa được DB `_restore_drill_test`. Xóa tay |
+| 130 | restore | Bị ngắt (SIGINT). Diễn tập đã xóa DB tạm. Restore thường để DB dở, xóa tay |
+
+Diễn tập local 2026-11-30: backup rồi `restore --drill` đạt, số migration và số dòng khớp, DB tạm đã xóa. Trên Windows không có pg tools, script gọi `docker exec` qua WSL; mật khẩu chỉ đi qua biến môi trường.
 
 ## Cổng nghiệm thu ra mắt (phase 12)
 
@@ -620,6 +706,9 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | Ảnh dev không hiện (`STORAGE_DRIVER=local`) | api không chạy, hoặc thư mục `UPLOAD_LOCAL_DIR` không nằm cùng repo root với worker | Kiểm `apps/api/uploads/public/` có file không. Api và worker đều tính đường dẫn từ repo root |
 | Đăng ký, gửi lại hoặc quên mật khẩu trả 503 `SERVICE_UNAVAILABLE` | Redis lỗi ở đường fail-closed | Khôi phục Redis. Đăng nhập, xác minh và đặt lại không bị ảnh hưởng (fail open) |
 | Người dùng không nhận thư | Vượt `publicAuth.mail.emailMaxRequests` trong cửa sổ, worker chưa chạy, SMTP lỗi, hoặc thư vào spam | Xem log `public mail processed` (`outcome`). Chỉnh ngưỡng ở `/settings` nếu cần |
+| `/api/v1/health/jobs` trả 503 với `WORKER_STALE` | Worker dừng hoặc treo, hoặc Redis không đọc được | [Runbook: worker không khỏe](#runbook-worker-không-khỏe) |
+| `/api/v1/health/jobs` trả 503 với `FAILED_JOBS` hoặc `REVALIDATE_BACKLOG` | Job lỗi hoặc backlog vượt ngưỡng | Xem lý do lỗi trong bull-board. Ngưỡng ở biến `JOB_ALERT_*` |
+| `pnpm db:restore` thoát `4` | Verify lệch migration hoặc số dòng | Không trỏ app vào DB đó. So manifest, diễn tập lại từ dump khác |
 | Link xác minh hoặc đặt lại báo `INVALID_TOKEN` | Quá hạn (24 giờ với xác minh, 1 giờ với đặt lại) hoặc đã dùng | Gửi lại thư từ trang tương ứng |
 
 ## Việc còn mở
@@ -630,11 +719,11 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 2 | Traefik có ghi đè XFF do client gửi không; có tin forwarded headers không | Review M7, phase 01 | Chốt giá trị `TRUST_PROXY_HOPS` theo kết quả |
 | 3 | Tên DNS `api` có đụng service khác trên `dokploy-network` không | Review H3 | Alias riêng, hoặc Isolated Deployment |
 | 4 | Build image trên Dokploy hay ở CI kèm registry | Phase 01 rủi ro | Chưa chốt |
-| 5 | Chủ sở hữu, RPO, lịch, nơi lưu sao lưu | Phase 01 bước 15 | Chưa chốt |
+| 5 | Chủ sở hữu, RPO, lịch, nơi lưu off-site và mã hóa dump. Công cụ đã có ([Sao lưu](#sao-lưu-và-khôi-phục)) | Phase 01 bước 15; plan 261130 phase 13 | Chưa chốt (việc của chủ sở hữu) |
 | 6 | Thiết kế upload | Phase 04 (2026-11-12) | Đã chốt (b): ảnh đi qua API. Không còn việc mở |
 | 7 | Hạ tầng PostgreSQL, Redis, MinIO có dùng chung không; role và quyền | Phase 01 bước 15 | Chưa có câu trả lời |
 | 8 | Client chưa truyền `ADMIN_PUBLIC_URL` trong compose (phase 01 bảng biến có ghi) | So sánh compose với bảng phase | Thêm nếu client cần đọc |
-| 9 | CI (`.github/workflows/ci.yml`) chỉ chạy khi push lên `main` hoặc mở PR. Repo hiện có remote `origin`; chưa có bằng chứng workflow GitHub thành công trong đợt này | Kiểm git baseline 2026-11-19 | Xác minh lượt CI thực tế trên GitHub khi phát hành |
+| 9 | CI (`.github/workflows/ci.yml`) chỉ chạy khi push lên `main` hoặc mở PR. Repo hiện có remote `origin`; chưa có bằng chứng workflow GitHub thành công trong đợt này | Kiểm git baseline 2026-11-19 | Xác minh lượt CI thực tế trên GitHub khi phát hành, gồm job `client-e2e` (chưa có lượt đầu) và chạy actionlint trên `ci.yml` (docker qua WSL bị từ chối, chưa chạy). Chọn chạy job trên mọi PR (mặc định) hay chỉ `main` |
 | 10 | Tạo admin đầu tiên trong container `api` chưa kiểm chứng | [Tạo admin đầu tiên](#tạo-admin-đầu-tiên) | Thử trên staging |
 | 11 | Deploy staging: chưa áp dụng migration nào trong 18 migration hiện có của repo; xem thứ tự trong [system-architecture](./architecture-data-and-media.md#dữ-liệu). Đợt 2026-11-19 chỉ migrate đủ 18 trên `localhost:5433/kamito_tt_phase12_test`; hai migration mới chưa áp dụng DB dev | Phase 03–12; [báo cáo API thật](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-phase-12-real-api.md) | Xác nhận target và sao lưu trước khi deploy đúng thứ tự; sau migrate chạy seed danh mục |
 | 12 | Sharp trên image Alpine (`node:24.22.3-alpine3.23`) chưa kiểm chứng | Phase 04 | Build image rồi xử lý một ảnh thật trong container api và worker trước khi dựa vào upload |
@@ -650,7 +739,7 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 22 | `API_FETCH_TIMEOUT_MS` giữ ở env vì giới hạn request bootstrap API/settings | Đã đối chiếu 2026-11-15 | Không còn chờ quyết định; xem `plans/reports/reviewer-261115-phase08-review-debt-audit.md`. Timeout của revalidation nền do Next điều khiển vẫn là giới hạn riêng |
 | 23 | Phase 12 chưa nghiệm thu trên staging: CSP enforce, hiệu năng/axe/tải, E2E toàn luồng, rollback/restore | Phase 12 | Lighthouse/axe local ngày 2026-11-20 đã có bằng chứng; tiếp tục cổng [ra mắt](#cổng-nghiệm-thu-ra-mắt-phase-12) trên môi trường phát hành, không dùng local để đóng staging |
 | 24 | Tài khoản người xem: SMTP production, SPF/DKIM/DMARC, trang `chinh-sach-bao-mat`, migration `20261128130000_add_public_auth` và `20261128140000_public_auth_expiry_indexes`, env mới trên staging chưa làm | [Cổng tài khoản người xem](#cổng-tài-khoản-người-xem) | Làm theo cổng trước khi mở đăng ký |
-| 25 | Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`; chưa có CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Quyết định sau khi có dữ liệu staging |
+| 25 | ~~Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`~~. Đã đóng 2026-11-30 bằng job `client-e2e` (lượt GitHub đầu tiên còn chờ) | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Còn mở, không thuộc CI: CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản. Quyết định sau khi có dữ liệu staging |
 | 26 | Kết nối DB production: pooler có đứng giữa không, `max_connections`, số replica API (plan Q3). Quyết định `API_DB_POOL_MAX` và việc chuyển ba timeout sang role | Phase 03 (`plans/261130-0948-match-day-hardening-and-feature-program`) | Trả lời trước staging; làm [checklist kết nối database](#checklist-kết-nối-database) |
 
 ## Liên quan

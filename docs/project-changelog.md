@@ -3,6 +3,44 @@
 > Cập nhật: 2026-11-30. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-11-30 — Match-day hardening, nhóm D và E: nhập tỷ số, làm mới danh sách, cảnh báo job, sao lưu, CI Playwright (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm D: phase 10–12; nhóm E: phase 13–14). Commit: `7691364` (phase 10, làm mới danh sách và thứ tự server), `1a538fb` (phase 11, nhập tỷ số), `405bb52` (phase 12, theo dõi lỗi và cảnh báo job), `6e8eb5c` (phase 13, sao lưu và khôi phục), `66bd539` (phase 14, job `client-e2e`). Gate tổng hợp phase 15 đang chạy. Chưa deploy staging.
+
+### Thêm
+- **Lưu ván tự bắt đầu trận** (`1a538fb`): `save-progress` với ≥1 ván trên trận `SCHEDULED` đặt `LIVE` trong cùng transaction. Nút "Bắt đầu" là hành động chính. Hàng danh sách có nút "Bắt đầu" hoặc "Nhập"/"Xem".
+- **Bản nháp và đối chiếu** (`1a538fb`): tỷ số đang nhập giữ trong `localStorage` theo trận và phiên bản, hết hạn 24 giờ, xóa khi xác nhận, khi bỏ và khi đăng xuất chủ động. Khi mất phản hồi, ghi đã vào thì báo "Đã lưu tạm"; lưu tự động của chính mình được gửi lại đúng một lần.
+- **Xác nhận an toàn** (`1a538fb`): xác nhận dùng phiên bản đang thấy lúc mở hộp xác nhận. Người khác sửa sau đó thì nhận 409 và không bị ghi đè. Thêm banner "Trận đã đổi trên máy khác", lỗi bỏ trận trong modal, và hộp sao chép được "Báo quản trị viên mở lại trận" cho người không có quyền `reopen`.
+- **Danh sách làm mới** (`7691364`): danh sách nhập tỷ số và lưới session hôm nay đọc lại mỗi 15 giây khi giải đang diễn ra, và khi quay lại tab. Yêu cầu nền không gia hạn phiên. Hết phiên thì dừng và yêu cầu đăng nhập lại.
+- **Thứ tự từ server** (`7691364`): `GET /admin/events/:id/matches` nhận `sort` cho cả `filter[sessionId]`. `include=none` bỏ `conflicts[]`. Danh sách nhập tỷ số dùng `include=none`.
+- **Theo dõi lỗi, tùy chọn** (`405bb52`): Sentry-compatible cho api, worker, client và admin. Tắt khi không có DSN. Scrubber allowlist, không tracing, không trace header, không session trình duyệt, unhandled rejection strict ở Node.
+- **Cảnh báo job** (`405bb52`): `GET /api/v1/health/jobs` (monitor nội bộ), `GET /api/v1/admin/job-health` và thẻ "Hàng đợi xử lý" trên dashboard. Worker có heartbeat, `/health` trả 503 khi Redis không sẵn sàng quá 30 giây, và dừng song song có deadline 20 giây.
+- **Sao lưu và khôi phục** (`6e8eb5c`): `pnpm db:backup`, `pnpm db:restore` (có `--drill`), giữ 7 bản mới nhất theo `--keep`, `backups/` đã gitignore.
+- **CI** (`66bd539`): job `client-e2e` trong `.github/workflows/ci.yml`. Chạy `tests/e2e` với `CSP_MODE=enforce` và build production.
+
+### Breaking và lưu ý
+- Env mới, đều tùy chọn: `ERROR_TRACKING_DSN`, `ERROR_TRACKING_BROWSER_DSN`, `JOB_ALERT_*`, `WORKER_HEARTBEAT_*`, `WORKER_SHUTDOWN_DEADLINE_MS`. Không đặt DSN thì hành vi như trước. `APP_ENV` là bắt buộc trong compose cho api, worker và client.
+- Không có migration mới trong nhóm D và E. Lockfile thêm `@sentry/node` và `@sentry/browser` ở 11.13.0.
+- `save-progress` lần đầu trên trận `SCHEDULED` bắt đầu trận. Danh sách ván rỗng trên `SCHEDULED` vẫn trả 409.
+- Worker `/health` có thể trả 503 (trạng thái `down`) khi Redis không sẵn sàng quá 30 giây. Trước đây chỉ có `degraded` với 200.
+- Compose đặt `stop_grace_period: 30s` cho worker.
+
+### Giới hạn đã biết
+- Bản nháp chỉ ở một trình duyệt. "Trận kế tiếp" có thể mất khi trận đầu của danh sách phân trang chưa `ready` (hiếm).
+- Các polling admin còn lại (ranking, import, tin liên hệ) chưa gắn header nền: W8.
+- Dải kết quả công khai không làm mới khi bắt đầu và lưu ván: W3 P16 (xem mục 2026-11-30 nhóm C).
+- Chưa có lượt GitHub Actions đầu tiên cho `client-e2e`. `actionlint` chưa chạy (docker qua WSL bị từ chối). `docker compose config` chưa kiểm trên máy này.
+- Chưa đo số liệu first-load JS. Browser SDK nằm trong chunk động.
+- Nhà cung cấp error tracking (sentry.io hoặc GlitchTip) và DSN: quyết định của chủ sở hữu.
+
+### Kiểm chứng
+- API: `match-progress-auto-start` 4/4 (HEAD 2 lỗi); `admin-match-list-order` 6/6 (HEAD 2 lỗi); `error-tracking` 3 và `job-health` 5 mới đạt.
+- Admin: unit 155/155 (score draft, draft storage, reconcile); browser `score-drawer-hardening` 16/16 (HEAD 0/16); `results-refresh` 8/8; `failed-jobs-card` 8/8.
+- Shared 170, worker 109, client 301, admin node 142 (báo cáo P12).
+- Diễn tập sao lưu local (`tester-261130-backup-restore-drill.md`): backup, rồi `restore --drill` khớp migration và số dòng, DB tạm đã xóa.
+- E2E CI tương đương (`tester-261130-client-e2e-ci-equivalent.md`): 170 ca, 154 đạt, 16 bỏ qua theo thiết kế, 0 lỗi, 297 giây.
+- Review: `plans/261130-0948-match-day-hardening-and-feature-program/reports/code-reviewer-261130-p10-results-list.md` đến `code-reviewer-261130-p14-playwright-ci.md`. Các lỗi được review nêu trong P12 (strict rejection, deadline và grace) đã sửa trong code.
+
 ## 2026-11-30 — Match-day hardening, nhóm C: ghi sau commit, xếp tự động, tổng ván trực tiếp (đã commit)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm C: phase 07–09, cộng sửa test). Commit: `1c2ee2d` (phase 07, `CommittedWriteRunner`), `239bfa7` (phase 08, áp dụng xếp tự động một lượt ghi), `1e49206` (phase 09, tổng ván trực tiếp trên site), `4d876a6` (sửa test xếp hạng: chờ đúng job của burst). Tài liệu cập nhật: [code-standards](./code-standards.md#ghi-sau-commit-và-committedwriterunner-nhóm-c), [system-architecture](./system-architecture.md#ghi-sau-commit-và-committedwriterunner-nhóm-c), [architecture-competition-and-public](./architecture-competition-and-public.md#ghi-sau-commit-committedwriterunner-nhóm-c), [scheduling](./scheduling.md#xếp-tự-động-và-áp-dụng), [match-results](./match-results.md), [public-site](./public-site.md#tổng-số-ván-trên-site-nhóm-c).
