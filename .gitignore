@@ -24,3 +24,6 @@ GEMINI.md
 test-results/
 playwright-report/
 .playwright-mcp/
+
+# Local database dumps (contain PII)
+/backups/
