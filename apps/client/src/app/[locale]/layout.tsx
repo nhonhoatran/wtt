@@ -7,6 +7,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
+import { ErrorTrackingInit } from '../../components/layout/error-tracking-init';
 import { SiteFooter } from '../../components/layout/site-footer';
 import { SiteHeader } from '../../components/layout/site-header';
 import { getDictionary } from '../../i18n/get-dictionary';
@@ -44,10 +45,12 @@ export default async function LocaleLayout({
   if (!isLocale(locale)) notFound();
   const signedIn = (await cookies()).has(PUBLIC_SESSION_COOKIE);
   const t = getDictionary(locale);
+  const trackingDsn = serverEnv.errorTrackingBrowserDsn();
   const [siteName, display] = await Promise.all([getSiteName(locale), getSiteChromeDisplay()]);
   return (
     <html lang={locale} className={archivo.className}>
       <body>
+        {trackingDsn && <ErrorTrackingInit dsn={trackingDsn} environment={serverEnv.errorTrackingEnvironment()} />}
         <SiteHeader locale={locale} siteName={siteName} t={t} display={display} signedIn={signedIn} />
         {children}
         <SiteFooter siteName={siteName} locale={locale} t={t} display={display} />

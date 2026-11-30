@@ -45,3 +45,19 @@ describe('page CSP configuration', () => {
     expect(pageCsp(new Headers(), { ...production, VIDEO_EMBED_HOSTS: '' }).value).toContain("frame-src 'none'");
   });
 });
+
+describe('error tracking collector in connect-src', () => {
+  const connectSrc = (env: Parameters<typeof pageCsp>[1]) => pageCsp(new Headers(), env).value.split('; ').find((part) => part.startsWith('connect-src '));
+
+  it('adds the browser DSN origin only when it is set and valid', () => {
+    expect(connectSrc(production)).toBe("connect-src 'self'");
+    expect(connectSrc({ ...production, ERROR_TRACKING_BROWSER_DSN: 'https://key@o1.ingest.example.test/42' })).toBe("connect-src 'self' https://o1.ingest.example.test");
+    expect(connectSrc({ ...production, ERROR_TRACKING_BROWSER_DSN: 'http://public@127.0.0.1:47811/1' })).toBe("connect-src 'self' http://127.0.0.1:47811");
+  });
+
+  it('ignores an invalid DSN so it cannot widen the policy', () => {
+    for (const dsn of ['', 'not a url', 'javascript:alert(1)', "https://x.test; script-src *"]) {
+      expect(connectSrc({ ...production, ERROR_TRACKING_BROWSER_DSN: dsn })).toBe("connect-src 'self'");
+    }
+  });
+});

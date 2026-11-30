@@ -15,6 +15,12 @@ export const workerEnvSchema = z
     QUEUE_PREFIX: requiredString,
     REDIS_EVICTION_CHECK_OVERRIDE: z.string().optional(),
     WORKER_HEALTH_PORT: z.coerce.number().int().positive().default(3010),
+    // Unset = error tracking off (no SDK init, no network call).
+    ERROR_TRACKING_DSN: z.string().url().optional(),
+    WORKER_HEARTBEAT_INTERVAL_SECONDS: positiveInt.default(10),
+    WORKER_SHUTDOWN_DEADLINE_MS: positiveInt.default(20_000),
+    // Same variable as the API: the beat key must outlive the stale threshold so the API's own check decides.
+    WORKER_HEARTBEAT_STALE_SECONDS: positiveInt.default(60),
     ...storageEnvShape,
     UPLOAD_MAX_IMAGE_BYTES: positiveInt,
     UPLOAD_ALLOWED_IMAGE_TYPES: csvList,

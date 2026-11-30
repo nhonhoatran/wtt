@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/page-header';
 import { StatCard } from '../../components/stat-card';
 import type { CurrentUser } from '../../providers/current-user';
 import { DASHBOARD_SUMMARY_KEY, type DashboardSummary } from './dashboard-types';
+import { FailedJobsCard } from './failed-jobs-card';
 import { LiveEventsCard } from './live-events-card';
 import { todayText } from './pending-match-status';
 import { OnlineRequestsCard } from './online-requests-card';
@@ -75,6 +76,7 @@ export function DashboardPage({ user }: { user: CurrentUser }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: token.margin }}>
             <QuickActionsCard permissions={user.permissions} />
             <OnlineRequestsCard />
+            <FailedJobsCard />
             {has('audit-logs.list') && data && data.recentActivityLimit > 0 && <RecentActivityCard limit={data.recentActivityLimit} />}
           </div>
         </Col>

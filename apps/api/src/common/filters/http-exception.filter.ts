@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { safeErrorSummary } from '@kamito/shared';
+import { apiErrorReporter } from '../error-tracking/api-error-tracking.js';
 import { mapDbError, type ErrorResult } from './db-error-map.js';
 
 export { DB_BUSY_RETRY_AFTER_SECONDS, isRetryableDbConflict } from './db-error-map.js';
@@ -58,6 +59,25 @@ export function toErrorBody(exception: unknown): ErrorResult {
   };
 }
 
+/** Deliberate 5xx codes that can repeat on every poll while a dependency is away: reported at most once a minute. */
+const THROTTLED_REPORT_CODES = new Set(['QUEUES_UNAVAILABLE']);
+const REPORT_GAP_MS = 60_000;
+const lastReport = new Map<string, number>();
+
+function reportThrottled(code: string): boolean {
+  if (!THROTTLED_REPORT_CODES.has(code)) return true;
+  const now = Date.now();
+  if (now - (lastReport.get(code) ?? 0) < REPORT_GAP_MS) return false;
+  lastReport.set(code, now);
+  return true;
+}
+
+/** Route template only (never the URL): ids, slugs and query strings can be personal data. */
+function routeTemplate(req: Request | undefined): string | undefined {
+  const path = (req?.route as { path?: unknown } | undefined)?.path;
+  return typeof path === 'string' ? path : undefined;
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
@@ -69,7 +89,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (body.error.code === 'DB_BUSY_RETRY') this.logger.warn({ msg: 'database busy', ...detail });
     else if (status >= HttpStatus.INTERNAL_SERVER_ERROR) this.logger.error({ msg: 'request handler failed', ...detail, err: safeErrorSummary(exception) });
     else if (logDetail) this.logger.warn({ msg: 'database error mapped', ...detail });
-    const res = host.switchToHttp().getResponse<Response>();
+    const http = host.switchToHttp();
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR && body.error.code !== 'DB_BUSY_RETRY' && reportThrottled(body.error.code)) {
+      const route = routeTemplate(http.getRequest<Request | undefined>());
+      apiErrorReporter.report(exception, route ? { route } : undefined);
+    }
+    const res = http.getResponse<Response>();
     if (headers) res.set(headers);
     res.status(status).json(body);
   }

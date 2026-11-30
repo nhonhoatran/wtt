@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { errorTrackingDsnOrigin } from '@kamito/shared';
 
-type CspEnvironment = Partial<Record<'CSP_MODE' | 'NODE_ENV' | 'VIDEO_EMBED_HOSTS', string>>;
+type CspEnvironment = Partial<Record<'CSP_MODE' | 'NODE_ENV' | 'VIDEO_EMBED_HOSTS' | 'ERROR_TRACKING_BROWSER_DSN', string>>;
 export type CspMode = 'report-only' | 'enforce';
 
 export function cspMode(value: string | undefined): CspMode {
@@ -22,6 +23,8 @@ export function pageCsp(incoming: Headers, env: CspEnvironment = process.env) {
   const mode = cspMode(env.CSP_MODE);
   const nonce = randomBytes(16).toString('base64');
   const frames = videoFrameOrigins(env.VIDEO_EMBED_HOSTS);
+  // The browser SDK posts to the collector; only a valid http(s) DSN adds its origin.
+  const collector = errorTrackingDsnOrigin(env.ERROR_TRACKING_BROWSER_DSN);
   const value = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
@@ -30,7 +33,7 @@ export function pageCsp(incoming: Headers, env: CspEnvironment = process.env) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${collector ? ` ${collector}` : ''}`,
     `frame-src ${frames.length ? frames.join(' ') : "'none'"}`,
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
     'report-uri /api/csp-report',

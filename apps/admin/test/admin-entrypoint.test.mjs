@@ -59,3 +59,21 @@ test('nginx import limit follows IMPORT_MAX_FILE_BYTES and rejects bad values', 
   assert.throws(() => runEntrypointFiles({ IMPORT_MAX_FILE_BYTES: '5m; evil' }));
   assert.throws(() => runEntrypointFiles({ IMPORT_MAX_FILE_BYTES: '' }));
 });
+
+test('the error tracking DSN is written under ERROR_TRACKING_DSN only when ERROR_TRACKING_BROWSER_DSN is set', () => {
+  assert.ok(!('ERROR_TRACKING_DSN' in runEntrypoint({})));
+  assert.ok(!('ERROR_TRACKING_DSN' in runEntrypoint({ ERROR_TRACKING_BROWSER_DSN: '' })));
+  const config = runEntrypoint({ ERROR_TRACKING_BROWSER_DSN: 'https://key@o1.ingest.example.test/42', ERROR_TRACKING_DSN: 'must-not-leak' });
+  assert.equal(config.ERROR_TRACKING_DSN, 'https://key@o1.ingest.example.test/42');
+  assert.ok(!JSON.stringify(config).includes('must-not-leak'));
+});
+
+test('the environment name is written only next to the DSN', () => {
+  assert.ok(!('APP_ENV' in runEntrypoint({ APP_ENV: 'staging' })));
+  const config = runEntrypoint({ ERROR_TRACKING_BROWSER_DSN: 'https://key@o1.ingest.example.test/42', APP_ENV: 'staging' });
+  assert.equal(config.APP_ENV, 'staging');
+});
+
+test('a line break in a value stays valid JSON (CR dropped, LF kept as an escaped newline)', () => {
+  assert.equal(runEntrypoint({ API_BASE_PATH: 'a\nb\r\nc' }).API_BASE_PATH, 'a\nb\nc');
+});

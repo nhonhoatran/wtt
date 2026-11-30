@@ -8,6 +8,7 @@ import type { Logger } from 'pino';
 import { readSetting } from './read-setting.js';
 import { cleanupExpiredIntents, cleanupStuckProcessing } from './processors/media-intent-cleanup-processor.js';
 import { failProcessing, processImage, type MediaProcessorDeps } from './processors/media-image-processor.js';
+import type { WorkerActivity } from './worker-activity.js';
 import type { WorkerEnv } from './worker-env.js';
 
 const CLEANUP_SCHEDULER_ID = 'media-intent-cleanup';
@@ -27,7 +28,7 @@ export function buildMediaDeps(env: WorkerEnv, prisma: PrismaClient): MediaProce
 }
 
 /** Starts the media worker (image processing + intent cleanup); the returned function stops it. */
-export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
+export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger, activity: WorkerActivity): Promise<() => Promise<void>> {
   const deps = buildMediaDeps(env, prisma);
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
 
@@ -50,6 +51,7 @@ export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: Pri
     { ...queueOptions, concurrency: env.MEDIA_WORKER_CONCURRENCY },
   );
   worker.on('error', (error) => logger.error({ err: safeErrorSummary(error) }, 'media worker error'));
+  activity.watch(worker);
   worker.on('failed', (job, error) => {
     logger.error({ jobId: job?.id, err: safeErrorSummary(error) }, 'media job failed');
     const exhausted = job && job.attemptsMade >= (job.opts.attempts ?? 1);

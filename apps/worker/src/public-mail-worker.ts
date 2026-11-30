@@ -8,6 +8,7 @@ import { redriveUnsentAccountNotices } from './public-mail/account-notice-redriv
 import { sendAccountNotice, type AccountNoticeDeps } from './public-mail/account-notice-processor.js';
 import { sendPublicMail, type PublicMailDeps } from './public-mail/public-mail-processor.js';
 import { createPublicMailTransport } from './public-mail/public-mail-transport.js';
+import type { WorkerActivity } from './worker-activity.js';
 import type { WorkerEnv } from './worker-env.js';
 
 const ACCOUNT_NOTICE_REDRIVE_ID = 'account-notice-redrive-15min';
@@ -35,7 +36,7 @@ export async function handlePublicMailJob(deps: PublicMailWorkerDeps, job: Pick<
 }
 
 /** Starts the public auth mail worker; the returned function stops it and closes its resources. */
-export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
+export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger, activity: WorkerActivity): Promise<() => Promise<void>> {
   const transport = createPublicMailTransport(env);
   const deps: PublicMailWorkerDeps = {
     prisma,
@@ -56,6 +57,7 @@ export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, prisma
     concurrency: env.PUBLIC_MAIL_WORKER_CONCURRENCY,
   });
   worker.on('error', (error) => logger.error({ err: safeErrorSummary(error) }, 'public-mail worker error'));
+  activity.watch(worker);
   worker.on('failed', (job, error) => {
     logger.warn({ jobId: job?.id, attempt: job?.attemptsMade, err: safeErrorSummary(error) }, 'public-mail job failed');
     if (job?.name !== PUBLIC_MAIL_SEND_JOB) return; // account notices keep their row: it is the outbox

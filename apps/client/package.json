@@ -18,6 +18,8 @@
     "@kamito/competition-engine": "workspace:*",
     "@kamito/shared": "workspace:*",
     "@kamito/ui-tokens": "workspace:*",
+    "@sentry/browser": "11.13.0",
+    "@sentry/node": "11.13.0",
     "ioredis": "6.0.0",
     "next": "16.4.5",
     "react": "19.3.1",

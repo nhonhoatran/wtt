@@ -23,6 +23,7 @@
     "@nestjs/common": "12.3.2",
     "@nestjs/core": "12.3.2",
     "@nestjs/platform-express": "12.3.2",
+    "@sentry/node": "11.13.0",
     "better-auth": "1.7.21",
     "bullmq": "6.5.1",
     "exceljs": "4.4.0",

@@ -9,6 +9,7 @@ import { commitImport } from './processors/import-commit-processor.js';
 import { cleanupImportFiles } from './processors/import-file-cleanup-processor.js';
 import { failImportJob, GENERIC_FAILURE } from './import/import-job-state.js';
 import { validateImport } from './processors/import-validate-processor.js';
+import type { WorkerActivity } from './worker-activity.js';
 import type { WorkerEnv } from './worker-env.js';
 
 export const VALIDATE_IMPORT_JOB = 'validate-import';
@@ -17,7 +18,7 @@ export const IMPORT_CLEANUP_JOB = 'cleanup-import-files';
 const CLEANUP_SCHEDULER_ID = 'import-file-cleanup';
 
 /** Starts the import worker (validate, commit, periodic file cleanup); the returned function stops it. */
-export async function startImportWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
+export async function startImportWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger, activity: WorkerActivity): Promise<() => Promise<void>> {
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
   const revalidateQueue = new Queue(QueueName.Revalidate, queueOptions);
   const deps: ImportDeps = {
@@ -56,6 +57,7 @@ export async function startImportWorker(env: WorkerEnv, redis: Redis, prisma: Pr
     { ...queueOptions, concurrency: env.IMPORT_WORKER_CONCURRENCY },
   );
   worker.on('error', (error) => logger.error({ err: safeErrorSummary(error) }, 'import worker error'));
+  activity.watch(worker);
   worker.on('failed', (job, error) => {
     logger.error({ jobId: job?.id, err: safeErrorSummary(error) }, 'import job failed');
     const exhausted = job && job.attemptsMade >= (job.opts.attempts ?? 1);

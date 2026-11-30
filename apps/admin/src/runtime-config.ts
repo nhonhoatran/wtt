@@ -2,6 +2,10 @@ export interface AdminRuntimeConfig {
   API_BASE_PATH: string;
   ADMIN_PUBLIC_URL: string;
   PUBLIC_SITE_URL: string;
+  /** Browser error-collector DSN; the key is absent unless the container sets one. */
+  ERROR_TRACKING_DSN?: string;
+  /** Environment name for error events; written together with the DSN. */
+  APP_ENV?: string;
 }
 
 const FALLBACK: AdminRuntimeConfig = {

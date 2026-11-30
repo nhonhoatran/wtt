@@ -7,12 +7,13 @@ import { sweepDirtySubEvents } from './processors/ranking-dirty-sweep-processor.
 import { recomputeSubEvent } from './processors/ranking-recompute-processor.js';
 import { buildSnapshot } from './processors/ranking-snapshot-processor.js';
 import type { RankingDeps } from './ranking/ranking-deps.js';
+import type { WorkerActivity } from './worker-activity.js';
 import type { WorkerEnv } from './worker-env.js';
 
 const SWEEP_SCHEDULER_ID = 'ranking-dirty-sweep';
 
 /** Starts the ranking worker (recompute, snapshot build, dirty sweep); the returned function stops it. */
-export async function startRankingWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger): Promise<() => Promise<void>> {
+export async function startRankingWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger, activity: WorkerActivity): Promise<() => Promise<void>> {
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
   const queue = new Queue(QueueName.Ranking, queueOptions);
   const deps: RankingDeps = {
@@ -46,6 +47,7 @@ export async function startRankingWorker(env: WorkerEnv, redis: Redis, prisma: P
     { ...queueOptions, concurrency: env.RANKING_WORKER_CONCURRENCY },
   );
   worker.on('error', (error) => logger.error({ err: safeErrorSummary(error) }, 'ranking worker error'));
+  activity.watch(worker);
   worker.on('failed', (job, error) =>
     logger.error({ jobId: job?.id, attempt: job?.attemptsMade, err: safeErrorSummary(error) }, 'ranking job failed'),
   );

@@ -1,30 +1,14 @@
 import { useCan } from '@refinedev/core';
 import { useQuery } from '@tanstack/react-query';
-import { Card, Flex, Skeleton, Tag, Typography } from 'antd';
-import { Link } from 'react-router';
+import { Card, Flex, Skeleton, Typography } from 'antd';
 import { apiFetch } from '../../api/http-client';
+import { CountRow } from './count-row';
 
 const PENDING_REGISTRATIONS_PATH = '/admin/registrations?page=1&pageSize=1&filter%5Bstatus%5D=PENDING';
 const PENDING_CLAIMS_PATH = '/admin/player-claims?page=1&pageSize=1&filter%5Bstatus%5D=PENDING';
 
 /** `total` of a one-row page is the cheapest way to count what waits for a decision. */
 const countOf = async (path: string) => (await apiFetch<{ total: number }>(path)).total;
-
-interface CountRowProps {
-  label: string;
-  to: string;
-  unit: string;
-  count: number | undefined;
-}
-
-function CountRow({ label, to, unit, count }: CountRowProps) {
-  return (
-    <Flex justify="space-between" align="center" gap="small">
-      <Link to={to}>{label}</Link>
-      <Tag color="gold">{`${count ?? 0} ${unit}`}</Tag>
-    </Flex>
-  );
-}
 
 /** Visitor requests waiting for the organiser; hidden from roles that can decide neither kind. */
 export function OnlineRequestsCard() {

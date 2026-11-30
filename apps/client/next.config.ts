@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // Monorepo root so standalone output traces workspace packages.
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   poweredByHeader: false,
+  // The SDK patches Node modules, so it must load from node_modules instead of the server bundle.
+  serverExternalPackages: ['@sentry/node'],
   // Test suites import other workspaces' build output; `pnpm typecheck` covers them, not image builds.
   typescript: { tsconfigPath: 'tsconfig.build.json' },
   async headers() {

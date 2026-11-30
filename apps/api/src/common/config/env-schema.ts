@@ -38,6 +38,12 @@ export const apiEnvSchema = z
     IMPORT_MAX_ROWS: positiveInt,
     PAGINATION_MAX_PAGE_SIZE: positiveInt.default(100),
     QUERY_MAX_LENGTH: positiveInt.default(100),
+    // Unset = error tracking off (no SDK init, no network call).
+    ERROR_TRACKING_DSN: z.string().url().optional(),
+    JOB_ALERT_WINDOW_MINUTES: positiveInt.default(15),
+    JOB_ALERT_FAILED_THRESHOLD: positiveInt.default(10),
+    JOB_ALERT_REVALIDATE_BACKLOG: positiveInt.default(500),
+    WORKER_HEARTBEAT_STALE_SECONDS: positiveInt.default(60),
   })
   .superRefine((env, ctx) => {
     refineStorageEnv(env, ctx);

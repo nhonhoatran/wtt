@@ -1,3 +1,5 @@
+import { errorTrackingDsnOrigin } from '@kamito/shared';
+
 const required = (name: string): string => {
   const value = process.env[name];
   if (!value) throw new Error(`Missing environment variable ${name}`);
@@ -20,4 +22,10 @@ export const serverEnv = {
   apiTimeoutMs: () => seconds('API_FETCH_TIMEOUT_MS'),
   publicRevalidateSeconds: () => seconds('PUBLIC_REVALIDATE_SECONDS'),
   matchdayRevalidateSeconds: () => seconds('MATCHDAY_REVALIDATE_SECONDS'),
+  /** Optional: undefined (tracking off) unless the variable holds a valid http(s) DSN. */
+  errorTrackingBrowserDsn: (): string | undefined => {
+    const dsn = process.env.ERROR_TRACKING_BROWSER_DSN;
+    return dsn && errorTrackingDsnOrigin(dsn) ? dsn : undefined;
+  },
+  errorTrackingEnvironment: (): string => process.env.APP_ENV || process.env.NODE_ENV || 'production',
 };

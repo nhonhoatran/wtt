@@ -50,6 +50,9 @@ export interface MenuGroupDef {
   items: MenuItemDef[];
 }
 
+/** bull-board lives on the API origin, outside the SPA router: link to it with a plain anchor. */
+export const QUEUE_DASHBOARD_PATH = '/api/v1/admin/queues';
+
 /**
  * Fixed menu groups from the plan; later phases add their items into the right group.
  * A group shows only when the role can list at least one of its items.
@@ -123,7 +126,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
       { key: 'match-formats', label: 'Thể thức trận', path: '/match-formats', resource: 'tournaments', icon: ProfileOutlined },
       { key: 'group-scoring-rules', label: 'Luật vòng bảng', path: '/group-scoring-rules', resource: 'tournaments', icon: SolutionOutlined },
       { key: 'settings', label: 'Cài đặt hệ thống', path: '/settings', resource: 'settings', icon: SettingOutlined },
-      { key: 'queues', label: 'Hàng đợi xử lý', path: '/api/v1/admin/queues', resource: 'queues', icon: InboxOutlined, external: true },
+      { key: 'queues', label: 'Hàng đợi xử lý', path: QUEUE_DASHBOARD_PATH, resource: 'queues', icon: InboxOutlined, external: true },
     ],
   },
   {
