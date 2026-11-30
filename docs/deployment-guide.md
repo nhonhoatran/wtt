@@ -607,7 +607,11 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 409 `LAST_ACTIVE_ADMIN` | Thao tác sẽ làm hệ thống không còn ADMIN đang hoạt động | Cấp ADMIN khác trước, rồi mới hạ hoặc khóa |
 | Đổi setting, replica khác chưa thấy | Kiểm request/DB và tag invalidation | API đọc DB mỗi lần, không còn cache RAM 10 giây; client JSON cache dùng Redis chung |
 | Log `login rate limit unavailable` hoặc `lockout ... unavailable` | Redis lỗi. Đăng nhập đang fail-open (không đếm, không khóa) | Khôi phục Redis. Đây là cửa mở, xem [giới hạn đã biết](./auth-and-rbac.md#giới-hạn-đã-biết) |
-| `complete` ảnh trả 503 `QUEUE_UNAVAILABLE` | api không đưa được job vào Redis | Ảnh trở về `AWAITING_UPLOAD`. Khôi phục Redis rồi bấm lại |
+| `complete` ảnh trả 503 `QUEUE_UNAVAILABLE` | api không đưa được job vào Redis trong 2 giây | Ảnh trở về `AWAITING_UPLOAD`. Khôi phục Redis rồi bấm lại |
+| Xác nhận hoặc nhập import trả 503 `QUEUE_UNAVAILABLE` | api không đưa được job vào Redis trong 2 giây | Lượt import trở về trạng thái trước. Khôi phục Redis rồi bấm lại |
+| Thông báo "Bảng xếp hạng sẽ cập nhật chậm hơn" (`RANKING_RECOMPUTE_DELAYED`) | Enqueue xếp hạng lỗi hoặc quá 2 giây. Thay đổi đã được lưu | Không cần làm ngay. Quét dirty xếp lại trong khoảng 10 phút. Kiểm bảng xếp hạng sau khi Redis ổn |
+| Admin báo "Máy chủ không phản hồi kịp" (`TIMEOUT`) | Request quá 30 giây (đọc), 75 giây (ghi) hoặc 20 giây (trong trận) | Thao tác có thể đã lưu. Kiểm dữ liệu trước khi gửi lại |
+| `/api/v1/admin/queues` không tải và không báo lỗi | Redis không sẵn sàng từ lúc API khởi động. Giới hạn đã biết (W8) | Kiểm `/api/v1/health/ready` và Redis. Chưa có xử lý trong code; nếu vẫn treo sau khi Redis lên, thử khởi động lại api (chưa kiểm chứng) |
 | Ảnh `FAILED` với `PROCESSING_TIMEOUT` | Worker chết hoặc không chạy, hoặc Redis mất job | Xem worker health và log. Tải lại ảnh. Ngưỡng ở `/settings` (`media.processingTimeoutMinutes`) |
 | Ảnh `FAILED` với `PROCESSING_ERROR` | Hết 3 lần thử, thường do storage hoặc DB lỗi kéo dài | Kiểm `/api/v1/health/ready`, mục `storage` và `database`. Tải lại ảnh |
 | Ảnh `FAILED` với `NOT_AN_IMAGE` hoặc `TOO_LARGE` | Định dạng ngoài `UPLOAD_ALLOWED_IMAGE_TYPES`, hoặc quá 40 triệu điểm ảnh | Dùng ảnh khác |

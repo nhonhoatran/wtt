@@ -12,6 +12,7 @@
 - [Tìm kiếm](#tìm-kiếm)
 - [API công khai](#api-công-khai)
 - [Nội dung công khai (phase 11)](#nội-dung-công-khai-phase-11)
+- [Nhãn vòng trên site (phase 05)](#nhãn-vòng-trên-site-phase-05)
 - [Xếp hạng và hồ sơ VĐV (phase 10)](#xếp-hạng-và-hồ-sơ-vđv-phase-10)
 - [Tài khoản người xem](#tài-khoản-người-xem)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
@@ -252,6 +253,13 @@ Admin chạy ứng dụng thật với API/media mẫu: 8/8 ca browser đạt, g
 Sáu package shared, DB, API, worker, admin và client đều typecheck/lint/build đạt. Admin có 6 kiểm tra Windows (3 image policy, 3 hồi quy TipTap thật) và 5 kiểm tra WSL entrypoint, nằm trong tổng 383 kiểm tra mã nguồn/script ở trên. Các lượt browser dùng dữ liệu mẫu được tính riêng.
 
 Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đợt phase 12 tiếp theo đã chạy API tích hợp thật **32 ca duy nhất/7 file** và ba suite Playwright công khai thật **55 đạt/5 bỏ qua có chủ đích theo viewport/0 lỗi** với Next production, API dist, PostgreSQL/Redis local và storage local. Chỉ iframe nhà cung cấp YouTube được thay bằng fixture. Đã kiểm nhãn tiếng Anh, canonical/hreflang, Twitter/JSON-LD, sitemap, header và CSP report-only. Không suy kết quả này thành toàn bộ ma trận CMS, worker hẹn giờ, storage/CDN S3 thật, nhiều replica, IP qua Traefik/CDN hoặc staging. Xem [API thật](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-phase-12-real-api.md), [Playwright thật](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-2234-phase-12-bilingual-public-e2e.md) và [UI mock lịch sử](../plans/reports/tester-261119-phase-11-cms-mock-ui.md).
+
+## Nhãn vòng trên site (phase 05)
+
+- Mọi nhãn vòng đi qua `roundLabel(t, code, number)` (`apps/client/src/i18n/render-bracket-labels.ts`), dựa trên `describeRoundCode` của `@kamito/competition-engine`. Dùng ở nhánh, thẻ trận, dải kết quả, đường đi của trận, sidebar và tóm tắt trận. Bảng nhãn theo mã: [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05).
+- Client truyền `round.number` của trận. Vì vậy `QF-k` trên thẻ trận hiện "Lượt {số thứ tự trong mục}".
+- Mã không khớp parser (`R8`, `R24`…) rơi về `rounds.R` ("Vòng {n}" hoặc "Round of {n}"). Mã lạ hoàn toàn được hiện nguyên.
+- **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng dùng `rankingStageLabel` (`apps/client/src/i18n/ranking-stage-label.ts`) truyền số k của `QF-k` làm `number`. Bảng hiện QF-3 là "Lượt 3", còn thẻ trận cùng vòng hiện "Lượt 1". Hai nơi không khớp nhau cho tới khi sửa.
 
 ## Xếp hạng và hồ sơ VĐV (phase 10)
 

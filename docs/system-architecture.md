@@ -11,6 +11,7 @@
 - [Luồng khởi động](#luồng-khởi-động)
 - [Health endpoints](#health-endpoints)
 - [Kết nối database và timeout (phase 03)](#kết-nối-database-và-timeout-phase-03)
+- [Queue producer và request admin (phase 04, 06)](#queue-producer-và-request-admin-phase-04-06)
 - [Dữ liệu](./architecture-data-and-media.md#dữ-liệu)
 - [Upload ảnh (phase 04)](./architecture-data-and-media.md#upload-ảnh-phase-04)
 - [Vận động viên và đăng ký (phase 05)](./architecture-players-and-imports.md#vận-động-viên-và-đăng-ký-phase-05)
@@ -162,6 +163,22 @@ Health không được ghi log (`autoLogging.ignore`). Admin và client không c
 - **Ngân sách.** Tổng kết nối = replica API × `API_DB_POOL_MAX` + `WORKER_DB_POOL_MAX` + migrate, phải dưới `max_connections`.
 - **Ánh xạ lỗi** (503 `DB_BUSY_RETRY`, 409 `CONCURRENT_UPDATE_RETRY`, fallback 404/409): [code-standards](./code-standards.md#lỗi-database-phase-03).
 - **Bảng biến và checklist trước deploy:** [deployment-guide](./deployment-guide.md#kết-nối-database-api-và-worker), [checklist](./deployment-guide.md#checklist-kết-nối-database).
+
+## Queue producer và request admin (phase 04, 06)
+
+- **Producer của api fail fast.** Mọi producer tạo bằng `createProducerQueue` (`apps/api/src/modules/queue/producer-queue.ts`): không offline queue, enqueue trần 2 giây. Redis tắt thì thao tác đã commit không treo. Mỗi nơi phản hồi khác nhau:
+
+| Producer | Khi enqueue lỗi hoặc quá 2 giây | Chi tiết |
+|---|---|---|
+| Import (validate, commit) | 503 `QUEUE_UNAVAILABLE`, lượt về trạng thái trước | [architecture-players-and-imports](./architecture-players-and-imports.md#queue-import) |
+| Xử lý ảnh | 503 `QUEUE_UNAVAILABLE`, ảnh về `AWAITING_UPLOAD` | [architecture-data-and-media](./architecture-data-and-media.md#upload-ảnh-phase-04) |
+| Dựng lại xếp hạng | 200 kèm `RANKING_RECOMPUTE_DELAYED`; dirty mark giữ để quét lại | [architecture-competition-and-public](./architecture-competition-and-public.md#tính-lại-xếp-hạng-và-queue-phase-06) |
+| Chụp kỳ xếp hạng | 503 `QUEUE_UNAVAILABLE` | [architecture-competition-and-public](./architecture-competition-and-public.md#tính-lại-xếp-hạng-và-queue-phase-06) |
+| Revalidate | 200 kèm `PUBLIC_REFRESH_DELAYED` | [cache-revalidation](./cache-revalidation.md) |
+| Thư tài khoản người xem | 202; dòng outbox bị xóa | [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public) |
+
+- **Request admin.** Timeout theo loại request (đọc 30 giây, ghi 75 giây, trong trận 20 giây), header nền `x-kamito-background` để polling không gia hạn phiên, và modal đăng nhập lại khi hết phiên giữa lúc làm việc. Chi tiết: [code-standards](./code-standards.md#request-và-ghi-ở-admin-phase-04), [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc).
+- **Giới hạn đã biết (W8):** worker-side producer chưa qua factory; bull-board vẫn chờ nếu Redis không sẵn sàng từ lúc API khởi động; polling admin còn lại chưa gắn header nền.
 
 ## Dữ liệu
 

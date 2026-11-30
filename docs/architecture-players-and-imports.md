@@ -117,7 +117,7 @@ Tên queue khai trong `packages/shared/src/queue-names.ts` (`QueueName.Import = 
 | `cleanup-import-files` | — (scheduler `import-file-cleanup`) | — | theo lịch |
 
 - Số job song song: `IMPORT_WORKER_CONCURRENCY` (mặc định 1). Chu kỳ dọn: `IMPORT_CLEANUP_INTERVAL_MINUTES` (mặc định 60).
-- Nếu `queue.add` lỗi, API trả status về trạng thái cũ (chỉ khi lượt còn đúng trạng thái và `attemptNo` của request đó) và trả 503 `QUEUE_UNAVAILABLE`.
+- Nếu `queue.add` lỗi hoặc quá 2 giây (`PRODUCER_ENQUEUE_TIMEOUT_MS`), API trả status về trạng thái cũ (chỉ khi lượt còn đúng trạng thái và `attemptNo` của request đó) và trả 503 `QUEUE_UNAVAILABLE`. Producer không có offline queue, nên request không treo khi Redis tắt (phase 06).
 
 ### Thứ tự khóa
 

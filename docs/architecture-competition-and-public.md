@@ -117,3 +117,19 @@ Lịch công khai: `PublicScheduleQuery` trong `public-competition` đọc lịc
 
 `public-players` lọc và sắp xếp tên/hạng tại PostgreSQL trước phân trang. Hồ sơ chuẩn dùng `p-<UUID>` (`publicPlayerSlug` trong shared), không lộ slug sinh từ tên thật. Query đệ quy giải chuỗi gộp có chống vòng lặp; slug cũ hoặc hồ sơ đã gộp trả `{redirectTo}` khi đích công khai. Proxy Next chuyển 301; đích ẩn/ngừng hoạt động trả null và trang Next 404. Hồ sơ chuẩn có 3 truy vấn SQL: thông tin + setting, hạng, giải đã đăng ký; lịch sử kết quả phân trang ở endpoint riêng, chỉ trận `OFFICIAL` không BYE/void trong giải và draw công khai.
 Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ảnh, vẫn có tên trong kết quả; không SĐT/email/ngày-năm sinh. Consent 2026-11-27: BTC giữ bằng chứng ngoài ứng dụng, chỉ bật hồ sơ mới sau xác nhận; giữ `player.showAge=false`, `noindex=true`, không Person/sitemap, không model consent/backfill. [Quyết định](../plans/261127-debt-closure/btc-consent-decisions.md). Cache gắn tag hồ sơ + `players/rankings/events/settings`; mutation gửi slug cũ và ID chuẩn. Điểm tab Thông tin lấy phiên bản tại `endDate`; `rankingRules.write` refresh sau lưu ma trận. Hợp đồng: `packages/shared/src/public-ranking-contract.ts`.
+
+### Tính lại xếp hạng và queue (phase 06)
+
+Thao tác đã commit đánh dấu `rankingDirtyAt` trên sub-event, rồi gọi `RankingEnqueueService.enqueueRecompute` (`apps/api/src/modules/ranking-jobs/ranking-enqueue.service.ts`). Hàm này không ném lỗi. Enqueue lỗi hoặc quá 2 giây thì response đã commit mang cảnh báo `RANKING_RECOMPUTE_DELAYED`, và dirty mark vẫn còn.
+
+Job dựng lại có `jobId` duy nhất và dedupe theo sub-event (`deduplication.id = rank-se-<subEventId>`, `keepLastIfActive`):
+
+| Khi enqueue mới đến | Kết quả |
+|---|---|
+| Job cùng sub-event đang chờ | Bỏ enqueue mới. Job chờ đọc DB lúc chạy nên đã bao gồm thay đổi |
+| Job đang chạy | Xếp đúng một lần chạy tiếp theo, để thay đổi commit giữa lúc chạy vẫn được tính |
+| Job đang chờ thử lại (backoff) | Enqueue mới được gộp vào job đó. Nếu job cuối cùng vẫn lỗi, quét dirty là lưới an toàn |
+
+- **Bỏ qua khi sạch.** Queue handler gọi `recomputeSubEvent(..., { skipIfClean: true })` (`apps/worker/src/processors/ranking-recompute-processor.ts`). Nếu không còn dirty mark thì job trả `'clean'` mà không đọc ledger và không ghi. Chỉ queue handler opt-in.
+- **Quét dirty.** Scheduler `ranking-dirty-sweep` chạy mỗi `RANKING_DIRTY_SWEEP_INTERVAL_MINUTES` (worker env, mặc định 10 phút). Nó xếp lại sub-event có dirty mark cũ hơn `ranking.dirtySweepAgeMinutes` (`/settings`, mặc định 5 phút). Đây là lưới an toàn khi enqueue bị mất.
+- **Giới hạn đã biết (W8):** worker-side producer của revalidate (`import-worker.ts`, `publishing-worker.ts`) vẫn dùng kết nối chung, chưa qua factory fail fast.

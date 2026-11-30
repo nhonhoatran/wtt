@@ -58,6 +58,7 @@ Mọi route khác dưới `/api/v1/auth/*` (kể cả `/sign-in/email/`, hoa th�
 | Thời hạn tuyệt đối | `session-resolver.service.ts`, mỗi request | `auth.session.maxAgeHours`, mặc định 12 giờ (1–72) |
 | Hết hạn do không thao tác | `session-resolver.service.ts` | `auth.session.idleMinutes`, mặc định 60 phút (5–720) |
 | Ghi `lastSeenAt` | `session-resolver.service.ts` | Tối đa một lần mỗi 60 giây |
+| Request nền của admin (GET/HEAD, header `x-kamito-background: 1`) | `auth-guards.ts`, `background-request.ts` | Vẫn kiểm phiên và idle, nhưng không ghi `lastSeenAt`. Polling nền không kéo dài phiên. Quá idle thì trả 401 `SESSION_IDLE_TIMEOUT` |
 | Trần của Better Auth | `session.expiresIn` | 72 giờ. Hạn thực tế do setting quyết định |
 
 - Vai trò, `isActive`, `mustChangePassword` đọc từ bảng `User` ở **mỗi request**. Đổi vai trò hoặc khóa tài khoản có hiệu lực ngay.
@@ -77,6 +78,22 @@ Nguồn: `apps/admin/src/components/auth-gate.tsx`, `apps/admin/src/providers/au
 | 5xx, mất mạng, lỗi khác | Không đăng xuất. Hiện màn hình "Không kết nối được máy chủ" với nút "Thử lại" |
 
 Chỉ 401 đưa người dùng về trang đăng nhập. Trước đây mọi lỗi đều bị coi là hết phiên, nên một lần máy chủ trả 5xx làm người vận hành mất trang đang nhập dở.
+
+### Admin: hết phiên giữa lúc làm việc
+
+Nguồn: `apps/admin/src/components/re-login-modal.tsx`, `apps/admin/src/api/relogin-request.ts`, `apps/admin/src/api/use-api-mutation.ts`.
+
+| 401 từ một request đang chạy | Hành vi admin |
+|---|---|
+| `SESSION_IDLE_TIMEOUT`, `SESSION_EXPIRED`, `UNAUTHORIZED` khi còn người dùng đã nhớ | Mở modal "Đăng nhập lại để tiếp tục". Trang và form đang nhập được giữ. Đăng nhập đúng tài khoản thì thao tác được thử lại một lần |
+| Cùng các mã trên nhưng không còn người dùng đã nhớ | Về `/login` kèm lý do |
+| `ACCOUNT_DISABLED` | Về `/login` kèm lý do "Tài khoản đã bị khóa" |
+
+- Trước khi mở modal, admin gọi `/auth/me` với header nền một lần: một 401 đến muộn (request gửi trước lúc đăng nhập) không làm phiền người dùng.
+- Modal: "Đăng xuất" thoát về `/login`. Đăng nhập ra một tài khoản khác thì về `/`, không giữ nháp của người trước.
+- Request nền không làm mới phiên (xem [Phiên](#phiên)). Vì vậy một tab để mở không giữ phiên sống mãi.
+
+**Trang `/login` giữ lý do đăng xuất.** Trang đọc lý do bằng `peekSignedOutReason()` lúc khởi tạo, rồi xóa bằng effect sau khi render. Render bị gián đoạn không làm mất thông báo. Trước đây `takeSignedOutReason()` xóa ngay nên thông báo "Tài khoản đã bị khóa" có thể không hiện.
 
 ### Kiểm Origin
 
@@ -318,6 +335,7 @@ Các route nghiệp vụ không liệt kê ở đây. Quyền của từng route
   4. Ghi phải có Origin đúng → 403 `ORIGIN_MISMATCH`.
 - Chỉ ADMIN có quyền `queues`.
 - Request polling của UI (đường dẫn `/api/*` bên trong bull-board) **không** làm mới `lastSeenAt`. Chỉ thao tác của người dùng mới gia hạn phiên.
+- Bull-board dùng cùng factory producer với API (`createProducerQueue`, fail fast). Nếu Redis không sẵn sàng từ lúc API khởi động, trang này vẫn chờ mà không báo lỗi (xem [Giới hạn đã biết](#giới-hạn-đã-biết)).
 - Một `Queue` BullMQ cho mỗi giá trị trong `QueueName` (`packages/shared/src/queue-names.ts`). Có processor cho `media`, `import`, `revalidate` và `public-mail` (email tài khoản người xem, xem [mục trên](#tài-khoản-người-xem-public)). `maintenance` chưa có processor.
 
 ## Tài khoản người xem (public)
@@ -515,6 +533,8 @@ Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase
 | — | `@RequireStepUp` chưa gắn cho `PUT/DELETE /admin/settings/:key` và `POST /admin/users/:id/reset-password`. Đã gắn cho gộp VĐV, mở lại tỷ số, và điểm/chụp xếp hạng | **Còn mở** (quyết định của chủ repo) |
 | — | E2E (`apps/api/test/*.e2e-spec.ts`, 13 file) | Đã chạy 2026-11-12 trên Postgres + Redis dev local: API 18 file / 87 test pass |
 | — | CLI `create-admin` chết ở câu hỏi thứ hai khi stdin là pipe | Đã sửa (một line reader dùng chung, có test) |
+| — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên | **Còn mở** (W8) |
+| — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Còn mở** (W8) |
 
 Ghi chú rủi ro vận hành:
 - Khi `auth.lockout.maxSeconds` nhỏ hơn `auth.lockout.baseSeconds`, code dùng `max(maxSeconds, baseSeconds)` làm trần (`account-lockout.service.ts`). Cửa sổ đếm lỗi cũng lấy giá trị này (mục L3).

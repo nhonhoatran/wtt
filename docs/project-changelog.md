@@ -3,6 +3,34 @@
 > Cập nhật: 2026-11-30. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-11-30 — Match-day hardening, nhóm B: request admin, nhãn vòng, queue producer (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm B: phase 04–06). Commit: `f306186` (phase 04, request admin), `47f8aa9` (phase 05, nhãn vòng dùng chung), `25aac7f` (phase 06, queue producer và dedupe xếp hạng). Tài liệu cập nhật: [code-standards](./code-standards.md#request-và-ghi-ở-admin-phase-04), [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc), [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05), [public-site](./public-site.md#nhãn-vòng-trên-site-phase-05), [system-architecture](./system-architecture.md#queue-producer-và-request-admin-phase-04-06).
+
+### Thêm
+- **Request admin** (`f306186`): `apiFetch` có timeout (đọc 30 giây, ghi 75 giây, trong trận 20 giây), xử lý abort, và header nền `x-kamito-background` để API không gia hạn phiên khi polling. `useApiMutation` gom trạng thái bận, lỗi và cảnh báo; thử lại một lần sau khi đăng nhập lại.
+- **Modal đăng nhập lại** khi hết phiên giữa lúc làm việc (`SESSION_IDLE_TIMEOUT`, `SESSION_EXPIRED`, `UNAUTHORIZED`). Form đang nhập được giữ. `ACCOUNT_DISABLED` về `/login` kèm lý do.
+- **Banner "Mất kết nối"** ở layout admin khi request gần nhất không tới được máy chủ.
+- **Nhãn vòng dùng chung** (`47f8aa9`): `describeRoundCode` trong `@kamito/competition-engine` là nghịch đảo của các hàm sinh mã. Admin và client cùng dùng parser. Nhãn: "Vòng loại · Lượt quyết định", "Vòng loại · Lượt n", "Lượt n" / "Matchday n". Mã `R{n}` tự khai giữ "Vòng n". Payload admin (danh sách trận, phiếu trận, dashboard) có thêm `roundNumber`.
+- **Producer API fail fast** (`25aac7f`): `createProducerQueue` dùng cho bảy producer và bull-board. Không offline queue, một lần thử, enqueue trần 2 giây (`PRODUCER_ENQUEUE_TIMEOUT_MS`).
+- **Dedupe xếp hạng** (`25aac7f`): job dựng lại dedupe theo sub-event (`keepLastIfActive`). Queue handler bỏ qua khi không còn dirty mark (outcome `'clean'`).
+
+### Breaking và lưu ý
+- Không có env mới và không có migration. `roundNumber` là trường thêm mới. Job xếp hạng có `deduplication` bị worker cũ bỏ qua, nên rollback không làm hỏng job.
+- Import và xử lý ảnh khi Redis tắt trả 503 `QUEUE_UNAVAILABLE` trong khoảng 2 giây thay vì treo. Coi đây là lỗi tạm thời, như các mã 503 khác.
+- Ghi admin mới phải dùng `useApiMutation`. Toast thành công và toast cảnh báo hiện cùng lúc.
+
+### Giới hạn đã biết (ghi cho W8)
+- Bảng xếp hạng phía client truyền k của `QF-k` làm số lượt: bảng hiện QF-3 là "Lượt 3", thẻ trận hiện "Lượt 1".
+- Worker-side producer (revalidate từ import và publishing) chưa qua factory.
+- Bull-board vẫn chờ nếu Redis không sẵn sàng từ lúc API khởi động.
+- Polling admin còn lại chưa gắn header nền. Khoảng 30 ghi viết tay còn lại chưa chuyển sang `useApiMutation`.
+- Khi job xếp hạng đang chờ thử lại sau lỗi, enqueue mới bị gộp. Quét dirty (10 phút) là lưới an toàn.
+
+### Kiểm chứng
+- Review theo báo cáo `plans/261130-0948-match-day-hardening-and-feature-program/reports/code-reviewer-261130-p04-admin-request.md`, `-p05-round-labels.md`, `-p06-queue-producers.md`.
+- Kết quả suite test của nhóm B không nằm trong mục này. Ghi khi tester báo cáo.
+
 ## 2026-11-30 — Match-day hardening, nhóm A: tách docs, khóa luật sau bốc thăm, pool và lỗi DB (đã commit)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm A: phase 01–03). Commit: `1f69de4` (phase 01, tách tài liệu kiến trúc và changelog dưới 800 dòng), `fce65bb` (phase 02, khóa luật sau bốc thăm), `d53e579` (phase 03, pool, timeout và ánh xạ lỗi DB). Tài liệu cập nhật cùng nhóm này: [draws-and-groups](./draws-and-groups.md), [code-standards](./code-standards.md), [deployment-guide](./deployment-guide.md), [system-architecture](./system-architecture.md).

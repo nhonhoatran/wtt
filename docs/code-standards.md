@@ -1,6 +1,6 @@
 # Code Standards — Kamito
 
-> Cập nhật: 2026-11-19 · Phạm vi: phase 01, 03–12: hạ tầng, nghiệp vụ giải, CMS, site công khai, tiếng Anh, SEO và hardening; cổng phát hành staging còn mở.
+> Cập nhật: 2026-11-30 · Phạm vi: phase 01, 03–12 và nhóm B của match-day hardening (phase 04–06: request admin, nhãn vòng, queue producer); cổng phát hành staging còn mở.
 > Nguồn đối chiếu: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `packages/*/package.json`, `apps/*/package.json`, `.editorconfig`, `.gitignore`, `apps/api/src/common/*`, `apps/worker/src/*`.
 > Mô tả kiến trúc xem [system-architecture.md](./system-architecture.md); quy trình triển khai xem [deployment-guide.md](./deployment-guide.md).
 
@@ -22,6 +22,7 @@
 - [Lịch và nhập tỷ số (phase 07)](#lịch-và-nhập-tỷ-số-phase-07)
 - [Route ghi admin phải đăng ký tag](#route-ghi-admin-mới-phải-đăng-ký-tag)
 - [Cảnh báo ghi (warnings) ở admin](#cảnh-báo-ghi-warnings)
+- [Request và ghi ở admin (phase 04)](#request-và-ghi-ở-admin-phase-04)
 - [Frontend](#frontend)
 - [Xếp hạng và hồ sơ công khai (phase 10)](#xếp-hạng-và-hồ-sơ-công-khai-phase-10)
 - [Song ngữ, SEO và log (phase 12)](#song-ngữ-seo-và-log-phase-12)
@@ -195,6 +196,12 @@ Phân loại:
 | Số lần thử và backoff thư tài khoản người xem | 5 lần; exponential từ 10 giây | `packages/shared/src/public-mail-job.ts` | Hằng độ tin cậy của queue `public-mail`. Job id `pmail-<mailId>` chống trùng. Không phải tham số admin |
 | Giữ job thư tài khoản người xem | Job xong xóa ngay; job lỗi giữ 7 ngày | `public-mail-job.ts` | Giới hạn bộ nhớ Redis. Job không mang token nên giữ lâu cũng không lộ token |
 | Timeout enqueue thư tài khoản người xem | 2 giây (`PUBLIC_MAIL_ENQUEUE_TIMEOUT_MS`) | `public-mail-job.ts` | Redis tắt thì enqueue lỗi, dòng outbox bị xóa và API vẫn trả 202 như bình thường |
+| Timeout enqueue của mọi producer API | 2 giây (`PRODUCER_ENQUEUE_TIMEOUT_MS`) | `apps/api/src/modules/queue/producer-queue.ts` | Hằng độ tin cậy: thao tác đã commit không được treo khi Redis tắt. Producer không có offline queue (`enableOfflineQueue: false`), `maxRetriesPerRequest: 1` |
+| Số lần thử và backoff job dựng lại xếp hạng | 5 lần; exponential từ 5 giây | `packages/shared/src/ranking-job-options.ts` | Hằng độ tin cậy của queue `ranking`. Job id gắn sub-event, dedupe theo `keepLastIfActive` (xem [Worker và queue](#worker-và-queue)) |
+| Số lần thử và backoff job chụp xếp hạng | 3 lần; exponential từ 5 giây | `packages/shared/src/ranking-job-options.ts` | Như trên, cho `rankingSnapshotJob`. Không dedupe |
+| Timeout request admin: đọc | 30 giây (`READ_TIMEOUT_MS`) cho GET/HEAD | `apps/admin/src/api/http-client.ts` | Thiết kế UX của thao tác mạng trên màn admin. Không phải chính sách |
+| Timeout request admin: ghi | 75 giây (`WRITE_TIMEOUT_MS`) cho POST/PUT/PATCH/DELETE | `apps/admin/src/api/http-client.ts` | Như trên. Quá hạn thì lỗi `TIMEOUT` và thao tác có thể đã lưu (xem [Request và ghi ở admin](#request-và-ghi-ở-admin-phase-04)) |
+| Timeout request admin: gọi trong trận | 20 giây (`MATCH_DAY_WRITE_TIMEOUT_MS`) | `apps/admin/src/api/http-client.ts` | Truyền tường minh ở call site cần phản hồi nhanh khi đang thi đấu (ví dụ quyết định yêu cầu gắn VĐV) |
 | Hạn token xác minh và đặt lại | 24 giờ và 1 giờ | `apps/api/src/modules/public-auth/public-auth-instance.ts` | Chính sách xác thực. Đổi cần review, không để admin hạ xuống. Thời điểm hết hạn của từng thư lưu ở `PublicAuthMail.expiresAt` |
 | Trần POST tới trang tài khoản (proxy) | 30 mỗi IP trong 60 giây (`PUBLIC_AUTH_PAGE_POST_LIMIT`) | `packages/shared/src/public-auth-contract.ts` | Trần an toàn của tiến trình client. Hạn mức nghiệp vụ theo IP và email nằm ở `/settings` |
 | Phiên, độ dài mật khẩu, tên, email tài khoản người xem | Phiên 30 ngày, mật khẩu 8–128, tên tối đa 120, email tối đa 254 | `public-auth-contract.ts`, `public-auth-instance.ts` | Chính sách xác thực, không đưa vào `/settings` (khác admin: admin đổi `auth.password.minLength` ở `/settings`). Đổi cần review |
@@ -443,6 +450,10 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 - **Job lặp:** dùng `upsertJobScheduler` với id cố định (`media-intent-cleanup`), không dùng `setInterval`.
 - **Job dọn tài khoản người xem:** `public-auth-retention` (`PUBLIC_AUTH_RETENTION_JOB`) chạy mỗi giờ trên queue `publishing`, xóa dòng hết hạn của `PublicAuthMail`, `PublicSession`, `PublicVerification`. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public).
 - **Revalidate** (queue `revalidate`): `revalidateTagsJobs` (`packages/shared/src/revalidate-job-options.ts`) chia tối đa 200 tag mỗi job, `jobId` duy nhất `reval-<uuid>`, hằng timeout dùng chung `REVALIDATE_ENQUEUE_TIMEOUT_MS`. Lỗi vĩnh viễn (payload sai) không retry. Chi tiết: [cache-revalidation](./cache-revalidation.md#hàng-đợi-và-thử-lại).
+- **Producer của API fail fast** (phase 06). Mọi queue producer của api tạo bằng `createProducerQueue` (`apps/api/src/modules/queue/producer-queue.ts`): không offline queue, một lần thử, có error listener pino. Enqueue bọc `addWithTimeout` hoặc `withTimeout` với 2 giây. Không tự `new Queue(...)` trong module mới. Bull-board dùng cùng factory.
+- **Worker-side producer chưa đổi:** `import-worker.ts` và `publishing-worker.ts` vẫn enqueue revalidate trên kết nối chung (`maxRetriesPerRequest: null`). Giới hạn đã biết, để W8.
+- **Dựng lại xếp hạng có dedupe** (phase 06): `rankingRecomputeJob(subEventId)` đặt `deduplication: { id: 'rank-se-<subEventId>', keepLastIfActive: true }`. `jobId` vẫn duy nhất. Khi job đang chờ, enqueue mới bị bỏ (job chờ đọc DB lúc chạy). Khi đang chạy, đúng một lần chạy tiếp theo được xếp. Chi tiết: [architecture-competition-and-public](./architecture-competition-and-public.md#tính-lại-xếp-hạng-và-queue-phase-06).
+- **Bỏ qua khi sạch:** queue handler gọi `recomputeSubEvent(..., { skipIfClean: true })`. Nếu không còn dirty mark thì trả outcome `'clean'` ngay, không đọc bản ghi và không ghi ledger. Opt-in, chỉ queue handler dùng. Đường gọi khác vẫn tính lại đầy đủ.
 - **Một Prisma client cho mọi worker:** `apps/worker/src/main.ts` tạo một client (`createPrismaClient`, pool `WORKER_DB_POOL_MAX`) và truyền vào từng worker. Pool là ngân sách DB của cả tiến trình: tăng concurrency của job nào thì kiểm lại pool.
 - BullMQ là dependency của `apps/api` và `apps/worker` (xem [Toolchain](#toolchain-đã-ghim)). Khi thêm queue mới, kiểm license và mức bảo trì như mục [Thư viện mới](#thư-viện-mới).
 
@@ -474,6 +485,7 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 - **Đưa VĐV vào một phía trận** phải gọi `settleDeferredWalkover` sau khi ghi (xem [walkover treo](./draws-and-groups.md#walkover-treo)). Quên gọi làm walkover treo không được hoàn tất.
 - **Mã trận** lấy từ `allocateMatchNumbers` dưới khóa dòng `EventMatchCounter`. Không tự đếm `matchNo` từ `max + 1`.
 - **Lỗi engine** là `DrawParamsError(code)`, đổi thành 422 bằng `runEngine` với cùng `code`. Không ném lỗi engine ra thẳng.
+- **Nhãn vòng chỉ qua parser.** Mã vòng đọc bằng `describeRoundCode` (`packages/competition-engine/src/round-codes.ts`), nghịch đảo của các hàm sinh mã. Admin (`roundTitle`) và client (`roundLabel`) đều gọi hàm này. Không tách chuỗi `QF-`, `GR`, `R` bằng regex riêng trong màn mới. Ngoại lệ duy nhất là nhánh dự phòng cho mã `R{n}` tự khai (ví dụ R8, R24), vì parser chỉ nhận `R{n}` với n ≥ 16 và n là lũy thừa của 2. Bảng nhãn: [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05).
 
 ## Lịch và nhập tỷ số (phase 07)
 
@@ -501,6 +513,17 @@ Chi tiết: [scheduling](./scheduling.md), [match-results](./match-results.md).
 - Mọi mutation trả `warnings` phải hiện qua `apps/admin/src/api/write-warnings.ts`: `showWarnings(message, warnings)` và `warningsOf(response)`. Không tự đọc `warnings` ở từng trang.
 - Mã mới thêm vào `WARNING_LABELS`. Mã chưa có nhãn thì hiện đúng chuỗi mã, nên nhãn nên được thêm trước khi đưa route ra.
 - Nhãn nói "Đã lưu". Chỉ dùng cho thao tác có ghi dữ liệu. Thao tác chỉ gửi lệnh (ví dụ "Làm mới trang công khai") cần nhãn riêng.
+
+## Request và ghi ở admin (phase 04)
+
+- **Chọn công cụ theo màn.** Danh sách và form CRUD dùng Refine (resource, `useTable`, form). Màn tùy biến (modal quyết định, thao tác nhiều bước, màn có polling) dùng TanStack Query và `useApiMutation` (`apps/admin/src/api/use-api-mutation.ts`) cho mọi ghi. Ghi mới không gọi `apiFetch` trực tiếp trong component. Các ghi viết tay còn lại chuyển ở W8.
+- **Timeout** (`apiFetch`, `apps/admin/src/api/http-client.ts`): GET/HEAD 30 giây, ghi 75 giây, gọi trong trận truyền `MATCH_DAY_WRITE_TIMEOUT_MS` (20 giây). Bảng hằng số: [settings hay env](#settings-hay-env-hằng-số-giữ-trong-code-có-chủ-đích). `timeoutMs: 0` tắt timeout. Caller hủy (React Query) nhận `AbortError`, không nhận `TIMEOUT`.
+- **Lỗi `TIMEOUT`** mang `kind: 'timeout'` và câu "Thao tác có thể đã được lưu, kiểm tra lại trước khi gửi lại". Timeout không bật banner mất kết nối.
+- **Không rõ kết quả.** Với `kind` `offline`, `timeout` hoặc `conflict`, `useApiMutation` gọi `reconcile` nếu màn khai báo. Nếu `reconcile` trả bản ghi đã lưu, toast là "Đã lưu" và thao tác coi như thành công. Không có `reconcile` thì hiện lỗi, người dùng tự kiểm.
+- **Toast sau ghi.** Toast thành công (`successText`, nếu khai) và toast cảnh báo (`showWarnings` cho `warnings` của cùng response) hiện cùng lúc, theo thứ tự đó. Lỗi sau ghi (invalidate, `onSuccess`) chỉ ghi console, không biến thành lỗi ghi. Màn có lỗi inline khai `toastErrors: false` và hiện `problem.text`.
+- **Polling nền.** Polling không do người dùng bấm gọi `apiFetch(path, { background: true })`. Với GET/HEAD, request gửi header `x-kamito-background: 1` (`ADMIN_BACKGROUND_HEADER`, `packages/shared/src/public-api.ts`). API vẫn kiểm phiên nhưng không ghi `lastSeenAt`, nên polling không kéo dài phiên không thao tác. Header bị bỏ qua với mọi method khác. Hiện chỉ `re-login-modal` dùng; các polling còn lại chuyển ở W8.
+- **Hết phiên giữa lúc làm việc.** `SESSION_IDLE_TIMEOUT`, `SESSION_EXPIRED`, `UNAUTHORIZED` mở modal đăng nhập lại, giữ nguyên form đang nhập. Đăng nhập đúng tài khoản thì thao tác được thử lại một lần. `ACCOUNT_DISABLED` không qua modal: về `/login` kèm lý do. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc).
+- **Mất kết nối.** Banner "Mất kết nối" (`apps/admin/src/layout/offline-banner.tsx`) hiện khi trình duyệt báo offline hoặc request gần nhất trả `NETWORK_ERROR`. Banner ẩn ngay khi có một phản hồi từ máy chủ.
 
 ## Xếp hạng (phase 09)
 

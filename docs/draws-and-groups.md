@@ -13,6 +13,7 @@
 - [Xem trước và thao tác sau công bố (dryRun)](#xem-trước-và-thao-tác-sau-công-bố-dryrun)
 - [Vòng loại và nhánh chính](#vòng-loại-và-nhánh-chính)
 - [Vòng bảng](#vòng-bảng)
+- [Nhãn vòng (phase 05)](#nhãn-vòng-phase-05)
 - [Walkover treo](#walkover-treo)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Khóa luật sau bốc thăm (phase 02)](#khóa-luật-sau-bốc-thăm-phase-02)
@@ -159,6 +160,25 @@ Entry trong `impacts` được chuyển thành `EntryBrief` (`hydrateImpacts`). 
 
   G1 chốt `KEEP_PLAYED_RESULTS` ngày 2026-11-27: trận đang dở cho **đối thủ của người rút** thắng walkover, không xét ai đang dẫn. Rule cũ chưa chọn policy vẫn trả 409 `WITHDRAWAL_POLICY_MISSING`; seed idempotent không cập nhật row đã có. VĐV rút vẫn giữ hạng hiển thị, `qualified = false`; suất đi tiếp dồn cho người kế tiếp. Không tự backfill rule/giải cũ.
 - **Sau khi đã xếp vào MAIN** (có ô `GROUP_PLACE`): không recompute, không nhập hạng tay (409 `GROUPS_ALREADY_PLACED`).
+
+## Nhãn vòng (phase 05)
+
+Mã vòng do engine sinh (`knockoutRoundCode`, `qualifyingRoundCode`, `groupRoundCode` trong `packages/competition-engine/src/round-codes.ts`). `describeRoundCode(code)` là hàm nghịch đảo: mã không do các hàm này sinh ra trả `null`. Admin dùng `roundTitle` (`apps/admin/src/pages/event-hub/draw-labels.ts`), client dùng `roundLabel` (`apps/client/src/i18n/render-bracket-labels.ts`). Quy ước code: [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
+
+| Mã | Admin (vi) | Client vi | Client en |
+|---|---|---|---|
+| `F`, `SF`, `QF` | Chung kết, Bán kết, Tứ kết | Chung kết, Bán kết, Tứ kết | Final, Semifinals, Quarterfinals |
+| `R16`, `R32`… (`R{n}`, n ≥ 16 và là lũy thừa 2) | Vòng {n} | Vòng {n} | Round of {n} |
+| `QF-1` (lượt quyết định vòng loại) | Vòng loại · Lượt quyết định. Trong mục "Vòng loại" chỉ hiện "Lượt quyết định" | Lượt quyết định | Qualifying final |
+| `QF-k`, k > 1 (vòng loại) | Vòng loại · Lượt {roundNumber}. Trong mục: "Lượt {roundNumber}". Thiếu `roundNumber`: "Vòng loại" | Lượt {number} | Round {number} |
+| `GR{n}` (lượt bảng) | Lượt {n} | Lượt {n} | Matchday {n} |
+| `R{n}` tự khai, không khớp parser (R8, R24…) | Vòng {n} | Vòng {n} | Round of {n} |
+| Mã khác | Hiện nguyên mã | Hiện nguyên mã | Hiện nguyên mã |
+
+- **Vòng loại đếm từ chung kết.** `QF-k` là vòng cách chung kết của mục vòng loại k vòng. `QF-1` luôn là lượt quyết định, bất kể mục có bao nhiêu vòng.
+- **`roundNumber` trong payload admin.** Danh sách trận, phiếu trận và dashboard trả `roundNumber` (thứ tự vòng trong nhánh, tính từ đầu). Admin truyền số này vào `roundTitle(code, roundNumber)` để đánh số lượt vòng loại.
+- **Admin bảng xếp hạng** dùng `stageLabel` riêng (`apps/admin/src/pages/ranking/ranking-stage-labels.ts`), ví dụ "Vòng loại – trước vòng cuối N vòng". Không đi qua `roundTitle`.
+- **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng phía client (`apps/client/src/i18n/ranking-stage-label.ts`) truyền số k của `QF-k` làm `number`. Bảng hiện QF-3 là "Lượt 3", còn thẻ trận của cùng vòng hiện "Lượt 1". Phase 05 không sửa phần này. Chi tiết: [public-site](./public-site.md#nhãn-vòng-trên-site-phase-05).
 
 ## Walkover treo
 
