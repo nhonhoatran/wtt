@@ -143,7 +143,7 @@ docs/         tài liệu dự án
 | Redis key | `QUEUE_PREFIX` + `:` + phần khóa | `kamito-tt:production:...` |
 | Action audit | `<entityCamel>.<hành động>` (xem bên dưới) | `tier.create`, `subEvent.update`, `event.publish`, `media.complete` |
 
-Action audit: danh mục dùng `auditPrefix` (`tier`, `eventType`, `matchFormat`...), giải dùng `event.*`, nội dung thi đấu `subEvent.*`, ảnh `media.*`. Entity ghi vào cột `entity` là tên model Prisma (`Tier`, `SubEvent`). Chuỗi action theo camelCase, khác với mẫu `match.result.confirm` trong ví dụ của [system-architecture.md](./system-architecture.md#dữ-liệu).
+Action audit: danh mục dùng `auditPrefix` (`tier`, `eventType`, `matchFormat`...), giải dùng `event.*`, nội dung thi đấu `subEvent.*`, ảnh `media.*`. Entity ghi vào cột `entity` là tên model Prisma (`Tier`, `SubEvent`). Chuỗi action theo camelCase, khác với mẫu `match.result.confirm` trong ví dụ của [system-architecture.md](./architecture-data-and-media.md#dữ-liệu).
 
 ## Kích thước file và comment
 
@@ -399,7 +399,7 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 - **Job payload chỉ chứa id.** Processor nạp lại bản ghi từ DB, kiểm trạng thái, rồi mới làm việc. Không tin dữ liệu trong payload. Ví dụ: `process-image` chỉ mang `{ mediaId }`.
 - Tên queue khai trong `packages/shared/src/queue-names.ts`: `maintenance` (chưa có job), `media` (phase 04), `import` (phase 05), `revalidate` (phase 07), `public-mail` (phase 09).
 - **Token không vào queue.** Job `send-public-mail` chỉ mang `{ mailId }`. Token nằm ở bảng `PublicAuthMail` đến khi thư được gửi hoặc hết hạn. Không log token, link, địa chỉ email hay nội dung thư; worker chỉ log id và `outcome`.
-- **Job import** (`import`): job id gắn `attemptNo` (`imp-<id>-validate-<n>`, `imp-<id>-commit-<n>`). Job commit mang `attemptNo` trong payload. Worker bỏ qua job có `attemptNo` cũ hơn lượt hiện tại. Chi tiết xem [system-architecture](./system-architecture.md#queue-import).
+- **Job import** (`import`): job id gắn `attemptNo` (`imp-<id>-validate-<n>`, `imp-<id>-commit-<n>`). Job commit mang `attemptNo` trong payload. Worker bỏ qua job có `attemptNo` cũ hơn lượt hiện tại. Chi tiết xem [system-architecture](./architecture-players-and-imports.md#queue-import).
 - **Job id cố định khi cần chống trùng:** `media-<mediaId>`. Trước khi `add`, xóa job cũ cùng id (`queue.remove`), vì BullMQ bỏ qua `add` khi job cùng id còn tồn tại.
 - **Retry:** job ảnh tối đa 3 lần, backoff exponential từ 5 giây. Lỗi tạm thời (storage, DB) để dữ liệu tạm cho lần sau. Hết lượt thử thì worker đặt trạng thái cuối (`FAILED`) và xóa dữ liệu tạm. Nếu worker chết giữa chừng, job dọn định kỳ đảm nhận.
 - **Job lặp:** dùng `upsertJobScheduler` với id cố định (`media-intent-cleanup`), không dùng `setInterval`.
@@ -418,7 +418,7 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 - **Lỗi nghiệp vụ hợp lệ** trả 422 (hoặc 409 khi xung đột trạng thái), có mảng `issues` tùy chọn. Filter lỗi giữ nguyên `issues` và `fields` trong envelope `{ error: { code, message, ... } }`. Admin UI dùng `issues` để hiện lỗi ngay dưới ô liên quan. Mỗi issue có `code`, `message`, `overridable`, và `playerId` nếu có.
 - **Ghi đè** (`overrideReason`) chỉ ADMIN được gửi, và chỉ bỏ qua issue `overridable`. Đăng ký tay lưu lý do vào `Entry.eligibilityOverrideReason`. Import lưu vào `ImportJob.overrideReason` và ghi audit `import.commit.request`.
 - **Dữ liệu riêng tư** (SĐT, email, ngày sinh): API chỉ trả khi có `players.update` (`canSeePlayerPii`) ở danh sách và chi tiết VĐV. Lookup, export và dòng import không đưa các trường này vào select. Phần công khai (`GET /public/*`) dùng serializer whitelist và field snapshot test (phase 08), xem [Quy ước API](#quy-ước-api).
-- **Đọc file Excel:** chỉ đọc qua stream và đếm byte thật. Không tin kích thước khai trong header zip. Mọi file từ người dùng đều được coi là không tin cậy. Chi tiết và giới hạn: [system-architecture](./system-architecture.md#giới-hạn-và-bảo-vệ-file-import).
+- **Đọc file Excel:** chỉ đọc qua stream và đếm byte thật. Không tin kích thước khai trong header zip. Mọi file từ người dùng đều được coi là không tin cậy. Chi tiết và giới hạn: [system-architecture](./architecture-players-and-imports.md#giới-hạn-và-bảo-vệ-file-import).
 - **Commit import idempotent.** Dòng `COMMITTED` không được xử lý lại. Lô được commit trong một transaction. Chạy lại sau lỗi không được tạo bản ghi trùng.
 - **Mọi INSERT Player trong API đi qua `PlayerCreationService.createInTx`** (`apps/api/src/modules/players/player-creation.service.ts`), gồm `POST /admin/players` và `create-player` của yêu cầu hồ sơ mới. Worker import vẫn dùng `commit-entry-write.ts` riêng. Hàm ghi audit `player.create` kèm ngày sinh và giới tính như admin tạo tay.
 - **Ô nhập ngày giờ gắn với giải** (giờ mở và đóng đăng ký, giờ thi đấu) nhập theo giờ treo tường của `Event.timezone`. Server đổi sang UTC bằng `zonedTimeToInstant` và kiểm thứ tự. Đổi múi giờ giải giữ nguyên giờ treo tường, cùng cách với session.
@@ -429,7 +429,7 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 - **Engine là hàm thuần.** `packages/competition-engine/src/` không import Prisma, Nest hay Node I/O, và không gọi `Date` hay `Math.random`. Ngẫu nhiên chỉ đi qua `createRng(seed)`. Seed được truyền vào từ api: `randomBytes(16)` khi sinh nháp và khi xếp suất vòng loại. Test viết cạnh file nguồn (`*.test.ts`), chạy bằng Vitest, không cần DB.
 - **Ngoại lệ có chủ đích:** `placementSeed` của `place-qualifiers` được sinh mới mỗi lần và ghi audit, không dùng `randomSeed` của nhánh. Lý do ghi trong [draws-and-groups](./draws-and-groups.md#vòng-loại-và-nhánh-chính).
 - **`expectedVersion` là bắt buộc trên mọi thao tác ghi nhánh** (swap, publish, delete, place-qualifiers, unpublish, replace-entry, withdraw-entry, sửa thể thức vòng). Lệch → 409 `DRAW_VERSION_CONFLICT` kèm `currentVersion`. Sinh nháp mới khi đã có nháp cùng loại cũng bắt buộc `expectedVersion`. Nếu thiếu, trả cùng mã lỗi (không ghi đè lặng lẽ). Ngoại lệ không có version: `POST /groups/:id/recompute` (idempotent). Nhập hạng tay dùng `Group.version` với `GROUP_VERSION_CONFLICT`.
-- **Khóa trước khi đọc.** Mọi thao tác ghi nhánh mở bằng `loadDrawLocked` (SubEvent, Draw, rồi mới kiểm version). Thao tác bảng dùng `lockForWrite` (Draw, rồi `lockGroups` theo `id`). Không lấy khóa Draw trước SubEvent. Thứ tự đầy đủ: [system-architecture](./system-architecture.md#bốc-thăm-và-vòng-bảng-phase-06).
+- **Khóa trước khi đọc.** Mọi thao tác ghi nhánh mở bằng `loadDrawLocked` (SubEvent, Draw, rồi mới kiểm version). Thao tác bảng dùng `lockForWrite` (Draw, rồi `lockGroups` theo `id`). Không lấy khóa Draw trước SubEvent. Thứ tự đầy đủ: [system-architecture](./architecture-competition-and-public.md#bốc-thăm-và-vòng-bảng-phase-06).
 - **Thao tác có xem trước dùng `executeOperation`** (`apps/api/src/modules/draws/draw-impact.ts`). Logic nằm trong một hàm chạy trong transaction, `dryRun` ném `DryRunAbort` để rollback. Không viết nhánh logic riêng cho dry run. Lỗi nghiệp vụ có `code` trả `allowed: false` với `blockedCode`. `DRAW_VERSION_CONFLICT` và `VALIDATION_FAILED` không bị nuốt.
 - **Lý do thao tác sau công bố** dùng hằng số trong `@kamito/shared` (`DRAW_REASON_MIN_LENGTH`, `DRAW_REASON_MAX_LENGTH`). UI import cùng hằng số, không tự khai báo lại.
 - **Đưa VĐV vào một phía trận** phải gọi `settleDeferredWalkover` sau khi ghi (xem [walkover treo](./draws-and-groups.md#walkover-treo)). Quên gọi làm walkover treo không được hoàn tất.
@@ -438,7 +438,7 @@ Sanitize lại khi render là yêu cầu của site công khai. Trang nhánh đ�
 
 ## Lịch và nhập tỷ số (phase 07)
 
-- **Thứ tự khóa:** `SubEvent` → `Draw` → `Group` → `EventSession` → `Match`. Lịch dùng `lockScheduleScope` (`apps/api/src/modules/scheduling/schedule-locks.ts`), nhập tỷ số dùng `loadMatchLocked` và `loadMatchLockedAcrossDraws`. Đoạn code mới khóa `EventSession` hoặc `Match` phải theo đúng thứ tự này. Chi tiết: [system-architecture](./system-architecture.md#thứ-tự-khóa-phase-07).
+- **Thứ tự khóa:** `SubEvent` → `Draw` → `Group` → `EventSession` → `Match`. Lịch dùng `lockScheduleScope` (`apps/api/src/modules/scheduling/schedule-locks.ts`), nhập tỷ số dùng `loadMatchLocked` và `loadMatchLockedAcrossDraws`. Đoạn code mới khóa `EventSession` hoặc `Match` phải theo đúng thứ tự này. Chi tiết: [system-architecture](./architecture-competition-and-public.md#thứ-tự-khóa-phase-07).
 - **Hai khóa phiên bản tách nhau:** `scheduleVersion` cho lịch, `Match.version` cho kết quả. Không dùng một cột cho cả hai.
 - **Giờ trận:** tính lại bằng `recomputeSessionTimes` (một câu UPDATE theo tập giá trị) sau mọi thao tác đổi ô hoặc giờ. Trận `LIVE` và `OFFICIAL` giữ `scheduledAt`.
 - **Timeout tường minh:** transaction xếp lịch và nhập tỷ số khai `SCHEDULE_TX_TIMEOUT_MS` hoặc `MATCH_WRITE_TIMEOUT_MS` (30 giây). Không dùng mặc định 5 giây của Prisma.

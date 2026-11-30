@@ -2,7 +2,7 @@
 
 > Cập nhật: 2026-11-19 · Phase 11 thêm cache tags cho CMS; kiểm thử local và UI admin/công khai với API mẫu đã đạt. Chưa áp migration, chạy E2E dùng DB thật hoặc deploy staging. Các phần phase 07–10 đã có trong lịch sử và ghi chú bên dưới.
 > Nguồn đối chiếu: `apps/api/src/modules/revalidation/` (`cache-tags.ts`, `route-tag-coverage.ts`, `revalidation-enqueue.service.ts`), `apps/api/test/cache-tags-coverage.e2e-spec.ts`, `packages/shared/src/{public-cache-tags,public-cache-tag-sets,revalidate-job-options,with-timeout}.ts`, `apps/worker/src/{revalidate-worker,publishing-worker,processors/revalidate-processor,processors/publishing-processors}.ts`, `apps/worker/src/import/import-revalidate-tags.ts`, `apps/admin/src/api/write-warnings.ts`.
-> Tổng quan kiến trúc: [system-architecture](./system-architecture.md#nhập-lịch-và-revalidate-phase-07). Cách thêm route mới: [code-standards](./code-standards.md#route-ghi-admin-mới-phải-đăng-ký-tag).
+> Tổng quan kiến trúc: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Cách thêm route mới: [code-standards](./code-standards.md#route-ghi-admin-mới-phải-đăng-ký-tag).
 
 ## Contents
 - [Luồng](#luồng)
@@ -24,7 +24,7 @@ client            ──> kiểm Host, secret, body; vô hiệu tag trong Redis 
 
 - Tag gửi **sau commit**, ngoài transaction. Lỗi enqueue không rollback thao tác đã ghi. Response mang `warnings: ["PUBLIC_REFRESH_DELAYED"]`.
 - Import Excel: worker gửi tag sau khi commit một lượt import (`import-revalidate-tags.ts`). Tag lấy từ `entryChangeTags` (cùng hàm với API) và danh sách VĐV.
-- Client, route `/api/revalidate` và các bước kiểm: [system-architecture](./system-architecture.md#route-apirevalidate-ở-client-phase-08).
+- Client, route `/api/revalidate` và các bước kiểm: [system-architecture](./architecture-competition-and-public.md#route-apirevalidate-ở-client-phase-08).
 - Bổ sung 2026-11-15: response API public đặt `fetch no-store`, TTL/tag nằm trong Redis dùng chung. Invalidation tăng generation và phiên bản tag nguyên tử; request bắt đầu trước invalidation không được ghi dữ liệu cũ trở lại. Redis lỗi đọc bỏ cache; invalidation lỗi trả 503 để worker retry. Hai Next production local đã kiểm invalidation qua một replica làm mới cả hai.
 
 ## Quy tắc phủ route
@@ -239,7 +239,7 @@ Mutation có thể trả `warnings`. Admin hiện qua `apps/admin/src/api/write-
 
 ## Liên quan
 
-- [system-architecture](./system-architecture.md#nhập-lịch-và-revalidate-phase-07): tổng quan luồng.
+- [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07): tổng quan luồng.
 - [public-site](./public-site.md#dữ-liệu-và-cache): cách trang công khai dùng tag và TTL.
 - [match-results](./match-results.md#revalidate-cache-công-khai) và [scheduling](./scheduling.md#revalidate): tag theo nhóm chức năng.
 - [code-standards](./code-standards.md#route-ghi-admin-mới-phải-đăng-ký-tag): quy tắc khi thêm route mới.

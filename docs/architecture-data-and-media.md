@@ -1,0 +1,192 @@
+# Kiến trúc: dữ liệu và media
+
+> Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
+> Mục đích: mô hình dữ liệu và migration, danh mục cấu hình, giải và nội dung thi đấu, mô hình ảnh, upload ảnh (phase 04).
+> Xem tổng quan: [system-architecture.md](./system-architecture.md)
+
+## Dữ liệu
+
+Migration theo thứ tự:
+1. `packages/db/prisma/migrations/20261112015704_init_app_settings_audit_log` (phase 01)
+2. `packages/db/prisma/migrations/20261112042429_add_users_and_auth_sessions` (phase 03)
+3. `packages/db/prisma/migrations/20261112061544_add_tournament_master_data` (phase 04: danh mục, giải, nội dung thi đấu)
+4. `packages/db/prisma/migrations/20261112061630_add_media_assets` (phase 04: ảnh)
+5. `packages/db/prisma/migrations/20261112070130_add_single_default_partial_indexes` (phase 04: một mặc định duy nhất)
+6. `packages/db/prisma/migrations/20261112074412_add_players_pairs_competitors` (phase 05: `Player`, `Pair`, `Competitor`; sequence `player_code_seq`; CHECK)
+7. `packages/db/prisma/migrations/20261112074503_add_entries` (phase 05: `Entry`)
+8. `packages/db/prisma/migrations/20261112074532_add_import_jobs` (phase 05: `ImportJob`, `ImportRow`)
+9. `packages/db/prisma/migrations/20261112074553_add_player_merge` (phase 05: `Player.mergedAt`, gộp VĐV)
+10. `packages/db/prisma/migrations/20261113030544_add_draws_rounds_matches_games` (phase 06: `Draw`, `BracketPosition`, `Round`, `Match`, `Game`, `EventMatchCounter`)
+11. `packages/db/prisma/migrations/20261113030600_add_groups_and_standings` (phase 06: `Group`, `GroupMember`, `GroupStanding`)
+12. `packages/db/prisma/migrations/20261113091254_add_ranking_lists_and_rules` (phase 09: bảng xếp hạng và luật; đã commit trước phiên cập nhật này)
+13. `packages/db/prisma/migrations/20261113091336_add_ranking_ledger_and_snapshots` (phase 09: sổ điểm và snapshot)
+14. `packages/db/prisma/migrations/20261114064027_add_sessions_and_match_scheduling` (phase 07: `EventSession`, `EventSessionTable`, cột lịch của `Match`)
+15. `packages/db/prisma/migrations/20261114071907_add_match_schedule_indexes` (phase 07: index lịch)
+16. `packages/db/prisma/migrations/20261115032757_add_player_public_name_key` (phase 08: khóa tên công khai, trigger/backfill/index; DB dev local đã áp dụng, staging chưa)
+17. `packages/db/prisma/migrations/20261119090000_add_content_cms` (phase 11: tin/video/trang tĩnh/tài trợ/liên hệ)
+18. `packages/db/prisma/migrations/20261119151407_add_content_english_fields` (phase 12: ba cột nullable `Article.categoryEn`, `StaticPage.footerGroupEn`, `Video.durationTextEn`)
+19. `packages/db/prisma/migrations/20261127090000_add_discipline_color` (màu lịch admin: `Discipline.colorHex` TEXT nullable, không default/backfill; đã áp dụng DB test riêng, chưa áp dev/staging)
+20. `packages/db/prisma/migrations/20261127110000_private_player_profile_default` (consent 2026-11-27: chỉ ALTER DEFAULT hồ sơ mới `false`, không UPDATE/backfill; đã áp DB test, chưa dev/staging; lúc áp có 0 VĐV cũ)
+21. `packages/db/prisma/migrations/20261128130000_add_public_auth` (phase 09: `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification`, outbox `PublicAuthMail`; enum `PublicAuthMailKind`; chỉ thêm bảng)
+22. `packages/db/prisma/migrations/20261128140000_public_auth_expiry_indexes` (phase 09: index `expiresAt` cho ba bảng outbox/phiên/verification để job dọn hằng giờ; chỉ thêm index)
+
+Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`.
+
+**`AppSetting`** — chỉ giá trị nghiệp vụ và tham số vận hành. Key, zod schema và default nằm trong `@kamito/shared` (`app-setting-registry.ts`).
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `key` | TEXT, PK | Ví dụ `auth.login.ipMaxAttempts` |
+| `value` | JSONB | |
+| `updatedById` | TEXT, nullable | |
+| `updatedAt` | TIMESTAMP(3) | `@updatedAt` |
+
+Registry gồm các nhóm dưới đây. Danh sách key, khoảng giá trị và nhóm: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
+- `site.name` (`siteName`, mặc định `vi` và `en`). Editor song ngữ trên `/settings`.
+- 10 key `auth.*` và `list.defaultPageSize`. Sửa được trên `/settings`. Bảng đầy đủ xem [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
+- 8 key phase 04 (`tournament-settings.ts`): `event.defaultTimezone`, `event.defaultDurationDays`, `venue.tablePrefix`, `header.resultsStrip.enabled`, `home.featuredEventId`, `media.maxImageMegabytes`, `media.intentTtlMinutes`, `media.processingTimeoutMinutes`. Sửa được trên `/settings`.
+- 10 key phase 05 (`player-settings.ts`, `import-operational-settings.ts`): `player.codePrefix`, `player.codeDigits`, `player.defaultCountryCode`, `player.showAge`, `entry.maxBulkItems`, `category.ageCalculation`, `import.maxFileMegabytes`, `import.maxRows`, `import.retentionDays`, `import.uploadTtlHours`. Sửa được trên `/settings`. Bảng mặc định và khoảng xem [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
+- 4 key phase 06 (`tournament-settings.ts`, nhóm `draw`): `draw.defaultSeedPercent` (25 %), `draw.defaultGroupSize` (4), `draw.defaultAdvancePerGroup` (2), `draw.defaultQualifierCount` (4). Đây là giá trị điền sẵn khi sinh nhánh; từng nội dung vẫn sửa được. Sửa được trên `/settings`.
+- 2 key lịch (phase 07, `tournament-settings.ts`, nhóm `event`): `schedule.minRestMinutes` (20 phút), `schedule.sessionMatchCap` (500 trận). Chi tiết: [scheduling](./scheduling.md#cài-đặt).
+- 5 key `publicAuth.*` (phase 09, `public-auth-settings.ts`, nhóm `publicAccounts`): giới hạn tài khoản người xem. Bảng: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
+
+**`AuditLog`** — ghi mọi thay đổi nghiệp vụ (xem bảng bên dưới).
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | TEXT, PK | UUID |
+| `actorType` | enum `AuditActorType` (`USER`, `SYSTEM`) | |
+| `actorId` | TEXT | id người dùng, hoặc `system` |
+| `action` | TEXT | Ví dụ `match.result.confirm` |
+| `entity`, `entityId` | TEXT | |
+| `before`, `after` | JSONB, nullable | đã mask PII |
+| `reason` | TEXT, nullable | |
+| `ip`, `userAgent`, `sessionId`, `requestId` | TEXT, nullable | lấy từ request context |
+| `createdAt` | TIMESTAMP(3) | default `CURRENT_TIMESTAMP` |
+
+Index: `(entity, entityId)` và `(actorId, createdAt)`.
+
+**Bảng auth (migration phase 03)** — shape Better Auth yêu cầu, cộng cột riêng của dự án:
+
+| Bảng | Cột riêng của dự án | Ghi chú |
+|---|---|---|
+| `User` | `role` (enum `UserRole`: `ADMIN`, `RESULTS_OPERATOR`, mặc định `RESULTS_OPERATOR`), `isActive` (mặc định true), `mustChangePassword`, `tempPasswordExpiresAt`, `lastLoginAt` | Index `(role, isActive)`. Sign-up tắt, không có tài khoản mặc định trong code |
+| `Session` | `lastSeenAt`, `stepUpAt` | Index `userId`. Hết hạn tuyệt đối và idle do api kiểm, không do Better Auth |
+| `Account` | `password` (scrypt, không bao giờ trả ra API) | Provider `credential`. Index `userId` |
+| `Verification` | — | Shape bắt buộc của Better Auth, dự án chưa dùng |
+
+### Danh mục cấu hình (phase 04)
+
+Các bảng danh mục do admin quản lý. Quy ước chung:
+- Mã (`code`) là khóa duy nhất, kiểu chữ in hoa. Tên có `name` (tiếng Việt, bắt buộc) và `nameEn` (tùy chọn). Trang công khai đọc `nameEn ?? name`.
+- Ẩn bằng `isActive = false`. Không xóa khi đang được dùng (xem [code-standards.md](./code-standards.md#danh-mục-danh-sách-và-xóa-phase-04)).
+- Liên kết tới danh mục dùng `onDelete: Restrict`.
+
+| Model | Khóa và ràng buộc | Liên kết và cột chính |
+|---|---|---|
+| `Tier` | `code` unique | `logoMediaId`, `backgroundMediaId` → `MediaAsset` (SetNull). `colorHex`, `order` |
+| `EventType` | `code` unique; index `tierId` | `tierId` → `Tier` (Restrict). Logo và nền → `MediaAsset` (SetNull) |
+| `Category` | `code` unique | `kind` (`AGE`, `SKILL`, `OPEN`), `minAge`, `maxAge` |
+| `Discipline` | `code` unique | `competitorKind` (`SINGLES`, `DOUBLES`), `genderRule` (`MEN`, `WOMEN`, `MIXED`, `OPEN`) |
+| `MatchFormat` | Partial unique index `MatchFormat_single_default` trên `isDefault` (chỉ một dòng `true`) | `bestOf`, `pointsPerGame`, `winBy`, `estimatedMinutes` |
+| `GroupScoringRule` | Partial unique index `GroupScoringRule_single_default` trên `isDefault` | Điểm thắng/thua/walkover/chưa xong, `unfinishedMatchScoring`, `awardedGamePoints`, `tiebreakers` JSON. `withdrawalPolicy` nullable (`null` vẫn chặn rút); G1 duyệt `KEEP_PLAYED_RESULTS` ngày 2026-11-27 cho seed mới, không ghi đè rule cũ |
+| `Venue` | — | `address`, `city`, `mapUrl` (https) |
+| `VenueTable` | `(venueId, code)` unique | `venueId` → `Venue` (Cascade). `displayName`, `order` |
+
+Partial unique index không biểu diễn được trong Prisma schema, nên nằm trong SQL migration. Migration sau này không được sinh `DROP INDEX` cho hai index này (kiểm SQL trước khi `migrate deploy`).
+
+### Giải và nội dung thi đấu (phase 04)
+
+| Model | Khóa và ràng buộc | Ghi chú |
+|---|---|---|
+| `Event` | `slug` unique; index `startDate`, `eventTypeId`, `venueId` | `eventTypeId`, `venueId` → Restrict. `startDate`, `endDate` kiểu DATE. `timezone` (IANA). `publishStatus` (`DRAFT`, `PUBLISHED`), `publishedAt`, `isCancelled`, `isFeatured`. `ticketUrl` và `showTicket`. `bannerMediaId` → `MediaAsset` (SetNull). `summary`, `summaryEn`, `infoBody`, `infoBodyEn` (HTML đã sanitize), `showInfoTab` |
+| `SubEvent` | `(eventId, code)` unique | `eventId` → `Event` (Cascade, nhưng API chặn xóa giải đang có nội dung thi đấu). `disciplineId`, `categoryId`, `matchFormatId`, `groupScoringRuleId` → Restrict. `format` (`KNOCKOUT`, `GROUP_KNOCKOUT`), `hasQualifying`, `maxEntries`, `order` |
+
+Lifecycle của giải (sắp diễn ra, đang diễn ra, đã kết thúc, đã hủy) **không lưu cột**. Suy ra từ `startDate`, `endDate`, `timezone` của giải và `isCancelled`. Lọc danh sách theo lifecycle tính "hôm nay" theo múi giờ của từng giải (`lifecycle-filter.ts`).
+
+### Ảnh (phase 04)
+
+**`MediaAsset`**
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `purpose` | TEXT | Một trong `MEDIA_PURPOSES`: `tier-logo`, `tier-background`, `event-type-logo`, `event-type-background`, `event-banner` (kiểm bằng zod) |
+| `incomingKey` | TEXT, unique | `incoming/<purpose>/<uuid>`. Không bao giờ được phục vụ |
+| `publicKey` | TEXT, unique, nullable | Khóa của biến lớn nhất khi `READY` |
+| `declaredMime`, `declaredSize` | TEXT, INT | Khai báo lúc tạo intent |
+| `mime`, `size`, `width`, `height` | | Thông số của file WebP đã xử lý |
+| `status` | enum `MediaStatus`: `AWAITING_UPLOAD`, `PROCESSING`, `READY`, `FAILED` | Index `(status, expiresAt)` |
+| `failureReason` | TEXT, nullable | Xem [bảng lý do lỗi](#lỗi-và-mã-trả-về) |
+| `variants` | JSONB, nullable | `[{ width, height, key }]`, các file WebP đã xử lý |
+| `altText`, `altTextEn` | TEXT, nullable | |
+| `createdById` | TEXT | Người tạo intent |
+| `expiresAt` | TIMESTAMP | Hạn tải lên, lấy từ `media.intentTtlMinutes` |
+
+Các cột `*MediaId` trên `Tier`, `EventType`, `Event` là FK tới `MediaAsset` với `onDelete: SetNull`. API kiểm trước khi ghi rằng ảnh đã `READY` (`assertReadyMedia`).
+
+## Upload ảnh (phase 04)
+
+Thiết kế đã chọn: **(b) ảnh đi qua API**. Trình duyệt không nhận URL ký và không ghi thẳng vào bucket. Chốt 2026-11-12 (xem [quyết định 18](./system-architecture.md#quyết-định-kiến-trúc)).
+
+### Luồng
+
+Chỉ vai trò có `media.create` (ADMIN) được tải lên. `RESULTS_OPERATOR` không có quyền `media`.
+
+| Bước | Gọi | Việc làm | Trạng thái sau bước |
+|---|---|---|---|
+| 1 | `POST /api/v1/admin/media/intents` với `{ purpose, contentType, size }` | Kiểm `contentType` thuộc `UPLOAD_ALLOWED_IMAGE_TYPES` (422 `UNSUPPORTED_IMAGE_TYPE`), `size` ≤ trần hiệu lực (422 `IMAGE_TOO_LARGE`). Tạo bản ghi, ghi audit `media.create`. Trả `mediaId`, `uploadUrl`, `maxBytes`, `expiresAt` | `AWAITING_UPLOAD` |
+| 2 | `PUT /api/v1/admin/media/:id/content` (body là byte ảnh) | `Content-Type` phải khớp `contentType` đã khai (415). Stream vào storage, đếm byte, dừng khi vượt trần (413). Hết hạn → 409 `INTENT_EXPIRED` | vẫn `AWAITING_UPLOAD` |
+| 3 | `POST /api/v1/admin/media/:id/complete` | Kiểm file đã có trong storage (409 `UPLOAD_MISSING`). Chuyển `AWAITING_UPLOAD` → `PROCESSING` (chỉ một lần, lần hai 409). Đưa job `process-image` vào queue `media`. Ghi audit `media.complete`. Queue lỗi → trả về `AWAITING_UPLOAD`, 503 `QUEUE_UNAVAILABLE` | `PROCESSING` |
+| 4 | Worker, job `process-image` | Đọc file gốc. Kiểm định dạng bằng sharp: phải thuộc allowlist và không quá 40 triệu điểm ảnh. Xoay theo EXIF, encode WebP (chất lượng 82, bỏ metadata). Ghi `public/<purpose>/<năm>/<uuid>-<width>.webp` cho mỗi bề rộng trong `MEDIA_IMAGE_VARIANT_WIDTHS`, không phóng to. Xóa file gốc | `READY` (kèm `variants`, `publicKey`) hoặc `FAILED` (`failureReason`) |
+| 5 | `GET /api/v1/admin/media/:id` | Admin UI hỏi lại tới khi `READY` hoặc `FAILED`. Không có push | — |
+
+Response của `GET` và `complete` có `status`, `failureReason`, `url` (biến lớn nhất), `variants[]` (mỗi phần tử có `url`).
+
+### Retry và dọn dẹp
+
+- Job `process-image`: tối đa 3 lần, backoff exponential bắt đầu 5 giây. Lỗi tạm thời (storage, DB) giữ file gốc để lần sau thử lại.
+- Hết lượt thử → `failProcessing`: `FAILED` (`PROCESSING_ERROR`), xóa file gốc.
+- Job lặp `cleanup-expired-intents` (scheduler `media-intent-cleanup`, chu kỳ `MEDIA_CLEANUP_INTERVAL_MINUTES`, mặc định 15 phút), mỗi lần quét tối đa 200 dòng:
+  - `AWAITING_UPLOAD` đã quá `expiresAt` → `FAILED` (`INTENT_EXPIRED`), xóa file gốc.
+  - `PROCESSING` quá `media.processingTimeoutMinutes` (mặc định 10 phút) → `FAILED` (`PROCESSING_TIMEOUT`), xóa file gốc. Bắt trường hợp job bị mất (worker crash, Redis bị xóa key).
+
+### Storage và phục vụ ảnh
+
+| `STORAGE_DRIVER` | Nơi lưu | Dùng cho | Ghi chú |
+|---|---|---|---|
+| `s3` (mặc định) | `public/` ở `S3_BUCKET`. `incoming/` ở `S3_INCOMING_BUCKET` nếu khai, nếu không thì chung `S3_BUCKET` | staging, production | Bắt buộc đủ `S3_*`. Xem [bucket công khai](./deployment-guide.md#bucket-công-khai) |
+| `local` | Thư mục `UPLOAD_LOCAL_DIR` (mặc định `apps/api/uploads`, tính từ thư mục chứa `pnpm-workspace.yaml`) | dev | Không có trong compose. `apps/api/uploads/` đã nằm trong `.gitignore` |
+
+Phục vụ ảnh công khai:
+- `MEDIA_PUBLIC_BASE_URL` có giá trị: URL trỏ tới prefix `public/` (ví dụ `https://<host-bucket>/<bucket>/public`). API ghép khóa sau `public/` vào base này.
+- `MEDIA_PUBLIC_BASE_URL` trống (dev): API phục vụ `GET /api/v1/media/public/*` không cần đăng nhập. Chỉ nhận đúng mẫu `<purpose>/<năm>/<uuid>-<width>.webp`, trả `Cache-Control: public, max-age=31536000, immutable`. Không bao giờ đọc `incoming/`.
+
+Trần upload, ba lớp (hiệu lực = giá trị nhỏ hơn):
+
+| Lớp | Nguồn | Mặc định | Vai trò |
+|---|---|---|---|
+| Trần cứng | env `UPLOAD_MAX_IMAGE_BYTES` | — (bắt buộc) | Dùng cho api, worker và `client_max_body_size` của nginx admin |
+| Tham số vận hành | setting `media.maxImageMegabytes` | 5 MB (1–50) | Admin đổi trên `/settings`, không vượt trần |
+| Kiểm khi nhận | `Content-Length` và đếm byte khi stream | — | Vượt → 413 `PAYLOAD_TOO_LARGE` |
+
+### Lỗi và mã trả về
+
+| Mã | HTTP | Ở bước |
+|---|---|---|
+| `UNSUPPORTED_IMAGE_TYPE`, `IMAGE_TOO_LARGE` | 422 | 1 (intent) |
+| `CONTENT_TYPE_MISMATCH` | 415 | 2 (nội dung) |
+| `PAYLOAD_TOO_LARGE` | 413 | 2 |
+| `EMPTY_UPLOAD` | 422 | 2 (body rỗng) |
+| `NOT_AWAITING_UPLOAD`, `INTENT_EXPIRED`, `UPLOAD_MISSING` | 409 | 2, 3 |
+| `QUEUE_UNAVAILABLE` | 503 | 3 |
+
+Lý do `failureReason` (`MEDIA_FAILURE` trong `packages/shared/src/media/media-contract.ts`):
+
+| Giá trị | Nguyên nhân |
+|---|---|
+| `NOT_AN_IMAGE` | Không đọc được hoặc không thuộc allowlist |
+| `TOO_LARGE` | Vượt trần lúc xử lý, hoặc quá 40 triệu điểm ảnh |
+| `MISSING_UPLOAD` | Không còn file gốc khi worker chạy |
+| `INTENT_EXPIRED` | Hết hạn trước khi hoàn tất tải lên |
+| `PROCESSING_ERROR` | Hết lượt thử |
+| `PROCESSING_TIMEOUT` | Quá `media.processingTimeoutMinutes` |

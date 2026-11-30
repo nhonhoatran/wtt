@@ -2,7 +2,7 @@
 
 > Cập nhật: 2026-11-14 · Trạng thái: đã commit (`4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
-> Kiến trúc chung: [system-architecture](./system-architecture.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
+> Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
 > Hợp đồng API theo màn admin (tóm tắt): [phase-07-api-contract](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md).
 
 ## Contents

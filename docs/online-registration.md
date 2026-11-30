@@ -237,7 +237,7 @@ Cờ đủ điều kiện (mã, không phải thông báo): `AGE_ABOVE`, `AGE_BE
 
 ## Gộp VĐV
 
-Gộp VĐV (xem [system-architecture](./system-architecture.md#gộp-vđv)) xử lý liên kết tài khoản trong `player-merge-account-links.ts`:
+Gộp VĐV (xem [system-architecture](./architecture-players-and-imports.md#gộp-vđv)) xử lý liên kết tài khoản trong `player-merge-account-links.ts`:
 
 | Tình huống | Kết quả |
 |---|---|

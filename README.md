@@ -221,14 +221,14 @@ Xem [hướng dẫn Playwright](docs/deployment-guide.md#playwright-e2e-client) 
 | Cần tìm | Tài liệu |
 |---|---|
 | Cách vận hành, biến môi trường, migration và triển khai | [Deployment guide](docs/deployment-guide.md) |
-| Các service, dữ liệu và luồng xử lý | [System architecture](docs/system-architecture.md) |
+| Các service, dữ liệu và luồng xử lý | [System architecture](docs/system-architecture.md) · [Data & media](docs/architecture-data-and-media.md) · [Players & imports](docs/architecture-players-and-imports.md) · [Competition & public](docs/architecture-competition-and-public.md) |
 | Session, quyền và thao tác cần xác nhận lại | [Auth & RBAC](docs/auth-and-rbac.md) |
 | Bốc thăm, hạt giống và vòng bảng | [Draws & groups](docs/draws-and-groups.md) |
 | Nhập và sửa kết quả trận | [Match results](docs/match-results.md) |
 | Phiên thi đấu, bàn và lịch | [Scheduling](docs/scheduling.md) |
 | Trang công khai, cache và SEO | [Public site](docs/public-site.md) |
 | Quy ước phát triển | [Code standards](docs/code-standards.md) |
-| Tiến độ và thay đổi | [Roadmap](docs/development-roadmap.md) · [Changelog](docs/project-changelog.md) |
+| Tiến độ và thay đổi | [Roadmap](docs/development-roadmap.md) · [Changelog](docs/project-changelog.md) · [Changelog archive 11-12 → 11-20](docs/project-changelog-archive-2026-11-12-to-2026-11-20.md) |
 
 ## Đóng góp
 

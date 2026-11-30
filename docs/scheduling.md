@@ -285,4 +285,4 @@ Nguồn báo cáo: `plans/reports/reviewer-261114-phase07-scheduling.md` (review
 - [match-results](./match-results.md): nhập, chốt, sửa và mở lại tỷ số. Trận đã đấu không đổi lịch.
 - [cache-revalidation](./cache-revalidation.md): tag và route cần đăng ký.
 - [draws-and-groups](./draws-and-groups.md): nhánh, walkover, rút VĐV (nguồn của giải phóng ô).
-- [system-architecture](./system-architecture.md#thứ-tự-khóa): thứ tự khóa chung của toàn hệ thống.
+- [system-architecture](./architecture-players-and-imports.md#thứ-tự-khóa): thứ tự khóa chung của toàn hệ thống.

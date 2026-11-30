@@ -10,13 +10,13 @@
 - [Luồng mạng (staging và production)](#luồng-mạng-staging-và-production)
 - [Luồng khởi động](#luồng-khởi-động)
 - [Health endpoints](#health-endpoints)
-- [Dữ liệu](#dữ-liệu)
-- [Upload ảnh (phase 04)](#upload-ảnh-phase-04)
-- [Vận động viên và đăng ký (phase 05)](#vận-động-viên-và-đăng-ký-phase-05)
-- [Bốc thăm và vòng bảng (phase 06)](#bốc-thăm-và-vòng-bảng-phase-06)
-- [Nhập, lịch và revalidate (phase 07)](#nhập-lịch-và-revalidate-phase-07)
-- [Site công khai (phase 08)](#site-công-khai-phase-08)
-- [Xếp hạng và hồ sơ công khai (phase 10)](#xếp-hạng-và-hồ-sơ-công-khai-phase-10)
+- [Dữ liệu](./architecture-data-and-media.md#dữ-liệu)
+- [Upload ảnh (phase 04)](./architecture-data-and-media.md#upload-ảnh-phase-04)
+- [Vận động viên và đăng ký (phase 05)](./architecture-players-and-imports.md#vận-động-viên-và-đăng-ký-phase-05)
+- [Bốc thăm và vòng bảng (phase 06)](./architecture-competition-and-public.md#bốc-thăm-và-vòng-bảng-phase-06)
+- [Nhập, lịch và revalidate (phase 07)](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07)
+- [Site công khai (phase 08)](./architecture-competition-and-public.md#site-công-khai-phase-08)
+- [Xếp hạng và hồ sơ công khai (phase 10)](./architecture-competition-and-public.md#xếp-hạng-và-hồ-sơ-công-khai-phase-10)
 - [CMS, SEO và hardening (phase 11–12)](#cms-seo-và-hardening-phase-1112)
 - [Xác thực và phân quyền (phase 03)](#xác-thực-và-phân-quyền-phase-03)
 - [Tài khoản người xem (public)](#tài-khoản-người-xem-public)
@@ -48,7 +48,7 @@ Nền tảng giải bóng bàn Kamito: site công khai (tiếng Việt và tiế
 | `migrate` (target của `api.Dockerfile`) | Prisma CLI | — (chạy một lần) | `internal` | Xác nhận target, `prisma migrate deploy` |
 | PostgreSQL | 17.11 (dev) | 5433 (dev) | ngoài compose prod | Dữ liệu nghiệp vụ, `_prisma_migrations` |
 | Redis | 8.2.11, `noeviction`, AOF (dev) | 6380 (dev) | ngoài compose prod | Queue BullMQ (`media`, `import`, `revalidate`, `public-mail`, `maintenance`), khóa đăng nhập, giới hạn tài khoản người xem, bull-board |
-| Object storage | S3 API; dev dùng RustFS 1.0.4, hoặc driver `local` | 9010 API, 9011 console (dev) | ngoài compose prod | Ảnh: `incoming/` (riêng tư), `public/` (đã xử lý). Xem [Upload ảnh](#upload-ảnh-phase-04) |
+| Object storage | S3 API; dev dùng RustFS 1.0.4, hoặc driver `local` | 9010 API, 9011 console (dev) | ngoài compose prod | Ảnh: `incoming/` (riêng tư), `public/` (đã xử lý). Xem [Upload ảnh](./architecture-data-and-media.md#upload-ảnh-phase-04) |
 
 Packages: `@kamito/db`, `@kamito/shared`, `@kamito/ui-tokens`, `@kamito/config`, `@kamito/competition-engine` (phase 06 và 07, hàm thuần; phase 07 thêm `validateMatchScore`, `validateProgressGames`, `computeReopenImpact`). Chi tiết ở [Packages dùng chung](#packages-dùng-chung).
 
@@ -155,456 +155,31 @@ Health không được ghi log (`autoLogging.ignore`). Admin và client không c
 
 ## Dữ liệu
 
-Migration theo thứ tự:
-1. `packages/db/prisma/migrations/20261112015704_init_app_settings_audit_log` (phase 01)
-2. `packages/db/prisma/migrations/20261112042429_add_users_and_auth_sessions` (phase 03)
-3. `packages/db/prisma/migrations/20261112061544_add_tournament_master_data` (phase 04: danh mục, giải, nội dung thi đấu)
-4. `packages/db/prisma/migrations/20261112061630_add_media_assets` (phase 04: ảnh)
-5. `packages/db/prisma/migrations/20261112070130_add_single_default_partial_indexes` (phase 04: một mặc định duy nhất)
-6. `packages/db/prisma/migrations/20261112074412_add_players_pairs_competitors` (phase 05: `Player`, `Pair`, `Competitor`; sequence `player_code_seq`; CHECK)
-7. `packages/db/prisma/migrations/20261112074503_add_entries` (phase 05: `Entry`)
-8. `packages/db/prisma/migrations/20261112074532_add_import_jobs` (phase 05: `ImportJob`, `ImportRow`)
-9. `packages/db/prisma/migrations/20261112074553_add_player_merge` (phase 05: `Player.mergedAt`, gộp VĐV)
-10. `packages/db/prisma/migrations/20261113030544_add_draws_rounds_matches_games` (phase 06: `Draw`, `BracketPosition`, `Round`, `Match`, `Game`, `EventMatchCounter`)
-11. `packages/db/prisma/migrations/20261113030600_add_groups_and_standings` (phase 06: `Group`, `GroupMember`, `GroupStanding`)
-12. `packages/db/prisma/migrations/20261113091254_add_ranking_lists_and_rules` (phase 09: bảng xếp hạng và luật; đã commit trước phiên cập nhật này)
-13. `packages/db/prisma/migrations/20261113091336_add_ranking_ledger_and_snapshots` (phase 09: sổ điểm và snapshot)
-14. `packages/db/prisma/migrations/20261114064027_add_sessions_and_match_scheduling` (phase 07: `EventSession`, `EventSessionTable`, cột lịch của `Match`)
-15. `packages/db/prisma/migrations/20261114071907_add_match_schedule_indexes` (phase 07: index lịch)
-16. `packages/db/prisma/migrations/20261115032757_add_player_public_name_key` (phase 08: khóa tên công khai, trigger/backfill/index; DB dev local đã áp dụng, staging chưa)
-17. `packages/db/prisma/migrations/20261119090000_add_content_cms` (phase 11: tin/video/trang tĩnh/tài trợ/liên hệ)
-18. `packages/db/prisma/migrations/20261119151407_add_content_english_fields` (phase 12: ba cột nullable `Article.categoryEn`, `StaticPage.footerGroupEn`, `Video.durationTextEn`)
-19. `packages/db/prisma/migrations/20261127090000_add_discipline_color` (màu lịch admin: `Discipline.colorHex` TEXT nullable, không default/backfill; đã áp dụng DB test riêng, chưa áp dev/staging)
-20. `packages/db/prisma/migrations/20261127110000_private_player_profile_default` (consent 2026-11-27: chỉ ALTER DEFAULT hồ sơ mới `false`, không UPDATE/backfill; đã áp DB test, chưa dev/staging; lúc áp có 0 VĐV cũ)
-21. `packages/db/prisma/migrations/20261128130000_add_public_auth` (phase 09: `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification`, outbox `PublicAuthMail`; enum `PublicAuthMailKind`; chỉ thêm bảng)
-22. `packages/db/prisma/migrations/20261128140000_public_auth_expiry_indexes` (phase 09: index `expiresAt` cho ba bảng outbox/phiên/verification để job dọn hằng giờ; chỉ thêm index)
-
-Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`.
-
-**`AppSetting`** — chỉ giá trị nghiệp vụ và tham số vận hành. Key, zod schema và default nằm trong `@kamito/shared` (`app-setting-registry.ts`).
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| `key` | TEXT, PK | Ví dụ `auth.login.ipMaxAttempts` |
-| `value` | JSONB | |
-| `updatedById` | TEXT, nullable | |
-| `updatedAt` | TIMESTAMP(3) | `@updatedAt` |
-
-Registry gồm các nhóm dưới đây. Danh sách key, khoảng giá trị và nhóm: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-- `site.name` (`siteName`, mặc định `vi` và `en`). Editor song ngữ trên `/settings`.
-- 10 key `auth.*` và `list.defaultPageSize`. Sửa được trên `/settings`. Bảng đầy đủ xem [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-- 8 key phase 04 (`tournament-settings.ts`): `event.defaultTimezone`, `event.defaultDurationDays`, `venue.tablePrefix`, `header.resultsStrip.enabled`, `home.featuredEventId`, `media.maxImageMegabytes`, `media.intentTtlMinutes`, `media.processingTimeoutMinutes`. Sửa được trên `/settings`.
-- 10 key phase 05 (`player-settings.ts`, `import-operational-settings.ts`): `player.codePrefix`, `player.codeDigits`, `player.defaultCountryCode`, `player.showAge`, `entry.maxBulkItems`, `category.ageCalculation`, `import.maxFileMegabytes`, `import.maxRows`, `import.retentionDays`, `import.uploadTtlHours`. Sửa được trên `/settings`. Bảng mặc định và khoảng xem [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-- 4 key phase 06 (`tournament-settings.ts`, nhóm `draw`): `draw.defaultSeedPercent` (25 %), `draw.defaultGroupSize` (4), `draw.defaultAdvancePerGroup` (2), `draw.defaultQualifierCount` (4). Đây là giá trị điền sẵn khi sinh nhánh; từng nội dung vẫn sửa được. Sửa được trên `/settings`.
-- 2 key lịch (phase 07, `tournament-settings.ts`, nhóm `event`): `schedule.minRestMinutes` (20 phút), `schedule.sessionMatchCap` (500 trận). Chi tiết: [scheduling](./scheduling.md#cài-đặt).
-- 5 key `publicAuth.*` (phase 09, `public-auth-settings.ts`, nhóm `publicAccounts`): giới hạn tài khoản người xem. Bảng: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-
-**`AuditLog`** — ghi mọi thay đổi nghiệp vụ (xem bảng bên dưới).
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| `id` | TEXT, PK | UUID |
-| `actorType` | enum `AuditActorType` (`USER`, `SYSTEM`) | |
-| `actorId` | TEXT | id người dùng, hoặc `system` |
-| `action` | TEXT | Ví dụ `match.result.confirm` |
-| `entity`, `entityId` | TEXT | |
-| `before`, `after` | JSONB, nullable | đã mask PII |
-| `reason` | TEXT, nullable | |
-| `ip`, `userAgent`, `sessionId`, `requestId` | TEXT, nullable | lấy từ request context |
-| `createdAt` | TIMESTAMP(3) | default `CURRENT_TIMESTAMP` |
-
-Index: `(entity, entityId)` và `(actorId, createdAt)`.
-
-**Bảng auth (migration phase 03)** — shape Better Auth yêu cầu, cộng cột riêng của dự án:
-
-| Bảng | Cột riêng của dự án | Ghi chú |
-|---|---|---|
-| `User` | `role` (enum `UserRole`: `ADMIN`, `RESULTS_OPERATOR`, mặc định `RESULTS_OPERATOR`), `isActive` (mặc định true), `mustChangePassword`, `tempPasswordExpiresAt`, `lastLoginAt` | Index `(role, isActive)`. Sign-up tắt, không có tài khoản mặc định trong code |
-| `Session` | `lastSeenAt`, `stepUpAt` | Index `userId`. Hết hạn tuyệt đối và idle do api kiểm, không do Better Auth |
-| `Account` | `password` (scrypt, không bao giờ trả ra API) | Provider `credential`. Index `userId` |
-| `Verification` | — | Shape bắt buộc của Better Auth, dự án chưa dùng |
-
-### Danh mục cấu hình (phase 04)
-
-Các bảng danh mục do admin quản lý. Quy ước chung:
-- Mã (`code`) là khóa duy nhất, kiểu chữ in hoa. Tên có `name` (tiếng Việt, bắt buộc) và `nameEn` (tùy chọn). Trang công khai đọc `nameEn ?? name`.
-- Ẩn bằng `isActive = false`. Không xóa khi đang được dùng (xem [code-standards.md](./code-standards.md#danh-mục-danh-sách-và-xóa-phase-04)).
-- Liên kết tới danh mục dùng `onDelete: Restrict`.
-
-| Model | Khóa và ràng buộc | Liên kết và cột chính |
-|---|---|---|
-| `Tier` | `code` unique | `logoMediaId`, `backgroundMediaId` → `MediaAsset` (SetNull). `colorHex`, `order` |
-| `EventType` | `code` unique; index `tierId` | `tierId` → `Tier` (Restrict). Logo và nền → `MediaAsset` (SetNull) |
-| `Category` | `code` unique | `kind` (`AGE`, `SKILL`, `OPEN`), `minAge`, `maxAge` |
-| `Discipline` | `code` unique | `competitorKind` (`SINGLES`, `DOUBLES`), `genderRule` (`MEN`, `WOMEN`, `MIXED`, `OPEN`) |
-| `MatchFormat` | Partial unique index `MatchFormat_single_default` trên `isDefault` (chỉ một dòng `true`) | `bestOf`, `pointsPerGame`, `winBy`, `estimatedMinutes` |
-| `GroupScoringRule` | Partial unique index `GroupScoringRule_single_default` trên `isDefault` | Điểm thắng/thua/walkover/chưa xong, `unfinishedMatchScoring`, `awardedGamePoints`, `tiebreakers` JSON. `withdrawalPolicy` nullable (`null` vẫn chặn rút); G1 duyệt `KEEP_PLAYED_RESULTS` ngày 2026-11-27 cho seed mới, không ghi đè rule cũ |
-| `Venue` | — | `address`, `city`, `mapUrl` (https) |
-| `VenueTable` | `(venueId, code)` unique | `venueId` → `Venue` (Cascade). `displayName`, `order` |
-
-Partial unique index không biểu diễn được trong Prisma schema, nên nằm trong SQL migration. Migration sau này không được sinh `DROP INDEX` cho hai index này (kiểm SQL trước khi `migrate deploy`).
-
-### Giải và nội dung thi đấu (phase 04)
-
-| Model | Khóa và ràng buộc | Ghi chú |
-|---|---|---|
-| `Event` | `slug` unique; index `startDate`, `eventTypeId`, `venueId` | `eventTypeId`, `venueId` → Restrict. `startDate`, `endDate` kiểu DATE. `timezone` (IANA). `publishStatus` (`DRAFT`, `PUBLISHED`), `publishedAt`, `isCancelled`, `isFeatured`. `ticketUrl` và `showTicket`. `bannerMediaId` → `MediaAsset` (SetNull). `summary`, `summaryEn`, `infoBody`, `infoBodyEn` (HTML đã sanitize), `showInfoTab` |
-| `SubEvent` | `(eventId, code)` unique | `eventId` → `Event` (Cascade, nhưng API chặn xóa giải đang có nội dung thi đấu). `disciplineId`, `categoryId`, `matchFormatId`, `groupScoringRuleId` → Restrict. `format` (`KNOCKOUT`, `GROUP_KNOCKOUT`), `hasQualifying`, `maxEntries`, `order` |
-
-Lifecycle của giải (sắp diễn ra, đang diễn ra, đã kết thúc, đã hủy) **không lưu cột**. Suy ra từ `startDate`, `endDate`, `timezone` của giải và `isCancelled`. Lọc danh sách theo lifecycle tính "hôm nay" theo múi giờ của từng giải (`lifecycle-filter.ts`).
-
-### Ảnh (phase 04)
-
-**`MediaAsset`**
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| `purpose` | TEXT | Một trong `MEDIA_PURPOSES`: `tier-logo`, `tier-background`, `event-type-logo`, `event-type-background`, `event-banner` (kiểm bằng zod) |
-| `incomingKey` | TEXT, unique | `incoming/<purpose>/<uuid>`. Không bao giờ được phục vụ |
-| `publicKey` | TEXT, unique, nullable | Khóa của biến lớn nhất khi `READY` |
-| `declaredMime`, `declaredSize` | TEXT, INT | Khai báo lúc tạo intent |
-| `mime`, `size`, `width`, `height` | | Thông số của file WebP đã xử lý |
-| `status` | enum `MediaStatus`: `AWAITING_UPLOAD`, `PROCESSING`, `READY`, `FAILED` | Index `(status, expiresAt)` |
-| `failureReason` | TEXT, nullable | Xem [bảng lý do lỗi](#lỗi-và-mã-trả-về) |
-| `variants` | JSONB, nullable | `[{ width, height, key }]`, các file WebP đã xử lý |
-| `altText`, `altTextEn` | TEXT, nullable | |
-| `createdById` | TEXT | Người tạo intent |
-| `expiresAt` | TIMESTAMP | Hạn tải lên, lấy từ `media.intentTtlMinutes` |
-
-Các cột `*MediaId` trên `Tier`, `EventType`, `Event` là FK tới `MediaAsset` với `onDelete: SetNull`. API kiểm trước khi ghi rằng ảnh đã `READY` (`assertReadyMedia`).
+Đã chuyển sang [architecture-data-and-media.md](./architecture-data-and-media.md#dữ-liệu).
 
 ## Upload ảnh (phase 04)
 
-Thiết kế đã chọn: **(b) ảnh đi qua API**. Trình duyệt không nhận URL ký và không ghi thẳng vào bucket. Chốt 2026-11-12 (xem [quyết định 18](#quyết-định-kiến-trúc)).
-
-### Luồng
-
-Chỉ vai trò có `media.create` (ADMIN) được tải lên. `RESULTS_OPERATOR` không có quyền `media`.
-
-| Bước | Gọi | Việc làm | Trạng thái sau bước |
-|---|---|---|---|
-| 1 | `POST /api/v1/admin/media/intents` với `{ purpose, contentType, size }` | Kiểm `contentType` thuộc `UPLOAD_ALLOWED_IMAGE_TYPES` (422 `UNSUPPORTED_IMAGE_TYPE`), `size` ≤ trần hiệu lực (422 `IMAGE_TOO_LARGE`). Tạo bản ghi, ghi audit `media.create`. Trả `mediaId`, `uploadUrl`, `maxBytes`, `expiresAt` | `AWAITING_UPLOAD` |
-| 2 | `PUT /api/v1/admin/media/:id/content` (body là byte ảnh) | `Content-Type` phải khớp `contentType` đã khai (415). Stream vào storage, đếm byte, dừng khi vượt trần (413). Hết hạn → 409 `INTENT_EXPIRED` | vẫn `AWAITING_UPLOAD` |
-| 3 | `POST /api/v1/admin/media/:id/complete` | Kiểm file đã có trong storage (409 `UPLOAD_MISSING`). Chuyển `AWAITING_UPLOAD` → `PROCESSING` (chỉ một lần, lần hai 409). Đưa job `process-image` vào queue `media`. Ghi audit `media.complete`. Queue lỗi → trả về `AWAITING_UPLOAD`, 503 `QUEUE_UNAVAILABLE` | `PROCESSING` |
-| 4 | Worker, job `process-image` | Đọc file gốc. Kiểm định dạng bằng sharp: phải thuộc allowlist và không quá 40 triệu điểm ảnh. Xoay theo EXIF, encode WebP (chất lượng 82, bỏ metadata). Ghi `public/<purpose>/<năm>/<uuid>-<width>.webp` cho mỗi bề rộng trong `MEDIA_IMAGE_VARIANT_WIDTHS`, không phóng to. Xóa file gốc | `READY` (kèm `variants`, `publicKey`) hoặc `FAILED` (`failureReason`) |
-| 5 | `GET /api/v1/admin/media/:id` | Admin UI hỏi lại tới khi `READY` hoặc `FAILED`. Không có push | — |
-
-Response của `GET` và `complete` có `status`, `failureReason`, `url` (biến lớn nhất), `variants[]` (mỗi phần tử có `url`).
-
-### Retry và dọn dẹp
-
-- Job `process-image`: tối đa 3 lần, backoff exponential bắt đầu 5 giây. Lỗi tạm thời (storage, DB) giữ file gốc để lần sau thử lại.
-- Hết lượt thử → `failProcessing`: `FAILED` (`PROCESSING_ERROR`), xóa file gốc.
-- Job lặp `cleanup-expired-intents` (scheduler `media-intent-cleanup`, chu kỳ `MEDIA_CLEANUP_INTERVAL_MINUTES`, mặc định 15 phút), mỗi lần quét tối đa 200 dòng:
-  - `AWAITING_UPLOAD` đã quá `expiresAt` → `FAILED` (`INTENT_EXPIRED`), xóa file gốc.
-  - `PROCESSING` quá `media.processingTimeoutMinutes` (mặc định 10 phút) → `FAILED` (`PROCESSING_TIMEOUT`), xóa file gốc. Bắt trường hợp job bị mất (worker crash, Redis bị xóa key).
-
-### Storage và phục vụ ảnh
-
-| `STORAGE_DRIVER` | Nơi lưu | Dùng cho | Ghi chú |
-|---|---|---|---|
-| `s3` (mặc định) | `public/` ở `S3_BUCKET`. `incoming/` ở `S3_INCOMING_BUCKET` nếu khai, nếu không thì chung `S3_BUCKET` | staging, production | Bắt buộc đủ `S3_*`. Xem [bucket công khai](./deployment-guide.md#bucket-công-khai) |
-| `local` | Thư mục `UPLOAD_LOCAL_DIR` (mặc định `apps/api/uploads`, tính từ thư mục chứa `pnpm-workspace.yaml`) | dev | Không có trong compose. `apps/api/uploads/` đã nằm trong `.gitignore` |
-
-Phục vụ ảnh công khai:
-- `MEDIA_PUBLIC_BASE_URL` có giá trị: URL trỏ tới prefix `public/` (ví dụ `https://<host-bucket>/<bucket>/public`). API ghép khóa sau `public/` vào base này.
-- `MEDIA_PUBLIC_BASE_URL` trống (dev): API phục vụ `GET /api/v1/media/public/*` không cần đăng nhập. Chỉ nhận đúng mẫu `<purpose>/<năm>/<uuid>-<width>.webp`, trả `Cache-Control: public, max-age=31536000, immutable`. Không bao giờ đọc `incoming/`.
-
-Trần upload, ba lớp (hiệu lực = giá trị nhỏ hơn):
-
-| Lớp | Nguồn | Mặc định | Vai trò |
-|---|---|---|---|
-| Trần cứng | env `UPLOAD_MAX_IMAGE_BYTES` | — (bắt buộc) | Dùng cho api, worker và `client_max_body_size` của nginx admin |
-| Tham số vận hành | setting `media.maxImageMegabytes` | 5 MB (1–50) | Admin đổi trên `/settings`, không vượt trần |
-| Kiểm khi nhận | `Content-Length` và đếm byte khi stream | — | Vượt → 413 `PAYLOAD_TOO_LARGE` |
-
-### Lỗi và mã trả về
-
-| Mã | HTTP | Ở bước |
-|---|---|---|
-| `UNSUPPORTED_IMAGE_TYPE`, `IMAGE_TOO_LARGE` | 422 | 1 (intent) |
-| `CONTENT_TYPE_MISMATCH` | 415 | 2 (nội dung) |
-| `PAYLOAD_TOO_LARGE` | 413 | 2 |
-| `EMPTY_UPLOAD` | 422 | 2 (body rỗng) |
-| `NOT_AWAITING_UPLOAD`, `INTENT_EXPIRED`, `UPLOAD_MISSING` | 409 | 2, 3 |
-| `QUEUE_UNAVAILABLE` | 503 | 3 |
-
-Lý do `failureReason` (`MEDIA_FAILURE` trong `packages/shared/src/media/media-contract.ts`):
-
-| Giá trị | Nguyên nhân |
-|---|---|
-| `NOT_AN_IMAGE` | Không đọc được hoặc không thuộc allowlist |
-| `TOO_LARGE` | Vượt trần lúc xử lý, hoặc quá 40 triệu điểm ảnh |
-| `MISSING_UPLOAD` | Không còn file gốc khi worker chạy |
-| `INTENT_EXPIRED` | Hết hạn trước khi hoàn tất tải lên |
-| `PROCESSING_ERROR` | Hết lượt thử |
-| `PROCESSING_TIMEOUT` | Quá `media.processingTimeoutMinutes` |
+Đã chuyển sang [architecture-data-and-media.md](./architecture-data-and-media.md#upload-ảnh-phase-04).
 
 ## Vận động viên và đăng ký (phase 05)
 
-Phạm vi: hồ sơ VĐV, cặp đôi, đăng ký vào nội dung thi đấu (`Entry`), import và export Excel, gộp hồ sơ trùng. Bốc thăm ở phase 06, lõi xếp hạng ở phase 09, hồ sơ công khai ở phase 10.
-
-### Mô hình dữ liệu
-
-Nguồn: `packages/db/prisma/schema/players-and-entries.prisma`, `imports.prisma`.
-
-| Model | Vai trò | Ràng buộc chính |
-|---|---|---|
-| `Player` | Hồ sơ VĐV. `code` = tiền tố + sequence `player_code_seq`; `slug`; `normalizedName` dùng khớp/tìm | `code`, `slug` unique; `mergedIntoId` trỏ hồ sơ giữ lại. `phone`, `email`, `birthDate` riêng tư. Consent 2026-11-27: source default hồ sơ mới ẩn; migration chỉ ALTER DEFAULT, không backfill row cũ; rollout kiểm riêng |
-| `Pair` | Cặp đôi gồm hai VĐV khác nhau | CHECK `playerAId < playerBId`; unique `(playerAId, playerBId)` |
-| `Competitor` | Đơn vị được đăng ký, `PLAYER` hoặc `PAIR`. Entry và sau này là trận đấu trỏ vào đây, không trỏ thẳng vào Player/Pair | CHECK: đúng cột khớp `type` được điền. `displayName` làm mới trong cùng transaction khi đổi tên hoặc gộp |
-| `Entry` | Đăng ký của một competitor vào một nội dung | unique `(subEventId, competitorId)`; unique `(subEventId, stage, seed)` (nhiều NULL không xung đột). `status` CONFIRMED/WITHDRAWN; `stage` MAIN/QUALIFYING; `quotaType` DIRECT/WILDCARD/QUALIFIER; `eligibilityOverrideReason` |
-| `ImportJob` | Một lượt import file Excel của một giải | `fileSha256`, `status`, bộ đếm dòng, `attemptNo`, `overrideReason`, `fileDeletedAt` |
-| `ImportRow` | Một dòng của lượt import | khóa `(importJobId, rowNo)`; `status` VALID/ERROR/NEEDS_CONFIRM/COMMITTED; `decisions` (JSON, chọn VĐV cho từng slot: `{"1": "<playerId>" \| "NEW"}`) |
-
-### Module API
-
-Tất cả route nằm dưới `/api/v1`. Quyền lấy từ ma trận `PERMISSION_MATRIX` (xem [auth-and-rbac.md](./auth-and-rbac.md#ma-trận-quyền)).
-
-| Module (`apps/api/src/modules/`) | Route | Quyền |
-|---|---|---|
-| `players` | `GET /admin/players`, `GET /admin/players/lookup`, `GET /admin/players/:id`, `POST /admin/players`, `PATCH /admin/players/:id` | `players.list`, `read`, `create`, `update` |
-| `players` (gộp) | `GET /admin/players/merge/preview`, `POST /admin/players/merge` | `players.manage`. POST thêm `@RequireStepUp()` |
-| `pairs` | `GET /admin/pairs` (chỉ đọc; cặp được tạo khi đăng ký đôi) | `players.list` |
-| `entries` | `GET /admin/events/:eventId/entry-counts`, `GET` và `POST /admin/sub-events/:id/entries`, `PATCH /admin/entries/:id`, `POST /admin/entries/bulk` | `tournaments.list`, `create`, `update` |
-| `imports` | `GET /admin/imports/template`, `GET` và `POST /admin/imports`, `GET /admin/imports/:id`, `PUT /admin/imports/:id/file`, `POST /admin/imports/:id/uploaded`, `POST /admin/imports/:id/validate`, `POST /admin/imports/:id/commit`, `GET /admin/imports/:id/rows`, `PATCH /admin/imports/:id/rows/:rowNo` | `tournaments.*` |
-| `exports` | `GET /admin/exports/entries?eventId&subEventId` (stream xlsx, đồng bộ) | `tournaments.list` |
-
-Nghiệp vụ không có module riêng: `competitors.ts` và `player-identity.ts` nằm ở `@kamito/db` (`src/domain/`), `eligibility` nằm ở `packages/shared/src/entry-eligibility.ts` và `apps/api/src/modules/entries/entry-eligibility.service.ts`. Dịch vụ trong module: `EntriesService`, `EntryEligibilityService`, `EntryBulkActionsService`, `PlayerMergeService`, `ImportsService`, `ImportRowsService`, `ImportTemplateService`, `ImportQueue`.
-
-### Kiểm tra đăng ký (eligibility)
-
-Nguồn: `packages/shared/src/entry-eligibility.ts` (hàm `checkEntryEligibility`), `apps/api/src/modules/entries/entry-eligibility.service.ts`.
-
-| Mã issue | Ý nghĩa | Ghi đè được |
-|---|---|---|
-| `PLAYER_COUNT`, `SAME_PLAYER` | Cặp sai số người, hoặc hai VĐV trùng nhau | Không |
-| `MIXED_PAIR` | Nội dung đôi nam nữ nhưng cặp không đủ một nam và một nữ | Có |
-| `GENDER` | Giới tính VĐV không khớp nội dung | Có |
-| `AGE_UNKNOWN` | Thiếu dữ liệu để tính tuổi theo nhóm | Có |
-| `AGE_ABOVE`, `AGE_BELOW` | Vượt hoặc chưa đủ tuổi của nhóm | Có |
-| `CAPACITY` | Nội dung đã đủ `maxEntries` | Có |
-
-- Tuổi tính theo setting `category.ageCalculation`: `BIRTH_YEAR` là năm giải − năm sinh; `EVENT_START_DATE` là tuổi tròn tại ngày khai mạc, thiếu ngày sinh đầy đủ thì quay về cách năm sinh (`packages/shared/src/age-on-event.ts`).
-- Lỗi hợp lệ trả **422 `ENTRY_INELIGIBLE`** với `issues` (xem [envelope lỗi](./code-standards.md#quy-ước-api)). Người có `ADMIN` gửi `overrideReason` thì bỏ qua các issue `overridable`. Người khác gửi lý do ghi đè trả 403 `OVERRIDE_FORBIDDEN`.
-- Đã đăng ký rồi (VĐV hoặc cặp đã có entry CONFIRMED trong nội dung) trả 409 `ALREADY_ENTERED`. Hạt giống trùng trả 409 `SEED_TAKEN`, kèm `fields.seed`.
-
-### Import Excel
-
-Trạng thái (`ImportStatus`):
-
-```
-AWAITING_UPLOAD --PUT file, POST uploaded--> VALIDATING --worker--> VALIDATED | FAILED
-VALIDATED | FAILED --POST validate--> VALIDATING          (kiểm lại; xóa fileSha256 và totalRows)
-VALIDATED | FAILED --POST commit--> COMMITTING --worker--> DONE | FAILED
-AWAITING_UPLOAD quá import.uploadTtlHours --worker dọn--> FAILED ("Hết hạn tải file")
-```
-
-Enum còn `UPLOADED`. API không đặt trạng thái này, nhưng worker vẫn xử lý nếu gặp.
-
-1. **Tạo lượt.** `POST /admin/imports` nhận `eventId`, `fileName`, `fileSize`. Từ chối nếu vượt `import.maxFileMegabytes` (đã kẹp theo `IMPORT_MAX_FILE_BYTES`). Trả thêm `maxBytes`.
-2. **Tải file.** `PUT /admin/imports/:id/file` nhận body nhị phân. `Content-Type` phải là MIME xlsx, nếu không trả 415. Body được stream vào storage khóa `private/imports/<id>.xlsx`, dừng khi vượt trần (413 `PAYLOAD_TOO_LARGE`). Rỗng trả 422 `EMPTY_UPLOAD`.
-3. **Xác nhận và xếp hàng.** `POST .../uploaded` kiểm file đã có trong storage, chuyển sang `VALIDATING` và đưa job `validate-import` vào queue.
-4. **Kiểm tra (worker).** `validate-import`:
-   - Kiểm kích thước, kiểm chữ ký zip và giải nén thử (xem [Giới hạn và bảo vệ file](#giới-hạn-và-bảo-vệ-file-import)).
-   - Tính SHA-256 lưu vào `fileSha256`.
-   - Đọc sheet đầu tiên (theo tên `xl/worksheets/sheetN.xml`; file mẫu đặt sheet đăng ký ở vị trí này). Header phải khớp `ENTRY_IMPORT_COLUMNS`. Dòng trống bị bỏ qua. Vượt `import.maxRows` thì lượt lỗi cả file.
-   - Với mỗi dòng: tra VĐV và nội dung, kiểm eligibility, gán `status` và `plannedAction`. Ghi theo lô 500 dòng trong transaction, cập nhật bộ đếm.
-   - Lỗi cấp file (sai header, sai định dạng, quá giới hạn) đặt `FAILED` kèm `failureReason`.
-5. **Xử lý dòng cần xác nhận.** Dòng `NEEDS_CONFIRM` được chọn tại chỗ: `PATCH .../rows/:rowNo` nhận `decisions` (`playerId` hoặc `NEW`). Dòng được kiểm lại ngay, không chờ validate mới.
-6. **Nhập.** `POST .../commit` kiểm `fileSha256` vẫn khớp, chuyển `COMMITTING`, đưa job `commit-import` vào queue với `attemptNo`. `overrideReason` chỉ ADMIN được gửi; cho phép nhập dòng `ERROR` có `overridable` và cho phép vào nội dung đã có draw không ở DRAFT (hook phase 06, hiện chưa chặn gì).
-7. **Ghi (worker).** `commit-import` đọc lại file và kiểm hash. Mỗi lô (200 dòng) là một transaction: khóa theo [thứ tự khóa](#thứ-tự-khóa), đọc lại dòng (dòng `COMMITTED` không xử lý lại), kiểm lại trùng và sức chứa, tạo hoặc liên kết VĐV, tạo entry, ghi audit. Kết thúc `DONE`. Job có `attemptNo` cũ hơn lượt hiện tại bị bỏ qua.
-8. **Thử lại.** Lượt `FAILED` đã có dòng và `fileSha256` thì "Thử lại" được. Dòng đã `COMMITTED` không bị nhập lại. Revalidate không chạy được khi đã có dòng `COMMITTED`.
-
-Khớp VĐV (`apps/worker/src/import/player-matcher.ts`):
-
-| Điều kiện dòng | Kết quả |
-|---|---|
-| Có mã VĐV, không có hồ sơ | `ERROR`. Nếu mã thuộc hồ sơ đã gộp, thông báo nêu mã đích |
-| Có mã, khác họ tên, giới tính hoặc năm sinh | `ERROR` ("Khác dữ liệu VĐV mã …") |
-| Có mã, khớp | Liên kết VĐV đó |
-| Không mã, tên chuẩn hóa chưa có ai trùng | Tạo VĐV mới (cần giới tính) |
-| Trùng tên, đúng giới và năm sinh, chỉ một người | Liên kết VĐV đó |
-| Trùng tên nhưng không xác định được | `NEEDS_CONFIRM` với danh sách ứng viên |
-
-Ghi chú: dòng đôi có hai VĐV, nên `decisions` có hai slot.
-
-### Giới hạn và bảo vệ file import
-
-| Lớp | Cơ chế | Nơi thực hiện |
-|---|---|---|
-| Dung lượng | `import.maxFileMegabytes` (kẹp theo `IMPORT_MAX_FILE_BYTES`), kiểm ở lúc tạo lượt, lúc nhận body, và lúc validate | `imports.service.ts`, `import-upload-stream.ts`, `import-validate-processor.ts` |
-| Định dạng | API so khớp `Content-Type`. Worker kiểm chữ ký zip (`PK\x03\x04`) trước khi đọc | `import-upload-stream.ts`, `xlsx-zip-guard.ts` |
-| Zip bomb | `assertSafeXlsx` giải nén thử theo từng khối và đếm byte thật. Số entry phải khớp central directory. `worksheetsLast` cộng dồn kích thước khai báo của mọi entry trong central directory, nên entry chồng lấn không lọt qua. Trần chung: `IMPORT_MAX_UNZIPPED_BYTES` (chỉ env, không có trên `/settings`) | `xlsx-zip-guard.ts`, `xlsx-row-reader.ts` |
-| Số dòng | `import.maxRows` (kẹp theo `IMPORT_MAX_ROWS`) | `xlsx-row-reader.ts` |
-| Bộ nhớ | Sheet được đọc theo stream của exceljs từ file tạm trong thư mục tạm của hệ điều hành (`node:os` `tmpdir`, thư mục `kamito-import-*`), xóa trong `finally`. Các bước giải nén vẫn giữ dữ liệu trong bộ nhớ, nên RAM của worker được chặn bằng `WORKER_MAX_OLD_SPACE_MB` và `WORKER_MEM_LIMIT` | `xlsx-row-reader.ts`, [deployment-guide](./deployment-guide.md#giới-hạn-import-excel) |
-| Lưu giữ | File bị xóa sau `import.retentionDays`. Lượt chưa tải file hết hạn sau `import.uploadTtlHours`. Lịch sử và kết quả import vẫn giữ | `import-file-cleanup-processor.ts` |
-
-Thư viện: `exceljs` 4.4.0 (đọc và ghi xlsx, cả api lẫn worker), `fflate` 0.8.3 (giải nén thử và dựng lại zip tạm).
-
-### Queue `import`
-
-Tên queue khai trong `packages/shared/src/queue-names.ts` (`QueueName.Import = 'import'`). Đăng ký processor ở `apps/worker/src/import-worker.ts`.
-
-| Job | Payload | `jobId` | Thử lại |
-|---|---|---|---|
-| `validate-import` | `{ importJobId }` | `imp-<id>-validate-<attemptNo>` | 2 lần, cách 10 giây |
-| `commit-import` | `{ importJobId, attemptNo }` | `imp-<id>-commit-<attemptNo>` | 1 lần |
-| `cleanup-import-files` | — (scheduler `import-file-cleanup`) | — | theo lịch |
-
-- Số job song song: `IMPORT_WORKER_CONCURRENCY` (mặc định 1). Chu kỳ dọn: `IMPORT_CLEANUP_INTERVAL_MINUTES` (mặc định 60).
-- Nếu `queue.add` lỗi, API trả status về trạng thái cũ (chỉ khi lượt còn đúng trạng thái và `attemptNo` của request đó) và trả 503 `QUEUE_UNAVAILABLE`.
-
-### Thứ tự khóa
-
-Mọi nơi ghi entry và gộp VĐV lấy khóa theo cùng thứ tự, nên không có vòng chờ:
-
-| Thứ tự | Khóa | Ai lấy |
-|---|---|---|
-| 1 | Advisory transaction lock `import-event-<eventId>` | Commit import, mỗi lô |
-| 2 | Dòng `SubEvent` theo id tăng dần, `FOR UPDATE` | Commit import; ghi entry (`lockSubEvent`); gộp VĐV (tập nội dung đã dự kiến) |
-| 3 | Dòng `Player` theo id tăng dần: `FOR SHARE` khi ghi entry và commit import; `FOR UPDATE` khi gộp | Mọi nơi ghi entry, commit import, gộp VĐV |
-
-Gộp VĐV sau khi khóa đọc lại tập nội dung bị ảnh hưởng. Nếu tập đã đổi, trả 409 `MERGE_RETRY`.
-
-Phase 06 chèn `Draw` và `Group` sau `SubEvent`, trước `Player`. Xem [Bốc thăm và vòng bảng](#bốc-thăm-và-vòng-bảng-phase-06). Phase 07 thêm `EventSession` và `Match` sau `Group`, xem [Nhập tỷ số, lịch và revalidate](#nhập-lịch-và-revalidate-phase-07).
-
-### Gộp VĐV
-
-1. **Xem trước.** `GET /admin/players/merge/preview?targetId&sourceId` (`players.manage`). Trả phân tích xung đột.
-2. **Xác nhận.** `POST /admin/players/merge` nhận `{ targetId, sourceId, reason }`, `reason` từ 5 đến 500 ký tự. Route yêu cầu step-up (nhập lại mật khẩu, xem [auth-and-rbac.md](./auth-and-rbac.md#mật-khẩu-tạm-đổi-mật-khẩu-step-up)).
-3. **Thực hiện** trong một transaction (có thứ tự khóa ở trên):
-   - Hai hồ sơ cùng một nội dung (đăng ký đơn hoặc cặp) gây `MERGE_CONFLICT` 409 kèm `issues`.
-   - Entry đơn và cặp của hồ sơ nguồn chuyển sang đích. Cặp được tạo lại với đích nếu cần.
-   - Làm mới `displayName` của Competitor đích.
-   - Hồ sơ nguồn: `mergedIntoId`, `mergedAt`, `isActive = false`.
-   - Ghi audit `player.merge` kèm lý do.
-4. **Sau gộp.** Sửa hồ sơ đã gộp trả 409 `PLAYER_MERGED`. Đăng ký bằng mã đã gộp cũng trả `PLAYER_MERGED`. Phase 10 chuyển hướng HTTP GET/HEAD từ slug cũ/đã gộp bằng 301 tới URL `p-<UUID>` khi đích công khai; đích ẩn trả trang 404.
-
-### Export
-
-`GET /admin/exports/entries` stream file xlsx trực tiếp trong request (không qua queue). Cột giống file mẫu import, cộng cột "Trạng thái" (Đã xác nhận / Đã rút). Có thể sửa rồi import lại. Phân trang theo cursor, 1.000 dòng mỗi trang. Nguồn: `apps/api/src/modules/exports/entries-export.service.ts`.
-
-### Quyền xem dữ liệu cá nhân
-
-- SĐT, email và ngày sinh chỉ trả khi người xem có `players.update` (`canSeePlayerPii` trong `player-views.ts`). `RESULTS_OPERATOR` chỉ có `players.list` và `read`, nên không thấy các trường này.
-- Năm sinh, CLB và mã VĐV vẫn hiện cho cả hai vai trò.
-- Dữ liệu dòng import và file export không chứa ngày sinh, SĐT hay email.
-- `GET /public/*` có từ phase 08. Phase 10 đọc `player.showAge` trong query hồ sơ; chỉ xuất tuổi khi bật, không xuất ngày/năm sinh. Xem [hồ sơ công khai](#xếp-hạng-và-hồ-sơ-công-khai-phase-10).
+Đã chuyển sang [architecture-players-and-imports.md](./architecture-players-and-imports.md#vận-động-viên-và-đăng-ký-phase-05).
 
 ## Bốc thăm và vòng bảng (phase 06)
 
-Phạm vi: sinh nhánh `MAIN`, `QUALIFYING`, `GROUP` cho một nội dung, hạt giống, BYE, công bố, thao tác sau công bố có xem trước (`dryRun`). Chi tiết API, engine, walkover treo và mã lỗi: [draws-and-groups.md](./draws-and-groups.md).
-
-### Mô hình dữ liệu
-
-Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`.
-
-| Model | Vai trò | Ràng buộc chính |
-|---|---|---|
-| `Draw` | Nhánh của một nội dung | unique `(subEventId, kind)`; `status` DRAFT/PUBLISHED; `version` cho khóa lạc quan; `randomSeed` để tái lập |
-| `BracketPosition` | Ô trong nhánh | unique `(drawId, section, position)`; `source` ENTRY/BYE/QUALIFIER/GROUP_PLACE |
-| `Round` | Vòng | unique `(drawId, scopeKey, number)`; `scopeKey` là `S1..Sk` hoặc `G-<mã bảng>` |
-| `Match` | Trận | unique `(eventId, matchNo)`; nguồn hai phía lưu JSON; cột lịch để trống tới phase 07 |
-| `Game` | Ván | Có trong schema, phase 06 chưa ghi |
-| `EventMatchCounter` | Cấp `matchNo` theo giải | Upsert dưới khóa dòng; không lùi khi sinh lại nháp (số có thể hở) |
-| `Group`, `GroupMember`, `GroupStanding` | Bảng vòng tròn | BXH tính lại toàn bộ, không sửa tăng dần |
-
-Trạng thái khóa cấu trúc không lưu cột. `isStructureLocked` trả true khi có trận LIVE hoặc OFFICIAL không phải BYE (`packages/db/src/domain/draw-locks.ts`).
-
-### Module API
-
-| Module (`apps/api/src/modules/`) | Việc làm | Quyền |
-|---|---|---|
-| `draws` | Preview, sinh nháp, swap, publish, xóa nháp, xếp vòng loại và bảng vào MAIN, unpublish, thay và rút VĐV, sửa thể thức vòng | `tournaments.*` |
-| `groups` | Nhập hạng tay, tính lại BXH | `tournaments.update` |
-| `dashboard` | Số liệu trang Tổng quan, chỉ đọc, tính ở DB. `GET /admin/dashboard/summary`: số giải đang diễn ra, trận hôm nay (chưa chốt, quá giờ, đã chốt), số VĐV đang thi đấu, tiến độ từng giải (tối đa `dashboard.liveEventLimit` giải) và `recentActivityLimit`. `GET /admin/dashboard/pending-matches?page&pageSize`: trận chưa chốt hôm nay (`SCHEDULED` hoặc `LIVE`) của các giải đang diễn ra, sớm nhất trước, phân trang ở server. "Hôm nay" tính theo múi giờ từng giải; loại trận BYE, trận vô hiệu và nhánh chưa công bố | `summary`: `tournaments.list`; `pending-matches`: `matches.list` |
-| `matches` | Đọc trận: danh sách của giải (`GET /events/:eventId/matches`, lọc session và bàn) và chi tiết (`GET /matches/:id`). `MatchQueryService`, `match-view.ts` | `matches.list`, `matches.read` |
-| `match-results` | Bắt đầu, hủy bắt đầu, lưu tạm, chốt, sửa tỷ số, xem trước và mở lại (phase 07). `match-result.service.ts`, `match-progress.service.ts`, `match-amend.service.ts`, `match-reopen.service.ts`; khóa trong `match-lock.ts`; đẩy nhánh trong `bracket-advance.ts`. Chi tiết: [match-results](./match-results.md) | `matches.update`, `confirm`, `amend`, `reopen` (kèm step-up) |
-| `scheduling`, `sessions` | Session, xếp lịch (`PATCH /admin/matches/:id/schedule`), xung đột, phiếu trận, giải phóng ô (phase 07). Chi tiết: [scheduling](./scheduling.md) | `tournaments.*`; phiếu trận dùng `matches.list` |
-| `exports` | Xuất xlsx: đăng ký (phase 05), lịch và kết quả (phase 07) | `tournaments.list` |
-| `revalidation` | Enqueue tag sau commit (`RevalidationEnqueueService`, global), tag theo mutation (`cache-tags.ts`), phủ route (`route-tag-coverage.ts`), nút làm mới trang công khai | `tournaments.update` (làm mới) |
-
-Dịch vụ chính: `draws` có `DrawParamsService`, `DrawGenerationService`, `DrawEditService`, `DrawPublishService`, `DrawPostPublishService`, `GroupWithdrawalService`, `GroupQualifierService`, `RoundFormatService`. `groups` có `GroupStandingsService`, `GroupAdminService`, `GroupViewService`.
-
-### Khóa và thao tác ghi
-
-- Mọi thao tác ghi nhánh mở bằng `loadDrawLocked` (`apps/api/src/modules/draws/draw-lock.ts`): khóa `SubEvent`, khóa `Draw`, rồi mới kiểm `expectedVersion` trên dòng vừa khóa.
-- Thứ tự: `SubEvent` → `Draw` → `Group` (theo `id`) → `Player` → `EventMatchCounter`. Draw không lấy khóa Player. Phase 06 không khóa dòng `Match`; phase 07 khóa `Match` sau `Group`, xem [Nhập, lịch và revalidate](#nhập-lịch-và-revalidate-phase-07).
-- `dryRun` chạy đúng code thật trong transaction rồi rollback. Chi tiết: [draws-and-groups.md](./draws-and-groups.md#xem-trước-và-thao-tác-sau-công-bố-dryrun).
-- Quy ước `expectedVersion` và mã 409 `DRAW_VERSION_CONFLICT`: [code-standards.md](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
+Đã chuyển sang [architecture-competition-and-public.md](./architecture-competition-and-public.md#bốc-thăm-và-vòng-bảng-phase-06).
 
 ## Nhập, lịch và revalidate (phase 07)
 
-Chi tiết theo nhóm chức năng: [match-results](./match-results.md) (nhập, chốt, sửa, mở lại tỷ số), [scheduling](./scheduling.md) (session, xếp lịch, phiếu trận, xuất file), [cache-revalidation](./cache-revalidation.md) (tag và phủ route).
-
-### Luồng ghi nhập tỷ số
-
-```
-admin ──POST /admin/matches/:id/confirm──> api
-  transaction:
-    khóa SubEvent → Draw → Group (trận bảng) → Match
-    kiểm expectedVersion, trạng thái, validateMatchScore
-    ghi Game, cập nhật Match thành OFFICIAL
-    đẩy người thắng vào trận kế (nhánh loại trực tiếp) hoặc tính lại BXH (bảng)
-    ghi audit match.confirm
-  commit
-  đọc lại chi tiết trận, gửi tag cache (ngoài transaction)
-```
-
-### Thứ tự khóa (phase 07)
-
-| Thứ tự | Khóa | Dùng bởi |
-|---|---|---|
-| 1 | `SubEvent` (`FOR UPDATE`, theo `id` tăng dần khi có nhiều nội dung) | Trận, lịch, mở lại |
-| 2 | `Draw` (`FOR UPDATE`), kiểm `PUBLISHED` | Trận, lịch. Mở lại khóa mọi nhánh của nội dung: QUALIFYING, GROUP, MAIN |
-| 3 | `Group` theo `id` tăng dần | Trận bảng, mở lại khi có bảng |
-| 4 | `EventSession` theo `id` tăng dần (`FOR UPDATE`) | Xếp lịch, sửa session, đổi múi giờ, giải phóng ô |
-| 5 | `Match` (`FOR UPDATE`), rồi kiểm phiên bản | Mọi thao tác trên trận |
-
-Luồng nhập tỷ số không khóa `Player`. Thứ tự khóa của đăng ký và nhánh ở phase 05 và 06 nằm ở [Thứ tự khóa](#thứ-tự-khóa). Phase 07 chèn `EventSession` trước `Match`.
-
-### Revalidate
-
-Tag gửi sau commit qua queue `revalidate` (job `revalidate-tags`, tối đa 200 tag mỗi job). Worker gọi `client` `/api/revalidate`. Lỗi enqueue không hoàn tác thao tác đã commit: API trả `warnings: ["PUBLIC_REFRESH_DELAYED"]`. Mọi route ghi `/admin` phải có dòng trong `ROUTE_TAG_RULES`; test `apps/api/test/cache-tags-coverage.e2e-spec.ts` kiểm việc này. Bảng mutation, hằng số và khe hở: [cache-revalidation](./cache-revalidation.md).
-
-### Route `/api/revalidate` ở client (phase 08)
-
-| Bước | Kiểm | Khi sai |
-|---|---|---|
-| 1. Host | Khớp `REVALIDATE_ALLOWED_HOSTS` (host:port, không đọc `X-Forwarded-Host`). `proxy.ts` kiểm trước route | 404 |
-| 2. Method | Chỉ `POST`. `GET` trả 404 | 404 |
-| 3. Secret | Header `x-revalidate-secret` so với `REVALIDATE_SECRET` (SHA-256, `timingSafeEqual`) | 403 |
-| 4. Body | `{tags}`: 1 đến `REVALIDATE_MAX_TAGS` (200) tag, mỗi tag qua `isValidCacheTag` | 400 `invalid tags` |
-
-Thành công: vô hiệu phiên bản tag trong Redis response cache dùng chung, trả `{revalidated}`. Redis lỗi trả 503 để worker retry. Lớp Host là phòng thủ nhiều lớp. Quy tắc chặn ở Traefik cần kiểm trên hạ tầng thật; secret vẫn được kiểm trước invalidation.
+Đã chuyển sang [architecture-competition-and-public.md](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07).
 
 ## Site công khai (phase 08)
 
-Chi tiết route, API, cache, proxy, SEO, in ấn, CSP và việc còn mở: [public-site.md](./public-site.md).
-
-Tóm tắt:
-- Trang Server Component trong `apps/client/src/app/[locale]/` (vi, en). Mọi dữ liệu đọc qua `publicGet()` (`lib/public-data.ts`, `lib/api-client.ts`, chỉ server).
-- Request từ client đến `api` mang header `x-internal-secret` (`SSR_INTERNAL_SECRET`). API không có domain công khai, nên secret là ranh giới thật.
-- API `GET /api/v1/public/*`: `@Public()` + `SsrInternalGuard`, một predicate phạm vi `publicScope`, serializer whitelist. Không công khai thì 200 `{data: null}`, không 404.
-
-```
-Browser ──> client (Next SSR, proxy.ts: locale, rate limit, chặn /api/revalidate)
-              publicGet(): header x-internal-secret, Redis response/tag cache (TTL theo policy), upstream no-store + timeout
-client ──> api: GET /api/v1/public/*  (API_INTERNAL_URL, không qua Traefik)
-api:   @Public + SsrInternalGuard ──> publicScope ──> serializer whitelist
-```
-
-Cache: tag chính xác theo mutation (`packages/shared/src/public-cache-tags.ts`), TTL dự phòng (`PUBLIC_REVALIDATE_SECONDS`, `MATCHDAY_REVALIDATE_SECONDS`), trang có `q` không cache. Bảng tag và mutation: [public-site.md](./public-site.md#dữ-liệu-và-cache).
-
-Lịch công khai: `PublicScheduleQuery` trong `public-competition` đọc lịch phase 07, áp phạm vi công khai, gom session → bàn → trận và lọc bằng mã `session`/`table`. Hợp đồng `packages/shared/src/public-schedule-contract.ts`; client render ở tab Thông tin, gắn tag lịch và giải, in từng session/bàn trên trang riêng. Không thay đổi schema. Kiểm local đạt: API tích hợp, Playwright lịch (5 đạt/1 bỏ qua PDF mobile), client build/typecheck/lint (2026-11-15).
+Đã chuyển sang [architecture-competition-and-public.md](./architecture-competition-and-public.md#site-công-khai-phase-08).
 
 ## Xếp hạng và hồ sơ công khai (phase 10)
 
-`public-rankings` đọc bảng đang bật và kỳ `PUBLISHED` mới nhất; hạng, điểm, biến động và breakdown dùng `RankingSnapshotRow`, không tính lại từ sổ điểm sống. Breakdown mới lưu `eventId` nội bộ ổn định: kiểm phạm vi theo id, link theo slug hiện tại, tên/điểm giữ giá trị chốt; snapshot cũ thiếu id che nhãn/link, không sửa kỳ đã công bố. Overview giới hạn bằng setting `ranking.overviewTopN`; trang bảng lấy đủ breakdown của dòng trong trang bằng một truy vấn rows, cùng các truy vấn metadata/count/bộ lọc. API rankings hỗ trợ gzip của Node, SSR gửi `Accept-Encoding: gzip`. Ngân sách 80 KiB đo body HTTP đã nén; JSON thô có thể vượt, không cắt khoản điểm. Chi tiết phép đo: [public-site](./public-site.md#xếp-hạng-và-hồ-sơ-vđv-phase-10).
-
-`public-players` lọc và sắp xếp tên/hạng tại PostgreSQL trước phân trang. Hồ sơ chuẩn dùng `p-<UUID>` (`publicPlayerSlug` trong shared), không lộ slug sinh từ tên thật. Query đệ quy giải chuỗi gộp có chống vòng lặp; slug cũ hoặc hồ sơ đã gộp trả `{redirectTo}` khi đích công khai. Proxy Next chuyển 301; đích ẩn/ngừng hoạt động trả null và trang Next 404. Hồ sơ chuẩn có 3 truy vấn SQL: thông tin + setting, hạng, giải đã đăng ký; lịch sử kết quả phân trang ở endpoint riêng, chỉ trận `OFFICIAL` không BYE/void trong giải và draw công khai.
-Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ảnh, vẫn có tên trong kết quả; không SĐT/email/ngày-năm sinh. Consent 2026-11-27: BTC giữ bằng chứng ngoài ứng dụng, chỉ bật hồ sơ mới sau xác nhận; giữ `player.showAge=false`, `noindex=true`, không Person/sitemap, không model consent/backfill. [Quyết định](../plans/261127-debt-closure/btc-consent-decisions.md). Cache gắn tag hồ sơ + `players/rankings/events/settings`; mutation gửi slug cũ và ID chuẩn. Điểm tab Thông tin lấy phiên bản tại `endDate`; `rankingRules.write` refresh sau lưu ma trận. Hợp đồng: `packages/shared/src/public-ranking-contract.ts`.
+Đã chuyển sang [architecture-competition-and-public.md](./architecture-competition-and-public.md#xếp-hạng-và-hồ-sơ-công-khai-phase-10).
 
 ## Xác thực và phân quyền (phase 03)
 
@@ -724,7 +299,7 @@ Code phía admin (`apps/admin/src`):
 - `resources/players/`, `resources/pairs/`, `resources/imports/`: danh sách, sửa, tạo VĐV, modal gộp VĐV, danh sách và chi tiết lượt import.
 - `components/import-wizard.tsx`, `import-preview-table.tsx`, `player-lookup-select.tsx`: wizard import (tải mẫu, tải file, kiểm tra và nhập), bảng xem trước, ô tìm VĐV dùng lại được.
 - `pages/settings-field.tsx` và `pages/settings-editors/`: editor theo `editor.kind` của setting (`number`, `text`, `boolean`, `timezone`, `event`).
-- `pages/ranking/`, `resources/ranking-lists/`: bốn màn Xếp hạng (bảng, quy tắc điểm dạng ma trận có phiên bản, sổ điểm, kỳ chốt). Route khai ở `pages/ranking/ranking-routes.tsx`, kiểm quyền theo resource `rankings`. Trong `pages/event-hub/` có `sub-event-ranking-field.tsx` (chọn bảng cho nội dung) và `draw-seed-suggestion-modal.tsx` (gợi ý hạt giống theo BXH). Chi tiết: [changelog 2026-11-16](./project-changelog.md#2026-11-16--phase-09-màn-admin-xếp-hạng-chưa-commit).
+- `pages/ranking/`, `resources/ranking-lists/`: bốn màn Xếp hạng (bảng, quy tắc điểm dạng ma trận có phiên bản, sổ điểm, kỳ chốt). Route khai ở `pages/ranking/ranking-routes.tsx`, kiểm quyền theo resource `rankings`. Trong `pages/event-hub/` có `sub-event-ranking-field.tsx` (chọn bảng cho nội dung) và `draw-seed-suggestion-modal.tsx` (gợi ý hạt giống theo BXH). Chi tiết: [changelog 2026-11-16](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-16--phase-09-màn-admin-xếp-hạng-chưa-commit).
 
 ## CMS, SEO và hardening (phase 11–12)
 
