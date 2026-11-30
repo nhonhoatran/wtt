@@ -71,9 +71,11 @@ describe('ranking recompute queue (real Redis + Postgres)', () => {
     await Promise.all(Array.from({ length: 5 }, () => enqueuer.enqueueRecompute([w.subEventId])));
     // Deduplicated per sub-event: at most one waiting + one follow-up run, never one run per enqueue.
     await waitUntil(() => doneFor(w).length >= 1, 'burst first run');
+    // Only this sub-event's unfinished jobs: the queue is shared, so leftovers from other runs and the repeatable
+    // dirty sweep (always delayed) must not count.
     await waitUntil(async () => {
-      const counts = await probe.getJobCounts('waiting', 'active', 'delayed');
-      return (counts.waiting ?? 0) + (counts.active ?? 0) + (counts.delayed ?? 0) === 0;
+      const open = await probe.getJobs(['waiting', 'active', 'delayed', 'prioritized'], 0, -1);
+      return open.every((job) => job.data?.subEventId !== w.subEventId);
     }, 'burst drained');
     expect(doneFor(w).length).toBeLessThanOrEqual(2);
 
