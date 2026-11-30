@@ -49,7 +49,7 @@ export function RoundFormatSelect({ round, drawVersion, disabled, call, report, 
       loading={saving || formats.selectProps.loading}
       disabled={disabled || saving}
       onChange={change}
-      aria-label={`Thể thức trận của ${roundTitle(round.code)}`}
+      aria-label={`Thể thức trận của ${roundTitle(round.code, round.number, { inSection: true })}`}
       style={{ width: SELECT_WIDTH }}
     />
   );

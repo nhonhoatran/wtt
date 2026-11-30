@@ -58,7 +58,7 @@ export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
               title: 'Nội dung · Vòng',
               render: (_: unknown, row: PendingMatchRow) => (
                 <Flex vertical>
-                  <Typography.Text>{row.subEvent.name} · {roundTitle(row.round.code)}</Typography.Text>
+                  <Typography.Text>{row.subEvent.name} · {roundTitle(row.round.code, row.round.number)}</Typography.Text>
                   {showEvent && <Typography.Text type="secondary">{row.eventName}</Typography.Text>}
                 </Flex>
               ),

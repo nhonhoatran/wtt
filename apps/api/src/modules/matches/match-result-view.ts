@@ -5,7 +5,7 @@ import { ENTRY_BRIEF_SELECT, toEntryBrief } from './match-view.js';
 const FORMAT_SELECT = { select: { name: true, bestOf: true, pointsPerGame: true, winBy: true } } as const;
 
 export const MATCH_RESULT_INCLUDE = {
-  round: { select: { code: true, matchFormat: FORMAT_SELECT } },
+  round: { select: { code: true, number: true, matchFormat: FORMAT_SELECT } },
   draw: { select: { kind: true, status: true, matchFormat: FORMAT_SELECT } },
   subEvent: {
     select: {
@@ -50,6 +50,7 @@ export function toMatchResultItem(m: MatchResultRow) {
     discipline: m.subEvent.discipline,
     drawKind: m.draw.kind,
     roundCode: m.round.code,
+    roundNumber: m.round.number,
     groupCode: m.group?.code ?? null,
     status: m.status,
     resultType: m.resultType,

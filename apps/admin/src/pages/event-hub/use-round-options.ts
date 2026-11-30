@@ -19,13 +19,13 @@ export function useRoundOptions(eventId: string, subEventId: string | undefined)
       const draws = (overviewOf(overview.data, subEventId!)?.draws ?? []).filter((draw) => draw.status === 'PUBLISHED');
       const rounds = await Promise.all(
         draws.map(async (draw) => {
-          const found: { id: string; code: string; kind: DrawKind }[] = [];
+          const found: { id: string; code: string; number: number; kind: DrawKind }[] = [];
           if (draw.kind === 'GROUP') {
             const { data } = await apiFetch<{ data: GroupsData }>(`/admin/draws/${draw.id}/groups`);
-            data.groups.flatMap((group) => group.matches).forEach((m) => found.push({ id: m.roundId, code: m.roundCode, kind: draw.kind }));
+            data.groups.flatMap((group) => group.matches).forEach((m) => found.push({ id: m.roundId, code: m.roundCode, number: m.roundNumber, kind: draw.kind }));
           } else {
             const { data } = await apiFetch<{ data: BracketData }>(`/admin/draws/${draw.id}/bracket`);
-            data.rounds.forEach((round) => found.push({ id: round.id, code: round.code, kind: draw.kind }));
+            data.rounds.forEach((round) => found.push({ id: round.id, code: round.code, number: round.number, kind: draw.kind }));
           }
           return found;
         }),
@@ -33,7 +33,9 @@ export function useRoundOptions(eventId: string, subEventId: string | undefined)
       const byLabel = new Map<string, { ids: Set<string> }>();
       const labelled = draws.length > 1;
       rounds.flat().forEach((round) => {
-        const label = labelled ? `${roundTitle(round.code)} · ${DRAW_KIND_LABELS[round.kind]}` : roundTitle(round.code);
+        const title = roundTitle(round.code, round.number);
+        const kindLabel = DRAW_KIND_LABELS[round.kind];
+        const label = labelled && !title.startsWith(kindLabel) ? `${title} · ${kindLabel}` : title;
         const entry = byLabel.get(label) ?? { ids: new Set<string>() };
         entry.ids.add(round.id);
         byLabel.set(label, entry);

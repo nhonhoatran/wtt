@@ -1,16 +1,20 @@
+import { describeRoundCode } from '@kamito/competition-engine';
 import type { PublicSideSource } from '@kamito/shared';
 import { format, type Dictionary } from './get-dictionary';
 
 type BracketDict = Dictionary['bracket'];
 
-/** Labels a knockout round code (F, SF, QF, R16..) or a qualifying code (QF-1 is the decider). */
+/** Labels a code via the engine parser: knockout, qualifying (QF-1 is the decider, others use the round number) or group matchday. */
 export function roundLabel(t: BracketDict, code: string, number: number): string {
-  if (code === 'F' || code === 'SF' || code === 'QF') return t.rounds[code];
-  const knockout = /^R(\d+)$/.exec(code);
-  if (knockout) return format(t.rounds.R, { n: knockout[1]! });
-  const qualifying = /^QF-(\d+)$/.exec(code);
-  if (qualifying) return qualifying[1] === '1' ? t.rounds.QUAL_FINAL : format(t.rounds.QUAL, { n: number });
-  return code;
+  const info = describeRoundCode(code);
+  if (!info) {
+    const custom = /^R(\d+)$/.exec(code);
+    return custom ? format(t.rounds.R, { n: custom[1]! }) : code;
+  }
+  if (info.kind === 'F' || info.kind === 'SF' || info.kind === 'QF') return t.rounds[info.kind];
+  if (info.kind === 'R') return format(t.rounds.R, { n: info.n });
+  if (info.kind === 'GR') return format(t.rounds.GR, { n: info.n });
+  return info.fromFinal === 1 ? t.rounds.QUAL_FINAL : format(t.rounds.QUAL, { n: number });
 }
 
 export function sideSourceLabel(t: BracketDict, source: PublicSideSource | null): string {

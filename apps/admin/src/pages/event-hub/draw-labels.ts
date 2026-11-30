@@ -1,3 +1,4 @@
+import { describeRoundCode } from '@kamito/competition-engine';
 import type { DrawKind, DrawOverviewRow, DrawRef, DrawStatus, SideSource } from './draw-types';
 
 export const DRAW_KIND_LABELS: Record<DrawKind, string> = { GROUP: 'Bảng đấu', QUALIFYING: 'Vòng loại', MAIN: 'Nhánh chính' };
@@ -43,15 +44,26 @@ export function drawSectionTitle(kind: DrawKind, format: 'KNOCKOUT' | 'GROUP_KNO
 
 export const overviewOf = (rows: DrawOverviewRow[] | undefined, subEventId: string) => rows?.find((row) => row.subEventId === subEventId);
 
-/** F, SF, QF are named rounds; R64.. are "Vòng 64"; GR1.. are group matchdays; anything else is shown as the API sent it. */
-export function roundTitle(code: string): string {
-  const named: Record<string, string> = { F: 'Chung kết', SF: 'Bán kết', QF: 'Tứ kết' };
-  if (named[code]) return named[code];
-  const knockout = /^R(\d+)$/.exec(code);
-  if (knockout) return `Vòng ${knockout[1]}`;
-  const matchday = /^GR(\d+)$/.exec(code);
-  if (matchday) return `Lượt ${matchday[1]}`;
-  return code;
+/**
+ * Round title from the engine's parsed code. A qualifying code counts back from the section final (QF-1 is the decider),
+ * so its ordinal comes from the round's own `number`; without it only the stage is shown. `inSection` drops the
+ * "Vòng loại · " prefix where a "Vòng loại" heading already sits above. Custom "R{n}" codes keep their old title;
+ * other unknown codes stay as sent.
+ */
+export function roundTitle(code: string, number?: number, options: { inSection?: boolean } = {}): string {
+  const info = describeRoundCode(code);
+  if (!info) {
+    const custom = /^R(\d+)$/.exec(code);
+    return custom ? `Vòng ${custom[1]}` : code;
+  }
+  if (info.kind === 'F') return 'Chung kết';
+  if (info.kind === 'SF') return 'Bán kết';
+  if (info.kind === 'QF') return 'Tứ kết';
+  if (info.kind === 'R') return `Vòng ${info.n}`;
+  if (info.kind === 'GR') return `Lượt ${info.n}`;
+  const prefix = options.inSection ? '' : 'Vòng loại · ';
+  if (info.fromFinal === 1) return `${prefix}Lượt quyết định`;
+  return number ? `${prefix}Lượt ${number}` : 'Vòng loại';
 }
 
 export function sideSourceLabel(source: SideSource | null): string {

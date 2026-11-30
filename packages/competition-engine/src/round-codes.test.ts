@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupRoundCode, knockoutRoundCode, qualifyingRoundCode, roundCode } from './round-codes.js';
+import { describeRoundCode, groupRoundCode, knockoutRoundCode, qualifyingRoundCode, roundCode } from './round-codes.js';
 
 describe('round codes', () => {
   it('names knockout rounds from the number of participants', () => {
@@ -13,6 +13,22 @@ describe('round codes', () => {
 
   it('numbers group rounds', () => {
     expect(groupRoundCode(1)).toBe('GR1');
+  });
+
+  it('parses every generated code back', () => {
+    for (let exp = 1; exp <= 10; exp++) {
+      const n = 2 ** exp;
+      const info = describeRoundCode(knockoutRoundCode(n));
+      expect(info && info.kind !== 'QUAL' ? info.n : null).toBe(n);
+    }
+    expect(describeRoundCode('F')?.kind).toBe('F');
+    expect(describeRoundCode('R16')).toEqual({ kind: 'R', n: 16 });
+    for (let k = 1; k <= 10; k++) expect(describeRoundCode(qualifyingRoundCode(k))).toEqual({ kind: 'QUAL', fromFinal: k });
+    for (let n = 1; n <= 20; n++) expect(describeRoundCode(groupRoundCode(n))).toEqual({ kind: 'GR', n });
+  });
+
+  it.each(['', 'R', 'R0', 'R01', 'R24', 'R8', 'QF-0', 'QF-01', 'GR0', 'gr1', 'QF1', 'constructor'])('rejects %j', (code) => {
+    expect(describeRoundCode(code)).toBeNull();
   });
 
   it('picks the code by style', () => {

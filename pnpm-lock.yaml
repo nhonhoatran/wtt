@@ -233,6 +233,9 @@ importers:
 
   apps/client:
     dependencies:
+      '@kamito/competition-engine':
+        specifier: workspace:*
+        version: link:../../packages/competition-engine
       '@kamito/shared':
         specifier: workspace:*
         version: link:../../packages/shared

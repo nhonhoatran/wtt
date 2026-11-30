@@ -18,7 +18,7 @@ const WIDE: ['sm'] = ['sm'];
 const tableOf = (row: MatchListItem) => row.tableName ?? row.tableCode ?? NO_VALUE;
 const tableLineOf = (row: MatchListItem) => matchTableLabel(row) ?? NO_VALUE;
 const timeOf = (row: MatchListItem, timeZone: string) => (row.scheduledAt ? timeInZone(row.scheduledAt, timeZone) : NO_VALUE);
-const roundOf = (row: MatchListItem) => `${roundTitle(row.roundCode)}${row.groupCode ? ` · Bảng ${row.groupCode}` : ''}`;
+const roundOf = (row: MatchListItem) => `${roundTitle(row.roundCode, row.roundNumber)}${row.groupCode ? ` · Bảng ${row.groupCode}` : ''}`;
 
 function statusTags(row: MatchListItem, nextId: string | undefined): ReactNode {
   return (

@@ -40,7 +40,8 @@
       "QF": "Quarterfinals",
       "R": "Round of {n}",
       "QUAL_FINAL": "Qualifying final",
-      "QUAL": "Round {n}"
+      "QUAL": "Round {n}",
+      "GR": "Matchday {n}"
     },
     "source": {
       "WINNER_OF": "Winner of match {matchNo}",

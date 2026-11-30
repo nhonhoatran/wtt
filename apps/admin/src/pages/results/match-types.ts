@@ -21,6 +21,8 @@ export interface MatchListItem {
   discipline?: { id: string; code: string; name: string; colorHex: string | null };
   drawKind: 'MAIN' | 'QUALIFYING' | 'GROUP';
   roundCode: string;
+  /** Older cached responses may not carry it yet; labels then fall back to the stage name. */
+  roundNumber?: number;
   groupCode: string | null;
   status: MatchStatus;
   resultType: MatchResultType | null;

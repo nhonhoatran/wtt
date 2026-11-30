@@ -9,7 +9,7 @@ import { ongoingCandidateWhere, pickOngoing, todayMatchWhere } from './dashboard
 const PENDING_INCLUDE = {
   event: { select: { name: true, timezone: true } },
   subEvent: { select: { code: true, name: true } },
-  round: { select: { code: true } },
+  round: { select: { code: true, number: true } },
   table: { select: { code: true, displayName: true } },
   side1Entry: { select: ENTRY_BRIEF_SELECT },
   side2Entry: { select: ENTRY_BRIEF_SELECT },
@@ -48,7 +48,7 @@ export class DashboardPendingMatchesService {
       timezone: match.event.timezone,
       table: match.table ? { code: match.table.code, displayName: match.table.displayName } : null,
       subEvent: { code: match.subEvent.code, name: match.subEvent.name ?? match.subEvent.code },
-      round: { code: match.round.code },
+      round: { code: match.round.code, number: match.round.number },
       side1: toEntryBrief(match.side1Entry),
       side2: toEntryBrief(match.side2Entry),
       status: match.status,

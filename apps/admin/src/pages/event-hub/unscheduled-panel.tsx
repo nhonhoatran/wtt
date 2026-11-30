@@ -44,7 +44,7 @@ function UnscheduledItem({ match, board, canUpdate }: { match: ScheduleMatch; bo
       <Flex align="start" gap={token.marginXXS} style={{ width: '100%' }}>
         <Flex vertical style={{ minWidth: 0, flex: 1 }}>
           <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-            #{match.matchNo} · {match.subEventCode} · {roundTitle(match.roundCode)}
+            #{match.matchNo} · {match.subEventCode} · {roundTitle(match.roundCode, match.roundNumber)}
             {match.groupCode ? ` · Bảng ${match.groupCode}` : ''}
           </Typography.Text>
           <Typography.Text strong ellipsis>

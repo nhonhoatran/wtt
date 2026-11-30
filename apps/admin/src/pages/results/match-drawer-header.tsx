@@ -10,7 +10,7 @@ export function MatchDrawerHeader({ detail, timeZone }: { detail: MatchDetail; t
         <Typography.Title level={4} style={{ margin: 0 }}>{`Trận #${detail.matchNo}`}</Typography.Title>
         <Tag color={MATCH_STATUS_COLORS[detail.status]}>{MATCH_STATUS_LABELS[detail.status]}</Tag>
         <Tag>{detail.subEventName ?? detail.subEventCode}</Tag>
-        <Tag>{`${roundTitle(detail.roundCode)}${detail.groupCode ? ` · Bảng ${detail.groupCode}` : ''}`}</Tag>
+        <Tag>{`${roundTitle(detail.roundCode, detail.roundNumber)}${detail.groupCode ? ` · Bảng ${detail.groupCode}` : ''}`}</Tag>
       </Flex>
       <Typography.Text type="secondary">{matchInfoLine(detail, timeZone)}</Typography.Text>
     </Flex>

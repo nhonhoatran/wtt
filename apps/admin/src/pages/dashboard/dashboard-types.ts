@@ -33,7 +33,7 @@ export interface PendingMatchRow {
   timezone: string;
   table: { code: string; displayName: string | null } | null;
   subEvent: { code: string; name: string };
-  round: { code: string };
+  round: { code: string; number?: number };
   side1: PendingSide | null;
   side2: PendingSide | null;
   status: 'SCHEDULED' | 'LIVE';

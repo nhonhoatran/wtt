@@ -55,6 +55,7 @@ export class MatchSheetsService {
         subEventCode: m.subEvent.code,
         subEventName: m.subEvent.name ?? m.subEvent.code,
         roundCode: m.round.code,
+        roundNumber: m.round.number,
         groupCode: m.group?.code ?? null,
         bestOf: format.bestOf,
         pointsPerGame: format.pointsPerGame,

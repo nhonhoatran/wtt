@@ -40,7 +40,8 @@
       "QF": "Tứ kết",
       "R": "Vòng {n}",
       "QUAL_FINAL": "Lượt quyết định",
-      "QUAL": "Lượt {n}"
+      "QUAL": "Lượt {n}",
+      "GR": "Lượt {n}"
     },
     "source": {
       "WINNER_OF": "Thắng trận #{matchNo}",

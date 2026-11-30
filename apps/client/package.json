@@ -15,6 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@kamito/competition-engine": "workspace:*",
     "@kamito/shared": "workspace:*",
     "@kamito/ui-tokens": "workspace:*",
     "ioredis": "6.0.0",

@@ -31,6 +31,7 @@ interface Sheet {
   subEventCode: string;
   subEventName: string | null;
   roundCode: string;
+  roundNumber?: number;
   groupCode: string | null;
   bestOf: number;
   pointsPerGame: number;
@@ -54,7 +55,7 @@ function MatchSheet({ sheet, timeZone }: { sheet: Sheet; timeZone: string }) {
   return (
     <section className={styles.matchSheet}>
       <h2>
-        Trận #{sheet.matchNo} · {sheet.subEventCode} – {roundTitle(sheet.roundCode)}
+        Trận #{sheet.matchNo} · {sheet.subEventCode} – {roundTitle(sheet.roundCode, sheet.roundNumber)}
         {sheet.groupCode ? ` · Bảng ${sheet.groupCode}` : ''}
       </h2>
       <dl>

@@ -33,7 +33,7 @@ function MatchBody({ match, timeZone }: { match: ScheduleMatch; timeZone: string
       paddingInlineStart: token.paddingXXS,
     }}>
       <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-        #{match.matchNo} · {match.subEventCode} · {roundTitle(match.roundCode)}
+        #{match.matchNo} · {match.subEventCode} · {roundTitle(match.roundCode, match.roundNumber)}
         {match.groupCode ? ` · Bảng ${match.groupCode}` : ''}
       </Typography.Text>
       <Typography.Text strong>

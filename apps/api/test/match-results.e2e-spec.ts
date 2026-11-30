@@ -65,7 +65,10 @@ describe('match result entry: start, confirm, advance (real Postgres)', () => {
 
     it('lists real matches only, with readiness', async () => {
       const res = await kit.get(`${API}/events/${fx.eventId}/matches?filter[subEventId]=${sub('MS')}&pageSize=50`, operatorCookie).expect(200);
-      const items = res.body.data as { resultType: string | null; ready: boolean; roundCode: string }[];
+      const items = res.body.data as { id: string; resultType: string | null; ready: boolean; roundCode: string; roundNumber: number }[];
+      const rounds = await kit.prisma.match.findMany({ where: { id: { in: items.map((m) => m.id) } }, select: { id: true, round: { select: { code: true, number: true } } } });
+      const roundOf = new Map(rounds.map((m) => [m.id, m.round]));
+      expect(items.every((m) => m.roundNumber === roundOf.get(m.id)?.number && m.roundCode === roundOf.get(m.id)?.code)).toBe(true);
       expect(items.some((m) => m.resultType === 'BYE')).toBe(false);
       expect(items.filter((m) => m.ready).length).toBeGreaterThanOrEqual(2);
       const open = await kit.get(`${API}/events/${fx.eventId}/matches?filter[status]=OPEN&filter[subEventId]=${sub('MS')}`, operatorCookie).expect(200);

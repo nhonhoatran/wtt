@@ -92,7 +92,7 @@ export function AdminBracketView({ data, canUpdate, onSwap, onEntryAction, call,
               {section.columns.map((column) => (
                 <Flex key={column.round.id} vertical gap="small" justify="space-around" style={{ width: BRACKET_COLUMN_WIDTH, flex: 'none' }}>
                   <Flex vertical gap={token.marginXXS}>
-                    <Typography.Text strong>{roundTitle(column.round.code)}</Typography.Text>
+                    <Typography.Text strong>{roundTitle(column.round.code, column.round.number, { inSection: true })}</Typography.Text>
                     {canUpdate ? (
                       <RoundFormatSelect round={column.round} drawVersion={data.version} disabled={swapping} call={call} report={report} onChanged={onChanged} />
                     ) : (
