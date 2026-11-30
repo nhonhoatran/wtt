@@ -76,3 +76,50 @@ None.
 
 ## Unresolved questions
 1. Will the lead accept dropping SERIALIZABLE for READ COMMITTED with locks first (the I1 fix), or accept and document the lock-wait race?
+
+## Re-review (after the I1 fix)
+
+**Verdict: safe to commit. Score: 9/10.** Nothing must be fixed first.
+
+### What changed
+- The apply now runs at READ COMMITTED.
+- Order inside the transaction:
+  1. `candidateMatchIds`
+  2. `lockScheduleScope`: SubEvent locks, then the target sessions
+  3. Load the snapshot and check the fingerprint
+  4. Batched UPDATE (guard plus row count) and `recordMany`
+- `updatedAt` is now `clock_timestamp() AT TIME ZONE 'UTC'`, which fixes M1.
+- New spec `test/auto-schedule-apply-race.e2e-spec.ts`. It has three cases where a writer changes data while the apply waits for its locks (a match is moved, a match is started, a candidate is scheduled), each expecting 409. A fourth case calls `writeAssignments` directly to test the guard. This closes M2.
+
+### Runs (p08 env, kamito_tt_w1p08_test)
+- **9 spec files:** the race spec plus the 8 regression files all pass, 54 tests in total.
+- **Typecheck and lint:** typecheck is clean, and lint of `scheduling/`, `audit/` and the two new specs is clean.
+- **Scratch probe (6 cases):** every writer change that commits during the apply's lock wait now answers **409 AUTO_SCHEDULE_STALE**, and no slots are duplicated:
+  - a target-session match is moved;
+  - a target-session match is started;
+  - a candidate is scheduled;
+  - **an unpublish changes only the Draw row** (DRAFT, version + 1);
+  - **the session start time moves by 1 h**.
+
+  The probe's emulation of HEAD's lock sequence still raises 40001, as before.
+
+### The three questions
+1. **Remaining slip paths: none found among the writers that take our locks.**
+   - Every Match and Draw writer takes the SubEvent lock first:
+     - draw edits go through `loadDrawLocked` (publish, unpublish, post-publish, swap, qualifier, withdrawal);
+     - `generate` and `setFormat` call `lockSubEvent` directly;
+     - result writers go through `loadMatchLocked` / `loadMatchLockedAcrossDraws` / `lockForWrite`, which all reach `loadDrawLocked`;
+     - schedule and session writers go through `lockScheduleScope`.
+   - **Unpublish:** it locks the SubEvent through `openPublished`. The draw's unscheduled matches are candidates, so the apply holds that SubEvent. The loader then sees the draw as DRAFT, the fingerprint no longer matches, and the apply answers STALE (probed).
+   - **Session time change, table change, timezone change:** they go through `lockScheduleScope` on the session, so the loader sees the new session times or tables and the apply answers STALE. A session delete makes the loader answer 422, which maps to STALE.
+   - **Venue table delete:** blocked by the Restrict foreign key from `EventSessionTable`.
+   - **Venue table update** (code, isActive): takes no lock. The code is display-only and the engine ignores isActive; both predate this phase.
+   - **Writers that take none of our locks:** matches in other sub-events and sessions, setting edits, player renames. They are accepted by design as read-only inputs. The matches are read in one statement, so the snapshot of all matches is consistent.
+   - **New candidates that appear after the `candidateMatchIds` read:** the fingerprint check catches them. They cannot reach the UPDATE without making the apply STALE, so every row the UPDATE touches belongs to a SubEvent the apply holds.
+2. **An explicit Draw lock is not needed.** Every Draw writer locks the SubEvent before the Draw, the apply holds the SubEvent of every candidate, and under READ COMMITTED the loader sees the committed draw status and version. Adding a Draw lock would only add statements.
+3. **Deadlocks:** the apply takes SubEvent (sorted), then Session (sorted), then the candidate Match rows. Every other writer of those rows already holds the same SubEvent, so it cannot interleave with the apply. A 40P01 would still map to STALE.
+
+### Remaining minor notes (non-blocking)
+- `isAutoScheduleWriteConflict` still maps 40001. That path is now dead but harmless; keep it as defence.
+- The `lockScheduleScope` re-check can now fire `CONCURRENT_UPDATE_RETRY` (409, a different code from STALE) when a sub-event joins a target session while the apply waits. It is rare. The admin modal should handle it as a generic 409.
+- Docs: scheduling.md should describe the apply as "READ COMMITTED, locks first, then the fingerprint" (docs-manager).

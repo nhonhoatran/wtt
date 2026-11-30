@@ -35,9 +35,9 @@ Related, not blocking: [platform](../261111-1512-kamito-table-tennis-tournament-
 | 04 | [Admin request and mutation foundation](phase-04-admin-request-and-mutation-foundation.md) | B | completed (f306186) |
 | 05 | [Shared round-code labels](phase-05-shared-round-code-labels.md) | B | completed (47f8aa9) |
 | 06 | [Queue producers and ranking dedupe](phase-06-queue-producers-and-ranking-dedupe.md) | B | completed (25aac7f) |
-| 07 | [Committed write runner](phase-07-committed-write-runner.md) | C | pending |
+| 07 | [Committed write runner](phase-07-committed-write-runner.md) | C | completed (1c2ee2d) |
 | 08 | [Batched auto-schedule apply](phase-08-batched-auto-schedule-apply.md) | C | pending |
-| 09 | [Live game totals on public pages](phase-09-live-game-totals-on-public-pages.md) | C | pending |
+| 09 | [Live game totals on public pages](phase-09-live-game-totals-on-public-pages.md) | C | completed (1e49206) |
 | 10 | [Results list refresh and server order](phase-10-results-list-refresh-and-server-order.md) | D | pending |
 | 11 | [Score drawer hardening](phase-11-score-drawer-hardening.md) | D | pending |
 | 12 | [Observability and failed-job alerting](phase-12-observability-and-failed-job-alerting.md) | D | pending |
@@ -55,7 +55,7 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 | W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
 | W7 team events | 31 domain + schema · 32 ties engine + API · 33 admin UI · 34 public pages |
-| W8 cleanup | 35 admin F14 rest, F16-F19; backend B-F7, B-F10..F13, remaining post-commit tails; client F20 |
+| W8 cleanup | 35 admin F14 rest, F16-F19; auto-schedule modal treats CONCURRENT_UPDATE_RETRY as a generic 409 (P08 re-review); snapshot loader statement count (P08); pg<9 pin (P07 M7); bull-board wait when Redis down at boot (P06); client ranking-stage qualifying numbering (P05 m2); withdrawal-walkover stored totals (P09); backend B-F7, B-F10..F13, remaining post-commit tails; client F20 |
 
 ## Validation Log
 
