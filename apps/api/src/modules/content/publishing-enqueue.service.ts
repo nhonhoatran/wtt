@@ -1,12 +1,11 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { PUBLISH_ARTICLE_JOB, QueueName, safeErrorSummary, withTimeout } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createProducerQueue, PRODUCER_ENQUEUE_TIMEOUT_MS } from '../queue/producer-queue.js';
 
 export const ARTICLE_PUBLISHING_DELAYED = 'ARTICLE_PUBLISHING_DELAYED';
-// Internal reliability limit: saved content must return promptly while Redis is unavailable.
-const ENQUEUE_TIMEOUT_MS = 2_000;
 
 @Injectable()
 export class PublishingEnqueueService implements OnModuleDestroy {
@@ -14,8 +13,7 @@ export class PublishingEnqueueService implements OnModuleDestroy {
   private readonly queue: Queue;
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
-    this.queue = new Queue(QueueName.Publishing, { connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 }, prefix: env.QUEUE_PREFIX });
-    this.queue.on('error', (error) => this.logger.warn({ msg: 'publishing queue error', err: safeErrorSummary(error) }));
+    this.queue = createProducerQueue(QueueName.Publishing, env, this.logger);
   }
 
   async scheduleArticle(articleId: string, publishAt: Date | null): Promise<string[]> {
@@ -40,7 +38,7 @@ export class PublishingEnqueueService implements OnModuleDestroy {
   /** The database is already committed; the periodic sweep recovers missing jobs and ignores stale ones. */
   private async enqueueSafely(operation: string, articleId: string, run: () => Promise<unknown>): Promise<string[]> {
     try {
-      await withTimeout(run(), ENQUEUE_TIMEOUT_MS);
+      await withTimeout(run(), PRODUCER_ENQUEUE_TIMEOUT_MS);
       return [];
     } catch (error) {
       this.logger.warn({ msg: 'article publishing enqueue failed', operation, articleId, err: safeErrorSummary(error) });

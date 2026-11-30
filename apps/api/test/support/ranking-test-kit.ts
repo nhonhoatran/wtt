@@ -18,7 +18,7 @@ export interface SnapshotBlockedErrorLike extends Error {
 
 // The worker package is not an api dependency (rootDir), so its processors load by file URL and are typed here.
 export interface RankingProcessors {
-  recomputeSubEvent(deps: RankingDeps, subEventId: string): Promise<'recomputed' | 'missing'>;
+  recomputeSubEvent(deps: RankingDeps, subEventId: string, opts?: { skipIfClean?: boolean }): Promise<'recomputed' | 'missing' | 'clean'>;
   buildSnapshot(
     deps: RankingDeps,
     input: { listId: string; asOf: string },

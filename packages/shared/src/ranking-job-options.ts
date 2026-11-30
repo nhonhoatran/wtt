@@ -13,6 +13,8 @@ export interface RankingJobSpec<TData> {
     backoff: { type: 'exponential'; delay: number };
     removeOnComplete: { count: number };
     removeOnFail: { count: number };
+    /** Recompute only: BullMQ coalesces per sub-event (see `rankingRecomputeJob`). */
+    deduplication?: { id: string; keepLastIfActive: true };
   };
 }
 
@@ -31,11 +33,15 @@ function spec<TData>(name: string, data: TData, jobId: string, attempts: number)
 }
 
 /**
- * Every enqueue gets a fresh id: a fixed id would make BullMQ drop a second enqueue while the first
- * job is still stored, losing the recompute for the later change. The processor serialises runs.
+ * The job id stays unique per enqueue, but BullMQ deduplicates per sub-event with `keepLastIfActive`: an enqueue
+ * while a job waits is dropped (the waiting job reads the DB when it runs); one while a run is active becomes
+ * exactly one follow-up run, so a change committed mid-run is still recomputed. The processor serialises runs.
  */
-export const rankingRecomputeJob = (subEventId: string): RankingJobSpec<{ subEventId: string }> =>
-  spec(RANKING_RECOMPUTE_JOB, { subEventId }, `rank-se-${subEventId}-${globalThis.crypto.randomUUID()}`, 5);
+export const rankingRecomputeJob = (subEventId: string): RankingJobSpec<{ subEventId: string }> => {
+  const job = spec(RANKING_RECOMPUTE_JOB, { subEventId }, `rank-se-${subEventId}-${globalThis.crypto.randomUUID()}`, 5);
+  job.opts.deduplication = { id: `rank-se-${subEventId}`, keepLastIfActive: true };
+  return job;
+};
 
 export const rankingSnapshotJob = (listId: string, asOf: string): RankingJobSpec<{ listId: string; asOf: string }> =>
   spec(RANKING_SNAPSHOT_JOB, { listId, asOf }, `rank-snap-${globalThis.crypto.randomUUID()}`, 3);

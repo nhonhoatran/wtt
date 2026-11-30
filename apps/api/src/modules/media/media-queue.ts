@@ -1,9 +1,10 @@
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
-import { QueueName } from '@kamito/shared';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { QueueName, withTimeout } from '@kamito/shared';
 import { MEDIA_PROCESS_JOB } from '@kamito/shared/media';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createProducerQueue, PRODUCER_ENQUEUE_TIMEOUT_MS } from '../queue/producer-queue.js';
 
 /** Failed jobs stay a week so an operator can inspect them in Bull Board. */
 const SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60;
@@ -19,24 +20,30 @@ export class MediaQueue implements OnModuleDestroy {
   private readonly queue: Queue;
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
-    this.queue = new Queue(QueueName.Media, { connection: { url: env.REDIS_URL }, prefix: env.QUEUE_PREFIX });
+    this.queue = createProducerQueue(QueueName.Media, env, new Logger(MediaQueue.name));
   }
 
   async enqueueProcessing(mediaId: string): Promise<void> {
     const jobId = `media-${mediaId}`;
     // A fixed jobId makes BullMQ ignore add() while an old job with that id still exists (e.g. an
     // earlier attempt whose enqueue was reverted); drop the stale one first. No-op for an active job.
-    await this.queue.remove(jobId);
-    await this.queue.add(
-      MEDIA_PROCESS_JOB,
-      { mediaId },
-      {
-        jobId,
-        attempts: MAX_ATTEMPTS,
-        backoff: { type: 'exponential', delay: RETRY_BASE_DELAY_MS },
-        removeOnComplete: { count: COMPLETED_JOBS_KEPT },
-        removeOnFail: { age: SEVEN_DAYS_SECONDS },
-      },
+    // One timeout covers both calls: a late add after the timeout is harmless, the processor skips reverted rows.
+    await withTimeout(
+      (async () => {
+        await this.queue.remove(jobId);
+        await this.queue.add(
+          MEDIA_PROCESS_JOB,
+          { mediaId },
+          {
+            jobId,
+            attempts: MAX_ATTEMPTS,
+            backoff: { type: 'exponential', delay: RETRY_BASE_DELAY_MS },
+            removeOnComplete: { count: COMPLETED_JOBS_KEPT },
+            removeOnFail: { age: SEVEN_DAYS_SECONDS },
+          },
+        );
+      })(),
+      PRODUCER_ENQUEUE_TIMEOUT_MS,
     );
   }
 

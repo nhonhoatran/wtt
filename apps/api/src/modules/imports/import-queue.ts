@@ -1,8 +1,9 @@
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { QueueName } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { addWithTimeout, createProducerQueue } from '../queue/producer-queue.js';
 
 export const VALIDATE_IMPORT_JOB = 'validate-import';
 export const COMMIT_IMPORT_JOB = 'commit-import';
@@ -19,34 +20,34 @@ export class ImportQueue implements OnModuleDestroy {
   private readonly queue: Queue;
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
-    this.queue = new Queue(QueueName.Import, { connection: { url: env.REDIS_URL }, prefix: env.QUEUE_PREFIX });
+    this.queue = createProducerQueue(QueueName.Import, env, new Logger(ImportQueue.name));
   }
 
   async enqueueValidate(importJobId: string, attemptNo: number): Promise<void> {
-    await this.queue.add(
-      VALIDATE_IMPORT_JOB,
-      { importJobId },
-      {
+    await addWithTimeout(this.queue, {
+      name: VALIDATE_IMPORT_JOB,
+      data: { importJobId },
+      opts: {
         jobId: `imp-${importJobId}-validate-${attemptNo}`,
         attempts: VALIDATE_ATTEMPTS,
         backoff: { type: 'fixed', delay: VALIDATE_BACKOFF_MS },
         removeOnComplete: { count: COMPLETED_JOBS_KEPT },
         removeOnFail: { age: SEVEN_DAYS_SECONDS },
       },
-    );
+    });
   }
 
   async enqueueCommit(importJobId: string, attemptNo: number): Promise<void> {
-    await this.queue.add(
-      COMMIT_IMPORT_JOB,
-      { importJobId, attemptNo },
-      {
+    await addWithTimeout(this.queue, {
+      name: COMMIT_IMPORT_JOB,
+      data: { importJobId, attemptNo },
+      opts: {
         jobId: `imp-${importJobId}-commit-${attemptNo}`,
         attempts: 1,
         removeOnComplete: { count: COMPLETED_JOBS_KEPT },
         removeOnFail: { age: SEVEN_DAYS_SECONDS },
       },
-    );
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

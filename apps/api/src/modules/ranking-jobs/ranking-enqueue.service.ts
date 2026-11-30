@@ -1,14 +1,13 @@
 import { Inject, Injectable, Logger, NotFoundException, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
-import { QueueName, rankingRecomputeJob, rankingSnapshotJob, safeErrorSummary } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import { QueueName, rankingRecomputeJob, rankingSnapshotJob, safeErrorSummary, withTimeout } from '@kamito/shared';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createProducerQueue, PRODUCER_ENQUEUE_TIMEOUT_MS as ENQUEUE_TIMEOUT_MS } from '../queue/producer-queue.js';
 
 export const RANKING_RECOMPUTE_DELAYED = 'RANKING_RECOMPUTE_DELAYED';
 export const RANKING_SNAPSHOT_REBUILD_SUGGESTED = 'RANKING_SNAPSHOT_REBUILD_SUGGESTED';
 
-/** Fixed: internal reliability knob. Fail fast when Redis is down: callers have already committed and the dirty sweep is the safety net. */
-const ENQUEUE_TIMEOUT_MS = 2_000;
 const RANKING_JOB_ID = /^rank-[A-Za-z0-9-]{1,120}$/;
 
 export interface RankingJobStatus {
@@ -30,11 +29,7 @@ export class RankingEnqueueService implements OnModuleDestroy {
   private readonly queue: Queue;
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
-    this.queue = new Queue(QueueName.Ranking, {
-      connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 },
-      prefix: env.QUEUE_PREFIX,
-    });
-    this.queue.on('error', (error) => this.logger.warn({ msg: 'ranking queue error', err: safeErrorSummary(error) }));
+    this.queue = createProducerQueue(QueueName.Ranking, env, this.logger);
   }
 
   /** Never throws: returns the warnings to attach to the (already committed) response. */
@@ -90,12 +85,4 @@ export class RankingEnqueueService implements OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     await this.queue.close();
   }
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }

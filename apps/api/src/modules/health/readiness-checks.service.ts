@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { findPendingMigrations } from '@kamito/db';
+import { withTimeout } from '@kamito/shared';
 import type { ObjectStorage } from '@kamito/shared/object-storage';
 import type { Redis } from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -15,21 +16,9 @@ export interface CheckResult {
 
 const CHECK_TIMEOUT_MS = 3000;
 
-async function withTimeout<T>(work: Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('timeout')), CHECK_TIMEOUT_MS);
-  });
-  try {
-    return await Promise.race([work, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function probe(work: () => Promise<CheckResult | void>): Promise<CheckResult> {
   try {
-    return (await withTimeout(work())) ?? { status: 'up' };
+    return (await withTimeout(work(), CHECK_TIMEOUT_MS)) ?? { status: 'up' };
   } catch (error) {
     return { status: 'down', detail: error instanceof Error ? error.message : 'unknown error' };
   }

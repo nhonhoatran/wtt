@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { PUBLIC_MAIL_ENQUEUE_TIMEOUT_MS, PUBLIC_MAIL_QUEUE, PUBLIC_MAIL_SEND_JOB, publicMailJobOptions, safeErrorSummary, withTimeout, type PublicMailJob } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createProducerQueue } from '../queue/producer-queue.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PublicAuthRateLimiter } from './public-auth-rate-limiter.service.js';
 import { DEFAULT_PUBLIC_LOCALE, publicAuthRequestContext } from './public-auth-request-context.js';
@@ -22,8 +23,7 @@ export class PublicMailEnqueueService implements OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly limiter: PublicAuthRateLimiter,
   ) {
-    this.queue = new Queue<PublicMailJob>(PUBLIC_MAIL_QUEUE, { connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 }, prefix: env.QUEUE_PREFIX });
-    this.queue.on('error', (error) => this.logger.warn({ msg: 'public mail queue error', err: safeErrorSummary(error) }));
+    this.queue = createProducerQueue<PublicMailJob>(PUBLIC_MAIL_QUEUE, env, this.logger);
   }
 
   /**

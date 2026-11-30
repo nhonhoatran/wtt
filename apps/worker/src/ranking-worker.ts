@@ -35,7 +35,7 @@ export async function startRankingWorker(env: WorkerEnv, redis: Redis, prisma: P
       if (job.name === RANKING_SWEEP_JOB) return sweepDirtySubEvents(deps);
       if (job.name === RANKING_RECOMPUTE_JOB) {
         if (!job.data.subEventId) throw new UnrecoverableError('recompute job has no subEventId');
-        return { outcome: await recomputeSubEvent(deps, job.data.subEventId) };
+        return { outcome: await recomputeSubEvent(deps, job.data.subEventId, { skipIfClean: true }) };
       }
       if (job.name === RANKING_SNAPSHOT_JOB) {
         if (!job.data.listId || !job.data.asOf) throw new UnrecoverableError('snapshot job needs listId and asOf');

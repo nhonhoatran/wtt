@@ -9,9 +9,10 @@ import {
   type AccountNoticeJob,
   type AccountNoticeKind,
 } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createProducerQueue } from '../queue/producer-queue.js';
 
 export const ACCOUNT_NOTICE_DELAYED = 'ACCOUNT_NOTICE_DELAYED';
 
@@ -22,8 +23,7 @@ export class AccountNoticeEnqueueService implements OnModuleDestroy {
   private readonly queue: Queue<AccountNoticeJob>;
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
-    this.queue = new Queue<AccountNoticeJob>(PUBLIC_MAIL_QUEUE, { connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 }, prefix: env.QUEUE_PREFIX });
-    this.queue.on('error', (error) => this.logger.warn({ msg: 'account notice queue error', err: safeErrorSummary(error) }));
+    this.queue = createProducerQueue<AccountNoticeJob>(PUBLIC_MAIL_QUEUE, env, this.logger);
   }
 
   /**

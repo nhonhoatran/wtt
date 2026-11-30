@@ -1,0 +1,31 @@
+import type { Logger } from '@nestjs/common';
+import { safeErrorSummary, withTimeout } from '@kamito/shared';
+import { Queue, type JobsOptions } from 'bullmq';
+import type { ApiEnv } from '../../common/config/env-schema.js';
+
+/** Fixed: internal reliability knob. Callers have already committed, so a dead Redis must fail fast instead of hanging a request. */
+export const PRODUCER_ENQUEUE_TIMEOUT_MS = 2_000;
+
+/**
+ * Every API-side producer queue: no offline buffering and one retry, so a Redis outage rejects quickly,
+ * plus an error listener so ioredis never falls back to an unhandled `console.error`.
+ */
+export function createProducerQueue<D = unknown>(
+  name: string,
+  env: Pick<ApiEnv, 'REDIS_URL' | 'QUEUE_PREFIX'>,
+  logger: Logger,
+): Queue<D> {
+  const queue = new Queue<D>(name, {
+    connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 },
+    prefix: env.QUEUE_PREFIX,
+  });
+  queue.on('error', (error) => logger.warn({ msg: 'queue connection error', queue: name, err: safeErrorSummary(error) }));
+  return queue;
+}
+
+/** BullMQ's `add` is generic over the job name; the producers pass plain strings. */
+export const addWithTimeout = <D>(
+  queue: Queue<D>,
+  job: { name: string; data: D; opts?: JobsOptions },
+  ms = PRODUCER_ENQUEUE_TIMEOUT_MS,
+) => withTimeout(queue.add(job.name as never, job.data as never, job.opts), ms);

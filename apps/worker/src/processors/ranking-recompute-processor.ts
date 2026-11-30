@@ -5,14 +5,26 @@ import { RANKING_TX_MAX_WAIT_MS, RANKING_TX_TIMEOUT_MS, type RankingDeps } from 
 import { computeLedgerDrafts, loadRules, replaceAutoLedgerRows } from '../ranking/write-ledger-rows.js';
 import { readSetting } from '../read-setting.js';
 
-export type RecomputeOutcome = 'recomputed' | 'missing';
+export type RecomputeOutcome = 'recomputed' | 'missing' | 'clean';
 
 /**
  * Rebuilds the AUTO ledger rows of one sub-event from the current DB state. Runs are serialised per
  * sub-event by an advisory lock; the dirty mark is cleared only if it is unchanged since the run
  * began, so a change committed meanwhile keeps the sub-event dirty for the next run.
+ * `skipIfClean` (queue handler only) returns 'clean' without loading or writing when no mark is set: every
+ * enqueue path marks dirty first, so a clean row means a previous run already covered the change.
  */
-export async function recomputeSubEvent(deps: RankingDeps, subEventId: string): Promise<RecomputeOutcome> {
+export async function recomputeSubEvent(
+  deps: RankingDeps,
+  subEventId: string,
+  opts: { skipIfClean?: boolean } = {},
+): Promise<RecomputeOutcome> {
+  if (opts.skipIfClean) {
+    // One cheap read before the setting read, transaction and advisory lock. A mark set after this read has its own enqueue.
+    const [row] = await deps.prisma.$queryRaw<{ dirty: boolean }[]>`
+      SELECT ("rankingDirtyAt" IS NOT NULL) AS dirty FROM "SubEvent" WHERE "id" = ${subEventId}`;
+    if (row && !row.dirty) return 'clean';
+  }
   const awardPointsOnWalkoverLoss = await readSetting(deps.prisma, rankingSettings.awardPointsOnWalkoverLoss);
 
   return deps.prisma.$transaction(

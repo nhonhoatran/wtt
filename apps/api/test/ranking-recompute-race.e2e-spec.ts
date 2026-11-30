@@ -1,4 +1,8 @@
+import { QueueName } from '@kamito/shared';
+import { Queue } from 'bullmq';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { API_ENV } from '../src/common/config/app-config.module.js';
+import type { ApiEnv } from '../src/common/config/env-schema.js';
 import { RANKING_RECOMPUTE_DELAYED, RankingEnqueueService } from '../src/modules/ranking-jobs/ranking-enqueue.service.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import { buildKnockout, playRounds } from './support/ranking-draw-builder.js';
@@ -9,6 +13,7 @@ describe('ranking recompute queue (real Redis + Postgres)', () => {
   let kit: AuthTestKit;
   let enqueuer: RankingEnqueueService;
   let worker: TestRankingWorker;
+  let probe: Queue;
   const worlds: RankingWorld[] = [];
 
   const finalWinner = async (w: RankingWorld) => {
@@ -31,9 +36,12 @@ describe('ranking recompute queue (real Redis + Postgres)', () => {
     kit = await AuthTestKit.start();
     enqueuer = kit.app.get(RankingEnqueueService);
     worker = await startRankingTestWorker(kit, { concurrency: 4 });
+    const env = kit.app.get<ApiEnv>(API_ENV);
+    probe = new Queue(QueueName.Ranking, { connection: { url: env.REDIS_URL }, prefix: env.QUEUE_PREFIX });
   });
   afterAll(async () => {
     await worker.stop();
+    await probe.close();
     await cleanupRankingWorld(kit, worlds);
     await kit.close();
   });
@@ -61,7 +69,13 @@ describe('ranking recompute queue (real Redis + Postgres)', () => {
     await kit.prisma.match.update({ where: { id: finalId }, data: { winnerSide: 2 } });
     await markDirtySql(kit, w.subEventId);
     await Promise.all(Array.from({ length: 5 }, () => enqueuer.enqueueRecompute([w.subEventId])));
-    await waitUntil(() => doneFor(w).length === 5, 'burst end');
+    // Deduplicated per sub-event: at most one waiting + one follow-up run, never one run per enqueue.
+    await waitUntil(() => doneFor(w).length >= 1, 'burst first run');
+    await waitUntil(async () => {
+      const counts = await probe.getJobCounts('waiting', 'active', 'delayed');
+      return (counts.waiting ?? 0) + (counts.active ?? 0) + (counts.delayed ?? 0) === 0;
+    }, 'burst drained');
+    expect(doneFor(w).length).toBeLessThanOrEqual(2);
 
     expect(worker.failed.filter((job) => job.reason.includes(w.subEventId))).toEqual([]);
     expect(await kit.prisma.rankingPointsEarned.count({ where: { subEventId: w.subEventId } })).toBe(2);

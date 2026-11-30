@@ -3,11 +3,12 @@ import { createBullBoard } from '@bull-board/api';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { ExpressAdapter } from '@bull-board/express';
 import { can, QueueName, safeErrorSummary } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import type { Express, NextFunction, Request, Response } from 'express';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { hasTrustedOrigin, sendOriginMismatch } from '../../common/security/trusted-origin.js';
+import { createProducerQueue } from './producer-queue.js';
 import type { SessionResolver } from '../auth/session-resolver.service.js';
 
 export const BULL_BOARD_PATH = '/api/v1/admin/queues';
@@ -47,7 +48,7 @@ export class BullBoardQueues implements OnModuleDestroy {
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
     this.queues = Object.values(QueueName).map(
-      (name) => new Queue(name, { connection: { url: env.REDIS_URL }, prefix: env.QUEUE_PREFIX }),
+      (name) => createProducerQueue(name, env, logger),
     );
   }
 

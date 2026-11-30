@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { isValidCacheTag, QueueName, REVALIDATE_ENQUEUE_TIMEOUT_MS, revalidateTagsJobs, safeErrorSummary, withTimeout } from '@kamito/shared';
-import { Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createProducerQueue } from '../queue/producer-queue.js';
 
 export const PUBLIC_REFRESH_DELAYED = 'PUBLIC_REFRESH_DELAYED';
 
@@ -13,11 +14,7 @@ export class RevalidationEnqueueService implements OnModuleDestroy {
   private readonly queue: Queue;
 
   constructor(@Inject(API_ENV) env: ApiEnv) {
-    this.queue = new Queue(QueueName.Revalidate, {
-      connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 },
-      prefix: env.QUEUE_PREFIX,
-    });
-    this.queue.on('error', (error) => this.logger.warn({ msg: 'revalidate queue error', err: safeErrorSummary(error) }));
+    this.queue = createProducerQueue(QueueName.Revalidate, env, this.logger);
   }
 
   /** Never throws, even when loading the tag context fails: returns the warnings to attach to the (already committed) response. */
