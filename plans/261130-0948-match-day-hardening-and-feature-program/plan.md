@@ -29,9 +29,9 @@ Related, not blocking: [platform](../261111-1512-kamito-table-tennis-tournament-
 ## Phases (W1 hardening, W2 ops)
 | # | Phase | Group | Status |
 |---|---|---|---|
-| 01 | [Split near-cap docs](phase-01-split-near-cap-docs.md) | A | pending |
-| 02 | [Lock match rules once a draw exists](phase-02-lock-match-rules-once-draw-exists.md) | A | pending |
-| 03 | [DB pool, timeouts and error mapping](phase-03-db-pool-timeouts-and-error-mapping.md) | A | pending |
+| 01 | [Split near-cap docs](phase-01-split-near-cap-docs.md) | A | completed (1f69de4) |
+| 02 | [Lock match rules once a draw exists](phase-02-lock-match-rules-once-draw-exists.md) | A | completed (fce65bb) |
+| 03 | [DB pool, timeouts and error mapping](phase-03-db-pool-timeouts-and-error-mapping.md) | A | completed (d53e579) |
 | 04 | [Admin request and mutation foundation](phase-04-admin-request-and-mutation-foundation.md) | B | pending |
 | 05 | [Shared round-code labels](phase-05-shared-round-code-labels.md) | B | pending |
 | 06 | [Queue producers and ranking dedupe](phase-06-queue-producers-and-ranking-dedupe.md) | B | pending |
