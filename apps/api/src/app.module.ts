@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MediaModule } from './modules/media/media.module.js';
+import { CommittedWriteModule } from './common/write/committed-write.module.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { QueueModule } from './modules/queue/queue.module.js';
 import { AppSettingsModule } from './modules/settings/app-settings.module.js';
@@ -57,6 +58,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     PrismaModule,
     QueueModule,
     RevalidationModule,
+    CommittedWriteModule,
     StorageModule,
     AuditModule,
     AppSettingsModule,

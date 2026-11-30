@@ -1,52 +1,16 @@
-import { Inject, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@kamito/db';
+import { Inject } from '@nestjs/common';
 import type { PaginatedResult, PaginationQueryShape } from '@kamito/shared';
 import { PrismaService } from '../../modules/prisma/prisma.service.js';
-import { RevalidationEnqueueService } from '../../modules/revalidation/revalidation-enqueue.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { fieldError } from '../validation/parse-body.js';
+import { CommittedWriteRunner } from '../write/committed-write-runner.js';
+import { type CatalogConfig, type CrudDelegate, notFound, type Tx, type UsageChecks } from './catalog-crud-types.js';
+import { type CatalogLockMode, lockCatalogRow } from './catalog-row-lock.js';
 import { lockDefault } from './default-flag.js';
 import { assertNotInUse, defaultChangedConflict, isDefaultIndexViolation, isUniqueViolation, rethrowForeignKeyAsInUse } from './delete-guard.js';
-import { type ListDelegate, type ListSpec, prismaListQuery } from './prisma-list-query.js';
+import { prismaListQuery } from './prisma-list-query.js';
 
-export type Tx = Prisma.TransactionClient;
-
-/* eslint-disable @typescript-eslint/no-explicit-any -- structural slice of a Prisma model delegate; each concrete service passes its own typed model */
-export interface CrudDelegate<Row> extends ListDelegate<Row> {
-  findUnique(args: any): PromiseLike<Row | null>;
-  create(args: any): PromiseLike<Row>;
-  update(args: any): PromiseLike<Row>;
-  delete(args: any): PromiseLike<Row>;
-}
-/* eslint-enable @typescript-eslint/no-explicit-any */
-
-export interface CatalogConfig {
-  /** Prisma model name, also the audit `entity`. */
-  entity: string;
-  /** Audit actions become `<auditPrefix>.create|update|delete`. */
-  auditPrefix: string;
-  notFoundCode: string;
-  listSpec: ListSpec;
-  /** Field whose unique violation (P2002) is reported as a 422 field error. */
-  uniqueField?: string;
-  include?: unknown;
-  /** Set for catalogs with a single default row: update and delete take this advisory lock before reading. */
-  defaultLockName?: string;
-}
-
-export function notFound(code: string, message = 'Không tìm thấy dữ liệu'): NotFoundException {
-  return new NotFoundException({ code, message });
-}
-
-export async function assertExists(
-  count: PromiseLike<number>,
-  field: string,
-  message: string,
-): Promise<void> {
-  if ((await count) === 0) throw fieldError(field, message);
-}
-
-export type UsageChecks = Record<string, () => PromiseLike<number>>;
+export { assertExists, notFound, type CatalogConfig, type CrudDelegate, type Tx, type UsageChecks } from './catalog-crud-types.js';
 
 /** Shared create / update / delete / list flow for the admin catalogs; subclasses plug in validation and usage checks. */
 export abstract class CatalogCrudService<Row extends { id: string }> {
@@ -57,8 +21,8 @@ export abstract class CatalogCrudService<Row extends { id: string }> {
     protected readonly audit: AuditService,
   ) {}
 
-  // Property injection keeps every subclass constructor unchanged; the revalidation module is global.
-  @Inject(RevalidationEnqueueService) private readonly revalidation!: RevalidationEnqueueService;
+  // Property injection keeps every subclass constructor unchanged; the committed-write module is global.
+  @Inject(CommittedWriteRunner) private readonly writer!: CommittedWriteRunner;
 
   protected abstract delegate(db: Tx): CrudDelegate<Row>;
 
@@ -97,75 +61,88 @@ export abstract class CatalogCrudService<Row extends { id: string }> {
   }
 
   async create(input: object): Promise<unknown> {
-    return this.withUniqueCheck(() =>
-      this.prisma.$transaction(async (tx) => {
-        const data = await this.prepare(tx, input, null);
-        const row = await this.delegate(tx).create({ data, include: this.config.include });
-        const view = this.toView(row);
-        await this.audit.record({ action: `${this.config.auditPrefix}.create`, entity: this.config.entity, entityId: row.id, after: view }, tx);
-        return view;
-      }),
-    );
+    return this.withUniqueCheck(() => this.prisma.$transaction(async (tx) => (await this.createTx(tx, input)).view));
   }
 
   async update(id: string, input: object): Promise<unknown> {
-    return this.withUniqueCheck(() =>
-      this.prisma.$transaction(async (tx) => {
-        if (this.config.defaultLockName) await lockDefault(tx, this.config.defaultLockName);
-        const existing = await this.delegate(tx).findUnique({ where: { id }, include: this.config.include });
-        if (!existing) throw notFound(this.config.notFoundCode);
-        const data = await this.prepare(tx, input, existing);
-        const row = await this.delegate(tx).update({ where: { id }, data, include: this.config.include });
-        const view = this.toView(row);
-        await this.audit.record(
-          { action: `${this.config.auditPrefix}.update`, entity: this.config.entity, entityId: id, before: this.toView(existing), after: view },
-          tx,
-        );
-        return view;
-      }),
-    );
+    return this.withUniqueCheck(() => this.prisma.$transaction(async (tx) => (await this.updateTx(tx, id, input)).view));
   }
 
   async remove(id: string): Promise<{ id: string }> {
     try {
-      await this.prisma.$transaction(async (tx) => {
-        if (this.config.defaultLockName) await lockDefault(tx, this.config.defaultLockName);
-        const existing = await this.delegate(tx).findUnique({ where: { id }, include: this.config.include });
-        if (!existing) throw notFound(this.config.notFoundCode);
-        this.assertDeletable(existing);
-        await assertNotInUse(this.usage(tx, existing));
-        await this.delegate(tx).delete({ where: { id } });
-        await this.audit.record(
-          { action: `${this.config.auditPrefix}.delete`, entity: this.config.entity, entityId: id, before: this.toView(existing) },
-          tx,
-        );
-      });
+      await this.prisma.$transaction((tx) => this.removeTx(tx, id));
     } catch (error) {
       rethrowForeignKeyAsInUse(error);
     }
     return { id };
   }
 
+  // The *Refreshed writes run through the committed-write runner: the pre-image is read under a row lock and tags are queued after commit.
   createRefreshed(input: object) {
-    return this.refreshed('create', null, () => this.create(input));
+    return this.withUniqueCheck(() =>
+      this.writer.run(async (tx) => {
+        const { view, after } = await this.createTx(tx, input);
+        return { data: view, tags: () => this.publicTags('create', null, after) };
+      }),
+    );
   }
 
   updateRefreshed(id: string, input: object) {
-    return this.refreshed('update', id, () => this.update(id, input));
+    return this.withUniqueCheck(() =>
+      this.writer.run(async (tx) => {
+        const { view, before, after } = await this.updateTx(tx, id, input);
+        return { data: view, tags: () => this.publicTags('update', before, after) };
+      }),
+    );
   }
 
-  removeRefreshed(id: string) {
-    return this.refreshed('delete', id, () => this.remove(id));
+  async removeRefreshed(id: string) {
+    try {
+      return await this.writer.run(async (tx) => {
+        const before = await this.removeTx(tx, id);
+        return { data: { id }, tags: () => this.publicTags('delete', before, null) };
+      });
+    } catch (error) {
+      return rethrowForeignKeyAsInUse(error);
+    }
   }
 
-  /** Runs the write, then queues the cache tags of `publicTags`; a queue failure becomes a response warning, never an error. */
-  private async refreshed<T>(op: 'create' | 'update' | 'delete', id: string | null, run: () => Promise<T>): Promise<{ data: T; warnings?: string[] }> {
-    const before = id ? await this.delegate(this.prisma).findUnique({ where: { id } }) : null;
-    const data = await run();
-    const afterId = id ?? (data as { id?: string }).id;
-    const after = op === 'delete' || !afterId ? null : await this.delegate(this.prisma).findUnique({ where: { id: afterId } });
-    const warnings = await this.revalidation.enqueue(async () => this.publicTags(op, before, after));
-    return { data, ...(warnings.length > 0 && { warnings }) };
+  private async createTx(tx: Tx, input: object) {
+    const data = await this.prepare(tx, input, null);
+    const row = await this.delegate(tx).create({ data, include: this.config.include });
+    const view = this.toView(row);
+    await this.audit.record({ action: `${this.config.auditPrefix}.create`, entity: this.config.entity, entityId: row.id, after: view }, tx);
+    return { view, after: row };
+  }
+
+  /** Takes the default lock (when configured), then the row lock, so `existing` is the version this write replaces. */
+  private async lockAndRead(tx: Tx, id: string, mode: CatalogLockMode): Promise<Row> {
+    if (this.config.defaultLockName) await lockDefault(tx, this.config.defaultLockName);
+    await lockCatalogRow(tx, this.config.entity, id, mode);
+    const existing = await this.delegate(tx).findUnique({ where: { id }, include: this.config.include });
+    if (!existing) throw notFound(this.config.notFoundCode);
+    return existing;
+  }
+
+  private async updateTx(tx: Tx, id: string, input: object) {
+    const existing = await this.lockAndRead(tx, id, 'NO KEY UPDATE');
+    const data = await this.prepare(tx, input, existing);
+    const row = await this.delegate(tx).update({ where: { id }, data, include: this.config.include });
+    const view = this.toView(row);
+    const entry = { action: `${this.config.auditPrefix}.update`, entity: this.config.entity, entityId: id, before: this.toView(existing), after: view };
+    await this.audit.record(entry, tx);
+    return { view, before: existing, after: row };
+  }
+
+  /** Returns the deleted row (the pre-image for tags). */
+  private async removeTx(tx: Tx, id: string): Promise<Row> {
+    // FOR UPDATE: a concurrent insert of a child row (its FK takes KEY SHARE) finishes first, so the in-use check sees it.
+    const existing = await this.lockAndRead(tx, id, 'UPDATE');
+    this.assertDeletable(existing);
+    await assertNotInUse(this.usage(tx, existing));
+    await this.delegate(tx).delete({ where: { id } });
+    await this.audit.record({ action: `${this.config.auditPrefix}.delete`, entity: this.config.entity, entityId: id, before: this.toView(existing) }, tx);
+    return existing;
   }
 
   private async withUniqueCheck<T>(run: () => Promise<T>): Promise<T> {

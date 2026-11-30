@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { MatchQueryService } from '../matches/match-query.service.js';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS, type MatchTagContext } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 
 type Tx = Prisma.TransactionClient;
 /** Fixed on purpose (internal reliability knob, not an operational setting): a match write holds draw and group locks, so a stuck transaction must give up well before a client retries. */
@@ -21,26 +18,26 @@ export interface WriteOutcome {
   extra?: object;
 }
 
-/** Runs a locked match write, then reads the fresh detail and queues cache invalidation and ranking recompute after commit. */
+/** Runs a locked match write; the response detail is read in the committing transaction, then cache invalidation and ranking recompute are queued after commit. */
 @Injectable()
 export class MatchWriteRunner {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly query: MatchQueryService,
-    private readonly revalidation: RevalidationEnqueueService,
-    private readonly ranking: RankingEnqueueService,
   ) {}
 
-  async run(mutation: MatchMutation, matchId: string, work: (tx: Tx) => Promise<WriteOutcome>) {
-    const { context, rankingSubEventIds, extra } = await this.prisma.$transaction(
+  run(mutation: MatchMutation, matchId: string, work: (tx: Tx) => Promise<WriteOutcome>) {
+    return this.committed.run(
       async (tx) => {
         const outcome = await work(tx);
-        return { ...outcome, rankingSubEventIds: await markRankingDirty(tx, outcome.rankingSubEventIds) };
+        return {
+          data: await this.query.detail(matchId, tx),
+          tags: () => CACHE_TAGS[mutation](outcome.context),
+          rankingSubEventIds: outcome.rankingSubEventIds,
+          extra: outcome.extra,
+        };
       },
       { timeout: MATCH_WRITE_TIMEOUT_MS },
     );
-    const data = await this.query.detail(matchId);
-    const warnings = [...(await this.revalidation.enqueue(() => CACHE_TAGS[mutation](context))), ...(await this.ranking.enqueueRecompute(rankingSubEventIds))];
-    return { data, ...extra, ...(warnings.length > 0 && { warnings }) };
   }
 }
