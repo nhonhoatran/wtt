@@ -1,10 +1,10 @@
 import { useLogin } from '@refinedev/core';
 import { Alert, Button, Card, Flex, Form, Input, Typography, theme } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { takeSignedOutReason } from '../providers/current-user';
+import { clearSignedOutReason, peekSignedOutReason } from '../providers/current-user';
 
-const REASON_MESSAGES: Record<string, string> = {
+export const REASON_MESSAGES: Record<string, string> = {
   SESSION_IDLE_TIMEOUT: 'Phiên đã hết hạn do không thao tác. Đăng nhập lại để tiếp tục đúng màn đang dùng.',
   SESSION_EXPIRED: 'Phiên đăng nhập đã hết thời hạn. Vui lòng đăng nhập lại.',
   ACCOUNT_DISABLED: 'Tài khoản đã bị khóa. Liên hệ quản trị nếu cần mở lại.',
@@ -18,7 +18,8 @@ interface LoginValues {
 export function LoginPage() {
   const { token } = theme.useToken();
   const [params] = useSearchParams();
-  const [reason] = useState(() => REASON_MESSAGES[takeSignedOutReason() ?? ''] ?? null);
+  const [reason] = useState(() => REASON_MESSAGES[peekSignedOutReason() ?? ''] ?? null);
+  useEffect(() => clearSignedOutReason(), []);
   const [error, setError] = useState<string | null>(null);
   const { mutate: login, isPending } = useLogin<LoginValues & { to?: string }>();
 

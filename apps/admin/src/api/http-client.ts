@@ -1,16 +1,34 @@
+import { ADMIN_BACKGROUND_HEADER } from '@kamito/shared';
+
 /** Error shape Refine understands: statusCode + message, field errors under `errors`. */
 export class ApiError extends Error {
+  // Explicit fields (not parameter properties) so Node type stripping can load this file in tests.
+  readonly statusCode: number;
+  readonly code: string;
+  readonly errors?: Record<string, string>;
+  readonly retryAfterSeconds?: number;
+  readonly dependants?: Record<string, number>;
+  readonly issues?: { code: string; message: string; playerId?: string; overridable: boolean }[];
+  readonly preview?: unknown;
+
   constructor(
-    readonly statusCode: number,
-    readonly code: string,
+    statusCode: number,
+    code: string,
     message: string,
-    readonly errors?: Record<string, string>,
-    readonly retryAfterSeconds?: number,
-    readonly dependants?: Record<string, number>,
-    readonly issues?: { code: string; message: string; playerId?: string; overridable: boolean }[],
-    readonly preview?: unknown,
+    errors?: Record<string, string>,
+    retryAfterSeconds?: number,
+    dependants?: Record<string, number>,
+    issues?: { code: string; message: string; playerId?: string; overridable: boolean }[],
+    preview?: unknown,
   ) {
     super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+    this.errors = errors;
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.dependants = dependants;
+    this.issues = issues;
+    this.preview = preview;
   }
 }
 
@@ -20,6 +38,44 @@ export function setApiBase(base: string): void {
   apiBase = base.replace(/\/$/, '');
 }
 
+/** Match-day writes opt into this; the server's slowest transactions (60 s) keep the 75 s default. */
+export const MATCH_DAY_WRITE_TIMEOUT_MS = 20_000;
+const READ_TIMEOUT_MS = 30_000;
+const WRITE_TIMEOUT_MS = 75_000;
+
+export const defaultTimeoutMs = (method: string): number => (method === 'GET' || method === 'HEAD' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+
+export interface ApiFetchInit {
+  method?: string;
+  body?: unknown;
+  /** 0 = no timeout; default 30 s for GET/HEAD, 75 s otherwise. */
+  timeoutMs?: number;
+  /** Caller cancel (e.g. React Query): rethrows the AbortError, never a TIMEOUT. */
+  signal?: AbortSignal;
+  /** GET/HEAD only: polling that must not extend the session idle window. */
+  background?: boolean;
+}
+
+// "The last request never reached the server": drives the offline banner when the browser still says online.
+let networkFailed = false;
+const networkListeners = new Set<() => void>();
+
+function setNetworkFailed(next: boolean): void {
+  if (networkFailed === next) return;
+  networkFailed = next;
+  networkListeners.forEach((listener) => listener());
+}
+
+// The browser regaining a connection ends the doubt at once; the next request sets it again if the server is still unreachable.
+if (typeof window !== 'undefined') window.addEventListener('online', () => setNetworkFailed(false));
+
+export const hasNetworkFailure = (): boolean => networkFailed;
+
+export function subscribeNetworkFailure(listener: () => void): () => void {
+  networkListeners.add(listener);
+  return () => void networkListeners.delete(listener);
+}
+
 interface ErrorBody {
   error?: { code?: string; message?: string; fields?: Record<string, string>; dependants?: Record<string, number>; issues?: ApiError['issues']; preview?: unknown };
   code?: string;
@@ -27,22 +83,59 @@ interface ErrorBody {
 }
 
 /** Same-origin JSON calls; the session is an HttpOnly cookie, so no token ever touches JS. */
-export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  let res: Response;
+export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<T> {
+  const method = init.method ?? 'GET';
+  const timeoutMs = init.timeoutMs ?? defaultTimeoutMs(method);
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (init.background && (method === 'GET' || method === 'HEAD')) headers[ADMIN_BACKGROUND_HEADER] = '1';
+
+  // Own controller + timer (no AbortSignal.any / AbortSignal.timeout: older iOS lacks them).
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : undefined;
+  const onCallerAbort = () => controller.abort();
+  if (init.signal?.aborted) controller.abort();
+  else init.signal?.addEventListener('abort', onCallerAbort, { once: true });
+
+  const failure = (): Error => {
+    if (init.signal?.aborted) return init.signal.reason instanceof Error ? init.signal.reason : new DOMException('The operation was aborted.', 'AbortError');
+    if (timedOut) return new ApiError(0, 'TIMEOUT', 'Máy chủ không phản hồi kịp. Thao tác có thể đã được lưu, kiểm tra lại trước khi gửi lại.');
+    setNetworkFailed(true);
+    return new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+  };
+
   try {
-    res = await fetch(`${apiBase}${path}`, {
-      method: init.method ?? 'GET',
-      credentials: 'same-origin',
-      headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
-  } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    let res: Response;
+    try {
+      res = await fetch(`${apiBase}${path}`, {
+        method,
+        credentials: 'same-origin',
+        headers: Object.keys(headers).length > 0 ? headers : undefined,
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        signal: controller.signal,
+      });
+    } catch {
+      throw failure();
+    }
+    let parsed: unknown;
+    try {
+      parsed = await res.json();
+    } catch {
+      // An aborted body read is a timeout/cancel; an empty or non-JSON body is just `{}`.
+      if (controller.signal.aborted) throw failure();
+      parsed = {};
+    }
+    const body = parsed as T & ErrorBody;
+    // A gateway page (502/503/504 from nginx) proves nothing about the API; only an answer from the API clears the flag.
+    if (res.status < 500 || body.error !== undefined) setNetworkFailed(false);
+    if (res.ok) return body;
+    // Our API nests errors under `error`; Better Auth's raw routes return { code, message }.
+    const error = body.error ?? { code: body.code, message: body.message };
+    const retryAfter = Number(res.headers.get('retry-after')) || undefined;
+    throw new ApiError(res.status, error.code ?? `HTTP_${res.status}`, error.message ?? res.statusText, error.fields, retryAfter, error.dependants, 'issues' in error ? error.issues : undefined, 'preview' in error ? error.preview : undefined);
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener('abort', onCallerAbort);
   }
-  const body = (await res.json().catch(() => ({}))) as T & ErrorBody;
-  if (res.ok) return body;
-  // Our API nests errors under `error`; Better Auth's raw routes return { code, message }.
-  const error = body.error ?? { code: body.code, message: body.message };
-  const retryAfter = Number(res.headers.get('retry-after')) || undefined;
-  throw new ApiError(res.status, error.code ?? `HTTP_${res.status}`, error.message ?? res.statusText, error.fields, retryAfter, error.dependants, 'issues' in error ? error.issues : undefined, 'preview' in error ? error.preview : undefined);
 }

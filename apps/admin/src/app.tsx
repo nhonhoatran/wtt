@@ -9,6 +9,7 @@ import 'dayjs/locale/vi';
 import { createBrowserRouter, matchPath, Navigate, Route, RouterProvider, Routes } from 'react-router';
 import { AuthGate } from './components/auth-gate';
 import { RequireAccess } from './components/require-access';
+import { ReloginProvider } from './components/re-login-modal';
 import { StepUpProvider } from './components/step-up-modal';
 import { i18nProvider } from './i18n/vi';
 import { AdminLayout } from './layout/admin-layout';
@@ -92,50 +93,52 @@ function AdminApplication() {
             resources={resources}
             options={{ syncWithLocation: true, disableTelemetry: true, warnWhenUnsavedChanges: true }}
           >
-            <StepUpProvider>
-              <Routes>
-                <Route path="/login" element={<LoginPage />} />
-                <Route element={<AuthGate />}>
-                  <Route path="/change-password" element={<ChangePasswordPage />} />
-                  <Route path="/events/:id/print/match-sheets" element={<RequireAccess resource="tournaments" action="read"><MatchSheetsPrintPage /></RequireAccess>} />
-                  <Route element={<AdminLayout />}>
-                    <Route index element={<RoleHomePage />} />
-                    <Route path="/users" element={<RequireAccess resource="users" action="list"><UserList /></RequireAccess>} />
-                    <Route path="/users/create" element={<RequireAccess resource="users" action="create"><UserCreate /></RequireAccess>} />
-                    <Route path="/users/:id/edit" element={<RequireAccess resource="users" action="edit"><UserEdit /></RequireAccess>} />
-                    <Route path="/events" element={<RequireAccess resource="tournaments" action="list"><EventList /></RequireAccess>} />
-                    <Route path="/events/create" element={<RequireAccess resource="tournaments" action="create"><EventCreate /></RequireAccess>} />
-                    <Route path="/events/:id/:tab?" element={<RequireAccess resource="tournaments" action="read"><EventHubPage /></RequireAccess>} />
-                    <Route path="/results" element={<RequireAccess resource="matches" action="list"><ResultsEntryPage /></RequireAccess>} />
-                    {catalogRoutes}
-                    {rankingRoutes}
-                    <Route path="/players" element={<RequireAccess resource="players" action="list"><PlayerList /></RequireAccess>} />
-                    <Route path="/players/create" element={<RequireAccess resource="players" action="create"><PlayerCreate /></RequireAccess>} />
-                    <Route path="/players/:id/edit" element={<RequireAccess resource="players" action="read"><PlayerEdit /></RequireAccess>} />
-                    <Route path="/player-claims" element={<RequireAccess resource="players" action="update"><PlayerClaimList /></RequireAccess>} />
-                    <Route path="/pairs" element={<RequireAccess resource="players" action="list"><PairList /></RequireAccess>} />
-                    <Route path="/imports" element={<RequireAccess resource="tournaments" action="list"><ImportList /></RequireAccess>} />
-                    <Route path="/imports/:id" element={<RequireAccess resource="tournaments" action="read"><ImportDetailPage /></RequireAccess>} />
-                    <Route path="/audit-logs"element={<RequireAccess resource="audit-logs" action="list"><AuditLogList /></RequireAccess>} />
-                    <Route path="/settings" element={<RequireAccess resource="settings" action="list"><SettingsPage /></RequireAccess>} />
-                    <Route path="/articles" element={<RequireAccess resource="content" action="list"><ArticleList /></RequireAccess>} />
-                    <Route path="/articles/create" element={<RequireAccess resource="content" action="create"><ArticleCreate /></RequireAccess>} />
-                    <Route path="/articles/:id/edit" element={<RequireAccess resource="content" action="update"><ArticleEdit /></RequireAccess>} />
-                    <Route path="/videos" element={<RequireAccess resource="content" action="list"><VideoList /></RequireAccess>} />
-                    <Route path="/videos/create" element={<RequireAccess resource="content" action="create"><VideoCreate /></RequireAccess>} />
-                    <Route path="/videos/:id/edit" element={<RequireAccess resource="content" action="update"><VideoEdit /></RequireAccess>} />
-                    <Route path="/static-pages" element={<RequireAccess resource="content" action="list"><StaticPageList /></RequireAccess>} />
-                    <Route path="/static-pages/create" element={<RequireAccess resource="content" action="create"><StaticPageCreate /></RequireAccess>} />
-                    <Route path="/static-pages/:id/edit" element={<RequireAccess resource="content" action="update"><StaticPageEdit /></RequireAccess>} />
-                    <Route path="/contact-messages" element={<RequireAccess resource="content" action="list"><ContactMessageList /></RequireAccess>} />
-                    <Route path="/sponsors" element={<RequireAccess resource="sponsors" action="list"><SponsorList /></RequireAccess>} />
-                    <Route path="/sponsors/create" element={<RequireAccess resource="sponsors" action="create"><SponsorCreate /></RequireAccess>} />
-                    <Route path="/sponsors/:id/edit" element={<RequireAccess resource="sponsors" action="update"><SponsorEdit /></RequireAccess>} />
-                    <Route path="*" element={<Navigate to="/" replace />} />
+            <ReloginProvider>
+              <StepUpProvider>
+                <Routes>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route element={<AuthGate />}>
+                    <Route path="/change-password" element={<ChangePasswordPage />} />
+                    <Route path="/events/:id/print/match-sheets" element={<RequireAccess resource="tournaments" action="read"><MatchSheetsPrintPage /></RequireAccess>} />
+                    <Route element={<AdminLayout />}>
+                      <Route index element={<RoleHomePage />} />
+                      <Route path="/users" element={<RequireAccess resource="users" action="list"><UserList /></RequireAccess>} />
+                      <Route path="/users/create" element={<RequireAccess resource="users" action="create"><UserCreate /></RequireAccess>} />
+                      <Route path="/users/:id/edit" element={<RequireAccess resource="users" action="edit"><UserEdit /></RequireAccess>} />
+                      <Route path="/events" element={<RequireAccess resource="tournaments" action="list"><EventList /></RequireAccess>} />
+                      <Route path="/events/create" element={<RequireAccess resource="tournaments" action="create"><EventCreate /></RequireAccess>} />
+                      <Route path="/events/:id/:tab?" element={<RequireAccess resource="tournaments" action="read"><EventHubPage /></RequireAccess>} />
+                      <Route path="/results" element={<RequireAccess resource="matches" action="list"><ResultsEntryPage /></RequireAccess>} />
+                      {catalogRoutes}
+                      {rankingRoutes}
+                      <Route path="/players" element={<RequireAccess resource="players" action="list"><PlayerList /></RequireAccess>} />
+                      <Route path="/players/create" element={<RequireAccess resource="players" action="create"><PlayerCreate /></RequireAccess>} />
+                      <Route path="/players/:id/edit" element={<RequireAccess resource="players" action="read"><PlayerEdit /></RequireAccess>} />
+                      <Route path="/player-claims" element={<RequireAccess resource="players" action="update"><PlayerClaimList /></RequireAccess>} />
+                      <Route path="/pairs" element={<RequireAccess resource="players" action="list"><PairList /></RequireAccess>} />
+                      <Route path="/imports" element={<RequireAccess resource="tournaments" action="list"><ImportList /></RequireAccess>} />
+                      <Route path="/imports/:id" element={<RequireAccess resource="tournaments" action="read"><ImportDetailPage /></RequireAccess>} />
+                      <Route path="/audit-logs"element={<RequireAccess resource="audit-logs" action="list"><AuditLogList /></RequireAccess>} />
+                      <Route path="/settings" element={<RequireAccess resource="settings" action="list"><SettingsPage /></RequireAccess>} />
+                      <Route path="/articles" element={<RequireAccess resource="content" action="list"><ArticleList /></RequireAccess>} />
+                      <Route path="/articles/create" element={<RequireAccess resource="content" action="create"><ArticleCreate /></RequireAccess>} />
+                      <Route path="/articles/:id/edit" element={<RequireAccess resource="content" action="update"><ArticleEdit /></RequireAccess>} />
+                      <Route path="/videos" element={<RequireAccess resource="content" action="list"><VideoList /></RequireAccess>} />
+                      <Route path="/videos/create" element={<RequireAccess resource="content" action="create"><VideoCreate /></RequireAccess>} />
+                      <Route path="/videos/:id/edit" element={<RequireAccess resource="content" action="update"><VideoEdit /></RequireAccess>} />
+                      <Route path="/static-pages" element={<RequireAccess resource="content" action="list"><StaticPageList /></RequireAccess>} />
+                      <Route path="/static-pages/create" element={<RequireAccess resource="content" action="create"><StaticPageCreate /></RequireAccess>} />
+                      <Route path="/static-pages/:id/edit" element={<RequireAccess resource="content" action="update"><StaticPageEdit /></RequireAccess>} />
+                      <Route path="/contact-messages" element={<RequireAccess resource="content" action="list"><ContactMessageList /></RequireAccess>} />
+                      <Route path="/sponsors" element={<RequireAccess resource="sponsors" action="list"><SponsorList /></RequireAccess>} />
+                      <Route path="/sponsors/create" element={<RequireAccess resource="sponsors" action="create"><SponsorCreate /></RequireAccess>} />
+                      <Route path="/sponsors/:id/edit" element={<RequireAccess resource="sponsors" action="update"><SponsorEdit /></RequireAccess>} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
+                    </Route>
                   </Route>
-                </Route>
-              </Routes>
-            </StepUpProvider>
+                </Routes>
+              </StepUpProvider>
+            </ReloginProvider>
           </Refine>
         </AntdApp>
       </ConfigProvider>

@@ -44,13 +44,20 @@ export function rememberSignedOutReason(code: string): void {
   }
 }
 
-/** Read once by the login page to explain why the user is there. */
-export function takeSignedOutReason(): string | null {
+/** The login page reads this during render, which React may repeat or discard, so reading must not consume it. */
+export function peekSignedOutReason(): string | null {
   try {
-    const code = sessionStorage.getItem(REASON_KEY);
-    sessionStorage.removeItem(REASON_KEY);
-    return code;
+    return sessionStorage.getItem(REASON_KEY);
   } catch {
     return null;
+  }
+}
+
+/** Called from an effect (after the login page committed) so the reason is shown once. */
+export function clearSignedOutReason(): void {
+  try {
+    sessionStorage.removeItem(REASON_KEY);
+  } catch {
+    // Nothing to clear when storage is blocked.
   }
 }

@@ -5,7 +5,7 @@ import { ApiError, apiFetch } from '../api/http-client';
 type RunWithStepUp = <T>(action: () => Promise<T>) => Promise<T>;
 
 // antd lifts modals opened inside a drawer/modal (1200+), while this one lives at the app root (1000); stay above them but below toasts (2010).
-const STEP_UP_Z_INDEX = 2000;
+export const STEP_UP_Z_INDEX = 2000;
 
 const StepUpContext = createContext<RunWithStepUp | null>(null);
 

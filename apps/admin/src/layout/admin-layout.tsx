@@ -8,6 +8,7 @@ import { BreadcrumbProvider } from './admin-breadcrumb';
 import { AdminHeader } from './admin-header';
 import { AdminSider, SIDER_WIDTH } from './admin-sider';
 import { homeKind, SHELL_LABELS, visibleMenuGroups } from './menu-groups';
+import { OfflineBanner } from './offline-banner';
 
 function AdminShell({ user }: { user: CurrentUser }) {
   const { mutate: logout } = useLogout();
@@ -46,6 +47,7 @@ function AdminShell({ user }: { user: CurrentUser }) {
       <Layout style={{ minWidth: 0 }}>
         <AdminHeader user={user} groups={groups} homeTitle={homeTitle} compact={compact} onOpenMenu={() => setDrawerOpen(true)} onLogout={() => logout()} />
         <Layout.Content style={{ padding: compact ? token.paddingSM : token.paddingLG }}>
+          <OfflineBanner />
           <Outlet />
         </Layout.Content>
       </Layout>

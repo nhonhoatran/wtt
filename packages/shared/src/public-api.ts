@@ -9,5 +9,7 @@ export const PUBLIC_URL_PART_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 export const SSR_SECRET_HEADER = 'x-internal-secret';
 /** Header carrying REVALIDATE_SECRET from the worker to the client's /api/revalidate. */
 export const REVALIDATE_SECRET_HEADER = 'x-revalidate-secret';
+/** Admin polling marker on GET/HEAD: the API reads the session but does not extend its idle window. */
+export const ADMIN_BACKGROUND_HEADER = 'x-kamito-background';
 /** Upper bound of tags in one revalidate call; the worker splits nothing, so payloads above it are permanent errors. */
 export const REVALIDATE_MAX_TAGS = 200;

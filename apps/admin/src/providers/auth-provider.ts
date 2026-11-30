@@ -1,5 +1,6 @@
 import type { AuthProvider } from '@refinedev/core';
 import { ApiError, apiFetch } from '../api/http-client';
+import { hasReloginHandler, isReloginCode, requestRelogin } from '../api/relogin-request';
 import { forgetCurrentUser, loadCurrentUser, rememberSignedOutReason } from './current-user';
 
 interface LoginParams {
@@ -8,7 +9,7 @@ interface LoginParams {
   to?: string;
 }
 
-function loginErrorMessage(error: unknown): string {
+export function loginErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Không đăng nhập được. Thử lại sau.';
   if (error.statusCode === 429) {
     const wait = error.retryAfterSeconds ? ` sau ${error.retryAfterSeconds} giây` : ' sau ít phút';
@@ -51,6 +52,11 @@ export const authProvider: AuthProvider = {
   },
   onError: async (error: unknown) => {
     if (!(error instanceof ApiError)) return {};
+    if (error.statusCode === 401 && isReloginCode(error.code) && hasReloginHandler()) {
+      // The re-login modal keeps the page (and what the user typed); its handler signs out if nobody can sign back in.
+      void requestRelogin(error.code);
+      return {};
+    }
     if (error.statusCode === 401) {
       rememberSignedOutReason(error.code);
       forgetCurrentUser();

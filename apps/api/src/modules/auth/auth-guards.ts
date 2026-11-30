@@ -7,6 +7,7 @@ import { IS_PUBLIC } from '../access-control/access-decorators.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { getAuthContext, setAuthContext } from './auth-context.js';
 import { ALLOW_PENDING_PASSWORD_CHANGE, REQUIRES_STEP_UP } from './auth-decorators.js';
+import { isBackgroundRead } from './background-request.js';
 import { SessionResolver } from './session-resolver.service.js';
 
 function isPublic(reflector: Reflector, context: ExecutionContext): boolean {
@@ -28,7 +29,7 @@ export class SessionGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (isPublic(this.reflector, context)) return true;
     const req = context.switchToHttp().getRequest<Request>();
-    const auth = await this.resolver.resolve(req.headers);
+    const auth = await this.resolver.resolve(req.headers, { touch: !isBackgroundRead(req) });
     setAuthContext(req, auth);
     const requestContext = getRequestContext();
     if (requestContext) {
