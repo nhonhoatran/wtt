@@ -5,7 +5,7 @@ import type { Locale } from '../../i18n/locales';
 import { pickLocalized } from '../../i18n/pick-localized';
 import { sideSourceLabel } from '../../i18n/render-bracket-labels';
 import { formatMatchTime } from '../../lib/format-date-time';
-import { MATCH_STATUS_PILL, tableName } from '../../lib/match-display';
+import { MATCH_STATUS_PILL, gamesTotalText, tableName } from '../../lib/match-display';
 import { StatusPill } from '../common/status-pill';
 import { SidePlayers } from '../players/side-players';
 import { matchStageLabel } from './match-card';
@@ -73,7 +73,7 @@ export function MatchTable({ matches, eventSlug, locale, timeZone, t }: MatchTab
                 <SideLine side={m.side2} source={m.side2Source} won={m.winnerSide === 2} locale={locale} t={t} />
               </td>
               <td className={styles.scoreCol}>
-                <span className={styles.score}>{started ? `${m.games1 ?? 0} – ${m.games2 ?? 0}` : <span aria-hidden="true">–</span>}</span>
+                <span className={styles.score}>{started ? gamesTotalText(m.games1, m.games2, ' – ') : <span aria-hidden="true">–</span>}</span>
                 {started && m.games.length > 0 && <span className={styles.games}>{m.games.map((g) => `${g.score1}-${g.score2}`).join(', ')}</span>}
               </td>
               <td>

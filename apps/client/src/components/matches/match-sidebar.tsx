@@ -8,6 +8,7 @@ import type { FollowUp } from '../../lib/bracket-derivations';
 import { formatMatchTime } from '../../lib/format-date-time';
 import { matchStageLabel } from './match-card';
 import { sideName } from './side-name';
+import { NO_VALUE, gamesTotalText } from '../../lib/match-display';
 import styles from './match-sidebar.module.css';
 
 /** What a neighbouring match needs to be listed; bracket matches and group matches both fit. */
@@ -72,7 +73,7 @@ export function MatchSidebar({ match: m, locale, t, followUp, neighbours, neighb
           <ul className={styles.list}>
             {neighbours.map((n) => {
               const name = (side: PublicSide | null, source: PublicSideSource | null) => (side ? sideName(locale, side) : sideSourceLabel(t.bracket, source));
-              const score = n.status === 'SCHEDULED' ? '–' : `${n.games1 ?? 0}–${n.games2 ?? 0}`;
+              const score = n.status === 'SCHEDULED' ? NO_VALUE : gamesTotalText(n.games1, n.games2, '–');
               const when = n.status === 'SCHEDULED' ? time(n.scheduledAt) : null;
               return (
                 <li key={n.matchNo}>

@@ -14,6 +14,7 @@ export interface PublicMatchCard extends PublicMatchContext {
   status: 'SCHEDULED' | 'LIVE' | 'OFFICIAL';
   resultType: 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED' | null;
   winnerSide: 1 | 2 | null;
+  /** Games won: official total when OFFICIAL, finished games so far when LIVE, null before start. */
   games1: number | null;
   games2: number | null;
   scheduledAt: string | null;

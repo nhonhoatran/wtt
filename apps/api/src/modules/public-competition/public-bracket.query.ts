@@ -3,6 +3,7 @@ import type { Prisma } from '@kamito/db';
 import { PUBLIC_DRAW_KINDS, type PublicBracket, type PublicDrawKind } from '@kamito/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { publicScope } from '../public-scope/public-scope.js';
+import { PUBLIC_FORMAT_SELECT } from './public-live-games.js';
 import { toPublicBracket } from './public-bracket.serializer.js';
 
 const PLAYER_SELECT = {
@@ -18,6 +19,7 @@ export const PUBLIC_SIDE_SELECT = {
 } satisfies { select: Prisma.EntrySelect };
 
 export const PUBLIC_ROUND_INCLUDE = {
+  matchFormat: PUBLIC_FORMAT_SELECT,
   matches: {
     orderBy: { orderInRound: 'asc' },
     select: {
@@ -58,10 +60,11 @@ export class PublicBracketQuery {
         nameEn: true,
         discipline: { select: { name: true, nameEn: true } },
         category: { select: { name: true, nameEn: true } },
+        matchFormat: PUBLIC_FORMAT_SELECT,
         event: { select: { slug: true, name: true, nameEn: true, timezone: true } },
         draws: {
           where: { ...publicScope.draw, kind: { in: KNOCKOUT_KINDS } },
-          select: { id: true, kind: true, size: true, publishedAt: true },
+          select: { id: true, kind: true, size: true, publishedAt: true, matchFormat: PUBLIC_FORMAT_SELECT },
         },
       },
     });

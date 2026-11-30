@@ -1,6 +1,9 @@
 import type { Prisma } from '@kamito/db';
 import { PUBLIC_DRAW_KINDS, publicPlayerSlug } from '@kamito/shared';
 import type { PublicBracket, PublicBracketMatch, PublicBracketSection, PublicDrawKind, PublicPlayerName, PublicSide, PublicSideSource, PublicTable } from '@kamito/shared';
+import type { ScoreFormat } from '@kamito/competition-engine';
+import { pickMatchFormat } from '../draws/round-format-view.js';
+import { publicGameTotals } from './public-live-games.js';
 import type { PUBLIC_ROUND_INCLUDE, PUBLIC_SIDE_SELECT } from './public-bracket.query.js';
 
 const KIND_ORDER = Object.values(PUBLIC_DRAW_KINDS);
@@ -25,6 +28,7 @@ interface SubEventRow {
   discipline: NamedRow;
   category: NamedRow | null;
   event: { slug: string; name: string; nameEn: string | null; timezone: string };
+  matchFormat: ScoreFormat;
   draws: { kind: string }[];
 }
 
@@ -32,6 +36,7 @@ interface DrawRow {
   kind: string;
   size: number | null;
   publishedAt: Date | null;
+  matchFormat: ScoreFormat | null;
 }
 
 /** Same rule as the admin label: an explicit name wins, else "discipline – category". */
@@ -76,15 +81,14 @@ export function toPublicSource(raw: Prisma.JsonValue | null): PublicSideSource |
   return null;
 }
 
-function toMatch(m: MatchRow): PublicBracketMatch {
+function toMatch(m: MatchRow, format: ScoreFormat): PublicBracketMatch {
   return {
     matchNo: m.matchNo,
     orderInRound: m.orderInRound,
     status: m.status,
     resultType: m.resultType,
     winnerSide: m.winnerSide === 1 || m.winnerSide === 2 ? m.winnerSide : null,
-    games1: m.games1,
-    games2: m.games2,
+    ...publicGameTotals(m, format),
     scheduledAt: m.scheduledAt?.toISOString() ?? null,
     table: toPublicTable(m.table),
     side1: toSide(m.side1Entry),
@@ -100,7 +104,8 @@ export function toPublicBracket(subEvent: SubEventRow, draw: DrawRow, rounds: Ro
   const sections = new Map<number, PublicBracketSection>();
   for (const round of rounds) {
     const section = sections.get(round.section) ?? { section: round.section, rounds: [] };
-    section.rounds.push({ code: round.code, number: round.number, matches: round.matches.map(toMatch) });
+    const format = pickMatchFormat(round, draw, subEvent);
+    section.rounds.push({ code: round.code, number: round.number, matches: round.matches.map((m) => toMatch(m, format)) });
     sections.set(round.section, section);
   }
   return {

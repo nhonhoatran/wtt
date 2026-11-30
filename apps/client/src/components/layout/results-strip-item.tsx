@@ -5,6 +5,7 @@ import type { Locale } from '../../i18n/locales';
 import { roundLabel } from '../../i18n/render-bracket-labels';
 import { StatusPill } from '../common/status-pill';
 import { sideName } from '../matches/side-name';
+import { NO_VALUE } from '../../lib/match-display';
 import styles from './results-strip.module.css';
 
 /** One link per card; its accessible name comes from the visible content (WCAG 2.5.3), so no aria-label. */
@@ -30,7 +31,7 @@ export function ResultsStripItem({ match: m, locale, t }: { match: PublicStripIt
           <span className={styles.scores}>
             {side.scores.map((s, n) => <span key={n}>{s}</span>)}
           </span>
-          <strong className={styles.total}>{side.total ?? 0}</strong>
+          <strong className={styles.total}>{side.total ?? NO_VALUE}</strong>
         </span>
       ))}
     </Link>

@@ -6,6 +6,7 @@ import { sideSourceLabel } from '../../i18n/render-bracket-labels';
 import { InitialsAvatar } from '../common/initials-avatar';
 import { SidePlayers } from '../players/side-players';
 import { sideClubs } from './side-name';
+import { NO_VALUE, gamesTotalText } from '../../lib/match-display';
 import styles from './match-scoreboard.module.css';
 
 interface SideBlockProps {
@@ -21,7 +22,7 @@ function SideBlock({ match: m, index, locale, t }: SideBlockProps) {
   const games = index === 0 ? m.games1 : m.games2;
   const won = m.winnerSide === index + 1;
   const clubs = side ? sideClubs(side) : '';
-  const score = m.status === 'SCHEDULED' ? '–' : (games ?? 0);
+  const score = m.status === 'SCHEDULED' ? NO_VALUE : (games ?? NO_VALUE);
   return (
     <div className={`${styles.side} ${index === 1 ? styles.right : ''} ${won ? styles.winner : ''}`}>
       <span className={styles.avatars}>
@@ -51,7 +52,7 @@ export function MatchScoreboard({ match: m, locale, t }: { match: PublicMatchDet
       <div className={styles.center}>
         <p className={styles.centerScore}>
           <span className="visually-hidden">{t.bracket.gamesTotal}: </span>
-          {started ? `${m.games1 ?? 0} – ${m.games2 ?? 0}` : '–'}
+          {started ? gamesTotalText(m.games1, m.games2, ' – ') : NO_VALUE}
         </p>
         <p className={styles.caption}>{t.match.scoreCaption}</p>
       </div>

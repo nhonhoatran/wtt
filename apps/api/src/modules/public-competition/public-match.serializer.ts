@@ -1,6 +1,7 @@
 import type { Prisma } from '@kamito/db';
 import type { PublicDrawKind, PublicMatchCard } from '@kamito/shared';
 import { PUBLIC_SIDE_SELECT } from './public-bracket.query.js';
+import { PUBLIC_FORMAT_SELECT, publicGameTotals, publicMatchFormat } from './public-live-games.js';
 import { subEventNames, toPublicSource, toPublicTable, toSide } from './public-bracket.serializer.js';
 
 const NAMED = { select: { name: true, nameEn: true } } as const;
@@ -20,10 +21,10 @@ export const PUBLIC_MATCH_CARD_SELECT = {
   side1Entry: PUBLIC_SIDE_SELECT,
   side2Entry: PUBLIC_SIDE_SELECT,
   games: { orderBy: { number: 'asc' }, select: { number: true, score1: true, score2: true } },
-  round: { select: { code: true, number: true } },
+  round: { select: { code: true, number: true, matchFormat: PUBLIC_FORMAT_SELECT } },
   group: { select: { code: true } },
-  draw: { select: { kind: true } },
-  subEvent: { select: { code: true, name: true, nameEn: true, discipline: NAMED, category: NAMED } },
+  draw: { select: { kind: true, matchFormat: PUBLIC_FORMAT_SELECT } },
+  subEvent: { select: { code: true, name: true, nameEn: true, discipline: NAMED, category: NAMED, matchFormat: PUBLIC_FORMAT_SELECT } },
 } satisfies Prisma.MatchSelect;
 
 export type PublicMatchCardRow = Prisma.MatchGetPayload<{ select: typeof PUBLIC_MATCH_CARD_SELECT }>;
@@ -40,8 +41,7 @@ export function toPublicMatchCard(m: PublicMatchCardRow): PublicMatchCard {
     status: m.status,
     resultType,
     winnerSide: m.winnerSide === 1 || m.winnerSide === 2 ? m.winnerSide : null,
-    games1: m.games1,
-    games2: m.games2,
+    ...publicGameTotals(m, publicMatchFormat(m)),
     scheduledAt: m.scheduledAt?.toISOString() ?? null,
     table: toPublicTable(m.table),
     side1: toSide(m.side1Entry),
