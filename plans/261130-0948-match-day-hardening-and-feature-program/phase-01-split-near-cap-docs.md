@@ -1,5 +1,7 @@
 # Phase 01 — Split near-cap docs (Group A)
 
+**Status: completed (1f69de4)** · docs-manager report `reports/docs-manager-261130-p01-docs-split.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-01-split-near-cap-docs.md`
 Blocked by: none. Parallel with P02, P03 (they touch no docs). Executed by a `docs-manager` agent.
 <!-- Updated: Validation Session 1 - keep redirect stubs under moved headings (lead) -->
@@ -10,7 +12,7 @@ Blocked by: none. Parallel with P02, P03 (they touch no docs). Executed by a `do
 - Tooling expects both files to exist (`.claude/rules/documentation-management.md`, docs-manager agent): they stay as entry points.
 
 ## Overview
-Priority P2 · status pending · effort S (~2 h). Move whole sections, unchanged in wording, into sibling topic files in `docs/` (flat, same folder, so every relative link inside moved text keeps working). Rewrite every inbound anchor link in `docs/**` + `README.md`; leave a one-line stub under each moved H2 so unknown outside links still land somewhere.
+Priority P2 · status completed · effort S (~2 h). Move whole sections, unchanged in wording, into sibling topic files in `docs/` (flat, same folder, so every relative link inside moved text keeps working). Rewrite every inbound anchor link in `docs/**` + `README.md`; leave a one-line stub under each moved H2 so unknown outside links still land somewhere.
 
 ## Key Insights (verified 2026-11-30 on `206ec6b`)
 - Anchor check on HEAD (GitHub slug rule below): 372 anchor links in `docs/*.md` + `README.md`, **0 broken**. Target after split: still 0.
@@ -71,11 +73,13 @@ git diff --stat -- . ':!docs' ':!README.md'               # must be empty
 ```
 
 ## Todo List
-- [ ] Baseline checker run recorded
-- [ ] 3 architecture topic files + stubs + Contents
-- [ ] Changelog archive + pointer
-- [ ] 20 inbound architecture links (21 found, 1 unchanged) + 9 changelog links rewritten; internal cross-file links fixed
-- [ ] Checker 0 broken; line counts under cap; README table
+- [x] Baseline checker run recorded
+- [x] 3 architecture topic files + stubs + Contents
+- [x] Changelog archive + pointer
+- [x] 20 inbound architecture links (21 found, 1 unchanged) + 9 changelog links rewritten; internal cross-file links fixed
+- [x] Checker 0 broken; line counts under cap; README table
+
+Sync note: 4 pre-existing missing-file links to `reports/tester-261125-client-figma-regression.md` remain (deployment-guide, development-roadmap, project-changelog, public-site). Tracked in plan W8. Phase text says 26 changelog H2; actual 29 (split used actual boundaries).
 
 ## Success Criteria
 Both files < 400 lines; all docs < 800; checker 0 broken with ≥ 372 links checked; `git diff` limited to `docs/**`, `README.md`; moved text diff shows only link edits.

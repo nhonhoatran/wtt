@@ -1,5 +1,7 @@
 # Phase 08 — Batched auto-schedule apply (Group C)
 
+**Status: completed (239bfa7)** · reports: `fullstack-developer-261130-p08-auto-schedule.md`, `code-reviewer-261130-p08-auto-schedule.md` (9/10)
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-08-batched-auto-schedule-apply.md`
 Blocked by: Groups A and B done (test 2 relies on P03's `lock_timeout`). Parallel with: P07, P09.
 <!-- Updated: Validation Session 1 - lead approved Unresolved 1: fingerprint hashes plan-relevant fields only (drop result `version`); auto-schedule-data.ts + auto-scheduling.e2e-spec.ts added to ownership -->
@@ -26,7 +28,7 @@ Blocked by: Groups A and B done (test 2 relies on P03's `lock_timeout`). Paralle
 - `draws-and-matches.prisma` Match: `updatedAt @updatedAt` (managed by Prisma, no DB default); indexes `[eventId, status]`, `[sessionId, tableId, orderInSession]`.
 
 ## Overview
-Priority P1. Status: pending. Effort: S (~0.5 d).
+Priority P1. Status: completed. Effort: S (~0.5 d).
 - Apply in O(1) statements: one batched UPDATE and one `createMany` for the audit rows.
 - Lock only what the write needs: the sub-events of candidate and target-session matches, the target sessions, and the updated rows. OFFICIAL rows and other sessions' rows are not locked.
 - Kept unchanged: SERIALIZABLE, the fingerprint and the 30 s tx bound.
@@ -108,9 +110,9 @@ pnpm --filter @kamito/api exec vitest run test/auto-schedule-apply-batch.e2e-spe
 Stop the dev worker during API e2e.
 
 ## Todo List
-- [ ] F tests fail on HEAD
-- [ ] `recordMany` + `writeAssignments` + scope lock
-- [ ] Apply rewired; regression green
+- [x] F tests fail on HEAD (statement count, OFFICIAL lock, preview→apply, recordMany on HEAD all FAIL)
+- [x] `recordMany` + `writeAssignments` + scope lock
+- [x] Apply rewired; regression green (auto-schedule-apply-batch 5/5, race 4/4)
 
 ## Success Criteria
 - The apply's statement count no longer grows with assignments (≤ 20 for 16).

@@ -1,5 +1,7 @@
 # Phase 07 — Committed write runner (Group C)
 
+**Status: completed (1c2ee2d)** · reports: `code-reviewer-261130-p07-write-runner.md`, `tester-261130-group-c-gate.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-07-committed-write-runner.md`
 Blocked by: P03 (its fail-fast pool makes the post-commit read failure likelier; P03's env is used here). Parallel with: P08, P09.
 <!-- Updated: Validation Session 1 - fault injection on MatchQueryService.detail allowed for the post-commit failure test; DB and Redis stay real (lead) -->
@@ -27,7 +29,7 @@ Blocked by: P03 (its fail-fast pool makes the post-commit read failure likelier;
 - P02 (Group A) reads `existing._count` in MatchFormat / GSR `prepare` → keep `include: this.config.include` on the in-tx `existing` read.
 
 ## Overview
-Priority P1. Status: pending. Effort: M (~1 d).
+Priority P1. Status: completed. Effort: M (~1 d).
 - One runner: the tx does the work, builds the response view, and marks ranking dirty. After commit, a tail that never throws enqueues revalidation and ranking and merges warnings.
 - Migrated now: `MatchWriteRunner` (6 mutations, public signature unchanged) and `CatalogCrudService.*Refreshed` (6 catalogs with tags).
 - Everything else is listed for W8 (P35).
@@ -124,10 +126,10 @@ git diff --stat -- apps/api/src/modules/match-results   # only match-write-runne
 Stop the dev worker during API e2e.
 
 ## Todo List
-- [ ] F tests fail on HEAD
-- [ ] Runner + global module; MatchWriteRunner delegates
-- [ ] Catalog tx bodies + row lock + `*Refreshed` via runner
-- [ ] Regression green; W8 inventory kept
+- [x] F tests fail on HEAD — tests 5 (500 vs 200) and 6 failed on stashed src; M1 delete-wait and test 6 also proven failing with the lock removed (lead, from implementer hand-back)
+- [x] Runner + global module; MatchWriteRunner delegates
+- [x] Catalog tx bodies + row lock + `*Refreshed` via runner
+- [x] Regression green; W8 inventory kept (P07 M7 pg<9 pin is in W8 row)
 
 ## Success Criteria
 - A committed match write never answers 500 because of post-commit work; its view comes from the committing tx.

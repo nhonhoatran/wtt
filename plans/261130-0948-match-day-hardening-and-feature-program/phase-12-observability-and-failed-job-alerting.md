@@ -1,5 +1,7 @@
 # Phase 12 — Observability and failed-job alerting (Group D)
 
+**Status: completed (405bb52)** · reports: `fullstack-developer-261130-p12-observability.md`, `code-reviewer-261130-p12-observability.md` (8/10), `ui-verify-261130-p12-jobs-card.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-12-observability-and-failed-job-alerting.md`
 Blocked by: P03 (worker `main.ts`, env schema, filter, `.env.example`), P06 (queue handles, readiness file), group C done. Parallel with P10, P11.
 <!-- Updated: Validation Session 1 - uptime monitor on the internal network; card title per checklist; DSN provider (sentry.io or GlitchTip) chosen by the owner later, SDK off without DSN (lead) -->
@@ -82,10 +84,12 @@ E2E_ERROR_TRACKING=1 ERROR_TRACKING_BROWSER_DSN=http://public@127.0.0.1:47811/1 
 (Dev worker stopped; `NODE_ENV=test`. Also run `test/bull-board-access.e2e-spec.ts` if P06 changed the queue handles.)
 
 ## Todo List
-- [ ] A: shared + 4 runtimes + CSP + entrypoint
-- [ ] B: activity, heartbeat, health 503, shutdown deadline
-- [ ] C: job health service, 2 routes, readiness check, card
-- [ ] Env/compose/lockfile; docs handoff
+- [x] A: shared + 4 runtimes + CSP + entrypoint
+- [x] B: activity, heartbeat, health 503, shutdown deadline
+- [x] C: job health service, 2 routes, readiness check, card
+- [x] Env/compose/lockfile; docs handoff
+
+Sync notes: no DSN in this phase, so DSN-on behaviour is unverified by a live collector (success criterion "5 sources arrive, no PII" not run). Reviewer I1–I4 (tracing options, tracePropagationTargets, strict unhandled rejection, BrowserSession) are fixed in code (`packages/shared/src/error-tracking.ts`) but no report records it; re-check before setting a DSN. M2 (ZCOUNT) and M3 (shutdown order) also show in code. Compose validated by gate (`docker compose config` rc 0, syntax only).
 
 ## Success Criteria
 With DSN unset: identical behaviour, Lighthouse/first-load JS unchanged (± 1 KB). With a local collector: events from all 5 sources arrive with no PII sentinel. `docker stop worker` exits < 30 s. Monitor sees 503 within one poll after a stale beat or failure burst.

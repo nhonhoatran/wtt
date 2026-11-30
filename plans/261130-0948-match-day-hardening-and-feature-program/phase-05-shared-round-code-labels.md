@@ -1,5 +1,7 @@
 # Phase 05 — Shared round-code labels (Group B)
 
+**Status: completed (47f8aa9)** · reports: `fullstack-developer-261130-p05-round-labels.md`, `ui-verify-261130-p05-round-labels.md`, `code-reviewer-261130-p05-round-labels.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-05-shared-round-code-labels.md`
 Blocked by: group A done. Parallel with P04, P06.
 <!-- Updated: Validation Session 1 - user approved Q1 round-label copy; parser stays in competition-engine beside the generator (lead) -->
@@ -67,11 +69,11 @@ git diff --stat pnpm-lock.yaml   # one importer block
 ```
 
 ## Todo List
-- [ ] Parser + round-trip tests
-- [ ] API `roundNumber` (3 views) + unit test
-- [ ] Admin `roundTitle` + 9 call sites + test
-- [ ] Client dep, `roundLabel`, GR key ×2 + test
-- [ ] ui-consistency verifying (Adj-2)
+- [x] Parser + round-trip tests
+- [x] API `roundNumber` (3 views) + unit test
+- [x] Admin `roundTitle` + 9 call sites + test (ui-verify counts 8 qualifying-capable sites; recheck count)
+- [x] Client dep, `roundLabel`, GR key ×2 + test
+- [x] ui-consistency verifying (Adj-2) — closed in the fix round: duplicate "Vòng loại" filter label fixed (use-round-options.ts), custom R-codes restored, in-draw labels without prefix; browser screenshots still owed (lead)
 
 ## Success Criteria
 No raw `QF-n` / `GRn` in admin list, drawer, grid, sheets, dashboard or client pages for generated codes; the same qualifying round shows the same number in both apps; all tests green, marked ones fail on `206ec6b`.

@@ -1,5 +1,7 @@
 # Phase 09 — Live game totals on public pages (Group C)
 
+**Status: completed (1e49206)** · report: `code-reviewer-261130-p09-live-totals.md` (9/10). No implementer report in `reports/`.
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-09-live-game-totals-on-public-pages.md`
 Blocked by: Groups A and B done (P05 changes `render-bracket-labels.ts`, which the scoreboard imports). Parallel with: P07, P08.
 <!-- Updated: Validation Session 1 - withdrawal walkovers keep null totals (display handles it); stored-value change left for W8 (lead) -->
@@ -30,7 +32,7 @@ Blocked by: Groups A and B done (P05 changes `render-bracket-labels.ts`, which t
 - Cache: saveProgress already emits match + draw (+ groups) + schedule tags (`cache-tags.ts:119-124`).
 
 ## Overview
-Priority P1 (match day). Status: pending. Effort: S (~0.5 d).
+Priority P1 (match day). Status: completed. Effort: S (~0.5 d).
 - Public payloads give LIVE matches their running total of finished games, derived from saved games with the engine's game check.
 - Stored `games1` / `games2` keep meaning "official result".
 - The client shows "–" instead of 0 when a total is unknown.
@@ -124,10 +126,12 @@ pnpm --filter @kamito/client typecheck && pnpm --filter @kamito/client lint && p
 - Then the ui-consistency verifying pass for Adj-3. Look at a live match on the client against the local stack: scoreboard, strip, match list, sidebar.
 
 ## Todo List
-- [ ] F tests fail on HEAD
-- [ ] Live totals helper + card / bracket wiring
-- [ ] Client `–` in the 4 components
-- [ ] Regression + client checks green
+- [x] F tests fail on HEAD — implementer ran on HEAD with source stashed: API e2e 3 failed (0/0, 1/0, 2/0 expected, null returned), client match-display 3 failed (lead, from implementer hand-back)
+- [x] Live totals helper + card / bracket wiring (API 10 files, 73/73)
+- [x] Client `–` in the 4 components (reviewer: cosmetic, rendered output same)
+- [x] Regression + client checks green (client unit 299/299 with test.env)
+
+Sync note: reviewer M1 (`resultsStrip` tag on match.start/unStart/saveProgress) is in W3 row. Reviewer confirmed +3 format lookups per card query; measure in W3 k6.
 
 ## Success Criteria
 - After a game is saved as 11-9, every public view of that LIVE match shows 1 – 0 (refreshed by the existing tags).

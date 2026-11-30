@@ -1,5 +1,7 @@
 # Phase 15 — W1-W2 regression gate (Group F)
 
+**Status: completed (1a538fb)** · gate GREEN, DONE_WITH_CONCERNS · report: `reports/tester-261130-w1-w2-regression-gate.md` · W1–W2 result in plan.md
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-15-w1-w2-regression-gate.md`
 Blocked by: P01-P14 done and their docs passes merged. Parallel with nothing (owns the `_test` DB, ports 3000-3010, 3371-3373, 3421-3422 for the whole run). Executed by a `tester` agent; fixes go through `debugger` + the owning phase's agent.
 <!-- Updated: Validation Session 1 - commits go straight to main, one per phase, no push (user); real CI run waits for the owner's push -->
@@ -48,15 +50,17 @@ NODE_ENV=test pnpm test:admin-browser
 ```
 
 ## Todo List
-- [ ] Preflight recorded
-- [ ] Static + build
-- [ ] Unit (8 commands)
-- [ ] API integration
-- [ ] Admin browser (NODE_ENV=test)
-- [ ] Client Playwright (production mode)
-- [ ] Admin full-flow desktop + mobile
-- [ ] Lighthouse match page + event page
-- [ ] Postflight + report
+- [x] Preflight recorded
+- [x] Static + build
+- [x] Unit (8 commands)
+- [x] API integration
+- [x] Admin browser (NODE_ENV=test)
+- [x] Client Playwright (production mode)
+- [x] Admin full-flow desktop + mobile
+- [x] Lighthouse match page + event page
+- [x] Postflight + report
+
+Open gate concerns (from report): (1) `error-tracking.spec.ts` describe-level skip also skips the server-hook test, so the server-hook client path is unverified (W8). (2) Lighthouse runbook step omits `API_FETCH_TIMEOUT_MS=5000` (match page 500 without it); the deployment-guide Playwright section has it, Lighthouse step not verified. (3) `next start` vs `output: standalone` warning (W8). (4) local test-DB password printed once in transcript (localhost only). (5) stray `node --test` PID 15924 from before the gate, not ours. (6) "19 new API specs fail on 206ec6b" not verified (needs base checkout).
 
 ## Success Criteria
 Report shows every layer green on one tree revision (commit or diff hash recorded), `.env` unchanged, cleanup proven, and links to raw logs. Any red layer → gate not passed; status reported with the owning phase.

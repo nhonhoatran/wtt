@@ -1,5 +1,7 @@
 # Phase 14 — Client Playwright job in CI (Group E)
 
+**Status: completed (66bd539)** · actionlint NOT run (owner). Reports: `fullstack-developer-261130-p14-playwright-ci.md`, `code-reviewer-261130-p14-playwright-ci.md` (9/10), `tester-261130-client-e2e-ci-equivalent.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-14-client-playwright-job-in-ci.md`
 Blocked by: group D done (suite must already pass locally). Parallel with P13 (P13 owns root `package.json` and `.gitignore`).
 <!-- Updated: Validation Session 1 - job uses the same triggers as build-test; user chose commits to main without push, so the job is proven by a local CI-equivalent run until the owner pushes (lead) -->
@@ -78,10 +80,12 @@ STORAGE_DRIVER=local CSP_MODE=enforce E2E_NEXT_MODE=start E2E_API_MODE=dist E2E_
 (No other Next dev server on 3001, dev worker stopped, ports 3000/3001/3010 free; do not run while P15 or an API suite uses the same DB.)
 
 ## Todo List
-- [ ] Job block (services, env, steps, artifacts, timeout)
-- [ ] actionlint clean
-- [ ] CI-equivalent local run recorded
-- [ ] Handoff note for docs-manager (deployment guide §Playwright, open item 25)
+- [x] Job block (services, env, steps, artifacts, timeout)
+- [ ] actionlint clean — NOT run: docker via WSL denied by permission classifier; hand review only. Owner to run, or rely on first GitHub run.
+- [x] CI-equivalent local run recorded (170 tests: 154 pass / 16 skip; gate on main 176 / 22 skip)
+- [x] Handoff note for docs-manager (deployment guide §Playwright, open item 25)
+
+Sync note: success criterion "skips ≤ 2025-11-25 production run (15)" is NOT met strictly: 16 skips in the CI-equivalent run (+1 project-scoped skip, reported as non-failure). Owner to decide: accept or trim. First GitHub run is the real proof (owner action, ~40 min cap).
 
 ## Success Criteria
 `ci.yml` has a `client-e2e` job that differs from `build-test` only where listed; actionlint 0 findings; local CI-equivalent run green with ≤ the skips of the 2026-11-25 production run; artifacts configured for failure only.

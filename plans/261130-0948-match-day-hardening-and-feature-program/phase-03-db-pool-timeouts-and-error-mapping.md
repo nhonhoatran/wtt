@@ -1,5 +1,7 @@
 # Phase 03 — DB pool, timeouts and error mapping (Group A)
 
+**Status: completed (d53e579)** · reports: `fullstack-developer-261130-p03-db-pool.md`, `code-reviewer-261130-p03-db-pool.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-03-db-pool-timeouts-and-error-mapping.md`
 Blocked by: none. Parallel with: P01, P02. Unblocks: P07 (Group C) and P12 (Group D).
 <!-- Updated: Validation Session 1 - prod pooler/replicas unknown → safe env-tunable defaults (user); statement_timeout deferred until after the W3 k6 run (lead) -->
@@ -31,7 +33,7 @@ Blocked by: none. Parallel with: P01, P02. Unblocks: P07 (Group C) and P12 (Grou
 | startup params `lock_timeout`, `idle_in_transaction_session_timeout` | applied (`current_setting` → `1234ms`, `200ms`) |
 
 ## Overview
-Priority P1. Status: pending. Effort: M (~1 d). Env-tunable pool and session timeouts in the one client factory; a global fallback mapping DB errors to retryable 409/503 (and 404/409 for Prisma codes); `/site` settings in one query; one shared Prisma client in the worker.
+Priority P1. Status: completed. Effort: M (~1 d). Env-tunable pool and session timeouts in the one client factory; a global fallback mapping DB errors to retryable 409/503 (and 404/409 for Prisma codes); `/site` settings in one query; one shared Prisma client in the worker.
 
 ## Key Insights
 - **Defaults** (production pooler and replica count unknown; plan Q3). Everything is env-tunable:
@@ -132,10 +134,12 @@ grep -c "createPrismaClient(" apps/worker/src/*.ts | grep -v ":0"   # only main.
 Run with the dev worker stopped. **Worker smoke** (separately, never while API e2e runs): `pnpm --filter @kamito/worker dev` with the test env sourced; after "worker started", `psql "$DATABASE_URL" -c "SELECT application_name, count(*) FROM pg_stat_activity WHERE datname = current_database() GROUP BY 1"` → `kamito-worker` ≤ 8; then stop it.
 
 ## Todo List
-- [ ] F tests fail on HEAD
-- [ ] Shared env + factory pool; API and worker wiring (one worker client)
-- [ ] Error map + filter header; getMany + /site
-- [ ] .env.example + compose; tests + smoke green
+- [x] F tests fail on HEAD (recorded in fullstack report, "Before" run)
+- [x] Shared env + factory pool; API and worker wiring (one worker client)
+- [x] Error map + filter header; getMany + /site
+- [x] .env.example + compose; tests + smoke green (worker started, /health ok; pg_stat connection count NOT observed, psql absent)
+
+Sync notes: success criterion "worker holds ≤ 8 connections" unverified by observation (config-enforced, unit-tested). Test env `QUEUE_PREFIX=kamito-tt:test-w1p03` fails `isQueuePrefixValid`; implementer overrode per command, env file not edited (owner to fix). Code review M: `ConfirmActionButton` shows "in use" for non-delete actions on FK race, fix before first staging deploy.
 
 ## Success Criteria
 - App sessions show `lock_timeout=10s`, `idle_in_transaction_session_timeout=1min` and `application_name=kamito-api`.

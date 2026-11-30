@@ -1,5 +1,7 @@
 # Phase 13 — Backup and restore with local drill (Group E)
 
+**Status: completed (6e8eb5c)** · reports: `fullstack-developer-261130-p13-backup-restore.md`, `tester-261130-backup-restore-drill.md`, `code-reviewer-261130-p13-backup-restore.md` (7.5/10)
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-13-backup-and-restore-with-local-drill.md`
 Blocked by: group D done. Parallel with P14 (no shared files; both may use the `_test` DB — counts stay exact thanks to the exported snapshot below).
 <!-- Updated: Validation Session 1 - retention 7 local dumps; off-site copy and encryption documented as owner tasks in the runbook (lead) -->
@@ -67,11 +69,13 @@ git status --short   # only the 5 new scripts, package.json, .gitignore
 ```
 
 ## Todo List
-- [ ] Helpers + unit tests
-- [ ] Runner (local / docker / wsl docker)
-- [ ] Backup (snapshot, manifest, validation, retention)
-- [ ] Restore (new DB only, typed confirm, verify, drill drop)
-- [ ] Root scripts, .gitignore, drill report, runbook handoff
+- [x] Helpers + unit tests
+- [x] Runner (local / docker / wsl docker)
+- [x] Backup (snapshot, manifest, validation, retention)
+- [x] Restore (new DB only, typed confirm, verify, drill drop)
+- [x] Root scripts, .gitignore, drill report, runbook handoff
+
+Sync notes: drill passed (25/25 migrations, 16/16 table counts, drill DB dropped). Reviewer I1 (sha256 on restore) is fixed in code. Open reviewer items for before any staging use: M1 (half-restored DB message), M3 (WSLENV overwrite), M4 (retention is per DB name, use one out-dir per server), M9 (URL sslmode dropped). Off-site copy and encryption are owner actions.
 
 ## Success Criteria
 Unit tests green in `pnpm test`; drill report shows equal counts for 16 tables and every repo migration (25 at planning time), drill DB dropped, `.env`/test env untouched; a second backup with `--keep 1` leaves exactly one dump + manifest.

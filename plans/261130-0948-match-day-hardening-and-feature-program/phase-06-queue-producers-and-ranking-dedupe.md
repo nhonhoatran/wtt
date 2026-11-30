@@ -1,5 +1,7 @@
 # Phase 06 — Queue producers and ranking dedupe (Group B)
 
+**Status: completed (25aac7f)** · test fix 4d876a6 (group B gate) · reports: `code-reviewer-261130-p06-queue-producers.md`, `tester-261130-group-b-gate.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-06-queue-producers-and-ranking-dedupe.md`
 Blocked by: Group A done (P03 rewires the worker's start functions). Parallel with: P04, P05.
 <!-- Updated: Validation Session 1 - skipIfClean stays opt-in; worker-side revalidate producers left for W8 (lead) -->
@@ -31,7 +33,7 @@ Blocked by: Group A done (P03 rewires the worker's start functions). Parallel wi
 - **BullMQ 6.5.1** (version and `types/deduplication-options.d.ts` printed via node; Lua `includes/storeDeduplicatedNextJob.lua`, `requeueDeduplicatedJob.lua` present): `deduplication: { id, ttl?, extend?, replace?, keepLastIfActive? }`.
 
 ## Overview
-Priority P1. Status: pending. Effort: S-M (~0.5-1 d).
+Priority P1. Status: completed. Effort: S-M (~0.5-1 d).
 - One producer factory: fail-fast connection and a pino-backed error listener (Nest `Logger` → nestjs-pino).
 - One `addWithTimeout` used by all 8 API producers.
 - Ranking recompute: coalesced per sub-event, and skipped when the dirty mark is already clear.
@@ -127,10 +129,12 @@ grep -rn "function withTimeout" apps/api/src   # expect no match
 - P04 also rebuilds `@kamito/shared`: run the two builds one after the other, never at the same time.
 
 ## Todo List
-- [ ] F tests fail on HEAD
-- [ ] Factory + 8 producers + readiness
-- [ ] Dedupe option + opt-in clean skip
-- [ ] Burst test updated; all suites green
+- [x] F tests fail on HEAD — implementer ran on HEAD source: ranking-job-options dedupe case, fail-fast #1/#2, dedupe clean-skip/5-adds/active-run, race burst all failed; redis-down-revert e2e timed out on HEAD (lead, from implementer hand-back)
+- [x] Factory + 8 producers + readiness
+- [x] Dedupe option + opt-in clean skip
+- [x] Burst test updated; all suites green (group B failed on burst test; fixed in 4d876a6, re-gated)
+
+Sync note: reviewer I-items (dedupe drops enqueue during retry backoff; late changes rely on 10-min sweep) are non-blocking; candidates for W8, not yet in the plan.md row.
 
 ## Success Criteria
 - With Redis unreachable, import / media enqueue fails in < 3 s with 503 `QUEUE_UNAVAILABLE` and the status is reverted.

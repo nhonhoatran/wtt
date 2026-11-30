@@ -1,5 +1,7 @@
 # Phase 02 — Lock match rules once a draw exists (Group A)
 
+**Status: completed (fce65bb)** · reports: `code-reviewer-261130-p02-rule-lock.md`, `ui-verify-261130-p02-rule-lock.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-02-lock-match-rules-once-draw-exists.md`
 Blocked by: none. Parallel with: P01, P03.
 <!-- Updated: Validation Session 1 - user approved rules-locked-alert.tsx extraction; DRAFT-draw Alert adds the "delete the draft" hint (lead) -->
@@ -21,7 +23,7 @@ Blocked by: none. Parallel with: P01, P03.
 - Admin: `sub-event-edit-modal.tsx:35-44` (PATCH sends every field), `:50-54` (`error.errors` → field errors); `sub-events-tab.tsx:32-35` (draws overview); `draw-labels.ts:44` (`overviewOf`); `catalog-form-pages.tsx:50-60`. `http-exception.filter.ts:61` passes `fields` through for any status, so `DETAIL_KEYS` does not change.
 
 ## Overview
-Priority P1, before the first real event. Status: pending. Effort: M (~1 d).
+Priority P1, before the first real event. Status: completed. Effort: M (~1 d).
 Short-term B-F1 fix: once a sub-event has any draw, its rule fields are frozen, and match formats and scoring rules in use keep their rule numbers. No draw snapshot (YAGNI while both edit paths are locked). A mid-event format change goes through the per-round select.
 
 ## Key Insights
@@ -135,10 +137,12 @@ pnpm --filter @kamito/admin typecheck && pnpm --filter @kamito/admin lint && pnp
 - Then run the ui-consistency verifying pass against checklist (b).
 
 ## Todo List
-- [ ] F tests fail on HEAD
-- [ ] API: catalog lock + sub-event lock
-- [ ] Admin: Alert, modal, 2 forms, sortable `disabled`
-- [ ] Tests green; lint / typecheck
+- [x] F tests fail on HEAD — implementer ran the new spec on unmodified services: 7 failed / 2 passed (tests 2,3,5,6,7,8,9 = F), fix round: 8 failed on stashed src incl. race test (lead, from implementer hand-back)
+- [x] API: catalog lock + sub-event lock (match-rule-lock 9/9, race 1/1 in gate)
+- [x] Admin: Alert, modal, 2 forms, sortable `disabled`
+- [x] Tests green; lint / typecheck
+
+Sync notes: browser check owed (`ui-verify` §Browser check owed; static read only). Reviewer I1 (DRAFT hint named a missing button) and I2 (format delete bypass) are fixed in code (`Xóa bản nháp` button; `rounds` count in `match-formats.service.ts`), but no report records the re-review. Open user copy point: "tab Bốc thăm" hint only applies to bracket rounds (C2).
 
 ## Success Criteria
 - Every F test fails on HEAD and passes after; the regression suites are green.

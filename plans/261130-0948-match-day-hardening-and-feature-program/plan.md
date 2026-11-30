@@ -38,14 +38,21 @@ Related, not blocking: [platform](../261111-1512-kamito-table-tennis-tournament-
 | 07 | [Committed write runner](phase-07-committed-write-runner.md) | C | completed (1c2ee2d) |
 | 08 | [Batched auto-schedule apply](phase-08-batched-auto-schedule-apply.md) | C | completed (239bfa7) |
 | 09 | [Live game totals on public pages](phase-09-live-game-totals-on-public-pages.md) | C | completed (1e49206) |
-| 10 | [Results list refresh and server order](phase-10-results-list-refresh-and-server-order.md) | D | pending |
-| 11 | [Score drawer hardening](phase-11-score-drawer-hardening.md) | D | pending |
-| 12 | [Observability and failed-job alerting](phase-12-observability-and-failed-job-alerting.md) | D | pending |
-| 13 | [Backup and restore with local drill](phase-13-backup-and-restore-with-local-drill.md) | E | pending |
-| 14 | [Client Playwright job in CI](phase-14-client-playwright-job-in-ci.md) | E | pending |
-| 15 | [W1-W2 regression gate](phase-15-w1-w2-regression-gate.md) | F | pending |
+| 10 | [Results list refresh and server order](phase-10-results-list-refresh-and-server-order.md) | D | completed (7691364) |
+| 11 | [Score drawer hardening](phase-11-score-drawer-hardening.md) | D | completed (1a538fb) |
+| 12 | [Observability and failed-job alerting](phase-12-observability-and-failed-job-alerting.md) | D | completed (405bb52) |
+| 13 | [Backup and restore with local drill](phase-13-backup-and-restore-with-local-drill.md) | E | completed (6e8eb5c) |
+| 14 | [Client Playwright job in CI](phase-14-client-playwright-job-in-ci.md) | E | completed (66bd539) |
+| 15 | [W1-W2 regression gate](phase-15-w1-w2-regression-gate.md) | F | completed (1a538fb) |
 
 Groups run in order A → F; phases inside a group run in parallel. P07 needs P03; P10/P11 need P04; P12 needs P03.
+
+## W1–W2 result (gate on 1a538fb, 2026-11-30)
+- GREEN, 0 failed, 0 flaky. Full report: [gate](reports/tester-261130-w1-w2-regression-gate.md). Groups: [A](reports/tester-261130-group-a-gate.md) · [B](reports/tester-261130-group-b-gate.md) (red, fixed 4d876a6) · [C](reports/tester-261130-group-c-gate.md)
+- Lint/typecheck 18/18 · build 9/9 · unit 8 commands pass · API 1015/1015 · admin browser 111/111
+- Client Playwright prod 154 pass / 22 skip / 0 fail · admin full-flow desktop + mobile pass · Lighthouse match 97/100/100, event 99/100/100
+- Root `pnpm test` 13/13 · compose config rc 0 (syntax only)
+- Not run: GitHub CI, staging, base-checkout proof that new specs fail on 206ec6b, server-hook error-tracking test
 
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
@@ -55,7 +62,15 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 | W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
 | W7 team events | 31 domain + schema · 32 ties engine + API · 33 admin UI · 34 public pages |
-| W8 cleanup | 35 admin F14 rest, F16-F19; auto-schedule modal treats CONCURRENT_UPDATE_RETRY as a generic 409 (P08 re-review); snapshot loader statement count (P08); pg<9 pin (P07 M7); bull-board wait when Redis down at boot (P06); client ranking-stage qualifying numbering (P05 m2); withdrawal-walkover stored totals (P09); backend B-F7, B-F10..F13, remaining post-commit tails; client F20 |
+| W8 cleanup | 35 admin F14 rest, F16-F19; auto-schedule modal treats CONCURRENT_UPDATE_RETRY as a generic 409 (P08 re-review); snapshot loader statement count (P08); pg<9 pin (P07 M7); bull-board wait when Redis down at boot (P06); client ranking-stage qualifying numbering (P05 m2); withdrawal-walkover stored totals (P09); backend B-F7, B-F10..F13, remaining post-commit tails; client F20; error-tracking.spec.ts: move the browser-DSN guard into the browser test (describe-level skip hides the server-hook test, P15 concern 1); `next start` warning with `output: standalone` (resolve or document); P10 M4: session grid recomputes conflicts every 15 s; broken link to missing `plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md` in deployment-guide, project-changelog, development-roadmap (+ public-site.md, found by P01) |
+
+## Owner actions (the plan is not done until W3–W8 ship)
+1. Push `main`, watch the first GitHub CI run incl. new `client-e2e` job (~40 min cap).
+2. Run actionlint on `.github/workflows/ci.yml` (P14; agent docker call was denied).
+3. Choose the DSN provider (sentry.io or GlitchTip); re-verify P12 reviewer I1–I4 before setting it.
+4. Backup: off-site copy, encryption, schedule and RPO (P13).
+5. Production Postgres pooler, `max_connections`, replica count; size `API_DB_POOL_MAX` (P03).
+6. Local test-DB password printed once in a tester transcript (localhost only); rotate if desired.
 
 ## Validation Log
 

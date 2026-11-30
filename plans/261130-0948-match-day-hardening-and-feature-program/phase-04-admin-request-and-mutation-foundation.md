@@ -1,5 +1,7 @@
 # Phase 04 — Admin request and mutation foundation (Group B)
 
+**Status: completed (f306186)** · reports: `fullstack-developer-261130-p04-admin-request.md`, `ui-verify-261130-p04-shell-pieces.md`, `code-reviewer-261130-p04-admin-request.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-04-admin-request-and-mutation-foundation.md`
 Blocked by: group A done. Parallel with P05, P06. Feeds P10, P11 (they copy the contracts below), W8.
 <!-- Updated: Validation Session 1 - user approved the 3 small exports; UNAUTHORIZED also opens re-login; offline banner also shows when the server is unreachable, timeouts excluded (lead) -->
@@ -79,11 +81,13 @@ node --test --test-concurrency=1 apps/admin/test/browser/request-foundation.brow
 (Dev worker stopped. `NODE_ENV` must be `test` or unset for browser tests.)
 
 ## Todo List
-- [ ] Header + API guard + tests
-- [ ] Transport (timeout, signal, background, network flag, ApiError fields)
-- [ ] api-problem, relogin-request, useApiMutation
-- [ ] Re-login modal, onError, offline banner
-- [ ] Pilot + browser suite; ui-consistency verifying
+- [x] Header + API guard + tests
+- [x] Transport (timeout, signal, background, network flag, ApiError fields)
+- [x] api-problem, relogin-request, useApiMutation
+- [x] Re-login modal, onError, offline banner
+- [x] Pilot + browser suite; ui-consistency verifying
+
+Sync notes: browser re-login test "fails on HEAD" reasoned only (not executed). ui-verify gaps: UNAUTHORIZED opens re-login with no reason line; modal screenshots taken mid-animation. Impl deviations 1, 2, 5 per fullstack report.
 
 ## Success Criteria
 All listed tests green; the 3 marked tests fail on `206ec6b`; no screen except the pilot changed (`git diff --stat`); admin bundle builds; no `lastSeenAt` write for background reads.

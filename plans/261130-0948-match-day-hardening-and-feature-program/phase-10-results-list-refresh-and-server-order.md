@@ -1,5 +1,7 @@
 # Phase 10 — Results list refresh and server order (Group D)
 
+**Status: completed (7691364)** · reports: `fullstack-developer-261130-p10-results-list.md`, `ui-verify-261130-p10-results-list.md`, `code-reviewer-261130-p10-results-list.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-10-results-list-refresh-and-server-order.md`
 Blocked by: P04 (transport + re-login), P05 (it edited `results-match-columns.tsx`; no overlap now). Parallel with P11, P12.
 <!-- Updated: Validation Session 1 - user approved P1-P3: conditional steps are now required (row "Nhập" button via resultsColumns onOpen); no table-grouped view (lead) -->
@@ -74,11 +76,11 @@ node --test --test-concurrency=1 apps/admin/test/browser/results-refresh.browser
 (Dev worker stopped; `NODE_ENV=test`.)
 
 ## Todo List
-- [ ] API sort in session branch + e2e
-- [ ] Pure order/navigation helpers + tests
-- [ ] List polling, background, re-login, next-open, loading rule
-- [ ] Indicator, truncated notice, page follow
-- [ ] Grid polling; ui-consistency verifying
+- [x] API sort in session branch + e2e
+- [x] Pure order/navigation helpers + tests
+- [x] List polling, background, re-login, next-open, loading rule
+- [x] Indicator, truncated notice, page follow
+- [ ] Grid polling; ui-consistency verifying — NOT closed: grid not rendered in ui-verify (no screenshot); check that a drag survives a 15 s refetch. Reviewer M4 (session grid recomputes conflicts every 15 s) is in W8.
 
 ## Success Criteria
 On an ONGOING event the list and today's grid refresh within 15 s without a spinner; hidden tab sends nothing; `lastSeenAt` is not extended by polls (P04 e2e proves header handling); order identical across antd pages; marked tests fail on `206ec6b`.

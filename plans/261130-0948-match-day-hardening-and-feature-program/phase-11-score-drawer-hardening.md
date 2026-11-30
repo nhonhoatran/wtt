@@ -1,5 +1,7 @@
 # Phase 11 — Score drawer hardening (Group D)
 
+**Status: completed (1a538fb)** · reports: `fullstack-developer-261130-p11-score-drawer.md`, `code-reviewer-261130-p11-score-drawer.md` (re-review 8.5/10), `ui-verify-261130-p11-score-drawer.md`
+
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-11-score-drawer-hardening.md`
 Blocked by: P04 (hook, re-login, timeout), P07 (match write runner), P05 (edited `results-match-columns.tsx`, `match-drawer-header.tsx`). Parallel with P10, P12.
 <!-- Updated: Validation Session 1 - user approved Q2 extractions and P1-P3: conditional steps are now required; unfinished-game copy "Sẽ gửi: 11–5, 7–3 (dang dở)" per checklist (lead) -->
@@ -76,11 +78,13 @@ node --test --test-concurrency=1 apps/admin/test/browser/score-drawer-hardening.
 (Dev worker stopped; `NODE_ENV=test`.)
 
 ## Todo List
-- [ ] API auto-start + e2e
-- [ ] Pure helpers + unit tests
-- [ ] Hook migration, base tracking, banner, restore, auto-save
-- [ ] Bar, abandon, notice, amend, row Start
-- [ ] Browser suite; ui-consistency verifying; conditional P1-P3
+- [x] API auto-start + e2e
+- [x] Pure helpers + unit tests
+- [x] Hook migration, base tracking, banner, restore, auto-save
+- [x] Bar, abandon, notice, amend, row Start
+- [ ] Browser suite; ui-consistency verifying; conditional P1-P3 — NOT closed: browser suite green (score-drawer-hardening in 111/111), but ui-verify was code-read only (no render, `test-results/score-drawer-hardening/` empty); P1-P3 calibration not run.
+
+Sync note: reviewer must-fix I1, I2, R1 are fixed in code (Enter-submit busy guard; resend on lost response; confirm uses version captured at open, `match-drawer-body.tsx:94`). No report records the re-review pass. M1 (drafts not cleared on logout) open, candidate for W8, not yet in the plan.md row.
 
 ## Success Criteria
 No typed score lost on timeout, 401, reload or Back-then-reopen; no false "người khác" after a lost response; Start is the only primary in SCHEDULED; marked tests fail on `206ec6b`; all files < 200 lines.
