@@ -38,3 +38,15 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
 - VietQR:
   - **Payload:** EMVCo, built in code (no third-party call), with NAPAS GUID `A000000727`, service `QRIBFTTA`, point of initiation `12`, and CRC-16/CCITT-FALSE.
   - **Owner check:** scan with 3 bank apps before fees go live.
+
+## P23d expiry sweep, notices, receipt retention (group L)
+- `docs/online-registration.md`:
+  - **Expiry sweep.** A repeatable job, `registration-payment-expiry-5min`, runs on the `public-mail` queue.
+    - It cancels registrations that are PENDING, have a fee, are unpaid, have no receipt and are past their due time, as long as the event has not ended (`endDate >= today UTC`).
+    - Each one becomes CANCELLED with `cancelReason PAYMENT_EXPIRED`, gets a SYSTEM audit `registration.expire`, and gets the expiry mail.
+    - A receipt sent before the sweep keeps the row PENDING until BTC decides (Validation Session 3, Q1 A).
+  - **Mail.** The expiry template (vi/en) includes "Nếu bạn đã chuyển khoản, hãy liên hệ ban tổ chức." A rejection mail adds a refund line when the row was paid and not yet refunded. A visitor's own cancel is never mailed. The redrive covers expired rows.
+  - **Lock section.** The sweep takes only the Registration row lock. A rare deadlock with a player merge resolves itself: one side aborts with 40P01 (P23d review M5).
+- `docs/architecture-data-and-media.md` / `deployment-guide.md`:
+  - **Receipt retention.** The media cleanup job deletes receipts, only keys under `private/payment-receipts/`, 30 days after the event's end date (00:00 UTC on day 31), whatever the registration status.
+  - **Storage config.** The worker needs the same `S3_INCOMING_BUCKET` as the API. Without it, retention fails and logs one warning per run.

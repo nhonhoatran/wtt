@@ -145,5 +145,6 @@ Lead decisions:
 - no mail on payment confirm;
 - QR via `lean-qr` (fallback `qrcode-generator`), payload built in code;
 - receipt hint copy for Q1 A in P24a;
-- migrations deploy together after the W4 gate, outside match hours.
+- migrations deploy together after the W4 gate, outside match hours;
+- from reviews: only `private/payment-receipts/` goes to the private bucket, imports unchanged (P23a I1); the expiry sweep stops once the event has ended, receipts keep the 30-day bound for every status, the expiry mail adds "Nếu bạn đã chuyển khoản, hãy liên hệ ban tổ chức." (P23d I1).
 Execution/git rules from Session 1 carry over.
