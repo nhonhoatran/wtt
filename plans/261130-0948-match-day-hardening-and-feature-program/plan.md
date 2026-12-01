@@ -67,6 +67,23 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 
 Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 each own the client dictionaries in their group, so they sit in separate groups. P19 needs P16 + P18; P20 needs P19; P22 needs P17. UI rules: [W3 checklist](ui-consistency-checklist-w3.md). Ownership: [matrix § W3](file-ownership-matrix.md#w3--match-day-visibility-groups-g--j). Planner notes: [report](reports/planner-261201-w3-detailing.md).
 
+## W3 result (gate on 81f3a04 + test fixes 1bb37f4..370bd38, 2026-12-01)
+- GREEN after test-only fixes. Full report: [gate](reports/tester-261201-w3-regression-gate.md).
+- Checks:
+  - lint/typecheck 18/18 · build 9/9
+  - unit: client 339, admin 195, worker 109, shared 173, competition 243, ranking 36, ui-tokens 10
+  - API 1064/1064 · admin browser 165/165
+  - client Playwright prod 181 pass / 27 declared skip / 0 fail
+  - admin full-flow desktop + mobile pass · root `pnpm test` 13/13
+- k6 (200 VUs): 0 5xx/429/DB_BUSY. Upstream calls per render 0.129 (W2 baseline 1.733).
+- Lighthouse: match 95/100/100 · ONGOING event 99/100/100. Board and fixture player profiles are `noindex` by design, so they are excluded from the SEO threshold.
+- First-run failures were test-side:
+  - `NODE_ENV=test` makes antd dialog ids collide;
+  - a P22 phone filter sheet the full-flow helper did not open;
+  - a draft-write race;
+  - the BullMQ completed-count race in the ranking seed.
+- Gaps: k6 has no board/auto-refresh/profile traffic. The Lighthouse runner has no `/account` auth. Both moved to W8.
+
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
 |---|---|
@@ -75,7 +92,7 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 | W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
 | W7 team events | 31 domain + schema · 32 ties engine + API · 33 admin UI · 34 public pages |
-| W8 cleanup | 35 admin F14 rest, F16-F19; auto-schedule modal treats CONCURRENT_UPDATE_RETRY as a generic 409 (P08 re-review); snapshot loader statement count (P08); pg<9 pin (P07 M7); bull-board wait when Redis down at boot (P06); client ranking-stage qualifying numbering (P05 m2); withdrawal-walkover stored totals (P09); backend B-F7, B-F10..F13, remaining post-commit tails; client F20; error-tracking.spec.ts: move the browser-DSN guard into the browser test (describe-level skip hides the server-hook test, P15 concern 1); `next start` warning with `output: standalone` (resolve or document); P10 M4: session grid recomputes conflicts every 15 s; 57014 statement timeouts only warn-log: add a throttled error-tracking report (P16 M10); shared helper escaping %/_ in name searches (P21 M4); remaining "entry" wording in API messages entry-bulk-actions.service.ts:38, entry-dtos.ts:37 (P21 UI verify); officialBy should reflect the amender after an amend (P22 M4); scheduling.service detail returns officialBy null (P22 M10); docs: three 2026-11-29 migrations missing from the list in architecture-data-and-media.md, hub tab wording "Lịch & kết quả" vs code "Lịch thi đấu", consider a dedicated event-hub admin doc (W3 docs pass); broken link to missing `plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md` in deployment-guide, project-changelog, development-roadmap (+ public-site.md, found by P01) |
+| W8 cleanup | 35 admin F14 rest, F16-F19; auto-schedule modal treats CONCURRENT_UPDATE_RETRY as a generic 409 (P08 re-review); snapshot loader statement count (P08); pg<9 pin (P07 M7); bull-board wait when Redis down at boot (P06); client ranking-stage qualifying numbering (P05 m2); withdrawal-walkover stored totals (P09); backend B-F7, B-F10..F13, remaining post-commit tails; client F20; error-tracking.spec.ts: move the browser-DSN guard into the browser test (describe-level skip hides the server-hook test, P15 concern 1); `next start` warning with `output: standalone` (resolve or document); P10 M4: session grid recomputes conflicts every 15 s; 57014 statement timeouts only warn-log: add a throttled error-tracking report (P16 M10); shared helper escaping %/_ in name searches (P21 M4); remaining "entry" wording in API messages entry-bulk-actions.service.ts:38, entry-dtos.ts:37 (P21 UI verify); officialBy should reflect the amender after an amend (P22 M4); scheduling.service detail returns officialBy null (P22 M10); docs: three 2026-11-29 migrations missing from the list in architecture-data-and-media.md, hub tab wording "Lịch & kết quả" vs code "Lịch thi đấu", consider a dedicated event-hub admin doc (W3 docs pass); broken link to missing `plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md` in deployment-guide, project-changelog, development-roadmap (+ public-site.md, found by P01); W3 gate: k6 mix lacks board/auto-refresh/profile/account traffic, Lighthouse runner lacks `/account` auth and an indexable player fixture, note in test docs that `NODE_ENV=test` antd dialogs share `aria-labelledby` (locate by text) |
 
 ## Owner actions (the plan is not done until W3–W8 ship)
 1. Push `main`, watch the first GitHub CI run incl. new `client-e2e` job (~40 min cap).
