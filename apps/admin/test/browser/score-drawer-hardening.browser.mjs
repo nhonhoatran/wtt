@@ -132,6 +132,8 @@ for (const width of [390, 1440]) {
     it('a reload offers the typed scores back', async () => {
       const { page, context } = await open(width);
       await typeGame(page, 0, '11', '5');
+      // The draft is written by an effect after the render: reloading before it lands loses it (a race under load).
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('kamito.admin.results.draft.m1'))).toContain('"a":"11"');
       await page.reload();
       const prompt = page.getByRole('dialog').filter({ hasText: 'Khôi phục tỷ số đang nhập?' });
       await expect(prompt).toContainText('Tỷ số đã nhập trên máy này: 11–5.');
