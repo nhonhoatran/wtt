@@ -82,7 +82,7 @@ describe('permission coverage', () => {
 
   it('every public/account handler needs SsrInternalGuard and PublicSessionGuard', () => {
     const handlers = guardedHandlers(PUBLIC_ACCOUNT_SEGMENT, [SsrInternalGuard, PublicSessionGuard]);
-    expect(handlers).toHaveLength(9);
+    expect(handlers).toHaveLength(10);
     expect(handlers.filter((entry) => !entry.endsWith(':true'))).toEqual([]);
   });
 

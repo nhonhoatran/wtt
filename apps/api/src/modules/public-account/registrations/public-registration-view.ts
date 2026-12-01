@@ -2,6 +2,7 @@ import type { Prisma } from '@kamito/db';
 import { REGISTRATION_FLAG_DUPLICATE_PENDING, type PublicPlayerLookupItem, type PublicRegistrationView } from '@kamito/shared';
 import { subEventNames } from '../../public-competition/public-bracket.serializer.js';
 import { PLAYER_BRIEF_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
+import { buildPaymentView, type PaymentViewContext } from './registration-payment-view.js';
 
 export const REGISTRATION_VIEW_SELECT = {
   id: true,
@@ -51,7 +52,7 @@ function needsReview(flags: Prisma.JsonValue, ownedIds: ReadonlySet<string>): bo
 }
 
 /** Whitelist mapping: flags collapse to a boolean, partners show public name/club only, the registrant's contact never appears. */
-export function toRegistrationView(row: RegistrationViewRow, callerId: string, ownedIds: ReadonlySet<string>): PublicRegistrationView {
+export function toRegistrationView(row: RegistrationViewRow, callerId: string, ownedIds: ReadonlySet<string>, payment: PaymentViewContext): PublicRegistrationView {
   const players: PublicPlayerLookupItem[] = [row.playerA, ...(row.playerB ? [row.playerB] : [])].map(toPlayerBrief);
   const byMe = row.registrantId === callerId;
   const owns = ownedIds.has(row.playerAId) || (row.playerBId !== null && ownedIds.has(row.playerBId));
@@ -67,8 +68,7 @@ export function toRegistrationView(row: RegistrationViewRow, callerId: string, o
     entryWithdrawn: row.entry?.status === 'WITHDRAWN',
     byMe,
     canCancel: row.status === 'PENDING' && (byMe || owns),
-    // Placeholder: P23b builds the payment block (state, transfer card, QR) from the columns selected above.
-    payment: null,
+    payment: buildPaymentView(row, payment, byMe || owns),
     cancelReason: row.cancelReason,
     createdAt: row.createdAt.toISOString(),
     decidedAt: decidedAt ? decidedAt.toISOString() : null,

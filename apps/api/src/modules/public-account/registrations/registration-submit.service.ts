@@ -7,8 +7,11 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { lookupVisiblePlayerWhere } from '../common/player-lookup-visibility.js';
 import { rethrowEligibilityForVisitor, visitorError } from '../common/visitor-errors.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
+import { allocatePaymentCode } from './registration-payment-code.js';
+import { RegistrationPaymentContextService } from './registration-payment-context.service.js';
 
 type Tx = Prisma.TransactionClient;
+const HOUR_MS = 3_600_000;
 
 @Injectable()
 export class RegistrationSubmitService {
@@ -16,6 +19,7 @@ export class RegistrationSubmitService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly eligibility: EntryEligibilityService,
+    private readonly paymentContext: RegistrationPaymentContextService,
   ) {}
 
   /**
@@ -24,24 +28,31 @@ export class RegistrationSubmitService {
    */
   async submit(userId: string, body: CreateRegistrationBody): Promise<{ data: PublicRegistrationView }> {
     const ids = [...new Set(body.playerIds)];
+    const payment = await this.paymentContext.load();
     return this.prisma.$transaction(async (tx) => {
       if (!(await lockPublicUserForUpdate(tx, userId))) throw visitorError('UNAUTHORIZED');
       await lockSubEvent(tx, body.subEventId);
-      const subEvent = await this.openSubEvent(tx, body.subEventId);
+      const { subEvent, paymentDeadlineHours } = await this.openSubEvent(tx, body.subEventId);
+      // Fail closed: a fee without a receiving account would leave the visitor owing money with no way to pay.
+      const feeVnd = subEvent.entryFeeVnd;
+      if (feeVnd > 0 && !payment.bank) throw visitorError('PAYMENT_UNAVAILABLE');
 
       const owned = await ownedPlayerIds(tx, userId);
       await this.assertPlayersUsable(tx, ids, owned);
       const players = await this.eligibility.loadPlayers(tx, body.playerIds).catch(rethrowEligibilityForVisitor);
       if (!ids.some((id) => owned.includes(id))) throw visitorError('PLAYER_NOT_OWNED');
 
-      const duplicatePending = await this.assertRoom(tx, userId, subEvent.id, ids);
+      const duplicatePending = await this.assertRoom(tx, userId, subEvent.id, ids, feeVnd > 0 ? owned : null);
       const issues: EntryIssue[] = await this.eligibility.assess(tx, subEvent, players).catch(rethrowEligibilityForVisitor);
       const flags: { code: string; playerId?: string }[] = issues.map(({ code, playerId }) => ({ code, ...(playerId ? { playerId } : {}) }));
       if (duplicatePending) flags.push({ code: REGISTRATION_FLAG_DUPLICATE_PENDING });
 
       const [playerAId, playerBId] = [...ids].sort();
+      // Snapshot: a later fee edit never changes what this row owes.
+      const owing =
+        feeVnd > 0 ? { feeVnd, paymentCode: await allocatePaymentCode(tx), paymentDueAt: new Date(Date.now() + paymentDeadlineHours * HOUR_MS) } : {};
       const row = await tx.registration.create({
-        data: { registrantId: userId, subEventId: subEvent.id, playerAId: playerAId!, playerBId: playerBId ?? null, locale: body.locale, flags },
+        data: { registrantId: userId, subEventId: subEvent.id, playerAId: playerAId!, playerBId: playerBId ?? null, locale: body.locale, flags, ...owing },
         select: REGISTRATION_VIEW_SELECT,
       });
       await this.audit.record(
@@ -49,23 +60,23 @@ export class RegistrationSubmitService {
           action: 'registration.create',
           entity: 'Registration',
           entityId: row.id,
-          after: { subEventId: subEvent.id, playerIds: [playerAId, ...(playerBId ? [playerBId] : [])], flagCodes: flags.map((flag) => flag.code) },
+          after: { subEventId: subEvent.id, playerIds: [playerAId, ...(playerBId ? [playerBId] : [])], flagCodes: flags.map((flag) => flag.code), feeVnd },
           actorPublicUserId: userId,
         },
         tx,
       );
-      return { data: toRegistrationView(row, userId, new Set(owned)) };
+      return { data: toRegistrationView(row, userId, new Set(owned), payment) };
     });
   }
 
   /** Sub-event must exist, belong to a published live event, sit inside the window and have no published draw. */
-  private async openSubEvent(tx: Tx, subEventId: string): Promise<SubEventRules> {
+  private async openSubEvent(tx: Tx, subEventId: string): Promise<{ subEvent: SubEventRules; paymentDeadlineHours: number }> {
     const subEvent = await this.eligibility.loadSubEvent(tx, subEventId).catch(() => {
       throw visitorError('SUB_EVENT_NOT_FOUND');
     });
     const event = await tx.event.findUniqueOrThrow({
       where: { id: subEvent.eventId },
-      select: { publishStatus: true, isCancelled: true, registrationOpensAt: true, registrationClosesAt: true },
+      select: { publishStatus: true, isCancelled: true, registrationOpensAt: true, registrationClosesAt: true, paymentDeadlineHours: true },
     });
     const window = event.registrationOpensAt && event.registrationClosesAt ? { opensAt: event.registrationOpensAt, closesAt: event.registrationClosesAt } : null;
     const closed =
@@ -74,7 +85,7 @@ export class RegistrationSubmitService {
       registrationWindowState(window, new Date()) !== 'OPEN' ||
       (await subEventsWithLockedDraw(tx, [subEvent.id])).length > 0;
     if (closed) throw visitorError('REGISTRATION_CLOSED');
-    return subEvent;
+    return { subEvent, paymentDeadlineHours: event.paymentDeadlineHours };
   }
 
   /** A player is nameable when publicly visible or owned by the caller (an approved new profile stays private). */
@@ -83,13 +94,17 @@ export class RegistrationSubmitService {
     if (found !== ids.length) throw visitorError('PLAYER_NOT_FOUND');
   }
 
-  /** Blocks the caller's own duplicate; returns true when another registrant already has a PENDING request for one of the players (admin flag only). */
-  private async assertRoom(tx: Tx, userId: string, subEventId: string, ids: string[]): Promise<boolean> {
+  /**
+   * Blocks the caller's own duplicate; returns true when another registrant already has a PENDING request for one of the players (admin flag only).
+   * On a fee sub-event (`ownedIds` given) a row the caller can already see through a player they own counts as their own, so a pair pays once.
+   */
+  private async assertRoom(tx: Tx, userId: string, subEventId: string, ids: string[], ownedIds: string[] | null): Promise<boolean> {
     if ((await tx.registration.count({ where: { registrantId: userId, status: 'PENDING' } })) >= PUBLIC_REGISTRATION_PENDING_MAX) {
       throw visitorError('REGISTRATION_LIMIT');
     }
     const named = { subEventId, status: 'PENDING' as const, OR: [{ playerAId: { in: ids } }, { playerBId: { in: ids } }] };
-    if (await tx.registration.findFirst({ where: { ...named, registrantId: userId }, select: { id: true } })) throw visitorError('REGISTRATION_EXISTS');
+    const mine = ownedIds ? { OR: [{ registrantId: userId }, { playerAId: { in: ownedIds } }, { playerBId: { in: ownedIds } }] } : { registrantId: userId };
+    if (await tx.registration.findFirst({ where: { AND: [named, mine] }, select: { id: true } })) throw visitorError('REGISTRATION_EXISTS');
     return (await tx.registration.count({ where: { ...named, registrantId: { not: userId } } })) > 0;
   }
 }

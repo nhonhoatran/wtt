@@ -5,13 +5,19 @@ import { AuditService } from '../../../common/audit/audit.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { visitorError } from '../common/visitor-errors.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
+import { RegistrationPaymentContextService } from './registration-payment-context.service.js';
 
 @Injectable()
 export class RegistrationCancelService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly paymentContext: RegistrationPaymentContextService,
+  ) {}
 
-  /** The registrant or an owner of a named player may cancel while PENDING; anyone else sees 404. */
+  /** The registrant or an owner of a named player may cancel while PENDING (a paid row then derives REFUND_NEEDED); anyone else sees 404. */
   async cancel(id: string, userId: string): Promise<{ data: PublicRegistrationView }> {
+    const payment = await this.paymentContext.load();
     return this.prisma.$transaction(async (tx) => {
       const owned = await ownedPlayerIds(tx, userId);
       const visible = await tx.registration.findFirst({
@@ -22,7 +28,7 @@ export class RegistrationCancelService {
 
       if (!(await lockRegistrationForUpdate(tx, id))) throw visitorError('REGISTRATION_NOT_FOUND');
       // Compare-and-set under the row lock: an approval or earlier cancel that won leaves nothing to update.
-      const changed = await tx.registration.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
+      const changed = await tx.registration.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: 'REGISTRANT' } });
       if (changed.count === 0) throw visitorError('REGISTRATION_NOT_PENDING');
 
       await this.audit.record(
@@ -30,7 +36,7 @@ export class RegistrationCancelService {
         tx,
       );
       const row = await tx.registration.findUniqueOrThrow({ where: { id }, select: REGISTRATION_VIEW_SELECT });
-      return { data: toRegistrationView(row, userId, new Set(owned)) };
+      return { data: toRegistrationView(row, userId, new Set(owned), payment) };
     });
   }
 }
