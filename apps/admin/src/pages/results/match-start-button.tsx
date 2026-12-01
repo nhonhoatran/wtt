@@ -5,6 +5,7 @@ import { MATCH_DAY_WRITE_TIMEOUT_MS, apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
 import { matchDetailKey, matchesKey, type MatchListItem, type MatchWriteResponse } from './match-types';
 import { readFreshMatch } from './use-match-actions';
+import { scheduleKey } from '../event-hub/schedule-types';
 import { writeLanded } from './match-write-reconcile';
 
 /** One-tap start from a results row. Taps and Enter stay on the button: the row's own click opens the drawer. */
@@ -14,7 +15,7 @@ export function MatchStartButton({ row }: { row: MatchListItem }) {
   const { run, busy } = useApiMutation<void, MatchWriteResponse>({
     call: () => apiFetch<MatchWriteResponse>(`/admin/matches/${row.id}/start`, { method: 'POST', body: { expectedVersion: row.version }, timeoutMs: MATCH_DAY_WRITE_TIMEOUT_MS }),
     successText: 'Đã bắt đầu trận',
-    invalidate: [matchesKey(row.eventId), matchDetailKey(row.id)],
+    invalidate: [matchesKey(row.eventId), matchDetailKey(row.id), scheduleKey(row.eventId)],
     reconcile: async () => {
       const fresh = await readFreshMatch(queryClient, row.id);
       return writeLanded('start', { expectedVersion: row.version }, fresh) ? { data: fresh } : undefined;

@@ -16,6 +16,7 @@ import type { HubTabContext } from './hub-tab-context';
 import { OnlineRegistrationsTab } from './online-registrations-tab';
 import { ResultsTab } from './results-tab';
 import { ScheduleTab } from './schedule-tab';
+import { TableBoardTab } from './table-board-tab';
 import { SubEventsTab } from './sub-events-tab';
 import { SponsorsTab } from './sponsors-tab';
 import { useEventProgress } from './use-event-progress';
@@ -33,10 +34,12 @@ const HUB_TABS: HubTabDef[] = [
   { key: 'online-registrations', label: 'Đăng ký trực tuyến', render: (context) => <OnlineRegistrationsTab {...context} /> },
   { key: 'draws', label: 'Bốc thăm', render: (context) => <DrawsTab {...context} /> },
   { key: 'schedule', label: 'Lịch thi đấu', render: (context) => <ScheduleTab {...context} /> },
+  { key: 'tables', label: 'Bàn', render: (context) => <TableBoardTab {...context} /> },
   { key: 'results', label: 'Kết quả', render: (context) => <ResultsTab {...context} /> },
   { key: 'sponsors', label: 'Tài trợ', render: (context) => <SponsorsTab {...context} /> },
 ];
 const DEFAULT_TAB = HUB_TABS[0]!.key;
+const BOARD_TAB = 'tables';
 
 export function EventHubPage() {
   const { id = '', tab } = useParams();
@@ -47,7 +50,8 @@ export function EventHubPage() {
   const canDelete = useCan({ resource: 'tournaments', action: 'delete' }).data?.can ?? false;
   const canPublish = useCan({ resource: 'tournaments', action: 'publish' }).data?.can ?? false;
   const canListSponsors = useCan({ resource: 'sponsors', action: 'list' }).data?.can ?? false;
-  const canListMatches = useCan({ resource: 'matches', action: 'list' }).data?.can ?? false;
+  const listMatchesCan = useCan({ resource: 'matches', action: 'list' });
+  const canListMatches = listMatchesCan.data?.can ?? false;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin-event', id],
     queryFn: async () => (await apiFetch<{ data: EventRecord }>(`/admin/events/${encodeURIComponent(id)}`)).data,
@@ -62,7 +66,8 @@ export function EventHubPage() {
     await Promise.all([refetch(), refetchProgress(), invalidate({ resource: 'events', invalidates: ['list'] })]);
   }, [refetch, refetchProgress, invalidate]);
 
-  if (isLoading) return <Skeleton active />;
+  // The default tab depends on the permission; wait for it so the hub does not open on "Thông tin" and then jump to "Bàn".
+  if (isLoading || (!tab && data?.lifecycle === 'ONGOING' && listMatchesCan.isLoading)) return <Skeleton active />;
   if (error || !data) {
     const notFound = error instanceof ApiError && error.statusCode === 404;
     return (
@@ -82,8 +87,10 @@ export function EventHubPage() {
     );
   }
 
-  const tabs = HUB_TABS.filter((item) => (item.key !== 'sponsors' || canListSponsors) && (item.key !== 'results' || canListMatches) && (item.key !== 'online-registrations' || canUpdate));
-  const activeKey = tabs.find((item) => item.key === tab)?.key ?? DEFAULT_TAB;
+  const tabs = HUB_TABS.filter((item) => (item.key !== 'sponsors' || canListSponsors) && ((item.key !== 'results' && item.key !== 'tables') || canListMatches) && (item.key !== 'online-registrations' || canUpdate));
+  // While the event is on, the hub opens on the table board for those who may see it; a tab in the URL always wins.
+  const defaultKey = data.lifecycle === 'ONGOING' && canListMatches ? BOARD_TAB : DEFAULT_TAB;
+  const activeKey = tabs.find((item) => item.key === tab)?.key ?? defaultKey;
   const context: HubTabContext = { event: data, canUpdate, canCreate, canDelete, onChanged };
 
   return (

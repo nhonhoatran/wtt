@@ -68,6 +68,7 @@ export function toMatchResultItem(m: MatchResultRow) {
     tableName: m.table ? (m.table.displayName ?? m.table.code) : null,
     orderInSession: m.orderInSession,
     scheduledAt: m.scheduledAt?.toISOString() ?? null,
+    startedAt: m.startedAt?.toISOString() ?? null,
     scheduleVersion: m.scheduleVersion,
   };
 }

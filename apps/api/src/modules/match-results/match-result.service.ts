@@ -4,6 +4,7 @@ import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { resolveMatchFormat } from '../matches/match-result-view.js';
 import { advanceWinner } from './bracket-advance.js';
+import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { ConfirmMatchBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
@@ -24,9 +25,10 @@ export class MatchResultService {
       const m = await loadMatchLocked(tx, this.standings, matchId, expectedVersion);
       if (m.status !== 'SCHEDULED') throw matchStateInvalid('Chỉ bắt đầu được trận chưa đấu');
       assertReady(m);
+      const warnings = await busyMatchWarnings(tx, m);
       await tx.match.update({ where: { id: m.id }, data: { status: 'LIVE', startedAt: new Date(), version: { increment: 1 } } });
       await this.audit.record({ action: 'match.start', entity: 'Match', entityId: m.id, before: matchSnapshot(m), after: { status: 'LIVE', version: m.version + 1 } }, tx);
-      return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [] };
+      return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [], warnings };
     });
   }
 

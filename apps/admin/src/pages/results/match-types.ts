@@ -40,6 +40,8 @@ export interface MatchListItem {
   tableName?: string | null;
   orderInSession?: number | null;
   scheduledAt?: string | null;
+  /** Set when the match went LIVE; older cached responses may not carry it. */
+  startedAt?: string | null;
 }
 
 export interface MatchDetail extends MatchListItem {

@@ -3,6 +3,7 @@ import { validateProgressGames } from '@kamito/competition-engine';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { resolveMatchFormat } from '../matches/match-result-view.js';
+import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { SaveProgressBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
@@ -42,6 +43,7 @@ export class MatchProgressService {
       if (autoStart) assertReady(m);
       const issues = validateProgressGames(body.games, resolveMatchFormat(m));
       if (issues.length) throw scoreInvalid(issues);
+      const warnings = autoStart ? await busyMatchWarnings(tx, m) : [];
 
       await tx.game.deleteMany({ where: { matchId } });
       if (body.games.length) {
@@ -58,7 +60,7 @@ export class MatchProgressService {
         { action: 'match.saveProgress', entity: 'Match', entityId: m.id, before: { games: m.games, version: m.version }, after: { games: body.games, version: m.version + 1 } },
         tx,
       );
-      return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [] };
+      return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [], warnings };
     });
   }
 }

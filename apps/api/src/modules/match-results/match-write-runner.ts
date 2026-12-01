@@ -16,6 +16,8 @@ export interface WriteOutcome {
   rankingSubEventIds: string[];
   /** Extra response fields next to `data`. */
   extra?: object;
+  /** Non-blocking hints for the response (codes only). */
+  warnings?: string[];
 }
 
 /** Runs a locked match write; the response detail is read in the committing transaction, then cache invalidation and ranking recompute are queued after commit. */
@@ -35,6 +37,7 @@ export class MatchWriteRunner {
           tags: () => CACHE_TAGS[mutation](outcome.context),
           rankingSubEventIds: outcome.rankingSubEventIds,
           extra: outcome.extra,
+          warnings: outcome.warnings,
         };
       },
       { timeout: MATCH_WRITE_TIMEOUT_MS },

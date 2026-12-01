@@ -1,22 +1,21 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { PlusOutlined } from '@ant-design/icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Empty, Flex, Result, Skeleton, Tag, theme } from 'antd';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
-import { DAY_QUERY_PARAM, SESSION_QUERY_PARAM } from './entry-labels';
 import type { HubTabContext } from './hub-tab-context';
 import { ScheduleStatusBar } from './schedule-status-bar';
 import { SideMenuLayout } from './side-menu-layout';
 import { scheduleAnnouncements, scheduleScreenReaderInstructions } from './schedule-dnd-accessibility';
 import { nearestCellCoordinates, SCHEDULE_KEYBOARD_CODES, scheduleCollisionDetection } from './schedule-keyboard-drag';
-import { scheduleKey, sessionsKey, tableLabel, todayInZone, type ScheduleMatch, type SessionRecord } from './schedule-types';
+import { scheduleKey, sessionsKey, tableLabel, type ScheduleMatch, type SessionRecord } from './schedule-types';
 import { SessionFormModal } from './session-form-modal';
 import { SessionGrid } from './session-grid';
 import { SessionToolbar } from './session-toolbar';
 import { UnscheduledPanel } from './unscheduled-panel';
 import { useScheduleBoard, type SlotTarget } from './use-schedule-board';
+import { useScheduleDaySession } from './use-schedule-day-session';
 
 const DRAG_START_DISTANCE = 6;
 const STACKED_PANEL_MAX_HEIGHT = '50vh';
@@ -24,14 +23,8 @@ const PANEL_COLUMN = { display: 'flex', flexDirection: 'column' } as const;
 
 type Dialog = { session: SessionRecord | null } | null;
 
-function defaultDay(days: string[], ongoing: boolean, timeZone: string): string | undefined {
-  const today = todayInZone(timeZone);
-  return ongoing && days.includes(today) ? today : days[0];
-}
-
 /** "Lịch & kết quả" tab: pick a day and session, then place matches onto its table grid; the pick stays in ?day= and ?session=. */
 export function ScheduleTab({ event, canUpdate }: HubTabContext) {
-  const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
   const board = useScheduleBoard(event.id);
@@ -42,10 +35,7 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_START_DISTANCE } }),
     useSensor(KeyboardSensor, { keyboardCodes: SCHEDULE_KEYBOARD_CODES, coordinateGetter: nearestCellCoordinates }),
   );
-  const sessions = useQuery({
-    queryKey: sessionsKey(event.id),
-    queryFn: async () => (await apiFetch<{ data: SessionRecord[] }>(`/admin/events/${event.id}/sessions`)).data,
-  });
+  const { sessions, days, day, ofDay, session, select } = useScheduleDaySession(event);
 
   const announcements = useMemo(() => {
     const names = new Map((sessions.data ?? []).flatMap((row) => row.tables).map((table) => [table.tableId, tableLabel(table)]));
@@ -57,21 +47,7 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
     return <Result status="error" title="Không tải được danh sách buổi thi đấu" extra={<Button onClick={() => sessions.refetch()}>Thử lại</Button>} />;
   }
 
-  const all = sessions.data;
-  const select = (day: string | undefined, sessionId?: string) =>
-    setParams((current) => {
-      if (day) current.set(DAY_QUERY_PARAM, day);
-      else current.delete(DAY_QUERY_PARAM);
-      if (sessionId) current.set(SESSION_QUERY_PARAM, sessionId);
-      else current.delete(SESSION_QUERY_PARAM);
-      return current;
-    });
   const reloadSessions = () => queryClient.invalidateQueries({ queryKey: sessionsKey(event.id) });
-
-  const days = [...new Set(all.map((session) => session.date))];
-  const day = days.includes(params.get(DAY_QUERY_PARAM) ?? '') ? params.get(DAY_QUERY_PARAM)! : defaultDay(days, event.lifecycle === 'ONGOING', event.timezone);
-  const ofDay = all.filter((session) => session.date === day);
-  const session = ofDay.find((item) => item.id === params.get(SESSION_QUERY_PARAM)) ?? ofDay[0];
 
   const onDragStart = ({ active }: DragStartEvent) => setDragging((active.data.current?.match as ScheduleMatch | undefined) ?? null);
   const onDragEnd = ({ active, over }: DragEndEvent) => {

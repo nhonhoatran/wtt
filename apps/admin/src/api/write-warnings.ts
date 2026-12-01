@@ -9,6 +9,8 @@ export const WARNING_LABELS: Record<string, string> = {
   ACCOUNT_NOTICE_DELAYED: 'Đã lưu. Email thông báo cho người xem sẽ gửi chậm',
   RANKING_RECOMPUTE_DELAYED: 'Đã lưu. Bảng xếp hạng sẽ cập nhật chậm hơn',
   RANKING_SNAPSHOT_REBUILD_SUGGESTED: 'Nên tạo lại bản chụp xếp hạng mới vì VĐV đã được gộp',
+  PLAYER_BUSY: 'Có VĐV đang đấu ở bàn khác',
+  TABLE_BUSY: 'Bàn này đang có trận đang đấu',
 };
 
 export const warningLabel = (code: string) => WARNING_LABELS[code] ?? code;

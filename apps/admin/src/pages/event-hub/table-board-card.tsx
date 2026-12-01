@@ -1,0 +1,66 @@
+import { EditOutlined, EyeOutlined } from '@ant-design/icons';
+import { Button, Card, Flex, Tag, Tooltip, Typography, theme } from 'antd';
+import { Link } from 'react-router';
+import { resultsLink } from '../dashboard/pending-match-status';
+import { MatchStartButton } from '../results/match-start-button';
+import { MatchBody } from './schedule-match-body';
+import { timeInZone, type ScheduleMatch } from './schedule-types';
+import type { BoardBadge, TableLane } from './table-board-model';
+
+function Badge({ badge }: { badge: BoardBadge }) {
+  if (badge.kind === 'busy') {
+    return (
+      <Tooltip trigger={['hover', 'focus']} title={badge.playerName}>
+        <Tag color="gold" tabIndex={0} role="note" aria-label={`${badge.playerName} đang đấu ở ${badge.tableLabel}`}>VĐV đang đấu ở {badge.tableLabel}</Tag>
+      </Tooltip>
+    );
+  }
+  if (badge.kind === 'late') return <Tag color="gold">Chậm ~{badge.minutes} phút</Tag>;
+  return <Tag>Bàn trống</Tag>;
+}
+
+/** "Nhập" when both sides are known, "Xem" otherwise (as the results rows write it). */
+function OpenLink({ match }: { match: ScheduleMatch }) {
+  return (
+    <Link to={resultsLink(match)}>
+      {match.ready ? <Button size="small" icon={<EditOutlined />}>Nhập</Button> : <Button size="small" icon={<EyeOutlined />}>Xem</Button>}
+    </Link>
+  );
+}
+
+function Line({ title, match, timeZone, startable }: { title: string; match: ScheduleMatch; timeZone: string; startable: boolean }) {
+  const { token } = theme.useToken();
+  return (
+    <Flex vertical gap={token.marginXS}>
+      <Typography.Text type="secondary">{title}</Typography.Text>
+      <MatchBody match={match} timeZone={timeZone} />
+      <Flex gap="small" wrap>
+        {startable && <MatchStartButton row={match} />}
+        <OpenLink match={match} />
+      </Flex>
+    </Flex>
+  );
+}
+
+const liveTitle = (match: ScheduleMatch, timeZone: string) => (match.startedAt ? `Đang đấu từ ${timeInZone(match.startedAt, timeZone)}` : 'Đang đấu');
+
+/** One table: what is live since when, the next match (one-tap start) and the one after, with the badges HQ acts on. */
+export function TableBoardCard({ lane, timeZone }: { lane: TableLane; timeZone: string }) {
+  const { token } = theme.useToken();
+  const { live, next, then } = lane;
+  return (
+    <Card size="small" title={lane.label} role="region" aria-label={lane.label}>
+      <Flex vertical gap={token.margin}>
+        {lane.badges.length > 0 && (
+          <Flex gap="small" wrap>
+            {lane.badges.map((badge) => <Badge key={badge.kind} badge={badge} />)}
+          </Flex>
+        )}
+        {live.map((match) => <Line key={match.id} title={liveTitle(match, timeZone)} match={match} timeZone={timeZone} startable={false} />)}
+        {next && <Line title="Trận kế tiếp" match={next} timeZone={timeZone} startable />}
+        {then && <Line title="Sau đó" match={then} timeZone={timeZone} startable={false} />}
+        {live.length === 0 && !next && <Typography.Text type="secondary">{lane.finished ? 'Không còn trận' : 'Chưa có trận'}</Typography.Text>}
+      </Flex>
+    </Card>
+  );
+}

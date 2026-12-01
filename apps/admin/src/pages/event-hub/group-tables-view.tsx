@@ -1,4 +1,4 @@
-import { Alert, App, Empty, Grid } from 'antd';
+import { Alert, App, Empty, Grid, theme } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import type { EntryBrief, GroupRecord, GroupsData } from './draw-types';
@@ -23,6 +23,7 @@ const NO_FLAGS: ReadonlySet<string> = new Set();
 /** Few small groups per draw, so cards are unpaged (an explained exception to server-side lists). Draft: 4 / 2 / 1 columns; published tables need more room. */
 export function GroupTablesView({ data, canUpdate, call, report, onChanged, onWithdraw }: GroupTablesViewProps) {
   const [tiebreak, setTiebreak] = useState<GroupRecord | null>(null);
+  const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const { message } = App.useApp();
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -82,9 +83,9 @@ export function GroupTablesView({ data, canUpdate, call, report, onChanged, onWi
   return (
     <>
       <div role="status">
-        {pickedName && <Alert type="info" showIcon style={{ marginBottom: 12 }} message={`Đang chọn ${pickedName}. Chọn VĐV cần đổi chỗ cùng, hoặc nhấn Esc để hủy.`} />}
+        {pickedName && <Alert type="info" showIcon style={{ marginBottom: token.marginSM }} message={`Đang chọn ${pickedName}. Chọn VĐV cần đổi chỗ cùng, hoặc nhấn Esc để hủy.`} />}
       </div>
-      <div style={{ display: 'grid', gap: 16, alignItems: 'start', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div style={{ display: 'grid', gap: token.margin, alignItems: 'start', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {data.groups.map((group) => (
           <GroupCard
             key={group.id}

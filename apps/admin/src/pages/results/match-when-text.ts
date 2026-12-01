@@ -3,6 +3,10 @@ import { timeInZone } from '../event-hub/schedule-types';
 import { matchTableLabel } from '../event-hub/table-display-name';
 import type { MatchDetail } from './match-types';
 
+/** Wall-clock time with seconds in the event's timezone, like the "Giờ" column. */
+export const clockInZone = (timestamp: number, timeZone: string) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(timestamp);
+
 /** "HH:mm, Thứ Tư 12/11/2025" in the event timezone. */
 export function whenText(iso: string, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('vi-VN', { timeZone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date(iso));

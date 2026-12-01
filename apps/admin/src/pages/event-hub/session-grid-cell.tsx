@@ -1,13 +1,11 @@
 import { CloseOutlined, HolderOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
-import { Button, Flex, Tag, Tooltip, Typography, theme } from 'antd';
-import { MATCH_STATUS_COLORS, MATCH_STATUS_LABELS, sideName } from '../results/match-types';
-import { roundTitle } from './draw-labels';
+import { Button, Flex, Tooltip, Typography, theme } from 'antd';
 import { CONFLICT_NOTE_ATTRIBUTE } from './schedule-status-bar';
-import { conflictText, timeInZone, type ScheduleMatch, type SessionTable } from './schedule-types';
+import { MatchBody } from './schedule-match-body';
+import { conflictText, type ScheduleMatch, type SessionTable } from './schedule-types';
 import { DRAGGABLE_ROLE_DESCRIPTION } from './schedule-dnd-accessibility';
 import type { SlotTarget, useScheduleBoard } from './use-schedule-board';
-import { scheduleDisciplineColor } from './schedule-discipline-colors';
 
 export type ScheduleBoard = ReturnType<typeof useScheduleBoard>;
 
@@ -23,36 +21,6 @@ interface SlotProps {
 
 export const slotDropId = (tableId: string, order: number) => `slot:${tableId}:${order}`;
 export const matchDragId = (matchId: string) => `match:${matchId}`;
-
-function MatchBody({ match, timeZone }: { match: ScheduleMatch; timeZone: string }) {
-  const { token } = theme.useToken();
-  return (
-    <Flex vertical gap={token.marginXXS} style={{
-      minWidth: 0, flex: 1, overflowWrap: 'anywhere',
-      borderInlineStart: `${token.lineWidthBold * 2}px solid ${scheduleDisciplineColor(match.discipline?.colorHex) ?? token.colorBorderSecondary}`,
-      paddingInlineStart: token.paddingXXS,
-    }}>
-      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-        #{match.matchNo} · {match.subEventCode} · {roundTitle(match.roundCode, match.roundNumber)}
-        {match.groupCode ? ` · Bảng ${match.groupCode}` : ''}
-      </Typography.Text>
-      <Typography.Text strong>
-        {sideName(match.side1)}
-      </Typography.Text>
-      <Typography.Text strong>
-        {sideName(match.side2)}
-      </Typography.Text>
-      <Flex gap="small" align="center">
-        {match.status !== 'SCHEDULED' && (
-          <Tag color={MATCH_STATUS_COLORS[match.status]} style={{ marginInlineEnd: 0 }}>
-            {MATCH_STATUS_LABELS[match.status]}
-          </Tag>
-        )}
-        {match.scheduledAt && <Typography.Text type="secondary">{timeInZone(match.scheduledAt, timeZone)}</Typography.Text>}
-      </Flex>
-    </Flex>
-  );
-}
 
 type FrameKind = 'filled' | 'warn' | 'empty';
 
