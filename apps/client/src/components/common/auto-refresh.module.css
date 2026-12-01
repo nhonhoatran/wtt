@@ -1,0 +1,3 @@
+@media print {
+  .line { display: none; }
+}

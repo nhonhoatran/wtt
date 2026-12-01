@@ -88,6 +88,7 @@
     "viewGroups": "Xem vòng bảng"
   },
   "common": {
+    "updatedAt": "Cập nhật lúc {time}",
     "pagination": "Phân trang",
     "previous": "Trang trước",
     "next": "Trang sau",
@@ -484,6 +485,15 @@
   },
   "info": {
     "title": "Thông tin giải"
+  },
+  "board": {
+    "title": "Bảng thi đấu",
+    "now": "Đang đấu",
+    "next": "Tiếp theo",
+    "then": "Sau đó",
+    "afterMatch": "Sau 1 trận",
+    "afterMatches": "Sau {n} trận",
+    "sessionPending": "Chưa có trận tiếp theo ở bàn này."
   },
   "schedule": {
     "title": "Lịch theo buổi / bàn",

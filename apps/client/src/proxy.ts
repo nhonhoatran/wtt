@@ -66,7 +66,10 @@ async function routeRequest(request: NextRequest, headers?: Headers) {
   if (retryAfter !== null) {
     const viMessage = contactPost ? 'Bạn gửi quá nhiều tin. Vui lòng thử lại sau.' : authPost ? 'Bạn thử quá nhiều lần. Vui lòng thử lại sau.' : null;
     const message = viMessage && first === 'vi' ? viMessage : 'Too many requests';
-    return new NextResponse(message, { status: 429, headers: { 'Retry-After': String(retryAfter), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+    const headers: Record<string, string> = { 'Retry-After': String(retryAfter), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };
+    // A page request that was refused reloads itself once the window is over, so an open tab or a venue TV is not left on this text.
+    if (request.method === 'GET') headers.Refresh = String(Math.max(1, retryAfter));
+    return new NextResponse(message, { status: 429, headers });
   }
   const profileRoute = /^\/(vi|en)\/players\/([^/]+)\/?$/.exec(pathname);
   if (profileRoute && (request.method === 'GET' || request.method === 'HEAD') && isUrlPart(profileRoute[2]!)) {

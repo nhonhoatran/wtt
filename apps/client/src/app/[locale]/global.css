@@ -124,6 +124,14 @@ a:focus-visible {
   }
 }
 
+/* Venue TV board (data-kiosk): the page shows itself with no site header, results strip, footer or skip link. */
+body:has([data-kiosk]) > a,
+body:has([data-kiosk]) > header,
+body:has([data-kiosk]) > section,
+body:has([data-kiosk]) > footer {
+  display: none;
+}
+
 /* Printing a public page keeps the content only: no site chrome, menus, filters or paging. */
 @media print {
   @page {

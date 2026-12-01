@@ -9,6 +9,7 @@ import { MatchScoreTable } from '../../../../../../components/matches/match-scor
 import { MatchScoreboard } from '../../../../../../components/matches/match-scoreboard';
 import { MatchSidebar } from '../../../../../../components/matches/match-sidebar';
 import { MatchSummary } from '../../../../../../components/matches/match-summary';
+import { AutoRefresh } from '../../../../../../components/common/auto-refresh';
 import { StatusPill } from '../../../../../../components/common/status-pill';
 import styles from '../../../../../../components/matches/match-detail.module.css';
 import { format, getDictionary } from '../../../../../../i18n/get-dictionary';
@@ -17,7 +18,8 @@ import { pickLocalized } from '../../../../../../i18n/pick-localized';
 import { followUpMatch, locateMatch } from '../../../../../../lib/bracket-derivations';
 import { MATCH_STATUS_PILL } from '../../../../../../lib/match-display';
 import { loadMatchContext } from '../../../../../../lib/load-match-context';
-import { getMatch, isUrlPart } from '../../../../../../lib/public-data';
+import { getEvent, getMatch, isUrlPart } from '../../../../../../lib/public-data';
+import { serverEnv } from '../../../../../../lib/server-env';
 import { pageMetadata } from '../../../../../../lib/page-metadata';
 
 interface MatchPageProps {
@@ -48,7 +50,7 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
 
 export default async function MatchPage({ params }: MatchPageProps) {
   const { locale, match: m, t } = await load(params);
-  const context = await loadMatchContext(m);
+  const [context, event] = await Promise.all([loadMatchContext(m), m.status === 'OFFICIAL' ? null : getEvent(m.event.slug)]);
   const eventBase = `/${locale}/events/${m.event.slug}`;
   const back = m.drawKind === 'GROUP'
     ? { href: `${eventBase}/groups/${m.subEvent.code}`, label: t.match.toGroups }
@@ -73,6 +75,9 @@ export default async function MatchPage({ params }: MatchPageProps) {
         {format(t.match.title, { matchNo: m.matchNo })} · {pickLocalized(locale, m.subEvent.name, m.subEvent.nameEn)} · {matchStageLabel(m, t)}
       </h1>
 
+      {event?.lifecycle === 'ONGOING' && (
+        <AutoRefresh periodSeconds={serverEnv.matchdayRevalidateSeconds()} renderedAt={new Date().toISOString()} timeZone={m.event.timezone} locale={locale} label={t.common.updatedAt} />
+      )}
       <MatchScoreboard match={m} locale={locale} t={t} />
       <MatchMetaRow match={m} locale={locale} t={t} />
 

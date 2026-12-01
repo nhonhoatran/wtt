@@ -1,0 +1,75 @@
+.board {
+  /* Sizes for reading from across a hall; the client theme has no type scale. Phone first, larger from 768px and 1600px. */
+  --board-title-size: 28px;
+  --board-table-size: 24px;
+  --board-player-size: 20px;
+  --board-meta-size: 16px;
+  --board-small-size: 14px;
+  --board-refresh-size: 16px;
+  --board-gap: 16px;
+  --board-pad: 16px;
+  min-height: 100vh;
+  padding: var(--board-pad);
+  background: var(--color-data);
+  color: var(--color-surface);
+}
+
+.head { margin-bottom: var(--board-gap); }
+.title { margin: 0; font-size: var(--board-title-size); line-height: 1.2; }
+.session { margin: 8px 0 0; font-size: var(--board-meta-size); font-weight: 600; }
+.board .refresh { margin: 8px 0 0; color: var(--color-surface); font-size: var(--board-refresh-size); }
+.empty { margin: 0; font-size: var(--board-meta-size); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--board-gap); }
+.lane { padding: 16px 20px; border: 1px solid rgb(255 255 255 / 0.2); border-radius: var(--radius-card); }
+.table { margin: 0 0 8px; color: var(--color-live); font-size: var(--board-table-size); line-height: 1.2; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 8px 0; border-top: 1px solid rgb(255 255 255 / 0.2); }
+.row:first-child { border-top: 0; }
+.label { grid-column: 1 / -1; color: var(--color-live); font-size: var(--board-small-size); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.meta { grid-column: 1 / -1; font-size: var(--board-small-size); font-weight: 600; }
+.players { display: grid; gap: 2px; min-width: 0; font-size: var(--board-player-size); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.player { min-width: 0; }
+.when { align-self: center; text-align: right; font-size: var(--board-meta-size); font-variant-numeric: tabular-nums; }
+.when strong { font-size: var(--board-player-size); }
+.ahead { display: block; margin-top: 2px; font-weight: 600; }
+.pending { margin: 0; font-size: var(--board-meta-size); }
+
+@media (min-width: 768px) {
+  .board {
+    --board-title-size: 40px;
+    --board-table-size: 32px;
+    --board-player-size: 28px;
+    --board-meta-size: 20px;
+    --board-gap: 24px;
+    --board-pad: 24px 32px 32px;
+  }
+}
+
+/* TV screens. Roomy (up to four tables) gets the largest type; compact (more) steps down so every table stays on one screen. */
+@media (min-width: 1600px) {
+  .board {
+    --board-title-size: 40px;
+    --board-table-size: 32px;
+    --board-player-size: 28px;
+    --board-meta-size: 20px;
+    --board-small-size: 16px;
+    --board-refresh-size: 18px;
+    --board-gap: 24px;
+    --board-pad: 24px 32px 32px;
+  }
+
+  .board[data-density='roomy'] {
+    --board-title-size: 56px;
+    --board-table-size: 44px;
+    --board-player-size: 40px;
+    --board-meta-size: 28px;
+    --board-small-size: 20px;
+    --board-refresh-size: 20px;
+    --board-gap: 32px;
+    --board-pad: 32px 48px 48px;
+  }
+
+  .board[data-density='compact'] { --board-title-size: 32px; --board-table-size: 28px; --board-player-size: 24px; --board-meta-size: 18px; --board-gap: 16px; --board-pad: 20px 32px; }
+  .board[data-density='compact'] .lane { padding: 12px 16px; }
+}
