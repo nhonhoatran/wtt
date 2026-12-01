@@ -5,7 +5,7 @@
 
 ## 2026-12-01 — Match-day W3: tải và cache, bàn HQ, tự làm mới và bảng TV, VĐV trong giải, nhập tỷ số trên điện thoại (đã commit)
 
-Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: phase 16; nhóm H: phase 17, 18, 21; nhóm I: phase 22). Commit: `a9395a4` (phase 16), `2d93744` (phase 17), `c6ca751` (phase 18), `946941a` (phase 19), `85012dc` (phase 20), `4b062e5` (phase 21), `ac8c08c` (phase 22). Cả bảy phase P16–P22 đã có trong `main`; gate W3 đang chạy.
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: phase 16; nhóm H: phase 17, 18, 21; nhóm I: phase 22). Commit: `a9395a4` (phase 16), `2d93744` (phase 17), `c6ca751` (phase 18), `946941a` (phase 19), `85012dc` (phase 20), `4b062e5` (phase 21), `ac8c08c` (phase 22). Cả bảy phase P16–P22 đã có trong `main`; gate W3 xanh ngày 2026-12-01 sau bốn commit chỉ sửa test (`1bb37f4`, `c3fc659`, `32421d5`, `370bd38`): helper full-flow mở sheet "Bộ lọc" trên điện thoại, tìm hộp thoại theo chữ vì `NODE_ENV=test` làm trùng id antd, chờ bản nháp tỷ số được lưu, chờ job revalidate hoàn tất trong seed xếp hạng.
 
 ### Thêm
 - **Tag cache, gộp lượt đọc, tải matchday** (`a9395a4`, P16): vòng đời trận (`match.start`, `match.unStart`, `match.saveProgress`) gửi `results-strip` và tag VĐV hai phía, không gửi `event-*`. Tag `players-list` mới cho danh sách VĐV (`player.create` và import). Client gộp các lượt đọc API cùng key khi đang bay; micro-cache 2 giây khi Redis lỗi. Kịch bản `pnpm test:load:matchday`.
