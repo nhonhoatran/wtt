@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: schedule-change notice = A (per-browser snapshot, no migration, no email); lead: no auto-refresh on /account; order AccountPanel -> MyPlayers -> MyMatches -> Registrations -->
 
-**Status: pending**
+**Status: completed (85012dc)**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-20-account-my-matches-and-schedule-notices.md`
 Blocked by: P19 (match reader `publicPlayerSideWhere` / `toPublicPlayerMatch`, `FollowedPlayersChips`, dictionaries). Runs alone in Group J (the client dictionaries can have only one owner per group, and P19 holds them in Group I).

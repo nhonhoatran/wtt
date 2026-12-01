@@ -61,7 +61,7 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 | 17 | [HQ table board, busy-player warning](phase-17-hq-table-board-and-busy-player-warning.md) | H | completed (2d93744) |
 | 18 | [Public auto-refresh, venue board, rate limits](phase-18-public-auto-refresh-venue-board-and-rate-limits.md) | H | completed (c6ca751) |
 | 19 | [Player next match and follow](phase-19-player-next-match-and-follow.md) | I | completed (946941a) |
-| 20 | [Account my matches, schedule notices](phase-20-account-my-matches-and-schedule-notices.md) | J | pending |
+| 20 | [Account my matches, schedule notices](phase-20-account-my-matches-and-schedule-notices.md) | J | completed (85012dc) |
 | 21 | [Player-in-event console, QR check-in](phase-21-player-in-event-console-and-qr-check-in.md) (**migration**) | H | completed (4b062e5) |
 | 22 | [Phone score entry, conflict panel](phase-22-phone-score-entry-and-conflict-panel.md) | I | completed (ac8c08c) |
 
