@@ -3,7 +3,7 @@ title: "Match-day hardening and feature program"
 description: "Harden match-day writes and score entry, add match-day visibility, registration payment, format extensions, umpires and team events from the 2026-11-30 audit."
 status: in-progress
 priority: P1
-effort: "W1-W2 ~20d; full program ~80d (estimate)"
+effort: "W1-W2 ~20d (done); W3 ~15d; full program ~80d (estimate)"
 branch: main
 tags: [refactor, bugfix, feature, backend, frontend, infra, parallel]
 blockedBy: []
@@ -54,10 +54,23 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 - Root `pnpm test` 13/13 · compose config rc 0 (syntax only)
 - Not run: GitHub CI, staging, base-checkout proof that new specs fail on 206ec6b, server-hook error-tracking test
 
+## Phases (W3 match-day visibility, detailed 2026-12-01 on 9d8ed42; validated Session 2)
+| # | Phase | Group | Status |
+|---|---|---|---|
+| 16 | [Cache tags, single-flight, k6 load test](phase-16-cache-tags-single-flight-and-k6-load-test.md) | G | pending |
+| 17 | [HQ table board, busy-player warning](phase-17-hq-table-board-and-busy-player-warning.md) | H | pending |
+| 18 | [Public auto-refresh, venue board, rate limits](phase-18-public-auto-refresh-venue-board-and-rate-limits.md) | H | pending |
+| 19 | [Player next match and follow](phase-19-player-next-match-and-follow.md) | I | pending |
+| 20 | [Account my matches, schedule notices](phase-20-account-my-matches-and-schedule-notices.md) | J | pending |
+| 21 | [Player-in-event console, QR check-in](phase-21-player-in-event-console-and-qr-check-in.md) (**migration**) | H | pending |
+| 22 | [Phone score entry, conflict panel](phase-22-phone-score-entry-and-conflict-panel.md) | I | pending |
+
+Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 each own the client dictionaries in their group, so they sit in separate groups. P19 needs P16 + P18; P20 needs P19; P22 needs P17. UI rules: [W3 checklist](ui-consistency-checklist-w3.md). Ownership: [matrix § W3](file-ownership-matrix.md#w3--match-day-visibility-groups-g--j). Planner notes: [report](reports/planner-261201-w3-detailing.md).
+
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
 |---|---|
-| W3 match-day visibility | 16 cache tags + single-flight + k6 (B-F3, F20 tags; add `resultsStrip` to match.start/unStart/saveProgress tags — P09 review M1; measure P09's +3 format lookups per card query) · 17 HQ table board + busy-player warning (F04) · 18 public auto-refresh + venue TV board + match-day rate limits (F05) · 19 player next match + follow (F07) · 20 account my-matches + schedule notices (F08) · 21 player-in-event console + QR check-in (F12) · 22 phone score entry + conflict panel (F02, F11) |
+| W3 match-day visibility | detailed above (phases 16–22) |
 | W4 registration | 23 payment backend (fees, VietQR, private receipts, confirm, expiry sweep, refund flag) · 24 payment UI (account + admin inbox) · 25 doubles pairing for new players · 26 dynamic registration form |
 | W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
@@ -86,3 +99,7 @@ Confirmed defaults: rule lock without draw snapshot; "Bắt đầu" primary + fi
 Lead decisions (technical, recorded in each phase marker): P08 fingerprint hashes plan-relevant fields only (score saves no longer make apply STALE); P07 may inject a failure into `MatchQueryService.detail` (DB/Redis stay real); P06 `skipIfClean` opt-in; P03 `statement_timeout` after the W3 k6 run; P05 parser in competition-engine; P12 internal uptime monitor; P13 7 local dumps, off-site/encryption as owner tasks. Left for W8: worker-side revalidate producers, withdrawal-walkover stored totals, remaining 60 s polls that keep sessions alive.
 
 Open for later waves: W4 pay-then-approve vs approve-then-pay; W7 team match formats; production DSN provider; organizer answers on third-place match and team events.
+
+### Session 2 — 2026-12-01 (W3, red team skipped)
+User answers (7 questions, all recommended options): HQ board = hub tab "Bàn", opens by default while ONGOING (P17) · TV board public + cached, one grid, "Sau N trận" (P18) · rate limits: no code, match-day runbook raises `public.rateLimit.maxRequests` ~3000 (P18) · follow without login in localStorage, chips on `/players` + `/account` (P19) · schedule-change notice per-browser, no migration/email (P20) · check-in per event at the desk by name, sheet QR opens the match, no scanner (P21) · quick score mode on phones only (P22).
+Lead decisions: W3 checklist extractions approved (200-line rule); refresh period = matchday TTL; empty "Trận kế tiếp" shown; no auto-refresh on `/account`; single-flight per process (replicas unknown); k6 200 VUs. Execution/git rules from Session 1 carry over.
