@@ -88,13 +88,19 @@ it('publishes through the real admin API and BullMQ worker then refreshes the wa
   expect(html).toContain('<strong>827</strong>');
   expect(html).not.toContain('Cập nhật ngày 01/06/2020');
   expect(elapsedMs).toBeLessThanOrEqual(10_000);
-  expect(await queue.getCompletedCount()).toBeGreaterThan(0);
+  // BullMQ counts a job completed only after its processor returns; the HTML can flip a moment earlier, so wait for it.
+  let completedJobs = 0;
+  const completionDeadline = performance.now() + 10_000;
+  while ((completedJobs = await queue.getCompletedCount()) === 0 && performance.now() < completionDeadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  expect(completedJobs).toBeGreaterThan(0);
   const outputFile = (process.env.E2E_PUBLISH_PROBE_FILE ?? 'test-results/public-ranking-publish-refresh.json')
     .replaceAll('{pid}', String(process.pid));
   await mkdir(path.dirname(outputFile), { recursive: true });
   await writeFile(outputFile, JSON.stringify({
     fromDate: '2020-06-01', toDate: '2020-07-01', fromPoints: 137, toPoints: 827,
-    elapsedMs, limitMs: 10_000, completedRevalidationJobs: await queue.getCompletedCount(),
+    elapsedMs, limitMs: 10_000, completedRevalidationJobs: completedJobs,
     workflow: 'real admin publish -> isolated BullMQ revalidation worker -> warmed SSR HTML',
   }, null, 2));
 }, 60_000);
