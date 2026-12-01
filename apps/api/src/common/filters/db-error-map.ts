@@ -6,7 +6,8 @@ export const DB_BUSY_RETRY_AFTER_SECONDS = 2;
 const DEADLOCK_OR_SERIALIZATION = new Set(['40P01', '40001']);
 const DB_BUSY_PRISMA_CODES = new Set(['P2028', 'P2024', 'P2037']);
 // too_many_connections, cannot_connect_now
-const DB_BUSY_SQLSTATES = new Set(['53300', '57P03']);
+/** 57014 (statement timeout or cancel): a slow query is not a write conflict, so it is a retryable busy answer. */
+const DB_BUSY_SQLSTATES = new Set(['53300', '57P03', '57014']);
 const POOL_TIMEOUT_MESSAGE = /timeout exceeded when trying to connect|Connection terminated due to connection timeout/i;
 const SQLSTATE = /^[0-9A-Z]{5}$/;
 const PRISMA_CODE = /^P\d{4}$/;
@@ -73,9 +74,6 @@ export function mapDbError(error: unknown): ErrorResult | null {
   }
   if (sqlState === '55P03') {
     return { status: 409, body: errorBody('CONCURRENT_UPDATE_RETRY', 'Dữ liệu đang được thao tác khác giữ. Thử lại sau giây lát'), logDetail };
-  }
-  if (sqlState === '57014') {
-    return { status: 409, body: errorBody('CONCURRENT_UPDATE_RETRY', 'Truy vấn quá chậm hoặc đã bị hủy. Thử lại sau giây lát'), logDetail };
   }
   const message = (error as DbErrorShape).message;
   if ((prismaCode && DB_BUSY_PRISMA_CODES.has(prismaCode)) || (sqlState && DB_BUSY_SQLSTATES.has(sqlState)) || (typeof message === 'string' && POOL_TIMEOUT_MESSAGE.test(message))) {

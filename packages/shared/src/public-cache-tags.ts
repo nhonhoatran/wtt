@@ -21,6 +21,8 @@ export const publicCacheTags = {
   match: (eventSlug: string, matchNo: number) => join('match', eventSlug, matchNo),
   resultsStrip: () => 'results-strip',
   players: () => 'players',
+  /** Players list only: a new player has no match, bracket or ranking row yet, so match-day pages stay warm. */
+  playersList: () => 'players-list',
   player: (playerSlug: string) => join('player', playerSlug),
   rankings: () => 'rankings',
   ranking: (listCode: string) => join('ranking', listCode),

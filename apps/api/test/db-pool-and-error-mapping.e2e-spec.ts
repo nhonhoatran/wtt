@@ -85,6 +85,13 @@ describe('real database failures map to retryable responses', () => {
     expect(toErrorBody(error)).toMatchObject({ status: 503, body: { error: { code: 'DB_BUSY_RETRY' } } });
   });
 
+  it('a query beyond statement_timeout (57014) -> 503 DB_BUSY_RETRY + Retry-After, not a write conflict', async () => {
+    const client = tightClient({ connectTimeoutMs: 5_000, statementTimeoutMs: 200 });
+    const error = await client.$queryRaw`SELECT pg_sleep(2)`.then(() => undefined, (failure: unknown) => failure);
+    expect(error).toBeInstanceOf(Error);
+    expect(toErrorBody(error)).toMatchObject({ status: 503, body: { error: { code: 'DB_BUSY_RETRY' } }, headers: { 'Retry-After': '2' } });
+  });
+
   it('advisory-lock wait beyond lock_timeout -> 409 CONCURRENT_UPDATE_RETRY', async () => {
     const holder = tightClient();
     const waiter = tightClient();

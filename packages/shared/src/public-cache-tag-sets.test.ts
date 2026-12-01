@@ -9,7 +9,7 @@ describe('entryChangeTags', () => {
     expect(tags.every(isValidCacheTag)).toBe(true);
   });
 
-  it('adds the players list only when asked', () => {
-    expect(entryChangeTags({ eventSlug: 'g', subEventCodes: [], playerSlugs: [], includePlayersList: true })).toEqual(['event-g', 'players']);
+  it('adds the players-list tag, not the players catch-all, only when asked', () => {
+    expect(entryChangeTags({ eventSlug: 'g', subEventCodes: [], playerSlugs: [], includePlayersList: true })).toEqual(['event-g', 'players-list']);
   });
 });

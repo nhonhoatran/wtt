@@ -52,6 +52,8 @@ export interface ScheduleTagContext {
   matchNos?: number[];
   /** Sub-events of those matches: bracket and group pages show each match's time and table. */
   subEventCodes?: string[];
+  /** Public slugs (both forms) of the players on those matches: their profile and results pages show the slot. */
+  playerSlugs?: string[];
 }
 
 export interface VenueTableTagContext {

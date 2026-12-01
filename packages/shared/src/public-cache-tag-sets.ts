@@ -5,7 +5,7 @@ export interface EntryChangeTagContext {
   /** Every sub-event code whose draw or groups may show the changed entries. */
   subEventCodes: string[];
   playerSlugs: string[];
-  /** True when players were created, so the public players list changes too. */
+  /** True when players were created, so the public players list changes too (not the match-day pages). */
   includePlayersList?: boolean;
 }
 
@@ -13,6 +13,6 @@ export interface EntryChangeTagContext {
 export const entryChangeTags = (c: EntryChangeTagContext): string[] => [
   t.event(c.eventSlug),
   ...c.subEventCodes.flatMap((code) => [t.draw(c.eventSlug, code), t.groups(c.eventSlug, code)]),
-  ...(c.includePlayersList ? [t.players()] : []),
+  ...(c.includePlayersList ? [t.playersList()] : []),
   ...c.playerSlugs.map(t.player),
 ];

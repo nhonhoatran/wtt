@@ -81,7 +81,8 @@ describe('public cache refresh is queued after admin writes (real Postgres + Red
 
   it('queues the player, event and draw tags for entry writes and a player rename', async () => {
     const player = await createPlayer(kit, admin, fx, { fullName: `Lam Moi ${tag}`, gender: 'MALE' });
-    await expectQueued(startedAt, 'players', `player-${player.slug}`);
+    await expectQueued(startedAt, 'players-list', `player-${player.slug}`);
+    expect((await queuedTags(startedAt)).has('players'), 'a new player must not flush the players catch-all').toBe(false);
 
     const entry = await kit.write('post', `${API}/sub-events/${fx.subEvents.MS}/entries`, admin, { playerIds: [player.id] }).expect(201);
     expect(entry.body.warnings ?? []).toEqual([]);

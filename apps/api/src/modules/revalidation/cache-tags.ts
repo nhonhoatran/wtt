@@ -78,6 +78,9 @@ const subEventUsageTags = (c: SubEventUsageTagContext) => [
   ...c.events.flatMap((e) => eventVisibilityTags({ eventSlugs: [e.eventSlug], subEventCodes: e.subEventCodes, matchNos: e.matchNos })),
 ];
 
+/** A new player has no match, bracket or ranking row yet: only the players list (and the player's own page) changes. */
+const playerCreateTags = (c: PlayerTagContext) => [t.playersList(), ...c.playerSlugs.map(t.player)];
+
 const rankingListTags = (c: RankingListTagContext) => [t.rankings(), t.players(), ...c.codes.map(t.ranking)];
 
 const scheduleTags = (c: ScheduleTagContext) => [
@@ -85,6 +88,7 @@ const scheduleTags = (c: ScheduleTagContext) => [
   t.schedule(c.eventSlug),
   ...(c.subEventCodes ?? []).flatMap((code) => [t.draw(c.eventSlug, code), t.groups(c.eventSlug, code)]),
   ...(c.matchNos ?? []).map((no) => t.match(c.eventSlug, no)),
+  ...(c.playerSlugs ?? []).map(t.player),
 ];
 
 const matchTags = (c: MatchTagContext) => [
@@ -95,7 +99,11 @@ const matchTags = (c: MatchTagContext) => [
   ...c.matchNos.map((no) => t.match(c.eventSlug, no)),
 ];
 
-const matchWithPlayerTags = (c: MatchTagContext) => [...matchTags(c), ...c.playerSlugs.map(t.player)];
+/**
+ * Start, un-start and save-progress change the live card, bracket, schedule and strip but never the OFFICIAL-only event header,
+ * so `event-<slug>` stays warm during play. One builder keeps saveProgress a superset of start.
+ */
+const matchLifecycleTags = (c: MatchTagContext) => [...matchTags(c).filter((tag) => tag !== t.event(c.eventSlug)), t.resultsStrip(), ...c.playerSlugs.map(t.player)];
 
 const matchResultTags = (c: MatchTagContext) => [...matchTags(c), t.resultsStrip(), ...c.playerSlugs.map(t.player)];
 
@@ -116,9 +124,9 @@ const drawTags = (c: DrawTagContext) => [
  * Mutations added in later phases register here (route coverage test: later part of phase 07).
  */
 export const CACHE_TAGS = {
-  'match.start': matchWithPlayerTags,
-  'match.unStart': matchWithPlayerTags,
-  'match.saveProgress': matchWithPlayerTags,
+  'match.start': matchLifecycleTags,
+  'match.unStart': matchLifecycleTags,
+  'match.saveProgress': matchLifecycleTags,
   'match.confirm': matchResultTags,
   'match.amend': matchResultTags,
   'match.reopen': matchResultTags,
@@ -158,7 +166,7 @@ export const CACHE_TAGS = {
   'entry.create': (c: EntryChangeTagContext) => entryChangeTags(c),
   'entry.update': (c: EntryChangeTagContext) => entryChangeTags(c),
   'entry.bulk': (c: EntryChangeTagContext) => entryChangeTags(c),
-  'player.create': playerTags,
+  'player.create': playerCreateTags,
   'player.update': playerTags,
   'player.merge': playerTags,
   'settings.update': () => [t.settings()],

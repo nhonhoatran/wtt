@@ -17,6 +17,7 @@ describe('mapDbError', () => {
     ['P2037 too many connections', prismaError('P2037')],
     ['raw 53300 too many connections', prismaError('P2010', withCause('53300'))],
     ['raw 57P03 cannot connect now', prismaError('P2010', withCause('57P03'))],
+    ['statement timeout P2010/57014 (a slow query is not a write conflict)', prismaError('P2010', withCause('57014'))],
   ])('%s -> 503 DB_BUSY_RETRY with Retry-After', (_label, error) => {
     expect(mapDbError(error)).toMatchObject({
       status: 503,
@@ -29,7 +30,6 @@ describe('mapDbError', () => {
   it.each([
     ['raw lock timeout P2010/55P03', prismaError('P2010', withCause('55P03')), 'Dữ liệu đang được thao tác khác giữ'],
     ['model write lock timeout P2039/55P03', prismaError('P2039', withCause('55P03')), 'Dữ liệu đang được thao tác khác giữ'],
-    ['statement timeout P2010/57014', prismaError('P2010', withCause('57014')), 'Truy vấn quá chậm'],
     ['serialization failure P2010/40001', prismaError('P2010', withCause('40001')), 'Có thao tác khác đang ghi cùng lúc'],
     ['deadlock P2010/40P01', prismaError('P2010', withCause('40P01')), 'Có thao tác khác đang ghi cùng lúc'],
     ['P2034', prismaError('P2034'), 'Có thao tác khác đang ghi cùng lúc'],

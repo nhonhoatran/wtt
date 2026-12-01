@@ -20,7 +20,8 @@ export const API_DB_POOL_DEFAULTS: DbPoolDefaults = {
   idleTimeoutMs: 10_000,
   lockTimeoutMs: 10_000,
   idleInTxTimeoutMs: 60_000,
-  statementTimeoutMs: 0,
+  // Measured in the P16 k6 run: API p99 < 1.5 s and no request > 5 s, so a 15 s cap only stops runaway queries. API_DB_STATEMENT_TIMEOUT_MS=0 turns it off.
+  statementTimeoutMs: 15_000,
 };
 
 /** Worker: one shared client sized for the DB-using concurrency (2+1+1+2+2); jobs carry their own tx bounds. */

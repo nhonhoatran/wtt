@@ -10,7 +10,7 @@ describe('dbPoolEnvShape', () => {
   it('applies API defaults when nothing is set', () => {
     expect(parseEnv(api, {})).toEqual({
       DB_POOL_MAX: 10, DB_POOL_CONNECT_TIMEOUT_MS: 2000, DB_POOL_IDLE_TIMEOUT_MS: 10000,
-      DB_LOCK_TIMEOUT_MS: 10000, DB_IDLE_IN_TX_TIMEOUT_MS: 60000, DB_STATEMENT_TIMEOUT_MS: 0,
+      DB_LOCK_TIMEOUT_MS: 10000, DB_IDLE_IN_TX_TIMEOUT_MS: 60000, DB_STATEMENT_TIMEOUT_MS: 15000,
     });
   });
 

@@ -96,7 +96,7 @@ export const getRankingList = cache((code: string, query = '', searching = false
 );
 
 export const getPlayerList = cache((query = '', searching = false) =>
-  publicGet<PublicPlayerList>(`/players${query}`, { tags: [tags.players(), tags.rankings(), tags.settings()], policy: searching ? 'none' : 'standard' }),
+  publicGet<PublicPlayerList>(`/players${query}`, { tags: [tags.players(), tags.playersList(), tags.rankings(), tags.settings()], policy: searching ? 'none' : 'standard' }),
 );
 
 export const getPlayerProfile = cache((slug: string) =>
@@ -118,11 +118,11 @@ export const getEventRankingPoints = cache((slug: string) =>
 );
 
 export const getArticles = cache((query: string, searching = false) =>
-  publicGet<PublicArticleList>(`/articles${query}`, { tags: ['articles', 'settings'], policy: searching ? 'none' : 'standard' }),
+  publicGet<PublicArticleList>(`/articles${query}`, { tags: [tags.articles(), tags.settings()], policy: searching ? 'none' : 'standard' }),
 );
 
 export const getArticle = cache((slug: string) =>
-  publicGet<PublicArticle>(`/articles/${slug}`, { tags: ['articles', `article-${slug}`], policy: 'standard' }),
+  publicGet<PublicArticle>(`/articles/${slug}`, { tags: [tags.articles(), tags.article(slug)], policy: 'standard' }),
 );
 
 export const getVideos = cache((query = '', searching = false) =>
@@ -130,19 +130,19 @@ export const getVideos = cache((query = '', searching = false) =>
 );
 
 export const getVideo = cache((slug: string) =>
-  publicGet<PublicVideo>(`/videos/${slug}`, { tags: ['videos', `video-${slug}`], policy: 'standard' }),
+  publicGet<PublicVideo>(`/videos/${slug}`, { tags: [tags.videos(), tags.video(slug)], policy: 'standard' }),
 );
 
 export const getStaticPage = cache((slug: string) =>
-  publicGet<PublicStaticPage>(`/pages/${slug}`, { tags: ['pages', `page-${slug}`], policy: 'standard' }),
+  publicGet<PublicStaticPage>(`/pages/${slug}`, { tags: [tags.pages(), tags.page(slug)], policy: 'standard' }),
 );
 
 export const getFooter = cache(() =>
-  publicGet<PublicFooter>('/footer', { tags: ['pages', 'sponsors'], policy: 'standard' }),
+  publicGet<PublicFooter>('/footer', { tags: [tags.pages(), tags.sponsors()], policy: 'standard' }),
 );
 
 export const getHomeContent = cache(() =>
-  publicGet<PublicHome>('/home', { tags: ['home', 'articles', 'videos', 'sponsors', 'events', 'rankings', 'settings'], policy: 'matchday' }),
+  publicGet<PublicHome>('/home', { tags: [tags.home(), tags.articles(), tags.videos(), tags.sponsors(), tags.events(), tags.rankings(), tags.settings()], policy: 'matchday' }),
 );
 
 export const getEventContent = cache((slug: string) =>

@@ -6,7 +6,7 @@ import type { PlayerTagContext, VenueTableTagContext } from './cache-tags.js';
 type Db = Pick<Prisma.TransactionClient, 'subEvent' | 'entry' | 'player' | 'match'>;
 
 /** Refresh both legacy links and the opaque public profile identifier. */
-const profileSlugs = (player: { id: string; slug: string }) => [player.slug, publicPlayerSlug(player.id)];
+export const profileSlugs = (player: { id: string; slug: string }) => [player.slug, publicPlayerSlug(player.id)];
 
 const entriesOfPlayers = (playerIds: string[]): Prisma.EntryWhereInput => ({
   competitor: { OR: [{ playerId: { in: playerIds } }, { pair: { OR: [{ playerAId: { in: playerIds } }, { playerBId: { in: playerIds } }] } }] },

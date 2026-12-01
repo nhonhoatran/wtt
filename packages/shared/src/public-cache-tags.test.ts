@@ -6,6 +6,8 @@ describe('publicCacheTags', () => {
     expect(publicCacheTags.match('giai-mo-rong-2026', 34)).toBe('match-giai-mo-rong-2026-34');
     expect(publicCacheTags.draw('giai-2026', 'MS')).toBe('draw-giai-2026-MS');
     expect(publicCacheTags.resultsStrip()).toBe('results-strip');
+    expect(publicCacheTags.playersList()).toBe('players-list');
+    expect(isValidCacheTag(publicCacheTags.playersList())).toBe(true);
   });
 
   it('refuses parts that could break the tag', () => {

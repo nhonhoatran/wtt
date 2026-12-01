@@ -106,7 +106,8 @@ describe('import commit: locked draws and public refresh (real Postgres + Redis,
     expect(await entryCount('WS')).toBe(1);
     const player = await kit.prisma.player.findFirstOrThrow({ where: { fullName: { contains: `Ghi De ${tag}` } }, select: { slug: true } });
     const tags = enqueueRevalidate.mock.calls[0]![0];
-    expect(tags).toEqual(expect.arrayContaining([`event-${fixture.slug}`, `draw-${fixture.slug}-WS`, `groups-${fixture.slug}-WS`, 'players', `player-${player.slug}`]));
+    expect(tags).toEqual(expect.arrayContaining([`event-${fixture.slug}`, `draw-${fixture.slug}-WS`, `groups-${fixture.slug}-WS`, 'players-list', `player-${player.slug}`]));
+    expect(tags).not.toContain('players');
     expect(tags.every(isValidCacheTag)).toBe(true);
     expect(tags).not.toContain(`draw-${fixture.slug}-MS`);
   }, 30_000);
