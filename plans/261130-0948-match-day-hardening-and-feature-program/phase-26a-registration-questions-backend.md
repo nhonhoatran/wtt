@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q5 A (short text, paragraph, single choice, yes/no, phone; required flag; max 10) and Q6 A (one set per event; answers to BTC review, Excel export per sub-event and the registrant; never public, never in mail). The "If Q5/Q6 = B/C" branches are not built -->
 
-**Status: pending** · **Schema migration: YES** (additive: `Event.registrationQuestions` JSONB default `[]`, `Registration.answers` JSONB NULL)
+**Status: completed (61bae2c)** · **Schema migration: YES** (additive: `Event.registrationQuestions` JSONB default `[]`, `Registration.answers` JSONB NULL)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-26a-registration-questions-backend.md`
 Blocked by: P25a (M; same API/shared/schema files). Parallel with: P25b (UI only). Sole owner of `packages/db/**`, `packages/shared/**` and the API in N.
@@ -82,7 +82,7 @@ pnpm --filter @kamito/client typecheck && pnpm --filter @kamito/admin typecheck
 Not while P25b runs its Playwright suite (shared `_test` DB).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] migration + schemas · [ ] event write + diff · [ ] context/submit/views · [ ] export · [ ] e2e green
+- [x] F tests red on HEAD · [x] migration + schemas · [x] event write + diff · [x] context/submit/views · [x] export · [x] e2e green
 
 ## Success Criteria
 - An organizer can ask "Size áo" / "Số điện thoại" per event, require it, and download the answers per sub-event; nobody but BTC and the registrant sees them.
