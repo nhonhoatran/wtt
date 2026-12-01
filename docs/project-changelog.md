@@ -5,7 +5,7 @@
 
 ## 2026-12-01 — Match-day W3: tải và cache, bàn HQ, tự làm mới và bảng TV, VĐV trong giải, nhập tỷ số trên điện thoại (đã commit)
 
-Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: phase 16; nhóm H: phase 17, 18, 21; nhóm I: phase 22). Commit: `a9395a4` (phase 16), `2d93744` (phase 17), `c6ca751` (phase 18), `4b062e5` (phase 21), `ac8c08c` (phase 22). Phase 19 và 20 đang làm, chưa merge vào `main`.
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: phase 16; nhóm H: phase 17, 18, 21; nhóm I: phase 22). Commit: `a9395a4` (phase 16), `2d93744` (phase 17), `c6ca751` (phase 18), `946941a` (phase 19), `85012dc` (phase 20), `4b062e5` (phase 21), `ac8c08c` (phase 22). Cả bảy phase P16–P22 đã có trong `main`; gate W3 đang chạy.
 
 ### Thêm
 - **Tag cache, gộp lượt đọc, tải matchday** (`a9395a4`, P16): vòng đời trận (`match.start`, `match.unStart`, `match.saveProgress`) gửi `results-strip` và tag VĐV hai phía, không gửi `event-*`. Tag `players-list` mới cho danh sách VĐV (`player.create` và import). Client gộp các lượt đọc API cùng key khi đang bay; micro-cache 2 giây khi Redis lỗi. Kịch bản `pnpm test:load:matchday`.
@@ -14,8 +14,11 @@ Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: pha
 - **Tự làm mới và bảng TV** (`c6ca751`, P18): `AutoRefresh` trên trang giải và trang trận của giải đang diễn ra. Bảng TV `/events/:slug/board?session=` (kiosk, `noindex`). Proxy trả `Refresh` khi GET bị 429.
 - **VĐV trong giải và điểm danh** (`4b062e5`, P21): drawer "VĐV trong giải" trong hub; `GET` và `POST /admin/events/:eventId/players...`; bảng `EventCheckIn`; audit `event.checkIn`. QR trên phiếu trận mở đúng trận trong màn nhập tỷ số.
 - **Nhập tỷ số trên điện thoại** (`ac8c08c`, P22): một dòng mỗi ván, công tắc nhập nhanh, dán "11-5", panel xung đột 409 (giữ bản đã lưu hoặc sửa theo bản của mình), "Chốt lúc … bởi …", hộp xác nhận khi thoát lúc đang nhập dở, bộ lọc dạng bottom sheet.
+- **Trận kế tiếp và theo dõi VĐV** (`946941a`, P19): `GET /public/players/:slug/upcoming` (tối đa 3 trận, LIVE trước; `null` khi VĐV không có hồ sơ công khai). Mục "Trận kế tiếp" trên hồ sơ với tự làm mới theo ngày thi đấu. Nút "Theo dõi" lưu trong trình duyệt (`localStorage`, không đăng nhập, tối đa 20 VĐV), chip "VĐV đang theo dõi" trên `/players`.
+- **Lịch thi đấu của tôi và báo đổi lịch** (`85012dc`, P20): `GET /public/account/matches` (session, `no-store`) gồm trận LIVE/SCHEDULED và kết quả 7 ngày gần nhất của VĐV đã liên kết. Mục "Lịch thi đấu của tôi" trên `/account`. Ghi chú "Đổi giờ" / "Đổi bàn" theo từng trình duyệt (`kamito.seenSchedule`, tối đa 200 trận), không có email. Liên kết hồ sơ trong danh sách claim dùng `profileSlug` (`p-<UUID>`).
 
 ### Đổi
+- `formatMatchTime` tiếng Việt in `dd/MM HH:mm` (trước: `HH:mm dd-MM`). Tiếng Anh giữ nguyên. Ảnh hưởng thẻ trận, bảng trận, sidebar, ô nhánh, lịch session và bảng TV. Chỉ là định dạng hiển thị, không đổi dữ liệu API.
 - `API_DB_STATEMENT_TIMEOUT_MS` mặc định 15 000 ms cho API (`0` tắt). Worker vẫn 0.
 - `57014` (quá `statement_timeout`) từ 409 `CONCURRENT_UPDATE_RETRY` thành 503 `DB_BUSY_RETRY` kèm `Retry-After: 2`.
 - Dải kết quả làm mới khi bắt đầu, hủy bắt đầu và lưu tạm; trước đây chờ TTL.
@@ -25,6 +28,7 @@ Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: pha
 - Deploy client cùng lúc hoặc trước API, vì API mới gửi tag `players-list`.
 - Trước ngày thi đấu, nâng `public.rateLimit.maxRequests` và làm preflight theo [vận hành ngày thi đấu](./matchday-runbook.md).
 - Cảnh báo bận là gợi ý: hai lần bắt đầu gần như đồng thời có thể cùng không thấy cảnh báo.
+- P19 và P20 không có migration. Dữ liệu theo dõi và ghi chú đổi lịch chỉ nằm trong trình duyệt; xóa dữ liệu trình duyệt thì mất, và không đồng bộ giữa các máy.
 - Số đo tải chạy trên máy phát triển, chỉ tham khảo. Traefik và staging chưa kiểm.
 
 ## 2026-11-30 — Match-day hardening, nhóm D và E: nhập tỷ số, làm mới danh sách, cảnh báo job, sao lưu, CI Playwright (đã commit)

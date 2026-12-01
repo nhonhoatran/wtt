@@ -1,5 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
+> Bổ sung 2026-12-01 (W3, P19–P20): trận kế tiếp và theo dõi VĐV trên hồ sơ và `/players`; lịch thi đấu của tôi và báo đổi giờ/bàn trên `/account`; giờ tiếng Việt in `dd/MM HH:mm`. Xem [mục Trận kế tiếp và theo dõi](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) và [mục Tài khoản: trận của tôi](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
 > Bổ sung 2026-12-01 (W3, P18): tự làm mới trang giải đang diễn ra, bảng TV `/events/:slug/board`, Refresh khi bị giới hạn tốc độ; xem [mục Tự làm mới và bảng TV](#tự-làm-mới-và-bảng-tv-w3-p18). Dải kết quả làm mới khi bắt đầu/lưu/hủy trận (W3, P16).
 > Bổ sung 2026-11-28 (phase 09): tài khoản người xem và sáu trang tài khoản, xem [mục Tài khoản người xem](#tài-khoản-người-xem). Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
 > Bổ sung phase 12: metadata Twitter, JSON-LD `SportsEvent` và header bảo mật đã có trong mã nguồn. CSP vẫn là report-only; chưa có báo cáo vi phạm staging để nghiệm thu chuyển sang enforce.
@@ -18,6 +19,8 @@
 - [Xếp hạng và hồ sơ VĐV (phase 10)](#xếp-hạng-và-hồ-sơ-vđv-phase-10)
 - [Tài khoản người xem](#tài-khoản-người-xem)
 - [Tự làm mới và bảng TV (W3, P18)](#tự-làm-mới-và-bảng-tv-w3-p18)
+- [Trận kế tiếp và theo dõi VĐV (W3, P19)](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19)
+- [Tài khoản: trận của tôi và báo đổi lịch (W3, P20)](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -109,14 +112,14 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/events/:slug/players` | — | — | Chỉ chuyển hướng |
 | `/rankings` | `kind` (`singles`, `doubles`) | `getRankings` | Top N theo bảng đang bật, N lấy từ setting |
 | `/rankings/:listCode` | `q`, `club`, `page` | `getRankingList` | Kỳ đã công bố mới nhất, giữ hạng gốc khi lọc; `q` có → không cache |
-| `/players` | `q`, `gender`, `club`, `page`, `sort=name|rank` | `getPlayerList` | Chỉ hồ sơ đang hoạt động, công khai và chưa gộp; `q` có → không cache |
-| `/players/:slug` | `page` (kết quả) | `getPlayerProfile`, `getPlayerResults` | URL chuẩn `p-<UUID>`; slug cũ/đã gộp chuyển 301 tới hồ sơ đích công khai |
+| `/players` | `q`, `gender`, `club`, `page`, `sort=name|rank` | `getPlayerList` | Chỉ hồ sơ đang hoạt động, công khai và chưa gộp; `q` có → không cache. Đầu trang có chip VĐV đang theo dõi (theo trình duyệt) |
+| `/players/:slug` | `page` (kết quả) | `getPlayerProfile`, `getPlayerResults`, `getPlayerUpcoming` | URL chuẩn `p-<UUID>`; slug cũ/đã gộp chuyển 301 tới hồ sơ đích công khai. Có mục "Trận kế tiếp" và nút theo dõi |
 | `/news` | `category`, `page` | `getArticles` | Lọc và phân trang SSR; khi lọc chuyên mục thì không cache |
 | `/news/:slug` | — | `getArticle` | Nội dung rich text đã sanitize |
 | `/videos` | `page` | `getVideos` | Phân trang SSR |
 | `/videos/:slug` | — | `getVideo` | Iframe chỉ tải sau khi người dùng bấm phát |
 | `/pages/:slug` | — | `getStaticPage` | Trang tĩnh đã công bố |
-| `/account` | — | `getPublicSession` (`lib/public-auth/public-session.ts`) | Cần đăng nhập; không có phiên thì chuyển về `sign-in`. Không cache, `noindex` |
+| `/account` | — | `getPublicSession` (`lib/public-auth/public-session.ts`), `getMyMatches` (`lib/public-account/account-loaders.ts`) | Cần đăng nhập; không có phiên thì chuyển về `sign-in`. Không cache, `noindex`. Có mục "Lịch thi đấu của tôi" |
 | `/account/register/:eventSlug` | — | `getRegistrationContext` (`lib/public-account/account-loaders.ts`) | Cần đăng nhập; không có phiên thì chuyển `sign-in?next=`. Slug không có giải thì 404. `noindex`, không cache |
 | `/sign-in`, `/sign-up`, `/forgot-password` | — | Server Action (`lib/public-auth/`) | Form tài khoản người xem. `noindex`, không cache |
 | `/verify-email`, `/reset-password` | — | Server Action, token đọc từ `#token=` | Token nằm ở fragment. `noindex`, không cache |
@@ -212,6 +215,7 @@ Tiền tố `/api/v1/public`. Các API đọc nội dung dùng `GET`, `@Public()
 | `players` | `q`, `gender`, `club`, `page`, `sort=name|rank`; tìm, sắp xếp trước phân trang ở PostgreSQL |
 | `players/:slug` | Hồ sơ và hạng hiện tại; slug cũ/đã gộp trả `{redirectTo}` là slug chuẩn |
 | `players/:slug/results` | `page`; chỉ trận `OFFICIAL`, không BYE, không void, trong giải và draw công khai |
+| `players/:slug/upcoming` | Tối đa 3 trận, LIVE trước; `data` là `null` khi VĐV không có hồ sơ công khai. Xem [Trận kế tiếp](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) |
 | `events/:slug/ranking-points` | Quy tắc điểm theo vòng có `effectiveFrom <= endDate`, chọn phiên bản mới nhất cho từng ô |
 | `articles`, `articles/:slug` | Lọc chuyên mục, phân trang server; chỉ trả bài `PUBLISHED` đã tới giờ đăng |
 | `videos`, `videos/:slug` | Phân trang server; dữ liệu video dùng provider và mã nhúng đã kiểm tra phía API |
@@ -385,6 +389,67 @@ Bảng TV công khai cho một session trên một lưới: mỗi bàn một là
 Trình duyệt cũ không hỗ trợ `:has` sẽ vẫn thấy header và footer. Không có lỗi dữ liệu, chỉ là bố cục khác.
 
 Vận hành (giới hạn tốc độ, tải lại TV, preflight): [matchday-runbook](./matchday-runbook.md).
+
+## Trận kế tiếp và theo dõi VĐV (W3, P19)
+
+Nguồn: `apps/api/src/modules/public-players/public-player-upcoming.query.ts`, `apps/client/src/components/players/{player-upcoming-section,follow-player-button,followed-players-chips}.tsx`, `apps/client/src/lib/followed-players.ts`. Test: `apps/api/test/public-player-upcoming.e2e-spec.ts`, `apps/client/tests/e2e/player-next-match-and-follow.spec.ts`, `apps/client/tests/unit/followed-players.test.ts`.
+
+### Trận kế tiếp
+
+| Mục | Quy định |
+|---|---|
+| API | `GET /public/players/:slug/upcoming`, kiểm `SsrInternalGuard`. Trả `{ data: { items } }`, hoặc `{ data: null }` khi VĐV không có hồ sơ công khai (không hoạt động, ẩn, đã gộp, hoặc không tồn tại) |
+| Phạm vi | Trận công khai, không void, không BYE. Chỉ tính phía có entry `CONFIRMED` của VĐV, nên VĐV đã rút không thấy trận |
+| Thứ tự và số lượng | LIVE trước, rồi `scheduledAt` tăng dần (không có giờ xuống cuối). Tối đa 3 trận |
+| Ngày | Trận `SCHEDULED` chỉ hiện khi `endDate` của giải không trước hôm qua (theo UTC). Trận `LIVE` luôn hiện |
+| Loader | `getPlayerUpcoming` (`lib/public-data.ts`), tag `player(slug)`, `players`, `events`, `settings`, policy `matchday` |
+| Hiển thị | Mục "Trận kế tiếp" trên hồ sơ, trước phần kết quả. Không có trận thì hiện `matches.empty.upcoming` |
+| Lỗi | Lỗi đọc thì mục này hiện trống; kết quả và các mục khác vẫn hiện |
+| Tự làm mới | `AutoRefresh` chỉ khi có trận LIVE, hoặc trận dự kiến hôm nay theo múi giờ của giải |
+
+### Theo dõi (không cần đăng nhập)
+
+| Mục | Quy định |
+|---|---|
+| Nơi lưu | `localStorage`, khóa `kamito.followedPlayers`: mảng `{ slug, name }`, mới nhất trước, tối đa 20. Chỉ ở trình duyệt đó; không cookie, không server |
+| Nút | "Theo dõi" trên hồ sơ, nhãn không đổi. Trạng thái theo `aria-pressed` và kiểu tô đậm; đang theo dõi thì có dấu ✓ |
+| Tên | Tên lưu được làm mới mỗi lần mở hồ sơ. Sau khi VĐV đổi tên, chip chỉ đổi khi có người mở hồ sơ đó |
+| Đồng bộ | Các tab cùng trình duyệt cập nhật qua sự kiện `storage` |
+| Chip | "VĐV đang theo dõi" đầu `/players`, và dưới "Lịch thi đấu của tôi" trên `/account`. Danh sách rỗng thì không hiện gì |
+| Lưu lỗi | Storage bị chặn hoặc đầy thì nút giữ trạng thái cũ, không báo lỗi |
+
+## Tài khoản: trận của tôi và báo đổi lịch (W3, P20)
+
+Nguồn: `apps/api/src/modules/public-account/matches/`, `apps/client/src/components/account/{my-matches-section,schedule-change-notes}.tsx`, `apps/client/src/lib/public-account/seen-schedule.ts`, `apps/client/src/lib/format-date-time.ts`. Test: `apps/api/test/public-account-matches.e2e-spec.ts`, `apps/client/tests/e2e/account-my-matches.spec.ts`, `apps/client/tests/unit/seen-schedule.test.ts`.
+
+Thứ tự trên `/account`: AccountPanel → VĐV của tôi → **Lịch thi đấu của tôi** → Đăng ký của tôi.
+
+### Lịch thi đấu của tôi
+
+| Mục | Quy định |
+|---|---|
+| API | `GET /public/account/matches`, `SsrInternalGuard` và `PublicSessionGuard`, `Cache-Control: no-store`. Chi tiết: [online-registration](./online-registration.md#api-người-xem) |
+| VĐV | Chỉ VĐV có claim `APPROVED` của người đang đăng nhập. VĐV ẩn hồ sơ vẫn hiện, vì chỉ người claim thấy |
+| Danh sách | Tối đa 10 trận LIVE/SCHEDULED (SCHEDULED: như mục trận kế tiếp, và entry `CONFIRMED`), rồi tối đa 5 trận OFFICIAL trong 7 ngày gần nhất. Trùng id trận được gộp; `forPlayerIds` cho biết VĐV nào của tôi đang trong trận |
+| Hiển thị | Lưới thẻ trận. Tên giải dẫn tới trang giải. Dưới lưới là chip VĐV đang theo dõi |
+| Lỗi đọc | Chỉ mục này hiện `account.matches.error`; VĐV, đăng ký và hủy đăng ký vẫn chạy |
+| Làm mới | Không tự làm mới trên `/account` |
+
+Trên `/account`, liên kết hồ sơ VĐV đã liên kết dùng `profileSlug` (`p-<UUID>`). Trường này chỉ có khi claim `APPROVED` và VĐV đang hoạt động, công khai, chưa gộp; còn lại tên không có link.
+
+### Báo đổi giờ và bàn
+
+| Mục | Quy định |
+|---|---|
+| Nơi lưu | `localStorage`, khóa `kamito.seenSchedule`: giờ và bàn của từng trận lần xem trước trong trình duyệt, tối đa 200 trận mới nhất. Không gửi lên server, không email |
+| Khi nào | Chỉ trận `SCHEDULED` có giờ hoặc bàn khác lần xem trước. Cần có giá trị cũ và mới thì mới tính là đổi. Lần đầu không có ghi chú |
+| Hiển thị | "Đổi giờ: 10:40 → 11:10" nếu hai giờ cùng ngày (chỉ giờ); khác ngày thì ghi cả ngày và giờ. "Đổi bàn: …" theo tên bàn như trên thẻ |
+| Lưu | Ghi lại ngay sau khi hiện. Ghi chú còn đến khi tải lại trang |
+| Đăng xuất | Không xóa khóa này (mã không đụng tới khi đăng xuất) |
+
+### Định dạng giờ trận (`formatMatchTime`)
+
+Tiếng Việt in `dd/MM HH:mm` (trước đây `HH:mm dd-MM`). Tiếng Anh giữ kiểu của locale. Giờ theo múi giờ của giải, không theo máy chủ. Áp dụng cho thẻ trận, bảng trận, sidebar và dòng meta, ô nhánh (chỉ khi khác ngày đang xem), lịch theo session và bảng TV. Ô trong cùng ngày chỉ in giờ (`formatClock`).
 
 ## Dữ liệu và cache
 

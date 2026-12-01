@@ -1,5 +1,6 @@
 # Liên kết VĐV và đăng ký trực tuyến — Kamito
 
+> Bổ sung 2026-12-01 (W3, P20): endpoint `GET matches` (lịch thi đấu của tôi) và trường `profileSlug` của yêu cầu. Chi tiết: [mục API người xem](#api-người-xem) và [public-site](./public-site.md#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
 > Cập nhật: 2026-11-29 · Phase 01–13 của plan `261129-1018-player-claim-and-online-registration`. Code có trong working tree, **chưa commit, chưa áp migration, chưa deploy**. Trang đăng ký và section tài khoản đã gắn vào client (2026-11-29). Kiểm chứng: xem [project-changelog](./project-changelog.md).
 > Nguồn: `packages/db/prisma/schema/online-registration.prisma`, migration `20261129110000_*`, `20261129110100_*`, `20261129120000_*`; `packages/shared/src/{public-account-contract,public-account-views,online-registration-admin-contract,registration-window,account-notice-job}.ts`; `apps/api/src/modules/{public-account,online-registration-admin,account-notices}/`.
 
@@ -172,9 +173,13 @@ Tiền tố `/api/v1/public/account`. Guard `SsrInternalGuard` và `PublicSessio
 | GET | `registrations` | 200, đăng ký của tôi | 401 |
 | POST | `registrations` body `{ subEventId, playerIds[1–2], locale }` | 201 | 409 `REGISTRATION_CLOSED`, `REGISTRATION_EXISTS`, `ALREADY_ENTERED`, `REGISTRATION_LIMIT`, `PLAYER_UNAVAILABLE`; 403 `PLAYER_NOT_OWNED`; 404 `SUB_EVENT_NOT_FOUND` |
 | POST | `registrations/:id/cancel` | 200 | 404 `REGISTRATION_NOT_FOUND`, 409 `REGISTRATION_NOT_PENDING` |
+| GET | `matches` | 200 `{ data: { items } }`, mỗi mục có `forPlayerIds` | 401. `Cache-Control: no-store` |
 
 - Visitor không bao giờ nhận thông báo về tư cách. Phản hồi đăng ký và danh sách chỉ có `needsReview` (boolean). `needsReview` là `true` khi có cờ không gắn VĐV, hoặc gắn VĐV mà người gửi sở hữu. Cờ `DUPLICATE_PENDING` không tính.
 - Danh sách trả tối đa 100 dòng (`PUBLIC_ACCOUNT_LIST_MAX`). Không có route người xem tự hủy claim.
+- `claims[].profileSlug` là `p-<UUID>` (`publicPlayerSlug()`) hoặc `null`. Chỉ có khi claim `APPROVED` và VĐV đang `isActive`, `isPublicProfile`, chưa `mergedIntoId`. Các trường khác của VĐV vẫn theo whitelist `PUBLIC_CLAIM_SELECT`.
+- `GET matches` chỉ lấy claim `APPROVED` của người gọi (lấy từ phiên, không từ tham số). VĐV ẩn hồ sơ vẫn xuất hiện, vì chỉ người claim mới gọi được route này. Phạm vi trận giống trang công khai (không void, không BYE, `publicScope`). Thứ tự và số lượng: tối đa 10 trận LIVE/SCHEDULED rồi tối đa 5 trận OFFICIAL trong 7 ngày gần nhất. Trận `SCHEDULED` cần entry `CONFIRMED` của VĐV và giải có `endDate` không trước hôm qua (UTC). Nguồn: `apps/api/src/modules/public-account/matches/account-matches.service.ts`.
+- `GET matches` không có tham số. Không có phân trang: danh sách luôn cố định ở tối đa 15 mục.
 
 ## API admin
 

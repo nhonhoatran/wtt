@@ -473,7 +473,7 @@ Người xem đã đăng nhập tìm VĐV công khai, xin nhận hồ sơ VĐV h
 
 ### Route người xem
 
-Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_ACCOUNT_ROUTES` trong `packages/shared/src/public-account-contract.ts`). Controller `public-claims.controller.ts` và `public-registrations.controller.ts`. Guard: `SsrInternalGuard` và `PublicSessionGuard` (decorator `PublicAccountRoute`). Chỉ server của client gọi, như các route `/public-auth`. Public-auth vẫn là 9 route.
+Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_ACCOUNT_ROUTES` trong `packages/shared/src/public-account-contract.ts`). Controller `public-claims.controller.ts`, `public-registrations.controller.ts` và `public-account-matches.controller.ts` (W3 P20, trận của các VĐV đã duyệt nhận; xem [online-registration.md](online-registration.md)). Guard: `SsrInternalGuard` và `PublicSessionGuard` (decorator `PublicAccountRoute`). Chỉ server của client gọi, như các route `/public-auth`. Public-auth vẫn là 9 route.
 
 | Method | Path | Bucket | Thành công |
 |---|---|---|---|
@@ -485,6 +485,7 @@ Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_A
 | GET | `registrations` | — | 200 |
 | POST | `registrations` | `account-write` | 201 |
 | POST | `registrations/:id/cancel` | `account-write` | 200 |
+| GET | `matches` | — | 200 (`no-store`) |
 
 - Tiền tố ở trên cộng với path, ví dụ `POST /api/v1/public/account/claims/new-profile`.
 - Không có route người xem tự hủy yêu cầu nhận hồ sơ. Admin có `revoke` (xem bảng dưới).
