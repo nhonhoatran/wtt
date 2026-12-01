@@ -1,7 +1,7 @@
 import type { PublicRegistrationView } from '@kamito/shared';
 import Link from 'next/link';
 import { useId } from 'react';
-import type { Dictionary } from '../../i18n/get-dictionary';
+import { type Dictionary, format } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { pickLocalized } from '../../i18n/pick-localized';
 import { formatInstantDate } from '../../lib/format-date-time';
@@ -51,7 +51,7 @@ export function MyRegistrationsSection({ locale, copy, authCopy, registrations, 
                   <RegistrationStatusPill status={r.status} labels={t.status} />
                 </div>
                 <p className={styles.meta}>{pickLocalized(locale, r.subEvent.name, r.subEvent.nameEn)}</p>
-                <p className={styles.meta}>{r.players.map((p) => p.name).join(' / ')}</p>
+                <p className={styles.meta}>{[...r.players.map((p) => p.name), ...(r.proposedPartner ? [format(t.partnerPending, { name: r.proposedPartner.name })] : [])].join(' / ')}</p>
                 {!r.byMe && <p className={styles.meta}>{t.byOther}</p>}
                 {r.entryWithdrawn && <p className={styles.meta}>{t.withdrawn}</p>}
                 {r.needsReview && r.status === 'PENDING' && <p className={styles.meta}>{t.needsReview}</p>}

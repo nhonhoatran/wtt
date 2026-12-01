@@ -6,10 +6,12 @@ import { dateTime } from '../../resources/content/content-labels';
 import {
   approveBlockedReason,
   paymentActionsOf,
+  proposedPartnerName,
   REGISTRATION_STATUS_COLORS,
   REGISTRATION_STATUS_LABELS,
   registrationFlagColor,
   registrationFlagLabel,
+  visibleFlags,
   type OnlineRegistrationStatus,
 } from './online-registration-labels';
 import { RegistrationPaymentActions } from './registration-payment-actions';
@@ -64,6 +66,12 @@ export function registrationColumns(handlers: RegistrationColumnHandlers, showPa
               <Typography.Text type="secondary">{[player.code, player.birthYear].filter(Boolean).join(' · ')}</Typography.Text>
             </Flex>
           ))}
+          {row.proposedPartner && (
+            <Flex vertical>
+              <Typography.Text>{proposedPartnerName(row.proposedPartner)}</Typography.Text>
+              <Typography.Text type="secondary">{[row.proposedPartner.club, row.proposedPartner.birthYear].filter(Boolean).join(' · ')}</Typography.Text>
+            </Flex>
+          )}
         </Flex>
       ),
     },
@@ -81,11 +89,11 @@ export function registrationColumns(handlers: RegistrationColumnHandlers, showPa
       key: 'flags',
       title: 'Lưu ý',
       render: (_, row) =>
-        row.flags.length === 0 ? (
+        visibleFlags(row).length === 0 ? (
           '—'
         ) : (
           <Space size="small" wrap>
-            {row.flags.map((flag) => (
+            {visibleFlags(row).map((flag) => (
               <Tag key={`${flag.code}:${flag.playerId ?? ''}`} color={registrationFlagColor(flag.code)}>
                 {registrationFlagLabel(flag.code)}
               </Tag>

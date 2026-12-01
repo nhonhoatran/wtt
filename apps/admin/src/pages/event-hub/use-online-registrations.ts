@@ -1,3 +1,4 @@
+import type { PartnerDecisionBody } from '@kamito/shared';
 import { useQuery } from '@tanstack/react-query';
 import { App } from 'antd';
 import { useState } from 'react';
@@ -12,6 +13,8 @@ export type RegistrationDecision = 'approve' | 'reject';
 export interface RegistrationDecisionBody {
   note?: string;
   overrideReason?: string;
+  /** Only for a registration with a typed doubles partner: link a profile or create one. */
+  partner?: PartnerDecisionBody;
 }
 
 export interface DecisionFeedback {
@@ -35,7 +38,7 @@ const FAILURE_TEXT: Record<RegistrationDecision, string> = { approve: 'Không du
 const SUCCESS_TEXT: Record<RegistrationDecision, string> = { approve: 'Đã duyệt đăng ký', reject: 'Đã từ chối đăng ký' };
 
 /** POST approve/reject; a refusal stays as feedback in the modal so the operator can fix it or override it with a reason. */
-export function useRegistrationDecision(registrationId: string, decision: RegistrationDecision, onDone: () => Promise<unknown>, onRefused?: () => Promise<unknown>) {
+export function useRegistrationDecision(registrationId: string, decision: RegistrationDecision, onDone: () => Promise<unknown>, onRefused?: () => Promise<unknown>, onFieldErrors?: (errors: Record<string, string>) => void) {
   const { message } = App.useApp();
   const [feedback, setFeedback] = useState<DecisionFeedback | null>(null);
   const [saving, setSaving] = useState(false);
@@ -54,6 +57,7 @@ export function useRegistrationDecision(registrationId: string, decision: Regist
         setFeedback({ messages: error.issues.map((issue) => issue.message), overridable: error.issues.every((issue) => issue.overridable), ineligible: true });
       } else {
         setFeedback({ messages: [error instanceof ApiError ? error.message : FAILURE_TEXT[decision]], overridable: false, ineligible: false });
+        if (error instanceof ApiError && error.errors) onFieldErrors?.(error.errors);
         // A 409 means the row on screen is stale (paid, undone or decided elsewhere): refresh it behind the open modal.
         if (error instanceof ApiError && error.statusCode === 409) await onRefused?.().catch(() => undefined);
       }

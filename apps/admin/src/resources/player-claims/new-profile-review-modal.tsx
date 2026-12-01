@@ -1,17 +1,15 @@
-import { DECISION_NOTE_MAX, PUBLIC_NEW_PROFILE_NAME_MAX, PUBLIC_NEW_PROFILE_NAME_MIN, type AdminClaimReview, type AdminPlayerCandidate, type AdminPlayerClaimRow } from '@kamito/shared';
+import { DECISION_NOTE_MAX, type AdminClaimReview, type AdminPlayerCandidate, type AdminPlayerClaimRow } from '@kamito/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useCan } from '@refinedev/core';
-import { Alert, App, Button, Col, DatePicker, Flex, Form, Input, Modal, Radio, Row, Skeleton, Space, theme } from 'antd';
-import dayjs from 'dayjs';
+import { Alert, App, Button, Col, Flex, Form, Input, Modal, Row, Skeleton, Space, theme } from 'antd';
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
-import { DISPLAY_DATE_FORMAT } from '../events/event-labels';
-import { GENDER_OPTIONS } from '../players/player-labels';
 import { NewProfileCandidates } from './new-profile-candidates';
+import { NewProfileFormFields } from './new-profile-form-fields';
 import { createPlayerBody, formValuesFromProposed, type NewProfileFormValues } from './new-profile-form-values';
-import { CLAIM_ACTION_LABELS, CLAIM_ERROR_MESSAGES, DECISION_TEXT, NEW_PROFILE_BANNER, NOTE_FIELD_LABEL } from './player-claim-labels';
+import { CLAIM_ACTION_LABELS, CLAIM_ERROR_MESSAGES, DECISION_TEXT, DUPLICATE_CHECK_PROMPT, NEW_PROFILE_BANNER, NOTE_FIELD_LABEL } from './player-claim-labels';
 
 const MODAL_WIDTH = 900;
 const noteOf = (values: Pick<NewProfileFormValues, 'note'>) => values.note?.trim() || undefined;
@@ -64,7 +62,7 @@ function ReviewBody({ claim, review, onClose, onDone }: BodyProps) {
     }
     const submit = () => run('create-player', createPlayerBody(values), 'Đã tạo hồ sơ và duyệt yêu cầu');
     if (review.candidates.length === 0) return void submit();
-    confirm({ title: 'Đã kiểm tra trùng?', content: 'Có hồ sơ có thể trùng. Chỉ tạo hồ sơ mới khi chắc chắn không phải cùng một người.', okText: 'Đã kiểm tra trùng', onConfirm: submit });
+    confirm({ ...DUPLICATE_CHECK_PROMPT, onConfirm: submit });
   };
 
   return (
@@ -74,18 +72,7 @@ function ReviewBody({ claim, review, onClose, onDone }: BodyProps) {
       <Row gutter={[token.margin, token.margin]}>
         <Col xs={24} md={10}>
           <Form form={form} layout="vertical" initialValues={formValuesFromProposed(review.proposed)} disabled={busy}>
-            <Form.Item name="fullName" label="Họ tên" rules={[{ required: true, whitespace: true, message: 'Nhập họ tên' }, { min: PUBLIC_NEW_PROFILE_NAME_MIN, max: PUBLIC_NEW_PROFILE_NAME_MAX, message: `Họ tên từ ${PUBLIC_NEW_PROFILE_NAME_MIN} đến ${PUBLIC_NEW_PROFILE_NAME_MAX} ký tự` }]}>
-              <Input />
-            </Form.Item>
-            <Form.Item name="gender" label="Giới tính" rules={[{ required: true, message: 'Chọn giới tính' }]}>
-              <Radio.Group optionType="button" options={GENDER_OPTIONS} />
-            </Form.Item>
-            <Form.Item name="birthDate" label="Ngày sinh" rules={[{ required: true, message: 'Nhập ngày sinh' }]}>
-              <DatePicker format={DISPLAY_DATE_FORMAT} disabledDate={(day) => day.isAfter(dayjs(), 'day')} />
-            </Form.Item>
-            <Form.Item name="club" label="Câu lạc bộ">
-              <Input />
-            </Form.Item>
+            <NewProfileFormFields />
             <Form.Item name="note" label={NOTE_FIELD_LABEL}>
               <Input.TextArea rows={2} maxLength={DECISION_NOTE_MAX} />
             </Form.Item>

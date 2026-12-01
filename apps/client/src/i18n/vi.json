@@ -673,7 +673,8 @@
         "fullName": "Họ và tên cần từ 2 đến 120 ký tự.",
         "gender": "Hãy chọn giới tính.",
         "birthDate": "Nhập ngày sinh hợp lệ.",
-        "club": "Tên CLB quá dài."
+        "club": "Tên CLB quá dài.",
+        "unsafe": "Chứa ký tự không hợp lệ."
       },
       "clubValueLabel": "Câu lạc bộ"
     },
@@ -688,6 +689,7 @@
       "title": "Đăng ký thi đấu",
       "empty": "Bạn chưa có đăng ký nào.",
       "byOther": "Do người khác đăng ký",
+      "partnerPending": "{name} (chờ BTC tạo hồ sơ)",
       "cancel": "Hủy đăng ký",
       "cancelConfirm": "Bạn chắc chắn muốn hủy đăng ký này?",
       "cancelled": "Đã hủy đăng ký.",
@@ -753,6 +755,9 @@
       "partnerChosen": "Đồng đội đã chọn",
       "partnerSearch": "Tìm đồng đội theo tên",
       "partnerHint": "Chỉ cần với nội dung đôi.",
+      "partnerToggle": "Đồng đội chưa có hồ sơ? Gửi thông tin đồng đội",
+      "partnerConsent": "Tôi xác nhận đồng đội đồng ý để BTC dùng thông tin này tạo hồ sơ.",
+      "partnerInvalid": "Kiểm tra lại thông tin đồng đội.",
       "submit": "Gửi đăng ký",
       "drawLocked": "Nội dung này đã bốc thăm, không nhận đăng ký thêm.",
       "backToEvent": "Quay lại giải đấu",

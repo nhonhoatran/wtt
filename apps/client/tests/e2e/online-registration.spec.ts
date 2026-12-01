@@ -157,14 +157,19 @@ test.describe('online registration journeys (real API, worker, Mailpit)', () => 
 
     await claimAndApprove(page, reg, visitor, 'locker');
     await reg.publishDraw('MS');
-    await page.goto(`/vi/account/register/${reg.slug}`);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-    const subEvent = page.getByLabel('Nội dung thi đấu');
-    await expect(subEvent.locator(`option[value="${reg.subEvents.MD.id}"]`)).toHaveCount(1);
-    await expect(subEvent.locator(`option[value="${reg.subEvents.MS.id}"]`)).toHaveCount(0);
-    await expect(async () => {
-      await page.goto(`/vi/events/${reg.slug}`);
-      await expect(page.getByRole('link', { name: 'Đăng ký thi đấu', exact: true })).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+    try {
+      await page.goto(`/vi/account/register/${reg.slug}`);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      const subEvent = page.getByLabel('Nội dung thi đấu');
+      await expect(subEvent.locator(`option[value="${reg.subEvents.MD.id}"]`)).toHaveCount(1);
+      await expect(subEvent.locator(`option[value="${reg.subEvents.MS.id}"]`)).toHaveCount(0);
+      await expect(async () => {
+        await page.goto(`/vi/events/${reg.slug}`);
+        await expect(page.getByRole('link', { name: 'Đăng ký thi đấu', exact: true })).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+    } finally {
+      // The world is shared by the worker's other specs: MS must be open again for them.
+      await reg.unpublishDraw('MS');
+    }
   });
 });

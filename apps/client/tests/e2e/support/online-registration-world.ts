@@ -11,7 +11,7 @@ const TIMEZONE = 'Asia/Ho_Chi_Minh';
 const HOUR_MS = 3_600_000;
 export const VISITOR_PASSWORD = 'Correct-Horse-9';
 
-export type PlayerKey = 'alias' | 'hidden' | 'female' | 'partner' | 'single' | 'locker' | 'viewer';
+export type PlayerKey = 'alias' | 'hidden' | 'female' | 'partner' | 'single' | 'locker' | 'viewer' | 'mate';
 export interface WorldPlayer { id: string; legalName: string; publicName: string }
 type Json = Record<string, unknown>;
 
@@ -104,6 +104,8 @@ export class OnlineRegistrationWorld {
     await make('single', 'MALE', 'Đơn', { isPublicProfile: true });
     await make('locker', 'MALE', 'Khóa', { isPublicProfile: true });
     await make('viewer', 'MALE', 'Xem', { isPublicProfile: true });
+    // Nobody else enters this one into a sub-event: the typed-partner spec picks it from the search.
+    await make('mate', 'MALE', 'Bạn', { isPublicProfile: true });
     await this.cms.refresh(['events']);
   }
 
@@ -160,6 +162,12 @@ export class OnlineRegistrationWorld {
   /** A published draw is what locks a sub-event for online registration (same row the publish flow writes). */
   async publishDraw(code: 'MS' | 'MD'): Promise<void> {
     await this.cms.db.draw.create({ data: { subEventId: this.subEvents[code].id, kind: 'MAIN', randomSeed: this.tag, size: 4, status: 'PUBLISHED' } });
+    await this.cms.refresh(['events', `event-${this.slug}`]);
+  }
+
+  /** Undoes `publishDraw`, so a test that closed a sub-event leaves the shared world as it found it. */
+  async unpublishDraw(code: 'MS' | 'MD'): Promise<void> {
+    await this.cms.db.draw.deleteMany({ where: { subEventId: this.subEvents[code].id, randomSeed: this.tag } });
     await this.cms.refresh(['events', `event-${this.slug}`]);
   }
 

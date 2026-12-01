@@ -1,7 +1,7 @@
 import { PAYMENT_CODE_ALPHABET, PAYMENT_CODE_PREFIX, PAYMENT_CODE_RANDOM_LENGTH, PAYMENT_FILTER_VALUES, type AdminRegistrationPayment, type AdminRegistrationRow, type RegistrationCancelReasonName, type RegistrationPaymentState } from '@kamito/shared';
 
 export type OnlineRegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
-export type RegistrationFlag = 'GENDER' | 'MIXED_PAIR' | 'AGE_UNKNOWN' | 'AGE_ABOVE' | 'AGE_BELOW' | 'CAPACITY' | 'DUPLICATE_PENDING';
+export type RegistrationFlag = 'GENDER' | 'MIXED_PAIR' | 'AGE_UNKNOWN' | 'AGE_ABOVE' | 'AGE_BELOW' | 'CAPACITY' | 'DUPLICATE_PENDING' | 'PROPOSED_PARTNER';
 
 export const REGISTRATION_STATUS_LABELS: Record<OnlineRegistrationStatus, string> = {
   PENDING: 'Chờ duyệt',
@@ -30,6 +30,7 @@ export const REGISTRATION_FLAG_LABELS: Record<RegistrationFlag, string> = {
   AGE_BELOW: 'Chưa đủ tuổi',
   CAPACITY: 'Đã đủ suất',
   DUPLICATE_PENDING: 'Trùng yêu cầu chờ duyệt',
+  PROPOSED_PARTNER: 'Đồng đội chưa có hồ sơ',
 };
 
 export const REGISTRATION_FLAG_COLORS: Record<RegistrationFlag, string> = {
@@ -40,15 +41,24 @@ export const REGISTRATION_FLAG_COLORS: Record<RegistrationFlag, string> = {
   AGE_BELOW: 'orange',
   CAPACITY: 'gold',
   DUPLICATE_PENDING: 'orange',
+  PROPOSED_PARTNER: 'orange',
 };
 
 /** A flag code this build does not know is still shown, as the raw code. */
 export const registrationFlagLabel = (code: string): string => REGISTRATION_FLAG_LABELS[code as RegistrationFlag] ?? code;
 export const registrationFlagColor = (code: string): string => REGISTRATION_FLAG_COLORS[code as RegistrationFlag] ?? 'orange';
 
+/** The typed-partner flag is true only while the partner has no profile; once decided the row lists both players. */
+export const visibleFlags = (row: Pick<AdminRegistrationRow, 'flags' | 'proposedPartner'>) =>
+  row.flags.filter((flag) => flag.code !== 'PROPOSED_PARTNER' || row.proposedPartner !== null);
+
+/** The typed partner as the inbox writes people without a profile: "Name (chưa có hồ sơ)". */
+export const proposedPartnerName = (partner: NonNullable<AdminRegistrationRow['proposedPartner']>): string => `${partner.fullName} (chưa có hồ sơ)`;
+
 export const REGISTRATION_FIELD_LABELS = {
   btcNote: 'Ghi chú gửi người đăng ký (hiển thị trong email và trang tài khoản)',
   overrideReason: 'Lý do ghi đè (nội bộ)',
+  partnerBlock: 'Đồng đội đề xuất',
 } as const;
 
 /** Same minimum as the API's `overrideReason`. */

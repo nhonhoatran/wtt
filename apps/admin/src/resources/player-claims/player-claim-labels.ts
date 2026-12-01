@@ -50,6 +50,13 @@ export const CLAIM_ACTION_LABELS = {
   linkExisting: 'Liên kết hồ sơ này',
 } as const;
 
+/** Asked before a profile is created while profiles that may be the same person exist. */
+export const DUPLICATE_CHECK_PROMPT = {
+  title: 'Đã kiểm tra trùng?',
+  content: 'Có hồ sơ có thể trùng. Chỉ tạo hồ sơ mới khi chắc chắn không phải cùng một người.',
+  okText: 'Đã kiểm tra trùng',
+} as const;
+
 /** API error codes of the claim review endpoints. */
 export const CLAIM_ERROR_MESSAGES: Record<string, string> = {
   CLAIM_KIND_MISMATCH: 'Thao tác này không dùng được cho loại yêu cầu này.',

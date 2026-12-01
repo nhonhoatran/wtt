@@ -12,7 +12,7 @@ export type PlayerLookupAction = (input: { q: string; purpose: LookupPurpose; su
 export type ClaimAction = AuthAction;
 /** Form fields: locale, fullName, gender, birthDate, club (optional). */
 export type NewProfileClaimAction = AuthAction;
-/** Form fields: locale, eventSlug, subEventId, playerId, partnerId (optional). */
+/** Form fields: locale, eventSlug, subEventId, playerId, then either partnerId or a typed partner (partnerMode=typed, partnerFullName, partnerGender, partnerBirthDate, partnerClub optional, partnerConsent). */
 export type RegistrationAction = AuthAction;
 /** Form fields: locale, registrationId. */
 export type CancelRegistrationAction = AuthAction;
