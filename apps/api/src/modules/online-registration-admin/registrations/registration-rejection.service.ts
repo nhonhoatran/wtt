@@ -16,14 +16,14 @@ export class RegistrationRejectionService {
     private readonly notices: AccountNoticeEnqueueService,
   ) {}
 
-  /** Allowed whatever the draw or the window says; only the row lock is taken. */
+  /** Allowed whatever the draw or the window says; only the row lock is taken. A typed partner loses gender and birth date here (SQL CHECK). */
   async reject(id: string, body: RegistrationRejectBody, adminId: string) {
     const reviewedAt = new Date();
     const refundNeeded = await this.prisma.$transaction(async (tx) => {
       if (!(await lockRegistrationForUpdate(tx, id))) throw registrationNotFound();
       const row = await tx.registration.findUniqueOrThrow({ where: { id }, select: { status: true, subEventId: true, paidAt: true } });
       if (row.status !== 'PENDING') throw registrationNotPending();
-      await tx.registration.update({ where: { id }, data: { status: 'REJECTED', decisionNote: body.note ?? null, reviewedById: adminId, reviewedAt } });
+      await tx.registration.update({ where: { id }, data: { status: 'REJECTED', decisionNote: body.note ?? null, reviewedById: adminId, reviewedAt, partnerGender: null, partnerBirthDate: null } });
       await this.audit.record(
         { action: 'registration.reject', entity: 'Registration', entityId: id, before: { status: 'PENDING' }, after: { status: 'REJECTED', subEventId: row.subEventId, refundNeeded: row.paidAt !== null }, reason: body.note },
         tx,

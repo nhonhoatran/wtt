@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { registrationApproveBody, registrationRejectBody } from '@kamito/shared';
 import type { Request } from 'express';
 import { PaginationLimitsService } from '../../../common/pagination/pagination-limits.js';
@@ -7,6 +7,7 @@ import { parseBody } from '../../../common/validation/parse-body.js';
 import { RequirePermission } from '../../access-control/access-decorators.js';
 import { requireAuthContext } from '../../auth/auth-context.js';
 import { RegistrationApprovalService } from './registration-approval.service.js';
+import { RegistrationPartnerReviewService } from './registration-partner-review.service.js';
 import { RegistrationRejectionService } from './registration-rejection.service.js';
 import { parseRegistrationFilter, REGISTRATION_FILTER_KEYS, RegistrationsQueryService } from './registrations-query.service.js';
 
@@ -16,6 +17,7 @@ export class AdminRegistrationsController {
     private readonly query: RegistrationsQueryService,
     private readonly approval: RegistrationApprovalService,
     private readonly rejection: RegistrationRejectionService,
+    private readonly partnerReview: RegistrationPartnerReviewService,
     private readonly pagination: PaginationLimitsService,
   ) {}
 
@@ -30,6 +32,12 @@ export class AdminRegistrationsController {
   @RequirePermission('tournaments', 'update')
   async counts(@Param('eventId') eventId: string) {
     return { data: await this.query.countsByEvent(eventId) };
+  }
+
+  @Get('registrations/:id/partner-review')
+  @RequirePermission('tournaments', 'update')
+  getPartnerReview(@Param('id', ParseUUIDPipe) id: string) {
+    return this.partnerReview.review(id);
   }
 
   @Post('registrations/:id/approve')

@@ -98,6 +98,13 @@ describe('expireUnpaidRegistrations (real Postgres + real Redis)', () => {
     expect(await noticeJob(id)).toBeUndefined();
   });
 
+  it('erases the typed partner gender and birth date when a proposal row expires (the name stays as history)', async () => {
+    const id = await registration('proposal', { partner: true });
+    expect(await state(id)).toMatchObject({ partnerGender: 'FEMALE', partnerBirthDate: expect.any(Date) });
+    await expireUnpaidRegistrations(f.prisma, f.queue, logger);
+    expect(await state(id)).toMatchObject({ status: 'CANCELLED', cancelReason: 'PAYMENT_EXPIRED', partnerFullName: 'Typed Partner', partnerGender: null, partnerBirthDate: null });
+  });
+
   it('counts a failed notice enqueue but keeps the cancel (the row is the outbox)', async () => {
     const id = await registration('enqfail');
     const broken = { add: async () => { throw new Error('redis down'); } };

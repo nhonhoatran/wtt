@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PUBLIC_AUTH_LOCALES } from './public-auth-contract.js';
 import { PLAYER_CLUB_MAX_LENGTH } from './public-player-slug.js';
+import { isSafeText, UNSAFE_TEXT_MESSAGE } from './safe-text.js';
 
 /** Contract of the signed-in visitor endpoints (lookup, claims, registrations); base `/api/v1/public/account`. */
 
@@ -78,6 +79,7 @@ const optionalClub = z
   .string()
   .trim()
   .max(PLAYER_CLUB_MAX_LENGTH)
+  .refine(isSafeText, UNSAFE_TEXT_MESSAGE)
   .optional()
   .transform((value) => value || undefined);
 
@@ -91,21 +93,36 @@ export const playerLookupQuery = z
 
 export const createClaimBody = z.object({ playerId: z.uuid(), locale: localeSchema });
 
+const personName = z.string().trim().min(PUBLIC_NEW_PROFILE_NAME_MIN).max(PUBLIC_NEW_PROFILE_NAME_MAX).refine(isSafeText, UNSAFE_TEXT_MESSAGE);
+
 export const newProfileClaimBody = z.object({
-  fullName: z.string().trim().min(PUBLIC_NEW_PROFILE_NAME_MIN).max(PUBLIC_NEW_PROFILE_NAME_MAX),
+  fullName: personName,
   gender: z.enum(['MALE', 'FEMALE']),
   birthDate: personBirthDateSchema,
   club: optionalClub,
   locale: localeSchema,
 });
 
-export const createRegistrationBody = z.object({
-  subEventId: z.uuid(),
-  playerIds: z.array(z.uuid()).min(1).max(2),
-  locale: localeSchema,
+/** Doubles partner without a profile: typed by the registrant, who ticks that the partner agreed. BTC links or creates the profile at approval. */
+export const proposedPartnerBody = z.object({
+  fullName: personName,
+  gender: z.enum(['MALE', 'FEMALE']),
+  birthDate: personBirthDateSchema,
+  club: optionalClub,
+  consent: z.literal(true),
 });
+
+export const createRegistrationBody = z
+  .object({
+    subEventId: z.uuid(),
+    playerIds: z.array(z.uuid()).min(1).max(2),
+    partner: proposedPartnerBody.optional(),
+    locale: localeSchema,
+  })
+  .refine((body) => body.partner === undefined || body.playerIds.length === 1, { path: ['partner'], message: 'A typed partner replaces the second player' });
 
 export type PlayerLookupQuery = z.infer<typeof playerLookupQuery>;
 export type CreateClaimBody = z.infer<typeof createClaimBody>;
 export type NewProfileClaimBody = z.infer<typeof newProfileClaimBody>;
+export type ProposedPartnerBody = z.infer<typeof proposedPartnerBody>;
 export type CreateRegistrationBody = z.infer<typeof createRegistrationBody>;

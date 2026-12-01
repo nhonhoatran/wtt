@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { defineAppSetting } from './app-setting-definition.js';
+import { isSafeText } from './safe-text.js';
 
 /** Banks selectable as the receiving account: NAPAS BINs of the 12 largest retail banks (SBV list of 2023-12-31). The list is data, not logic. */
 export const VIETQR_BANKS: readonly { bin: string; name: string }[] = [
@@ -20,9 +21,6 @@ export const VIETQR_BANKS: readonly { bin: string; name: string }[] = [
 /** "Chưa chọn": a non-empty value, because the generic settings page treats an empty choice as missing. */
 export const BANK_NOT_SET = 'NONE';
 
-// C0/C1 controls (NUL breaks jsonb storage) and bidi controls (a name shown to registrants must not reorder text).
-// eslint-disable-next-line no-control-regex -- the point is to detect control characters
-const UNSAFE_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const ACCOUNT_NUMBER_PATTERN = /^([0-9A-Z]{6,19})?$/;
 const binValues = [BANK_NOT_SET, ...VIETQR_BANKS.map((bank) => bank.bin)] as [string, ...string[]];
 
@@ -61,7 +59,7 @@ export const paymentSettings = {
       .string()
       .trim()
       .max(50)
-      .refine((value) => !UNSAFE_NAME_CHARS.test(value), 'Tên chủ tài khoản chứa ký tự không hợp lệ'),
+      .refine(isSafeText, 'Tên chủ tài khoản chứa ký tự không hợp lệ'),
     defaultValue: '',
     editor: { kind: 'text', maxLength: 50, optional: true },
   }),

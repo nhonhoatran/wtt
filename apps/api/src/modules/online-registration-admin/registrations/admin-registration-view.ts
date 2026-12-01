@@ -55,5 +55,6 @@ export function toAdminRegistrationRow(row: RegistrationWithRelations, drawLocke
     entryId: row.entryId,
     payment: toPayment(row, names),
     cancelReason: row.cancelReason,
+    proposedPartner: row.status === 'PENDING' && row.partnerFullName && !row.playerB ? { fullName: row.partnerFullName, club: row.partnerClub, birthYear: row.partnerBirthDate?.getUTCFullYear() ?? null } : null,
   };
 }

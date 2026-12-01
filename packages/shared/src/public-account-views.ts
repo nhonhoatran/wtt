@@ -72,6 +72,8 @@ export interface PublicRegistrationView {
   byMe: boolean;
   canCancel: boolean;
   payment: PublicRegistrationPayment | null;
+  /** The partner the registrant typed while BTC has not linked a profile; name and club only. Registrant side only. */
+  proposedPartner: { name: string; club: string | null } | null;
   /** Why a CANCELLED registration ended; null for other statuses and legacy rows. */
   cancelReason: RegistrationCancelReasonName | null;
   createdAt: string;

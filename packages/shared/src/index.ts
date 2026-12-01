@@ -48,6 +48,8 @@ export * from './public-mail-job.js';
 export * from './public-account-contract.js';
 export * from './public-account-views.js';
 export * from './online-registration-admin-contract.js';
+export * from './registration-partner-contract.js';
+export * from './safe-text.js';
 export * from './registration-window.js';
 export * from './registration-payment.js';
 export * from './vietqr-payload.js';

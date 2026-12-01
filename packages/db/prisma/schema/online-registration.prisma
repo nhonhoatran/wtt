@@ -57,26 +57,26 @@ model PlayerClaim {
 }
 
 model Registration {
-  id           String             @id @default(uuid())
-  registrantId String
-  registrant   PublicUser         @relation(fields: [registrantId], references: [id], onDelete: Cascade)
-  subEventId   String
-  subEvent     SubEvent           @relation(fields: [subEventId], references: [id], onDelete: Cascade)
-  playerAId    String
-  playerA      Player             @relation("PlayerRegistrationA", fields: [playerAId], references: [id], onDelete: Restrict)
-  playerBId    String?
-  playerB      Player?            @relation("PlayerRegistrationB", fields: [playerBId], references: [id], onDelete: Restrict)
-  status       RegistrationStatus @default(PENDING)
-  locale       String
+  id                String                    @id @default(uuid())
+  registrantId      String
+  registrant        PublicUser                @relation(fields: [registrantId], references: [id], onDelete: Cascade)
+  subEventId        String
+  subEvent          SubEvent                  @relation(fields: [subEventId], references: [id], onDelete: Cascade)
+  playerAId         String
+  playerA           Player                    @relation("PlayerRegistrationA", fields: [playerAId], references: [id], onDelete: Restrict)
+  playerBId         String?
+  playerB           Player?                   @relation("PlayerRegistrationB", fields: [playerBId], references: [id], onDelete: Restrict)
+  status            RegistrationStatus        @default(PENDING)
+  locale            String
   // [{ code, playerId? }] eligibility codes only, never messages.
-  flags        Json               @default("[]")
-  decisionNote String?
-  entryId      String?
-  entry        Entry?             @relation(fields: [entryId], references: [id], onDelete: SetNull)
-  reviewedById String?
-  reviewedAt   DateTime?
-  cancelledAt  DateTime?
-  notifiedAt   DateTime?
+  flags             Json                      @default("[]")
+  decisionNote      String?
+  entryId           String?
+  entry             Entry?                    @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  reviewedById      String?
+  reviewedAt        DateTime?
+  cancelledAt       DateTime?
+  notifiedAt        DateTime?
   // Payment snapshot taken at submit; a later fee or deadline edit never changes it. Shape CHECKs live in SQL (add_registration_payments migration).
   // VND per entry (a pair pays once); 0 = free, all other payment columns stay NULL.
   feeVnd            Int                       @default(0)
@@ -93,8 +93,14 @@ model Registration {
   refundedAt        DateTime?
   refundedById      String?
   cancelReason      RegistrationCancelReason?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
+  // Doubles partner typed by the registrant (no Player yet). Gender and birth date are personal data of a possible minor: erased at every exit from PENDING.
+  // Shape CHECK lives in SQL (add_registration_proposed_partner migration).
+  partnerFullName   String?
+  partnerGender     Gender?
+  partnerBirthDate  DateTime?                 @db.Date
+  partnerClub       String?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
 
   @@index([subEventId, status])
   @@index([registrantId, createdAt])

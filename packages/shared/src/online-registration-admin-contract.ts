@@ -25,7 +25,9 @@ export type OnlineRegistrationAdminErrorCode =
   | 'PAYMENT_NOT_CONFIRMED'
   | 'PAYMENT_NOT_REQUIRED'
   | 'REFUND_NOT_NEEDED'
-  | 'RECEIPT_NOT_FOUND';
+  | 'RECEIPT_NOT_FOUND'
+  | 'PARTNER_DECISION_REQUIRED'
+  | 'PARTNER_NOT_PROPOSED';
 
 export type OnlineRegistrationWarningCode = 'ACCOUNT_NOTICE_DELAYED';
 
@@ -64,7 +66,9 @@ export const newProfileCreatePlayerBody = z.object({
   note,
 });
 export const claimLinkBody = z.object({ playerId: z.uuid(), note });
-export const registrationApproveBody = z.object({ note, overrideReason: reason(5).optional() });
+/** Approving a registration with a typed partner: link an existing profile or create a private one. */
+export const partnerDecisionBody = z.union([z.strictObject({ playerId: z.uuid() }), z.strictObject({ create: newProfileCreatePlayerBody.omit({ note: true }) })]);
+export const registrationApproveBody = z.object({ note, overrideReason: reason(5).optional(), partner: partnerDecisionBody.optional() });
 export const registrationRejectBody = z.object({ note });
 /** Body of "Đã nhận tiền", "hủy xác nhận" and "đã hoàn tiền": an optional audit note only. */
 export const registrationPaymentActionBody = z.object({ note: decisionNoteSchema.optional() });
@@ -85,6 +89,7 @@ export type ClaimDecisionBody = z.infer<typeof claimDecisionBody>;
 export type ClaimRevokeBody = z.infer<typeof claimRevokeBody>;
 export type NewProfileCreatePlayerBody = z.infer<typeof newProfileCreatePlayerBody>;
 export type ClaimLinkBody = z.infer<typeof claimLinkBody>;
+export type PartnerDecisionBody = z.infer<typeof partnerDecisionBody>;
 export type RegistrationApproveBody = z.infer<typeof registrationApproveBody>;
 export type RegistrationRejectBody = z.infer<typeof registrationRejectBody>;
 export type RegistrationWindowInput = z.infer<typeof registrationWindowInput>;
@@ -161,6 +166,8 @@ export interface AdminRegistrationRow {
   entryId: string | null;
   payment: AdminRegistrationPayment | null;
   cancelReason: RegistrationCancelReasonName | null;
+  /** Typed doubles partner awaiting a profile; birth year only (the full date lives in the partner review). Null otherwise. */
+  proposedPartner: { fullName: string; club: string | null; birthYear: number | null } | null;
 }
 
 export interface AdminRegistrationCount {

@@ -23,7 +23,18 @@ function assertTestDatabase(env: NodeJS.ProcessEnv): void {
 }
 
 export const hour = 3_600_000;
+
 const day = 24 * hour;
+
+export interface RegistrationState {
+  status: string;
+  cancelReason: string | null;
+  cancelledAt: Date | null;
+  paidAt: Date | null;
+  partnerFullName: string | null;
+  partnerGender: string | null;
+  partnerBirthDate: Date | null;
+}
 
 export interface RegistrationSpec {
   status?: 'PENDING' | 'CANCELLED';
@@ -31,6 +42,8 @@ export interface RegistrationSpec {
   dueMs?: number;
   paid?: boolean;
   receipt?: boolean;
+  /** Typed doubles partner (P25a): playerBId stays NULL and gender + birth date are stored while PENDING. */
+  partner?: boolean;
   subEventId?: string;
 }
 
@@ -94,7 +107,7 @@ export function createExpiryFixture() {
     if (dir) await rm(dir, { recursive: true, force: true });
   }
 
-  async function registration(label: string, { status = 'PENDING', feeVnd = 100_000, dueMs = -hour, paid = false, receipt = false, subEventId = f.catalog.subEventId }: RegistrationSpec = {}) {
+  async function registration(label: string, { status = 'PENDING', feeVnd = 100_000, dueMs = -hour, paid = false, receipt = false, partner = false, subEventId = f.catalog.subEventId }: RegistrationSpec = {}) {
     const { prisma, storage } = f;
     const registrantId = randomUUID();
     await prisma.publicUser.create({ data: { id: registrantId, email: `expiry-${run}-${label}@example.test`, name: 'Expiry', emailVerified: true, privacyAcceptedAt: new Date() } });
@@ -111,6 +124,7 @@ export function createExpiryFixture() {
       data: {
         id, registrantId, subEventId, playerAId: player.id, status, locale: 'vi', feeVnd,
         ...(feeVnd > 0 ? { paymentCode: `KMT${randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`, paymentDueAt: new Date(Date.now() + dueMs) } : {}),
+        ...(partner ? { partnerFullName: 'Typed Partner', partnerGender: 'FEMALE' as const, partnerBirthDate: new Date('2011-03-09'), partnerClub: 'CLB' } : {}),
         ...(paid ? { paidAt: new Date(), paidById: 'admin-1' } : {}),
         ...(receipt ? { receiptKey, receiptMime: 'image/png', receiptUploadedAt: new Date() } : {}),
         ...(status === 'CANCELLED' ? { cancelledAt: new Date(), cancelReason: 'REGISTRANT' as const } : {}),
@@ -144,7 +158,7 @@ export function createExpiryFixture() {
     throw new Error('the sweep never blocked on the row lock');
   }
 
-  const state = (id: string): Promise<{ status: string; cancelReason: string | null; cancelledAt: Date | null; paidAt: Date | null }> => f.prisma.registration.findUniqueOrThrow({ where: { id }, select: { status: true, cancelReason: true, cancelledAt: true, paidAt: true } });
+  const state = (id: string): Promise<RegistrationState> => f.prisma.registration.findUniqueOrThrow({ where: { id }, select: { status: true, cancelReason: true, cancelledAt: true, paidAt: true, partnerFullName: true, partnerGender: true, partnerBirthDate: true } });
   const noticeJob = (id: string): Promise<Job<AccountNoticeJob> | undefined> => f.queue.getJob(accountNoticeJobOptions('REGISTRATION', id).jobId);
   const expireAudits = (id: string): Promise<number> => f.prisma.auditLog.count({ where: { entity: 'Registration', entityId: id, action: 'registration.expire' } });
 

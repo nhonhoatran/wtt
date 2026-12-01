@@ -1,5 +1,5 @@
 import type { Prisma } from '@kamito/db';
-import { REGISTRATION_FLAG_DUPLICATE_PENDING, type PublicPlayerLookupItem, type PublicRegistrationView } from '@kamito/shared';
+import { REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, type PublicPlayerLookupItem, type PublicRegistrationView } from '@kamito/shared';
 import { subEventNames } from '../../public-competition/public-bracket.serializer.js';
 import { PLAYER_BRIEF_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
 import { buildPaymentView, type PaymentViewContext } from './registration-payment-view.js';
@@ -22,6 +22,8 @@ export const REGISTRATION_VIEW_SELECT = {
   paidAt: true,
   refundedAt: true,
   receiptUploadedAt: true,
+  partnerFullName: true,
+  partnerClub: true,
   playerA: { select: PLAYER_BRIEF_SELECT },
   playerB: { select: PLAYER_BRIEF_SELECT },
   entry: { select: { status: true } },
@@ -46,7 +48,7 @@ export type RegistrationViewRow = Prisma.RegistrationGetPayload<{ select: typeof
 function needsReview(flags: Prisma.JsonValue, ownedIds: ReadonlySet<string>): boolean {
   if (!Array.isArray(flags)) return false;
   return flags.some((flag) => {
-    if (!flag || typeof flag !== 'object' || Array.isArray(flag) || flag.code === REGISTRATION_FLAG_DUPLICATE_PENDING) return false;
+    if (!flag || typeof flag !== 'object' || Array.isArray(flag) || flag.code === REGISTRATION_FLAG_DUPLICATE_PENDING || flag.code === REGISTRATION_FLAG_PROPOSED_PARTNER) return false;
     return typeof flag.playerId !== 'string' || ownedIds.has(flag.playerId);
   });
 }
@@ -69,6 +71,8 @@ export function toRegistrationView(row: RegistrationViewRow, callerId: string, o
     byMe,
     canCancel: row.status === 'PENDING' && (byMe || owns),
     payment: buildPaymentView(row, payment, byMe || owns),
+    // Only the typist sees the typed name; gender and birth date are never selected here.
+    proposedPartner: byMe && row.status === 'PENDING' && row.partnerFullName && !row.playerB ? { name: row.partnerFullName, club: row.partnerClub } : null,
     cancelReason: row.cancelReason,
     createdAt: row.createdAt.toISOString(),
     decidedAt: decidedAt ? decidedAt.toISOString() : null,

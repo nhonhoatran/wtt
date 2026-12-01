@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import { normalizePersonName, type AdminClaimReview, type AdminPlayerClaimRow, type AdminPlayerCandidate, type PaginationQueryShape } from '@kamito/shared';
+import { normalizePersonName, type AdminClaimReview, type AdminPlayerClaimRow, type PaginationQueryShape } from '@kamito/shared';
 import { z } from 'zod';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CLAIM_ROW_INCLUDE, toClaimRow } from './admin-player-claim-view.js';
 import { claimKindMismatch, claimNotFound } from './player-claim-errors.js';
-import { CANDIDATE_LIMIT, candidateMatch, candidateWhere } from './player-claim-candidates.js';
+import { findCandidates } from './player-claim-candidates.js';
 
 export const claimListFilters = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'REVOKED', 'CANCELLED']).optional(),
@@ -14,18 +14,6 @@ export const claimListFilters = z.object({
 
 type ClaimWithRelations = Prisma.PlayerClaimGetPayload<{ include: typeof CLAIM_ROW_INCLUDE }>;
 const ACTIVE = ['PENDING', 'APPROVED'] as const;
-const CANDIDATE_SELECT = {
-  id: true,
-  code: true,
-  fullName: true,
-  normalizedName: true,
-  publicDisplayName: true,
-  club: true,
-  gender: true,
-  birthYear: true,
-  isPublicProfile: true,
-  claims: { where: { status: 'APPROVED' }, select: { id: true }, take: 1 },
-} satisfies Prisma.PlayerSelect;
 
 function searchWhere(q: string | undefined): Prisma.PlayerClaimWhereInput {
   if (!q) return {};
@@ -93,27 +81,7 @@ export class PlayerClaimsQueryService {
     };
     // Gender and birth date are erased at decision; a decided request has nothing left to match on.
     if (!claim.proposedGender || !claim.proposedBirthDate) return { data: { claimId: id, proposed, candidates: [] } };
-    const where = candidateWhere({ fullName: claim.proposedFullName, gender: claim.proposedGender, birthYear: claim.proposedBirthDate.getUTCFullYear() });
-    const byName = await this.prisma.player.findMany({
-      where: { ...where, normalizedName: normalizePersonName(claim.proposedFullName) },
-      select: CANDIDATE_SELECT,
-      orderBy: [{ code: 'asc' }],
-      take: CANDIDATE_LIMIT,
-    });
-    const rest =
-      byName.length < CANDIDATE_LIMIT
-        ? await this.prisma.player.findMany({
-            where: { AND: [where, { id: { notIn: byName.map((player) => player.id) } }] },
-            select: CANDIDATE_SELECT,
-            orderBy: [{ code: 'asc' }],
-            take: CANDIDATE_LIMIT - byName.length,
-          })
-        : [];
-    const candidates = [...byName, ...rest].map(({ normalizedName, claims, ...player }): AdminPlayerCandidate => ({
-      ...player,
-      linkedToAccount: claims.length > 0,
-      match: candidateMatch(normalizedName, claim.proposedFullName!),
-    }));
+    const candidates = await findCandidates(this.prisma, { fullName: claim.proposedFullName, gender: claim.proposedGender, birthYear: claim.proposedBirthDate.getUTCFullYear() });
     return { data: { claimId: id, proposed, candidates } };
   }
 }

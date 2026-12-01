@@ -50,7 +50,8 @@ export async function expireUnpaidRegistrations(
   const expiredIds = await prisma.$transaction(async (tx) => {
     const rows = await tx.registration.updateManyAndReturn({
       where: { ...due, id: { in: candidates.map(({ id }) => id) } },
-      data: { status: 'CANCELLED', cancelReason: 'PAYMENT_EXPIRED', cancelledAt: now },
+      // A typed doubles partner loses gender and birth date at every exit from PENDING (SQL CHECK Registration_partner_shape_check).
+      data: { status: 'CANCELLED', cancelReason: 'PAYMENT_EXPIRED', cancelledAt: now, partnerGender: null, partnerBirthDate: null },
       select: { id: true },
     });
     if (rows.length > 0) {

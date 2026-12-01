@@ -114,7 +114,7 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/player-claims/:id/revoke': none(ACCOUNT_LINK),
   'POST /admin/players': tags('player.create'),
   'POST /admin/players/merge': tags('player.merge'),
-  'POST /admin/registrations/:id/approve': tags('entry.create'),
+  'POST /admin/registrations/:id/approve': tags('entry.create', 'player.create'), // player.create only when a typed partner gets a new profile
   'POST /admin/registrations/:id/payment/confirm': none(PAYMENT_STATE),
   'POST /admin/registrations/:id/payment/refunded': none(PAYMENT_STATE),
   'POST /admin/registrations/:id/payment/unconfirm': none(PAYMENT_STATE),

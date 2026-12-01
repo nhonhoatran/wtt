@@ -7,6 +7,9 @@ import { visitorError } from '../common/visitor-errors.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
 import { RegistrationPaymentContextService } from './registration-payment-context.service.js';
 
+/** A typed partner keeps only name and club once the request leaves PENDING (SQL CHECK). */
+const ERASED_PARTNER_DATA = { partnerGender: null, partnerBirthDate: null } as const;
+
 @Injectable()
 export class RegistrationCancelService {
   constructor(
@@ -28,7 +31,7 @@ export class RegistrationCancelService {
 
       if (!(await lockRegistrationForUpdate(tx, id))) throw visitorError('REGISTRATION_NOT_FOUND');
       // Compare-and-set under the row lock: an approval or earlier cancel that won leaves nothing to update.
-      const changed = await tx.registration.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: 'REGISTRANT' } });
+      const changed = await tx.registration.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: 'REGISTRANT', ...ERASED_PARTNER_DATA } });
       if (changed.count === 0) throw visitorError('REGISTRATION_NOT_PENDING');
 
       await this.audit.record(
