@@ -33,11 +33,26 @@ export async function resultRows(page: Page, world: FullUiWorld, event: EventFix
     const subEventsBody = await subEventsResponse.json() as { data: { code: string }[] };
     expect(subEventsResponse.status(), 'The normal event picker must load its sub-events before the UI filter opens').toBe(200);
     expect(subEventsBody.data.some((row) => row.code === code), `The UI-loaded event must contain ${code}`).toBe(true);
-    await pickOption(page, page.getByRole('combobox', { name: 'Nội dung', exact: true }), code === 'MS' ? world.catalog.msDisciplineName : world.catalog.wdDisciplineName, false);
-    await pickOption(page, page.getByRole('combobox', { name: 'Trạng thái', exact: true }), official ? 'Đã chốt' : 'Chưa chốt', false);
+    const sheet = await openPhoneFilters(page);
+    const filters = sheet ?? page;
+    await pickOption(page, filters.getByRole('combobox', { name: 'Nội dung', exact: true }), code === 'MS' ? world.catalog.msDisciplineName : world.catalog.wdDisciplineName, false);
+    await pickOption(page, filters.getByRole('combobox', { name: 'Trạng thái', exact: true }), official ? 'Đã chốt' : 'Chưa chốt', false);
+    if (sheet) {
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+    }
     await expect.poll(() => rows, { message: 'Result list must come from the real UI query' }).toBeDefined();
     return rows!;
   } finally { page.off('response', receive); }
+}
+
+/** Below the `sm` breakpoint the results filters sit in a "Bộ lọc" bottom sheet behind one chip; returns that sheet, or null on wider screens. */
+async function openPhoneFilters(page: Page): Promise<Locator | null> {
+  if ((page.viewportSize()?.width ?? Infinity) >= 576) return null;
+  await page.locator('button[aria-haspopup="dialog"]').filter({ hasText: /Bộ lọc|Bàn/ }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Bộ lọc', exact: true });
+  await expect(sheet).toBeVisible();
+  return sheet;
 }
 
 export async function openResult(page: Page, match: ResultRow): Promise<MatchDetail> {
