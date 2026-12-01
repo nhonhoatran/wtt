@@ -109,6 +109,11 @@ The Playwright API web server inherits the exported storage variables (`playwrig
 ## Next Steps
 - P25b and P26b edit the same card/form next (N, O). Docs after M: `public-site.md` (account payment card).
 
+## Review notes from L (lead, 2026-12-01)
+- P23b M1: once `dueAt` has passed the API sends `transfer: null` and `canUploadReceipt: false` while the state is still AWAITING (until the sweep). The card then shows one meta line "Đã quá hạn chuyển khoản." instead of "Chuyển khoản trước {time}" and no QR or receipt form.
+- P23b M2: the receipt form sends one buffered body of at most 1 MiB with `Content-Length` (downscale first); a larger file is refused in the browser. Check the front proxy body limit in the deployment notes.
+- P23c S2: a REFUND_NEEDED row can return to UNPAID (BTC undid a mistaken confirm); the card shows nothing extra for UNPAID unless `cancelReason === PAYMENT_EXPIRED`.
+
 ## Unresolved questions
 - None for the user. Validation Session 3: Q7 A, Q8 A (P7 `<dl>` approved), Q3 A.
 - Q1 A copy (lead): the receipt hint reads "Chỉ BTC xem ảnh này. Gửi ảnh trước hạn để giữ đăng ký trong lúc BTC đối chiếu." / en "Only the organisers see this image. Send it before the deadline to keep your registration while they check."

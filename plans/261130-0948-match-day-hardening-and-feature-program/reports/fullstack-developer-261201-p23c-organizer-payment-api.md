@@ -60,3 +60,26 @@ Checks (DB target `kamito_tt_w1p23c_test` printed each run):
 8. The fee guard skips a PATCH when the fee is unchanged.
 
 Docs impact: `online-registration.md` and `auth-and-rbac.md` (new routes and states).
+
+## Review fixes (2026-12-01)
+
+Applied I1, S2, S3, S4 and M1-M6 from code-reviewer-261201-p23c-organizer-payment-api.md in F:\wtt-wt\p23c. Not committed.
+
+**Red before the fix** (6 new tests added to `admin-registration-payments.e2e-spec.ts`, run on the unfixed code): 6 failed, 9 passed (15 total). Failures: filter combinations returned both REJECTED and CANCELLED rows, unconfirm on a REFUND_NEEDED row got 409, a long code got 400, a foreign receipt key and a text/html receipt were served (200), the old fee was missing from the audit `before`. The delete test first failed on EVENT_PUBLISHED (the fixture event is published); the test now sets the event to DRAFT, as the spec says. The EISDIR storage-failure assertion sits in the receipt test, which was already red.
+
+**Green after the fix:** new spec 15/15. Phase 11-file regression list: 11 files, 92 tests passed. Typecheck and lint of @kamito/api clean. `db:print-target` showed `kamito_tt_w1p23c_test`.
+
+Changes:
+- I1 + S3 (`registrations-query.service.ts`): `AND: [paymentWhere, codeWhere]`. PAID = paidAt set and status PENDING/APPROVED; REFUND_NEEDED = paidAt set, refundedAt null, status REJECTED/CANCELLED; AWAITING unchanged. Tests: CANCELLED+REFUND_NEEDED returns only the cancelled row; PENDING+REFUND_NEEDED and APPROVED+AWAITING return []; APPROVED+PAID and PENDING+PAID each return their own row.
+- S2 (`registration-payment.service.ts`): unconfirm works on PENDING, REJECTED and CANCELLED rows with paidAt set and refundedAt null; 409 `REGISTRATION_NOT_PENDING` for APPROVED and refunded rows. State is AWAITING (pending) or UNPAID (decided). Audit `before` also records the status. Test: reject a paid row, unconfirm, state UNPAID, row leaves REFUND_NEEDED; a refunded row gives 409.
+- S4 (`sub-events.service.ts`, now 198 lines): delete inside the transaction refuses with 409 `SUB_EVENT_HAS_PAYMENTS` ("Nội dung có đăng ký đã thanh toán, không xóa được") when any registration has paidAt; the sub-event stays. Test sets the event to DRAFT, confirms a payment, checks the 409 and that the row still exists.
+- M1: the receipt read maps only ENOENT / NoSuchKey / NotFound / HTTP 404 to `RECEIPT_NOT_FOUND`; everything else is rethrown (global filter 500, key not logged). Test uses the real local driver with a directory in place of the file (EISDIR) and expects 500, so no mock.
+- M2: `.max(40)` dropped from `code`; a 42-character statement line gives 200 and an empty page.
+- M3: `subEvent.update` audit `before` includes `entryFeeVnd`; test checks 130000.
+- M4: the receipt key must start with `private/payment-receipts/<id>/` and the mime must be in `PAYMENT_RECEIPT_TYPES`, otherwise 404. Tests: a key of another registration, and `text/html`.
+- M5 tests: guard on single create and on bulk (`defaults.entryFeeVnd`) without a bank account (nothing created); unchanged-fee skip (200 with the bank removed, changed fee 422); `refundedBy` name present; `refundNeeded: true` in the reject audit.
+- M6: space restored in `route-tag-coverage.ts`.
+
+Recorded only: S1 and S5 go to P24b. Waived fees are handled as "Đã nhận tiền" with the note "Miễn lệ phí"; no new feature.
+
+Docs note: a repeat confirm on a decided paid row returns 409 (review deviation 4); unconfirm now also covers REFUND_NEEDED rows.
