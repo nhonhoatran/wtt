@@ -81,7 +81,7 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 | 23b | [Visitor payment API, receipt upload](phase-23b-visitor-payment-api-and-receipt-upload.md) | L | completed (252953d) |
 | 23c | [Organizer payment API, fee settings](phase-23c-organizer-payment-api-and-fee-settings.md) | L | completed (255acec) |
 | 23d | [Expiry sweep, notices, receipt retention](phase-23d-payment-expiry-sweep-notices-and-receipt-retention.md) | L | completed (268cd8e) |
-| 24a | [Account payment card, QR, receipt upload](phase-24a-account-payment-card-qr-and-receipt-upload.md) | M | pending |
+| 24a | [Account payment card, QR, receipt upload](phase-24a-account-payment-card-qr-and-receipt-upload.md) | M | completed (ba55221) |
 | 24b | [Admin payment inbox, fee settings](phase-24b-admin-payment-inbox-and-fee-settings.md) | M | pending |
 | 25a | [Doubles partner without profile: API](phase-25a-proposed-doubles-partner-backend.md) (**migration**) | M | completed (ac05528) |
 | 25b | [Doubles partner without profile: UI](phase-25b-proposed-doubles-partner-ui.md) | N | pending |

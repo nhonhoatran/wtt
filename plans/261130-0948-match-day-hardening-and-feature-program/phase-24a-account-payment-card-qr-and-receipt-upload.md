@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q7 A (new pieces incl. copy button, shared formatVnd, lean-qr) and Q8 A (no save-QR button, phone hint; re-upload replaces; P7 <dl>) - conditional steps below are required. Q3 A - cancel after paying allowed. Q1 A - the receipt hint tells the visitor a receipt keeps the registration -->
 
-**Status: pending** · **Schema migration: no**
+**Status: completed (ba55221)** · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-24a-account-payment-card-qr-and-receipt-upload.md`
 Blocked by: P23a (K), P23b (L: visitor API). Parallel with: P24b, P25a. Sole owner of the client app, `apps/client/src/i18n/{vi,en}.json`, `apps/client/package.json` and `pnpm-lock.yaml` in M.
@@ -87,7 +87,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/registration-payment
 The Playwright API web server inherits the exported storage variables (`playwright.config.ts` `serverEnv`). Not at the same time as another DB-backed suite.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] transport + action + downscale · [ ] QR + panel + tones · [ ] section split + flash · [ ] form fee line · [ ] dictionaries · [ ] e2e + ui verifying
+- [x] F tests red on HEAD · [x] transport + action + downscale · [x] QR + panel + tones · [x] section split + flash · [x] form fee line · [x] dictionaries · [x] e2e + ui verifying
 
 ## Success Criteria
 - A registrant can pay from the card alone (scan or copy), send a receipt from a phone photo > 1 MB, and see the state change after the organizer acts.

@@ -40,3 +40,50 @@ Status: DONE (see deviations/notes). Not committed.
 feat(client): payment card with VietQR, receipt upload and fee line on the registration form
 
 Unresolved: none.
+
+## Review fixes (second pass, after code review + UI check)
+
+Rebased on main (P25a ac05528): stash/rebase/pop clean; `pnpm install --frozen-lockfile` ok; packages rebuilt; `prisma migrate deploy` applied `20261201130000_add_registration_proposed_partner` on `localhost:5433/kamito_tt_w1p24a_test` (target printed, ends `_test`); no type gaps from `proposedPartner`.
+
+### Done
+- Lead decisions 1-7: visible "Đã sao chép" status (`.meta` style, button label fixed, e2e checks not `visually-hidden` and a real box > 40 px); copy button is standard `btn-outline` (custom size CSS removed; no overflow at 390 still passes); overdue wording "hết hạn"; receipt-sent overdue line; claim card `<dl>` (new key `newProfile.clubValueLabel`); en noun "receipt"; no-bank line; cancel confirm with receipt.
+- I1: bank snapshot only when no snapshot row exists. Probe (scratchpad `probe-bank.ts`, imports the real world functions, real account rows set first): killed holder, next run, next run 31 min later -> original rows restored, no marker rows left (PASS). Limit kept: within 30 min a dead holder still counts as live, so the restore waits for the next run more than 30 min later.
+- M1 clipboard fallback (`execCommand('copy')`, then visible `role="alert"`); M2 transfer block and receipt form only when not overdue; M3 `<img>` + `decode()`; M4 catch + `small.type`; M5 large noise photo (4000x3000 via DataTransfer; posted file < 1 MiB and > 50 kB, asserted from the posted FormData), vacuous assertion replaced by exact pill, sweep race removed (receipt variant; the no-receipt variant skips if the sweep took the row), REFUND_NEEDED + REFUNDED, upload-after-confirm (PAYMENT_NOT_AWAITING copy); M6 `server-only`; M7 mount read of `input.files`; UI 3 reset after success; UI 4 hint rendered inside `PaymentQr`; UI 7 duplicate key and dead `RECEIPT_UPLOAD_UNAVAILABLE` removed; nits: `_gone`, behavioural `RECEIPT_STEPS` test, route built once, UUID check reused from `cancelRegistrationSchema`.
+- Extra file edited (lead-approved): `components/account/claim-list-item.tsx`. `account.module.css` also got `.copyStatus`, `.copyError`.
+
+### Checks
+- typecheck clean; `eslint src` clean; eslint on the 4 new test files clean.
+- Unit (with test.env): 60 files / 349 tests passed.
+- `next build` OK.
+- New spec `registration-payment.spec.ts`: 26 passed (13 tests x desktop + mobile), incl. axe clean and no overflow at 390.
+- Regression (online-registration, account-my-matches, public-account incl. claim card `<dl>`, content-security-policy): 30 passed, 6 skipped (enforced-CSP tests, only run with CSP_MODE=enforce).
+- After the runs: no `payment.bank*`/`e2e.p24a*` rows. Spec 199 lines, world 194.
+
+### Final new or changed strings
+vi (account.registrations unless noted):
+- payment.overdue: "Đã hết hạn chuyển khoản." (was "Đã quá hạn chuyển khoản.")
+- payment.receiptSentOverdue: "Đã gửi ảnh lúc {time}. BTC sẽ đối chiếu và xác nhận."
+- payment.noTransfer: "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức."
+- payment.copyFailed: "Không sao chép được. Hãy sao chép thủ công."
+- cancelConfirmReceipt: "Bạn đã gửi ảnh chuyển khoản. Nếu hủy, hãy liên hệ ban tổ chức để được hoàn tiền. Bạn chắc chắn muốn hủy?"
+- account.newProfile.clubValueLabel: "Câu lạc bộ"
+- removed: receipt.invalid (use errors.RECEIPT_INVALID), errors.RECEIPT_UPLOAD_UNAVAILABLE
+- unchanged from the first pass: fee, state labels, dueBy, bank/accountNumber/accountName/code, qrLabel, qrHint, copy/copied, receiptSentAt, paidAt, refundNeeded, refunded, expired, receipt.label/hint/submit/sent, flashPay, cancelConfirmPaid, register.feeSingles/feeDoubles, errors RECEIPT_TOO_LARGE/RECEIPT_INVALID/PAYMENT_NOT_AWAITING/PAYMENT_UNAVAILABLE.
+
+en:
+- payment.overdue: "The transfer deadline has expired."
+- payment.receiptSentOverdue: "Receipt sent at {time}. The organizers will check it and confirm."
+- payment.noTransfer: "Transfer details are not available yet. Please contact the organizers."
+- payment.copyFailed: "Could not copy. Please copy it manually."
+- cancelConfirmReceipt: "You have sent a payment receipt. If you cancel, please contact the organizers to get a refund. Are you sure you want to cancel?"
+- receipt.label: "Payment receipt (optional)"; receipt.hint: "Only the organizers see this receipt. Send it before the deadline to keep your registration while they check."; receipt.submit: "Send receipt"; receipt.sent: "Receipt sent."; payment.receiptSentAt: "Receipt sent at {time}"
+- errors.RECEIPT_TOO_LARGE: "The receipt is too large. Please choose a smaller image."; errors.RECEIPT_INVALID: "This receipt could not be sent. Please choose another image."
+- account.newProfile.clubValueLabel: "Club"
+
+### Notes
+- The checklist copy table row "A form" should carry the single fee sentence (line 25).
+- The orphan fee sub-event from the first killed run is still in the p24a DB (1 sub-event with a fee).
+- Not changed: the shared auth runner still maps 503 to the generic unavailable copy.
+
+**Status:** DONE
+**Commit:** feat(client): payment card with VietQR, receipt upload and fee line on the registration form

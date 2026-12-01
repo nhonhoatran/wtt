@@ -87,3 +87,21 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
     - `Event.paymentDeadlineHours` takes 1..336.
   - **Delete guard.** A sub-event with paid registrations cannot be deleted: 409 `SUB_EVENT_HAS_PAYMENTS`.
 - `docs/auth-and-rbac.md`: the 4 new admin routes, all `tournaments.update`. RESULTS_OPERATOR gets 403.
+
+## P25a doubles partner without a profile (group M)
+- `docs/online-registration.md`:
+  - **Known limit #1 resolved.** A doubles registrant whose partner has no findable profile can type that partner: full name, gender, full birth date, optional club, and a consent tick. Submit stores the partner fields with `playerBId` NULL, admin-only flag `PROPOSED_PARTNER`, and eligibility flags computed from the typed partner (GENDER/AGE/MIXED_PAIR, stored without a `playerId`). `needsReview` ignores `PROPOSED_PARTNER`. A typed pair pays once on fee sub-events.
+  - **Admin.** A partner-review route lists duplicate candidates, reusing the NEW_PROFILE candidate logic and excluding the registrant's own player and the other gender. Approve requires a decision:
+    - `{ playerId }` links an existing profile;
+    - `{ create }` creates a private profile through the single admin create path, which also requires `players.create`.
+    - A body with both is rejected with 422.
+  - **Approve errors.** Without a decision, approve returns 409; a decision without a proposal returns 422. The payment gate still applies.
+  - **Erasure.** Partner gender and birth date are erased on approve, reject, visitor cancel and payment expiry. A CHECK (`Registration_partner_shape_check`) refuses a decided row that keeps them.
+  - **Views.** The typed partner is shown only while PENDING, in both the visitor and admin views.
+  - **Known limit #2** now also covers the partner name and club, which are kept after a decision.
+  - **New known limit.** A never-decided PENDING row keeps the partner's birth date and gender, as NEW_PROFILE does; W8 adds closure after the event.
+  - **Partner review** returns 400 on a malformed id.
+  - **Safe text.** Free-text names and clubs reject control and bidi characters (shared `isSafeText`), including NEW_PROFILE fields and the payment account holder.
+- `docs/cache-revalidation.md`: approve also enqueues `player.create`.
+- `docs/architecture-data-and-media.md`: add migration `20261201130000_add_registration_proposed_partner` (4 nullable columns + CHECK). Rollback: drop the CHECK and the 4 columns (SQL in the P25a implementer report).
+- `docs/auth-and-rbac.md`: the partner-review route uses `tournaments.update`. Approve with `create` also needs `players.create`.
