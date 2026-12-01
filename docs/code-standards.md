@@ -242,6 +242,10 @@ Giữ dạng env (chốt trong plan phase 04):
   - CHECK: `PlayerClaim_kind_shape_check`, `PlayerClaim_new_profile_state_check`, `Registration_pair_order_check`, `Event_registration_window_check`.
   - **Cảnh báo:** `prisma migrate dev` có thể đề xuất `DROP INDEX` cho hai index từng phần và không biết các CHECK. Khi migration sinh ra có lệnh `DROP` các tên trên thì không áp dụng; dừng lại và viết migration thủ công (SQL có `CREATE` lại đúng tên, hoặc không có thay đổi), theo quy tắc step 3 ở trên.
   - Migration `20261129120000_registration_entry_non_unique` bỏ unique trên `Registration.entryId`. Một `Entry` có thể được nhiều đăng ký tham chiếu, vì entry bị rút rồi xác nhận lại.
+- **Thanh toán đăng ký (W4, P23a):** migration `20261201120000_add_registration_payments` thêm 8 CHECK, không có trong `*.prisma`:
+  - trên `Registration`: `Registration_fee_check`, `Registration_payment_shape_check`, `Registration_paid_by_check`, `Registration_refund_check`, `Registration_receipt_check`, `Registration_cancel_reason_check`;
+  - trên `SubEvent` và `Event`: `SubEvent_entry_fee_check`, `Event_payment_deadline_check`.
+  - Index: `Registration_paymentCode_key` (unique) và `Registration_status_paymentDueAt_idx`. Chi tiết: [registration-payments](./registration-payments.md#mô-hình-dữ-liệu).
 - Không sửa migration đã áp dụng ở bất kỳ môi trường nào. Sai thì tạo migration mới.
 - Migration được track trong git. Danh sách migration đi kèm image: `packages/db/src/migration-state.ts` (`listBundledMigrations`).
 - Kiểm tra migration chờ áp dụng: `findPendingMigrations(prisma)` trong `@kamito/db`. API dùng hàm này lúc boot và ở `/api/v1/health/ready`.

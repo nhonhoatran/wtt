@@ -262,6 +262,9 @@ Hai API:
 | `publicAuth.signUp.ipMaxRequests` | publicAccounts | 5 | 1–1000 | lần mỗi IP. Đăng ký |
 | `publicAuth.mail.ipMaxRequests` | publicAccounts | 10 | 1–1000 | lần mỗi IP. Gửi lại xác minh và quên mật khẩu |
 | `publicAuth.mail.emailMaxRequests` | publicAccounts | 3 | 1–50 | thư mỗi địa chỉ, cộng dồn mọi loại thư. Vượt thì thư bị bỏ âm thầm |
+| `payment.bank.bin` | payments | `NONE` (Chưa chọn) | một trong 12 BIN của `VIETQR_BANKS`, hoặc `NONE` | ngân hàng nhận lệ phí. Chưa chọn thì không hiện thông tin chuyển khoản và không gửi được đăng ký có phí (xem [registration-payments](./registration-payments.md#cài-đặt-lệ-phí-hạn-và-tài-khoản-nhận)) |
+| `payment.bank.accountNumber` | payments | trống | 6–19 chữ số hoặc chữ in hoa, không khoảng trắng | số tài khoản nhận tiền. Tự chuyển thành chữ in hoa |
+| `payment.bank.accountName` | payments | trống | tối đa 50 ký tự, không ký tự điều khiển hay bidi | tên chủ tài khoản hiển thị cho người đăng ký |
 
 **Kiểu editor trên trang `/settings`.** Trường `editor` của mỗi key quyết định ô nhập. Zod của key vẫn là nguồn sự thật, editor chỉ chặn sớm ở giao diện:
 
@@ -459,7 +462,7 @@ Cửa sổ cố định, đếm trong Redis dùng chung giữa các replica (`pu
 | Chưa có CAPTCHA. Có honeypot `website` và giới hạn tốc độ | Còn mở |
 | Chưa có xóa tài khoản | Còn mở |
 | CI chưa chạy Playwright `public-account.spec.ts` của client. Hiện chỉ chạy trên máy dev | Còn mở |
-| Không có OAuth. Liên kết VĐV và đăng ký giải đã có (phase 16), xem [mục sau](#liên-kết-vđv-của-người-xem-phase-16) | Ngoài phạm vi: thanh toán, danh sách chờ, đồng ý của đồng đội |
+| Không có OAuth. Liên kết VĐV và đăng ký giải đã có (phase 16), xem [mục sau](#liên-kết-vđv-của-người-xem-phase-16) | Ngoài phạm vi: danh sách chờ, đồng ý của đồng đội. Thanh toán là W4, xem [registration-payments](./registration-payments.md) |
 | Redis lỗi: đăng nhập, xác minh, đặt lại fail open; đăng ký, gửi lại, quên mật khẩu trả 503; thư bị bỏ | Chủ đích |
 | Không khóa theo tài khoản | Chủ đích. Chống dò phụ thuộc giới hạn theo IP, nên kẻ dò phân tán qua nhiều IP chưa bị chặn riêng theo tài khoản |
 | Giới hạn POST ở proxy chỉ áp cho path trang tài khoản. Server action gửi tới path khác (header `Next-Action`) đi vào ngân sách trang chung | Còn mở. API limiter là kiểm soát thật |
@@ -473,7 +476,7 @@ Người xem đã đăng nhập tìm VĐV công khai, xin nhận hồ sơ VĐV h
 
 ### Route người xem
 
-Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_ACCOUNT_ROUTES` trong `packages/shared/src/public-account-contract.ts`). Controller `public-claims.controller.ts`, `public-registrations.controller.ts` và `public-account-matches.controller.ts` (W3 P20, trận của các VĐV đã duyệt nhận; xem [online-registration.md](online-registration.md)). Guard: `SsrInternalGuard` và `PublicSessionGuard` (decorator `PublicAccountRoute`). Chỉ server của client gọi, như các route `/public-auth`. Public-auth vẫn là 9 route.
+Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_ACCOUNT_ROUTES` trong `packages/shared/src/public-account-contract.ts`). Controller `public-claims.controller.ts`, `public-registrations.controller.ts`, `public-registration-receipts.controller.ts` (biên lai, W4) và `public-account-matches.controller.ts` (W3 P20, trận của các VĐV đã duyệt nhận; xem [online-registration.md](online-registration.md)). Guard: `SsrInternalGuard` và `PublicSessionGuard` (decorator `PublicAccountRoute`). Chỉ server của client gọi, như các route `/public-auth`. Public-auth vẫn là 9 route.
 
 | Method | Path | Bucket | Thành công |
 |---|---|---|---|
@@ -485,6 +488,7 @@ Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_A
 | GET | `registrations` | — | 200 |
 | POST | `registrations` | `account-write` | 201 |
 | POST | `registrations/:id/cancel` | `account-write` | 200 |
+| PUT | `registrations/:id/receipt` | `account-write` | 200 |
 | GET | `matches` | — | 200 (`no-store`) |
 
 - Tiền tố ở trên cộng với path, ví dụ `POST /api/v1/public/account/claims/new-profile`.
@@ -498,15 +502,29 @@ Tiền tố `/api/v1/public/account` (`PUBLIC_ACCOUNT_SEGMENT`, hằng `PUBLIC_A
 | Bucket | Setting (mặc định, min–max) | Route |
 |---|---|---|
 | `account-lookup` | `publicAccount.lookup.userMaxRequests` (60, 10–1000) | GET `players/lookup` |
-| `account-write` | `publicAccount.write.userMaxRequests` (20, 5–500) | POST `claims`, POST `claims/new-profile`, POST `registrations`, POST `.../cancel` |
+| `account-write` | `publicAccount.write.userMaxRequests` (20, 5–500) | POST `claims`, POST `claims/new-profile`, POST `registrations`, POST `.../cancel`, PUT `.../receipt` |
 
 Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm trong `public-auth-settings.ts`.
 
 ### Quyền và audit
 
 - Người xem không có vai trò admin. Phân quyền admin dùng lại quyền có sẵn: `players.update` (xem danh sách, duyệt, liên kết), `players.create` (`create-player`), `tournaments.update` (duyệt đăng ký). Danh sách yêu cầu chỉ ADMIN xem được.
-- Thao tác của người xem ghi audit với `actorType` `PUBLIC_USER` (`AuditService`, `actorPublicUserId`): `playerClaim.create`, `registration.create`, `registration.cancel`.
-- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `player.create` (tạo VĐV từ hồ sơ mới), `player.merge`.
+- Thao tác của người xem ghi audit với `actorType` `PUBLIC_USER` (`AuditService`, `actorPublicUserId`): `playerClaim.create`, `registration.create`, `registration.cancel`, `registration.receipt.upload`.
+- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `registration.payment.confirm`, `registration.payment.unconfirm`, `registration.payment.refund`, `player.create` (tạo VĐV từ hồ sơ mới), `player.merge`, `subEvent.update` (đổi lệ phí ghi `before`/`after`).
+- Quét hết hạn thanh toán ghi audit `registration.expire` với `actorType` `SYSTEM`.
+
+### Quyền thanh toán đăng ký (W4)
+
+| Method | Path | Quyền | Ghi chú |
+|---|---|---|---|
+| POST | `/api/v1/admin/registrations/:id/payment/confirm` | `tournaments.update` | "Đã nhận tiền" |
+| POST | `/api/v1/admin/registrations/:id/payment/unconfirm` | `tournaments.update` | Hoàn tác khi nhầm |
+| POST | `/api/v1/admin/registrations/:id/payment/refunded` | `tournaments.update` | Ghi đã hoàn tiền |
+| GET | `/api/v1/admin/registrations/:id/receipt` | `tournaments.update` | Biên lai, `no-store` |
+
+- `RESULTS_OPERATOR` nhận 403 cho cả bốn route, vì vai trò này chỉ có `tournaments.list` và `tournaments.read` (xem [ma trận quyền](#ma-trận-quyền)).
+- Cài đặt `payment.bank.*` (nhóm `payments`) chỉ ADMIN sửa được.
+- Luồng và quy tắc: [registration-payments](./registration-payments.md#api-admin).
 - `player.create` do hồ sơ mới tạo ghi cả ngày sinh và giới tính, giống admin tạo tay. Đây là hành vi có chủ đích, xem [giới hạn](./online-registration.md#giới-hạn-đã-biết).
 
 ## Giới hạn đã biết
@@ -543,6 +561,7 @@ Ghi chú rủi ro vận hành:
 
 ## Liên quan
 
+- [registration-payments.md](./registration-payments.md): quyền và audit của thanh toán đăng ký
 - [system-architecture.md](./system-architecture.md): thành phần, luồng khởi động, quyết định kiến trúc.
 - [code-standards.md](./code-standards.md): quy ước API, audit, PII.
 - [deployment-guide.md](./deployment-guide.md): biến môi trường, tạo admin đầu tiên, kiểm tra sau deploy.

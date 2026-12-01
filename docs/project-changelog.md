@@ -3,6 +3,28 @@
 > Cập nhật: 2026-12-01. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-01 — W4 đăng ký có lệ phí, nhóm K và L: schema thanh toán, API người xem và admin, quét hết hạn (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm K: phase 23a; nhóm L: phase 23b, 23c, 23d). Commit: `f035df1` (23a), `252953d` (23b), `255acec` (23c), `268cd8e` (23d). Nhóm M đến O (24a–26b) chưa làm. Chi tiết: [registration-payments](./registration-payments.md).
+
+### Thêm
+- **Schema thanh toán** (`f035df1`, P23a): 11 cột trên `Registration`, `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, 8 CHECK. Migration `20261201120000_add_registration_payments`. Nhóm cài đặt `payments` (tài khoản nhận). Payload VietQR dựng trong code.
+- **Đăng ký có phí và biên lai** (`252953d`, P23b): chụp phí, mã `KMT` và hạn lúc gửi; cặp đôi đóng một lần; `PUT /public/account/registrations/:id/receipt` (JPEG, PNG, WebP, tối đa 1 MiB, kiểm magic bytes); người xem hủy dòng đã đóng thì thành cần hoàn tiền.
+- **Xác nhận, hoàn tiền và cổng duyệt** (`255acec`, P23c): `POST …/payment/confirm|unconfirm|refunded` và `GET …/receipt` của admin (`tournaments.update`); duyệt cần đã nhận tiền (409 `PAYMENT_NOT_CONFIRMED`); bộ lọc `payment` và `code` trong hộp đến; sửa lệ phí và hạn đóng; chặn xóa nội dung đã có đăng ký đã đóng tiền.
+- **Quét hết hạn, thư và lưu giữ biên lai** (`268cd8e`, P23d): job `registration-payment-expiry-5min` mỗi 5 phút hủy đăng ký chưa đóng và chưa có biên lai; thư hết hạn; dòng hoàn tiền trong thư từ chối; redrive nhặt dòng hết hạn; dọn biên lai 30 ngày sau ngày kết thúc giải.
+
+### Đổi
+- [online-registration](./online-registration.md): thanh toán không còn ngoài phạm vi. Quy tắc trùng cho nội dung có phí: cặp đóng một lần.
+- [auth-and-rbac](./auth-and-rbac.md): thêm route biên lai (bucket `account-write`), 4 route admin thanh toán, 3 key cài đặt `payment.bank.*`.
+
+### Breaking và lưu ý
+- Migration `20261201120000_add_registration_payments` chỉ thêm cột và CHECK, không đổi dữ liệu cũ. Chạy ngoài giờ thi đấu. Ba migration W4 deploy cùng nhau sau cổng W4. Rollback: [vận hành thanh toán](./registration-payments.md#rollback).
+- Trước sự kiện có phí đầu tiên: `S3_INCOMING_BUCKET` phải là bucket riêng tư khác `S3_BUCKET` cho cả api và worker; không có thì không nhận được biên lai. Đặt lệ phí > 0 cần tài khoản nhận đủ (422 `PAYMENT_ACCOUNT_MISSING`).
+- Chưa có giao diện thanh toán (P24a, P24b): người đăng ký chưa thấy mã QR, BTC chưa có màn đối soát. Chưa kiểm mã QR trên ứng dụng ngân hàng thật.
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main` (HEAD `682ba19`). Lần cập nhật docs này không chạy test. Báo cáo từng phase: `plans/261130-0948-match-day-hardening-and-feature-program/reports/fullstack-developer-261201-p23a-*.md` đến `p23d-*.md`.
+
 ## 2026-12-01 — Match-day W3: tải và cache, bàn HQ, tự làm mới và bảng TV, VĐV trong giải, nhập tỷ số trên điện thoại (đã commit)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: phase 16; nhóm H: phase 17, 18, 21; nhóm I: phase 22). Commit: `a9395a4` (phase 16), `2d93744` (phase 17), `c6ca751` (phase 18), `946941a` (phase 19), `85012dc` (phase 20), `4b062e5` (phase 21), `ac8c08c` (phase 22). Cả bảy phase P16–P22 đã có trong `main`; gate W3 xanh ngày 2026-12-01 sau bốn commit chỉ sửa test (`1bb37f4`, `c3fc659`, `32421d5`, `370bd38`): helper full-flow mở sheet "Bộ lọc" trên điện thoại, tìm hộp thoại theo chữ vì `NODE_ENV=test` làm trùng id antd, chờ bản nháp tỷ số được lưu, chờ job revalidate hoàn tất trong seed xếp hạng.

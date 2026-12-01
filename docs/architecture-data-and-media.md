@@ -29,9 +29,13 @@ Migration theo thứ tự:
 20. `packages/db/prisma/migrations/20261127110000_private_player_profile_default` (consent 2026-11-27: chỉ ALTER DEFAULT hồ sơ mới `false`, không UPDATE/backfill; đã áp DB test, chưa dev/staging; lúc áp có 0 VĐV cũ)
 21. `packages/db/prisma/migrations/20261128130000_add_public_auth` (phase 09: `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification`, outbox `PublicAuthMail`; enum `PublicAuthMailKind`; chỉ thêm bảng)
 22. `packages/db/prisma/migrations/20261128140000_public_auth_expiry_indexes` (phase 09: index `expiresAt` cho ba bảng outbox/phiên/verification để job dọn hằng giờ; chỉ thêm index)
-23. `packages/db/prisma/migrations/20261201100000_add_event_check_ins` (W3, P21: bảng `EventCheckIn`, khóa `(eventId, playerId)`, cột `checkedInAt`, `checkedInById`; chi tiết và rollback ở [deployment-guide](./deployment-guide.md#migration-w3-2026-12-01))
+23. `packages/db/prisma/migrations/20261129110000_add_player_claims_and_registrations` (phase 16: `PlayerClaim`, `Registration`, cột cửa sổ đăng ký trên `Event`; chi tiết ở [deployment-guide](./deployment-guide.md#cổng-liên-kết-vđv-và-đăng-ký-trực-tuyến-phase-16))
+24. `packages/db/prisma/migrations/20261129110100_add_account_link_constraints` (phase 16: index duy nhất từng phần và CHECK của liên kết tài khoản)
+25. `packages/db/prisma/migrations/20261129120000_registration_entry_non_unique` (phase 16: bỏ unique `Registration.entryId`; không đổi dữ liệu)
+26. `packages/db/prisma/migrations/20261201100000_add_event_check_ins` (W3, P21: bảng `EventCheckIn`, khóa `(eventId, playerId)`, cột `checkedInAt`, `checkedInById`; chi tiết và rollback ở [deployment-guide](./deployment-guide.md#migration-w3-2026-12-01))
+27. `packages/db/prisma/migrations/20261201120000_add_registration_payments` (W4, P23a: 11 cột trên `Registration`, `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, 8 CHECK; chỉ thêm. Chi tiết và rollback ở [registration-payments](./registration-payments.md#vận-hành))
 
-Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`.
+Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `online-registration.prisma` (`Registration`, `PlayerClaim`, và cột thanh toán của đăng ký).
 
 **`AppSetting`** — chỉ giá trị nghiệp vụ và tham số vận hành. Key, zod schema và default nằm trong `@kamito/shared` (`app-setting-registry.ts`).
 
@@ -50,6 +54,7 @@ Registry gồm các nhóm dưới đây. Danh sách key, khoảng giá trị và
 - 4 key phase 06 (`tournament-settings.ts`, nhóm `draw`): `draw.defaultSeedPercent` (25 %), `draw.defaultGroupSize` (4), `draw.defaultAdvancePerGroup` (2), `draw.defaultQualifierCount` (4). Đây là giá trị điền sẵn khi sinh nhánh; từng nội dung vẫn sửa được. Sửa được trên `/settings`.
 - 2 key lịch (phase 07, `tournament-settings.ts`, nhóm `event`): `schedule.minRestMinutes` (20 phút), `schedule.sessionMatchCap` (500 trận). Chi tiết: [scheduling](./scheduling.md#cài-đặt).
 - 5 key `publicAuth.*` (phase 09, `public-auth-settings.ts`, nhóm `publicAccounts`): giới hạn tài khoản người xem. Bảng: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
+- 3 key `payment.bank.*` (W4 P23a, `payment-settings.ts`, nhóm `payments`, chỉ ADMIN): tài khoản nhận lệ phí. Bảng: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings) và [registration-payments](./registration-payments.md#cài-đặt-lệ-phí-hạn-và-tài-khoản-nhận).
 
 **`AuditLog`** — ghi mọi thay đổi nghiệp vụ (xem bảng bên dưới).
 
@@ -155,7 +160,7 @@ Response của `GET` và `complete` có `status`, `failureReason`, `url` (biến
 
 | `STORAGE_DRIVER` | Nơi lưu | Dùng cho | Ghi chú |
 |---|---|---|---|
-| `s3` (mặc định) | `public/` ở `S3_BUCKET`. `incoming/` ở `S3_INCOMING_BUCKET` nếu khai, nếu không thì chung `S3_BUCKET` | staging, production | Bắt buộc đủ `S3_*`. Xem [bucket công khai](./deployment-guide.md#bucket-công-khai) |
+| `s3` (mặc định) | `public/` ở `S3_BUCKET`. `incoming/` ở `S3_INCOMING_BUCKET` nếu khai, nếu không thì chung `S3_BUCKET`. `private/payment-receipts/` chỉ ở `S3_INCOMING_BUCKET` ([biên lai](#biên-lai-thanh-toán-w4)) | staging, production | Bắt buộc đủ `S3_*`. Xem [bucket công khai](./deployment-guide.md#bucket-công-khai) |
 | `local` | Thư mục `UPLOAD_LOCAL_DIR` (mặc định `apps/api/uploads`, tính từ thư mục chứa `pnpm-workspace.yaml`) | dev | Không có trong compose. `apps/api/uploads/` đã nằm trong `.gitignore` |
 
 Phục vụ ảnh công khai:
@@ -191,3 +196,19 @@ Lý do `failureReason` (`MEDIA_FAILURE` trong `packages/shared/src/media/media-c
 | `INTENT_EXPIRED` | Hết hạn trước khi hoàn tất tải lên |
 | `PROCESSING_ERROR` | Hết lượt thử |
 | `PROCESSING_TIMEOUT` | Quá `media.processingTimeoutMinutes` |
+
+## Biên lai thanh toán (W4)
+
+Biên lai của đăng ký có lệ phí là ảnh riêng tư của người đăng ký. Không đi qua luồng ảnh công khai ở trên. Nghiệp vụ: [registration-payments](./registration-payments.md#biên-lai).
+
+| Mục | Quy tắc |
+|---|---|
+| Khóa | `private/payment-receipts/<registrationId>/<uuid>` (`receiptKeyFor`, `PAYMENT_RECEIPT_PREFIX` trong `packages/shared/src/media/media-contract.ts`). Không bao giờ được phục vụ công khai |
+| Bucket, driver `s3` | `S3ObjectStorage` gửi mọi khóa có tiền tố này sang `S3_INCOMING_BUCKET` (ghi, đọc, `HEAD`, xóa). Khóa `incoming/` cũng vào bucket này khi đã khai |
+| Không có bucket riêng | `S3ObjectStorage` không có fallback: ghi, đọc hoặc xóa khóa biên lai khi chưa khai `S3_INCOMING_BUCKET` đều báo lỗi, không chạm `S3_BUCKET` |
+| Fail closed | `hasPrivateStorage` là `false` khi driver là `s3` và `S3_INCOMING_BUCKET` trống hoặc trùng `S3_BUCKET`. Khi đó `canUploadReceipt` là `false`, và `PUT …/receipt` trả 503 `RECEIPT_UPLOAD_UNAVAILABLE`. Driver `local` luôn đạt điều kiện |
+| Readiness | `ping()` của driver `s3` kiểm cả `S3_BUCKET` và `S3_INCOMING_BUCKET` (khi đã khai) |
+| Import Excel | Vẫn ở `private/imports/` trong `S3_BUCKET`. Không đổi trong W4. Đưa sang bucket riêng là việc của W8 |
+| Lưu giữ | Worker dọn biên lai 30 ngày sau ngày kết thúc giải, chỉ khóa có tiền tố trên. Worker cần cùng `S3_INCOMING_BUCKET` với API |
+
+Cấu hình bucket, lifecycle rule và giới hạn proxy: [deployment-guide](./deployment-guide.md#bucket-công-khai) và [vận hành thanh toán](./registration-payments.md#lưu-trữ-và-proxy).

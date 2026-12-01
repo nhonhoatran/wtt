@@ -207,7 +207,7 @@ Quy tắc:
 | `S3_REGION` | api, worker | có khi `STORAGE_DRIVER=s3` | |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | api, worker | có khi `STORAGE_DRIVER=s3` | Service account chỉ có quyền trên bucket mục tiêu (và trên `S3_INCOMING_BUCKET` nếu khai) |
 | `S3_BUCKET` | api, worker | có khi `STORAGE_DRIVER=s3` | Bucket chứa ảnh đã xử lý (`public/`) |
-| `S3_INCOMING_BUCKET` | api, worker | không | Bucket riêng tư cho ảnh gốc mới tải lên (`incoming/`). Trống = `incoming/` nằm chung `S3_BUCKET`. Xem mục "Bucket công khai" bên dưới |
+| `S3_INCOMING_BUCKET` | api, worker | có trước sự kiện có lệ phí đầu tiên | Bucket **riêng tư**, khác `S3_BUCKET`, cho cả api và worker. Chứa `incoming/` và biên lai `private/payment-receipts/`. Trống: `incoming/` nằm chung `S3_BUCKET` và biên lai bị từ chối (fail closed). Xem [Bucket công khai](#bucket-công-khai) |
 | `S3_FORCE_PATH_STYLE` | api, worker | không | Mặc định `true` |
 | `S3_PRESIGN_ENDPOINT`, `S3_PUBLIC_BASE_URL` | api | không | Không dùng: thiết kế upload (b) đã chọn (2026-11-12). Còn trong compose và `.env.example`; gỡ ở lần dọn env |
 | `AUTH_SECRET` | api | có | ≥ 32 ký tự, riêng từng môi trường |
@@ -293,6 +293,12 @@ Tắt mặc định. Không đặt DSN thì SDK không khởi động và không
 
 - Đặt `S3_INCOMING_BUCKET` trỏ tới một bucket riêng tư. Driver S3 tự chuyển mọi key `incoming/` sang bucket này (tạo, đọc, xóa); `public/` vẫn ở `S3_BUCKET`. Service account cần quyền trên cả hai bucket. Đây là cách nên dùng.
 - Giữ một bucket, tắt quyền `ListBucket` ẩn danh và chấp nhận cửa sổ phơi bày ngắn nói trên (chỉ lộ nếu đoán được key chứa UUID ngẫu nhiên).
+
+Biên lai thanh toán (`private/payment-receipts/`) luôn nằm ở `S3_INCOMING_BUCKET`, không ở bucket công khai:
+
+- Bucket riêng tư, khác `S3_BUCKET`, và api và worker dùng cùng biến. Thiếu biến thì người đăng ký không tải được biên lai (503), còn worker ghi một cảnh báo mỗi lần dọn biên lai.
+- Lifecycle rule (nếu bật) chỉ áp cho prefix `incoming/`. Không đặt rule cho `private/payment-receipts/`: ứng dụng tự xóa biên lai 30 ngày sau ngày kết thúc giải.
+- Import Excel vẫn ở `private/imports/` trong `S3_BUCKET`.
 
 Bucket chỉ cho đọc công khai prefix `public/` thì không cần biến này.
 
@@ -405,6 +411,17 @@ Số liệu production còn mở (pooler, `max_connections`, số replica API) g
 | Migration | Tác dụng | Thời điểm | Rollback |
 |---|---|---|---|
 | `20261201100000_add_event_check_ins` | Tạo bảng `EventCheckIn` (khóa `(eventId, playerId)`, index theo `playerId`) và hai khóa ngoại tới `Event` và `Player`. Không đổi dữ liệu cũ | Chạy ngoài giờ thi đấu: khóa ngoại giữ khóa ngắn trên `Event` và `Player` | `DROP TABLE "EventCheckIn"`. Chỉ làm khi không cần giữ dữ liệu điểm danh. Tính năng điểm danh ([players và đăng ký](./architecture-players-and-imports.md#console-vđv-trong-giải-và-điểm-danh-w3-p21)) sẽ không hoạt động sau đó |
+
+### Migration W4 (2026-12-01)
+
+| Migration | Tác dụng | Thời điểm | Rollback |
+|---|---|---|---|
+| `20261201120000_add_registration_payments` | Thêm 11 cột trên `Registration` (lệ phí, mã chuyển khoản, hạn, xác nhận, biên lai, hoàn tiền, lý do hủy), `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, 2 index và 8 CHECK. Không đổi dữ liệu cũ: mọi đăng ký cũ có `feeVnd` = 0 | Chạy ngoài giờ thi đấu. Khóa ngắn trên `Event`, `Registration` và `SubEvent` | SQL đầy đủ ở [vận hành thanh toán](./registration-payments.md#rollback). Chỉ dùng khi chưa có khoản đóng tiền hoặc biên lai nào |
+
+- Ba migration W4 (P23a, P25a, P26a) deploy cùng lúc sau cổng W4, không tách. Trên `main` hiện chỉ có file đầu tiên.
+- Thứ tự deploy: migration, rồi api và worker. Client và admin chưa có màn thanh toán, nên chỉ api và worker dùng các cột mới.
+- Trước sự kiện có phí đầu tiên, làm các bước của chủ sở hữu ở [vận hành thanh toán](./registration-payments.md#trước-sự-kiện-có-lệ-phí-đầu-tiên-chủ-sở-hữu): cấu hình tài khoản nhận, quét QR bằng ba ứng dụng ngân hàng, đối chiếu 12 BIN.
+- Proxy phía trước API: route `PUT …/registrations/:id/receipt` nhận body tối đa 1 MiB (1 048 576 byte). Mọi lớp proxy phải cho phép tối thiểu mức này cho route đó. Repo không có cấu hình proxy cho `/api/v1/public/`, nên giá trị thật nằm ở Traefik của Dokploy và chưa kiểm trên staging.
 
 ## Tạo admin đầu tiên
 
