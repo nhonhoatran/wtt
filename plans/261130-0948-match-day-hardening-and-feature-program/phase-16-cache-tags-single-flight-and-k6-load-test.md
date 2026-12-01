@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - lead: single-flight per process only (prod replica count unknown; Redis lock waits on owner action 5); k6 at 200 VUs; statement_timeout by the step-8 rule -->
 
-**Status: pending**
+**Status: completed (a9395a4)**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-16-cache-tags-single-flight-and-k6-load-test.md`
 Blocked by: W1–W2 gate (done). Runs **alone** in Group G: the k6 numbers need a quiet machine and a tree no other agent is editing. Blocks: P18 (refresh load), P19 (player tags on schedule writes).

@@ -57,7 +57,7 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 ## Phases (W3 match-day visibility, detailed 2026-12-01 on 9d8ed42; validated Session 2)
 | # | Phase | Group | Status |
 |---|---|---|---|
-| 16 | [Cache tags, single-flight, k6 load test](phase-16-cache-tags-single-flight-and-k6-load-test.md) | G | pending |
+| 16 | [Cache tags, single-flight, k6 load test](phase-16-cache-tags-single-flight-and-k6-load-test.md) | G | completed (a9395a4) |
 | 17 | [HQ table board, busy-player warning](phase-17-hq-table-board-and-busy-player-warning.md) | H | pending |
 | 18 | [Public auto-refresh, venue board, rate limits](phase-18-public-auto-refresh-venue-board-and-rate-limits.md) | H | pending |
 | 19 | [Player next match and follow](phase-19-player-next-match-and-follow.md) | I | pending |
