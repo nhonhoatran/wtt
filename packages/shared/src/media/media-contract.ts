@@ -32,8 +32,12 @@ export interface MediaVariant {
 
 export const INCOMING_PREFIX = 'incoming/';
 export const PUBLIC_PREFIX = 'public/';
+/** Payment receipts: never served publicly; the S3 driver keeps this prefix in the private bucket together with incoming/. Other private/ keys (imports) stay in the main bucket. */
+export const PAYMENT_RECEIPT_PREFIX = 'private/payment-receipts/';
 
 export const incomingKeyFor = (purpose: MediaPurpose, uuid: string): string => `${INCOMING_PREFIX}${purpose}/${uuid}`;
+
+export const receiptKeyFor = (registrationId: string, uuid: string): string => `${PAYMENT_RECEIPT_PREFIX}${registrationId}/${uuid}`;
 
 export const publicKeyFor = (purpose: string, uuid: string, width: number, at: Date): string =>
   `${PUBLIC_PREFIX}${purpose}/${at.getUTCFullYear()}/${uuid}-${width}.webp`;

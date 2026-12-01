@@ -1,6 +1,7 @@
 import type { RegistrationWindowState } from './registration-window.js';
 import type { PublicRegistrationWindow } from './public-event-contract.js';
 import type { PublicPlayerResult } from './public-ranking-contract.js';
+import type { RegistrationCancelReasonName, RegistrationPaymentState } from './registration-payment.js';
 
 /** Response shapes of the signed-in visitor endpoints. Dates are ISO strings; no contact, birth or eligibility text of other people. */
 
@@ -37,6 +38,27 @@ export interface PublicClaimView {
   decidedAt: string | null;
 }
 
+/** Bank details of the receiving account, shown to the signed-in registrant only; `qrPayload` is the VietQR string to render. */
+export interface PublicRegistrationTransfer {
+  bankName: string;
+  bin: string;
+  accountNumber: string;
+  accountName: string;
+  qrPayload: string;
+}
+
+/** Null on a free registration. `transfer` is null while the BTC bank account is not configured. */
+export interface PublicRegistrationPayment {
+  feeVnd: number;
+  code: string;
+  dueAt: string;
+  state: RegistrationPaymentState;
+  paidAt: string | null;
+  receiptUploadedAt: string | null;
+  canUploadReceipt: boolean;
+  transfer: PublicRegistrationTransfer | null;
+}
+
 export interface PublicRegistrationView {
   id: string;
   status: RegistrationStatusName;
@@ -49,6 +71,9 @@ export interface PublicRegistrationView {
   entryWithdrawn: boolean;
   byMe: boolean;
   canCancel: boolean;
+  payment: PublicRegistrationPayment | null;
+  /** Why a CANCELLED registration ended; null for other statuses and legacy rows. */
+  cancelReason: RegistrationCancelReasonName | null;
   createdAt: string;
   decidedAt: string | null;
 }
@@ -61,10 +86,20 @@ export interface PublicRegistrationSubEvent {
   competitorKind: 'SINGLES' | 'DOUBLES';
   genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
   open: boolean;
+  /** Entry fee in VND, per entry (a pair pays once); 0 = free. */
+  feeVnd: number;
 }
 
 export interface PublicRegistrationContext {
-  event: { slug: string; name: string; nameEn: string | null; timezone: string; registration: PublicRegistrationWindow | null };
+  event: {
+    slug: string;
+    name: string;
+    nameEn: string | null;
+    timezone: string;
+    registration: PublicRegistrationWindow | null;
+    /** Hours to pay after submitting before an unpaid request auto-cancels. */
+    paymentDeadlineHours: number;
+  };
   windowState: RegistrationWindowState;
   subEvents: PublicRegistrationSubEvent[];
   myPlayers: PublicPlayerLookupItem[];

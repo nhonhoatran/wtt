@@ -20,6 +20,12 @@ enum RegistrationStatus {
   CANCELLED
 }
 
+// Why a registration is CANCELLED; NULL on legacy rows. Copy and mail differ between the two.
+enum RegistrationCancelReason {
+  REGISTRANT
+  PAYMENT_EXPIRED
+}
+
 // Covers "claim an existing player" and "self-declared new profile". Shape CHECKs live in SQL (account-link-constraints migration).
 model PlayerClaim {
   id                String            @id @default(uuid())
@@ -71,6 +77,22 @@ model Registration {
   reviewedAt   DateTime?
   cancelledAt  DateTime?
   notifiedAt   DateTime?
+  // Payment snapshot taken at submit; a later fee or deadline edit never changes it. Shape CHECKs live in SQL (add_registration_payments migration).
+  // VND per entry (a pair pays once); 0 = free, all other payment columns stay NULL.
+  feeVnd            Int                       @default(0)
+  // e.g. KMT7F3K9Q; set iff feeVnd > 0.
+  paymentCode       String?                   @unique
+  paymentDueAt      DateTime?
+  paidAt            DateTime?
+  // Admin User.id; plain string, no FK (same as reviewedById).
+  paidById          String?
+  // private/payment-receipts/<id>/<uuid>; never served publicly.
+  receiptKey        String?
+  receiptMime       String?
+  receiptUploadedAt DateTime?
+  refundedAt        DateTime?
+  refundedById      String?
+  cancelReason      RegistrationCancelReason?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
@@ -80,4 +102,5 @@ model Registration {
   @@index([playerBId])
   @@index([entryId])
   @@index([status, createdAt])
+  @@index([status, paymentDueAt])
 }

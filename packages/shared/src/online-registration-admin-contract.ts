@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isRealCalendarDate, personBirthDateSchema, PUBLIC_NEW_PROFILE_NAME_MAX, PUBLIC_NEW_PROFILE_NAME_MIN } from './public-account-contract.js';
 import type { PlayerClaimKindName, PlayerClaimStatusName, RegistrationStatusName } from './public-account-views.js';
+import type { RegistrationCancelReasonName, RegistrationPaymentState } from './registration-payment.js';
 import { PLAYER_CLUB_MAX_LENGTH } from './public-player-slug.js';
 
 /** Admin API of player claims and online registrations; base `/api/v1/admin`. */
@@ -20,7 +21,11 @@ export type OnlineRegistrationAdminErrorCode =
   | 'SUB_EVENT_DRAW_LOCKED'
   | 'REGISTRANT_NOT_OWNER'
   | 'CLAIMED_BY_DIFFERENT_USERS'
-  | 'PENDING_REGISTRATION_CONFLICT';
+  | 'PENDING_REGISTRATION_CONFLICT'
+  | 'PAYMENT_NOT_CONFIRMED'
+  | 'PAYMENT_NOT_REQUIRED'
+  | 'REFUND_NOT_NEEDED'
+  | 'RECEIPT_NOT_FOUND';
 
 export type OnlineRegistrationWarningCode = 'ACCOUNT_NOTICE_DELAYED';
 
@@ -61,6 +66,8 @@ export const newProfileCreatePlayerBody = z.object({
 export const claimLinkBody = z.object({ playerId: z.uuid(), note });
 export const registrationApproveBody = z.object({ note, overrideReason: reason(5).optional() });
 export const registrationRejectBody = z.object({ note });
+/** Body of "Đã nhận tiền", "hủy xác nhận" and "đã hoàn tiền": an optional audit note only. */
+export const registrationPaymentActionBody = z.object({ note: decisionNoteSchema.optional() });
 
 const dateText = z.string().refine(isRealCalendarDate, 'Ngày không hợp lệ (định dạng YYYY-MM-DD)');
 const timeText = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ không hợp lệ (định dạng HH:mm)');
@@ -126,6 +133,19 @@ export interface AdminClaimReview {
   candidates: AdminPlayerCandidate[];
 }
 
+/** Null on a free registration. The receipt image itself is fetched through a separate admin endpoint. */
+export interface AdminRegistrationPayment {
+  feeVnd: number;
+  code: string;
+  dueAt: string;
+  state: RegistrationPaymentState;
+  paidAt: string | null;
+  paidBy: string | null;
+  receipt: { uploadedAt: string } | null;
+  refundedAt: string | null;
+  refundedBy: string | null;
+}
+
 export interface AdminRegistrationRow {
   id: string;
   status: RegistrationStatusName;
@@ -139,6 +159,8 @@ export interface AdminRegistrationRow {
   subEvent: { id: string; code: string; name: string };
   players: { id: string; code: string; fullName: string; club: string | null; gender: 'MALE' | 'FEMALE'; birthYear: number | null }[];
   entryId: string | null;
+  payment: AdminRegistrationPayment | null;
+  cancelReason: RegistrationCancelReasonName | null;
 }
 
 export interface AdminRegistrationCount {

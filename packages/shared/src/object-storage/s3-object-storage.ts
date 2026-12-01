@@ -10,7 +10,7 @@ import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Writable } from 'node:stream';
 import { byteLimit } from './byte-limit.js';
-import { INCOMING_PREFIX } from '../media/media-contract.js';
+import { INCOMING_PREFIX, PAYMENT_RECEIPT_PREFIX } from '../media/media-contract.js';
 import { assertSafeKey, type ObjectStorage, type PutOptions } from './object-storage.js';
 
 export interface S3StorageConfig {
@@ -19,7 +19,7 @@ export interface S3StorageConfig {
   accessKeyId: string;
   secretAccessKey: string;
   bucket: string;
-  /** Private bucket for incoming/ objects; unset keeps them in `bucket`. */
+  /** Private bucket for incoming/ and payment receipt objects (receipts are refused without it); unset keeps them in `bucket`. */
   incomingBucket?: string;
   forcePathStyle: boolean;
 }
@@ -51,6 +51,10 @@ export class S3ObjectStorage implements ObjectStorage {
   }
 
   private bucketFor(key: string): string {
+    if (key.startsWith(PAYMENT_RECEIPT_PREFIX)) {
+      if (!this.config.incomingBucket) throw new Error('payment receipts need the private bucket (S3_INCOMING_BUCKET)');
+      return this.config.incomingBucket;
+    }
     return this.config.incomingBucket && key.startsWith(INCOMING_PREFIX) ? this.config.incomingBucket : this.config.bucket;
   }
 

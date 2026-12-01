@@ -34,5 +34,8 @@ export function toAdminRegistrationRow(row: RegistrationWithRelations, drawLocke
     subEvent: { id: row.subEvent.id, code: row.subEvent.code, name: row.subEvent.name ?? row.subEvent.code },
     players: [row.playerA, ...(row.playerB ? [row.playerB] : [])],
     entryId: row.entryId,
+    // Placeholder: P23c builds the payment block from the payment columns already on `row`.
+    payment: null,
+    cancelReason: row.cancelReason,
   };
 }

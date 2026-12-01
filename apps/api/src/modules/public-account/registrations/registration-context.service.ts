@@ -22,6 +22,7 @@ export class RegistrationContextService {
         timezone: true,
         registrationOpensAt: true,
         registrationClosesAt: true,
+        paymentDeadlineHours: true,
         subEvents: {
           orderBy: [{ discipline: { order: 'asc' } }, { code: 'asc' }],
           select: {
@@ -29,6 +30,7 @@ export class RegistrationContextService {
             code: true,
             name: true,
             nameEn: true,
+            entryFeeVnd: true,
             discipline: { select: { name: true, nameEn: true, competitorKind: true, genderRule: true } },
             category: { select: { name: true, nameEn: true } },
             draws: { where: publicScope.draw, select: { id: true }, take: 1 },
@@ -55,6 +57,7 @@ export class RegistrationContextService {
           nameEn: event.nameEn,
           timezone: event.timezone,
           registration: window ? { opensAt: window.opensAt.toISOString(), closesAt: window.closesAt.toISOString() } : null,
+          paymentDeadlineHours: event.paymentDeadlineHours,
         },
         windowState,
         subEvents: event.subEvents.map((subEvent) => ({
@@ -64,6 +67,7 @@ export class RegistrationContextService {
           competitorKind: subEvent.discipline.competitorKind,
           genderRule: subEvent.discipline.genderRule,
           open: subEventRegistrationOpen(windowState, subEvent.draws.length > 0),
+          feeVnd: subEvent.entryFeeVnd,
         })),
         myPlayers: players.map(toPlayerBrief),
       },

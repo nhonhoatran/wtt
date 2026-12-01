@@ -36,6 +36,8 @@ model Event {
   // Online registration window (UTC instants); both null = online registration closed.
   registrationOpensAt  DateTime?
   registrationClosesAt DateTime?
+  // Hours a registrant has to pay before an unpaid request auto-cancels; snapshotted into Registration.paymentDueAt at submit.
+  paymentDeadlineHours Int       @default(48)
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
   subEvents     SubEvent[]
@@ -86,6 +88,8 @@ model SubEvent {
   matches            Match[]
   registrations      Registration[]
   maxEntries         Int?
+  // Registration fee per entry in VND (a pair pays once); 0 = free.
+  entryFeeVnd        Int       @default(0)
   order              Int                   @default(0)
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt

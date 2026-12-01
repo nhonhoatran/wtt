@@ -18,6 +18,11 @@ export const storageEnvShape = {
 
 export type StorageEnv = z.infer<z.ZodObject<typeof storageEnvShape>>;
 
+/** Receipts need a non-public home: the local driver, or a private S3 bucket that is not the main (public-read) one. Otherwise uploads are refused (fail closed). */
+export function hasPrivateStorage(env: Pick<StorageEnv, 'STORAGE_DRIVER' | 'S3_INCOMING_BUCKET' | 'S3_BUCKET'>): boolean {
+  return env.STORAGE_DRIVER === 'local' || (!!env.S3_INCOMING_BUCKET && env.S3_INCOMING_BUCKET !== env.S3_BUCKET);
+}
+
 const S3_REQUIRED = ['S3_ENDPOINT', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET'] as const;
 
 export function refineStorageEnv(env: StorageEnv, ctx: z.RefinementCtx): void {

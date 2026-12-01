@@ -14,6 +14,13 @@ export const REGISTRATION_VIEW_SELECT = {
   createdAt: true,
   reviewedAt: true,
   cancelledAt: true,
+  cancelReason: true,
+  feeVnd: true,
+  paymentCode: true,
+  paymentDueAt: true,
+  paidAt: true,
+  refundedAt: true,
+  receiptUploadedAt: true,
   playerA: { select: PLAYER_BRIEF_SELECT },
   playerB: { select: PLAYER_BRIEF_SELECT },
   entry: { select: { status: true } },
@@ -60,6 +67,9 @@ export function toRegistrationView(row: RegistrationViewRow, callerId: string, o
     entryWithdrawn: row.entry?.status === 'WITHDRAWN',
     byMe,
     canCancel: row.status === 'PENDING' && (byMe || owns),
+    // Placeholder: P23b builds the payment block (state, transfer card, QR) from the columns selected above.
+    payment: null,
+    cancelReason: row.cancelReason,
     createdAt: row.createdAt.toISOString(),
     decidedAt: decidedAt ? decidedAt.toISOString() : null,
   };

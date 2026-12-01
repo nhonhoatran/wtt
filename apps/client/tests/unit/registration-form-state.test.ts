@@ -2,7 +2,7 @@ import type { PublicRegistrationSubEvent } from '@kamito/shared';
 import { expect, it } from 'vitest';
 import { isRegistrationValid, needsPartner, openSubEvents } from '../../src/components/account/registration-form-state';
 
-const sub = (id: string, competitorKind: 'SINGLES' | 'DOUBLES', open = true): PublicRegistrationSubEvent => ({ id, code: id, name: id, nameEn: null, competitorKind, genderRule: 'OPEN', open });
+const sub = (id: string, competitorKind: 'SINGLES' | 'DOUBLES', open = true): PublicRegistrationSubEvent => ({ id, code: id, name: id, nameEn: null, competitorKind, genderRule: 'OPEN', open, feeVnd: 0 });
 const subs = [sub('s1', 'SINGLES'), sub('d1', 'DOUBLES'), sub('s2', 'SINGLES', false)];
 
 it('offers open sub-events only', () => {
