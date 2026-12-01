@@ -89,10 +89,11 @@ it('publishes through the real admin API and BullMQ worker then refreshes the wa
   expect(html).not.toContain('Cập nhật ngày 01/06/2020');
   expect(elapsedMs).toBeLessThanOrEqual(10_000);
   // BullMQ counts a job completed only after its processor returns; the HTML can flip a moment earlier, so wait for it.
-  let completedJobs = 0;
   const completionDeadline = performance.now() + 10_000;
-  while ((completedJobs = await queue.getCompletedCount()) === 0 && performance.now() < completionDeadline) {
+  let completedJobs = await queue.getCompletedCount();
+  while (completedJobs === 0 && performance.now() < completionDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 50));
+    completedJobs = await queue.getCompletedCount();
   }
   expect(completedJobs).toBeGreaterThan(0);
   const outputFile = (process.env.E2E_PUBLISH_PROBE_FILE ?? 'test-results/public-ranking-publish-refresh.json')
