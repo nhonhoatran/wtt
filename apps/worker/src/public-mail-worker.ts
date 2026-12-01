@@ -1,10 +1,11 @@
 import type { PrismaClient } from '@kamito/db';
-import { ACCOUNT_NOTICE_JOB, ACCOUNT_NOTICE_REDRIVE_JOB, PUBLIC_MAIL_SEND_JOB, QueueName, safeErrorSummary } from '@kamito/shared';
+import { ACCOUNT_NOTICE_JOB, ACCOUNT_NOTICE_REDRIVE_JOB, PUBLIC_MAIL_SEND_JOB, QueueName, REGISTRATION_PAYMENT_EXPIRY_JOB, safeErrorSummary } from '@kamito/shared';
 import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { z } from 'zod';
 import { redriveUnsentAccountNotices } from './public-mail/account-notice-redrive.js';
+import { expireUnpaidRegistrations } from './public-mail/registration-payment-expiry.js';
 import { sendAccountNotice, type AccountNoticeDeps } from './public-mail/account-notice-processor.js';
 import { sendPublicMail, type PublicMailDeps } from './public-mail/public-mail-processor.js';
 import { createPublicMailTransport } from './public-mail/public-mail-transport.js';
@@ -13,6 +14,9 @@ import type { WorkerEnv } from './worker-env.js';
 
 const ACCOUNT_NOTICE_REDRIVE_ID = 'account-notice-redrive-15min';
 const ACCOUNT_NOTICE_REDRIVE_EVERY_MS = 900_000;
+
+const PAYMENT_EXPIRY_ID = 'registration-payment-expiry-5min';
+const PAYMENT_EXPIRY_EVERY_MS = 300_000;
 
 const mailIdSchema = z.uuid();
 
@@ -51,7 +55,17 @@ export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, prisma
     { every: ACCOUNT_NOTICE_REDRIVE_EVERY_MS },
     { name: ACCOUNT_NOTICE_REDRIVE_JOB, data: {}, opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 100 } } },
   );
-  const worker = new Worker(QueueName.PublicMail, (job: Job) => (job.name === ACCOUNT_NOTICE_REDRIVE_JOB ? redriveUnsentAccountNotices(prisma, queue, logger) : handlePublicMailJob(deps, job)), {
+  await queue.upsertJobScheduler(
+    PAYMENT_EXPIRY_ID,
+    { every: PAYMENT_EXPIRY_EVERY_MS },
+    { name: REGISTRATION_PAYMENT_EXPIRY_JOB, data: {}, opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 100 } } },
+  );
+  const handleJob = (job: Job) => {
+    if (job.name === ACCOUNT_NOTICE_REDRIVE_JOB) return redriveUnsentAccountNotices(prisma, queue, logger);
+    if (job.name === REGISTRATION_PAYMENT_EXPIRY_JOB) return expireUnpaidRegistrations(prisma, queue, logger);
+    return handlePublicMailJob(deps, job);
+  };
+  const worker = new Worker(QueueName.PublicMail, handleJob, {
     connection: redis,
     prefix: env.QUEUE_PREFIX,
     concurrency: env.PUBLIC_MAIL_WORKER_CONCURRENCY,

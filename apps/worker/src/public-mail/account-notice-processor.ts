@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@kamito/db';
 import { safeErrorSummary, type AccountNoticeJob } from '@kamito/shared';
-import { renderAccountNotice, type AccountNoticeStatus } from './account-notice-templates.js';
+import { renderAccountNotice, type NoticeSelector } from './account-notice-templates.js';
 import type { PublicMailDeps } from './public-mail-processor.js';
 import type { PublicMailLocale } from './public-mail-templates.js';
 
@@ -13,6 +13,9 @@ export type AccountNoticeDeps = Omit<PublicMailDeps, 'prisma'> & {
 
 interface LoadedNotice {
   status: string;
+  cancelReason?: string | null;
+  paidAt?: Date | null;
+  refundedAt?: Date | null;
   locale: string;
   decisionNote: string | null;
   notifiedAt: Date | null;
@@ -35,7 +38,7 @@ async function loadNotice(prisma: AccountNoticeDeps['prisma'], job: AccountNotic
   const registration = await prisma.registration.findUnique({
     where: { id: job.id },
     select: {
-      status: true, locale: true, decisionNote: true, notifiedAt: true,
+      status: true, cancelReason: true, paidAt: true, refundedAt: true, locale: true, decisionNote: true, notifiedAt: true,
       registrant: { select: recipientSelect },
       subEvent: { select: { code: true, name: true, nameEn: true, event: { select: { name: true, nameEn: true } } } },
     },
@@ -51,6 +54,11 @@ async function loadNotice(prisma: AccountNoticeDeps['prisma'], job: AccountNotic
   };
 }
 
+function noticeSelector(kind: AccountNoticeJob['kind'], notice: LoadedNotice): NoticeSelector | null {
+  if (notice.status === 'APPROVED' || notice.status === 'REJECTED') return { kind, status: notice.status };
+  return kind === 'REGISTRATION' && notice.status === 'CANCELLED' && notice.cancelReason === 'PAYMENT_EXPIRED' ? { kind, status: 'EXPIRED' } : null;
+}
+
 /**
  * Reloads the decided claim/registration (the row is the outbox), sends the generic decision mail, sets notifiedAt.
  * Logs ids and outcome only: never the address, note or body.
@@ -64,16 +72,20 @@ export async function sendAccountNotice(deps: AccountNoticeDeps, job: AccountNot
 
   const notice = await loadNotice(prisma, job);
   if (!notice) return done('skipped-missing');
-  if (notice.status !== 'APPROVED' && notice.status !== 'REJECTED') return done('skipped-stale');
+  // A visitor's own cancel (cancelReason REGISTRANT) is never mailed; only an automatic payment expiry is.
+  const selector = noticeSelector(job.kind, notice);
+  if (!selector) return done('skipped-stale');
   if (notice.notifiedAt) return done('skipped-already-sent');
   if (!notice.recipient.emailVerified) return done('skipped-unverified');
 
   const locale: PublicMailLocale = notice.locale === 'en' ? 'en' : 'vi';
-  const rendered = renderAccountNotice(job.kind, notice.status as AccountNoticeStatus, locale, {
+  const rendered = renderAccountNotice(selector, locale, {
     link: `${deps.siteUrl.replace(/\/+$/, '')}/${locale}/account`,
     eventName: notice.eventName,
     subEventName: notice.subEventName,
     note: notice.decisionNote,
+    // Paid and not yet refunded: a late redriven mail must not promise a refund BTC already made.
+    refund: notice.paidAt != null && notice.refundedAt == null,
   });
   try {
     await deps.sendMail({ from: deps.from, to: notice.recipient.email, ...rendered });

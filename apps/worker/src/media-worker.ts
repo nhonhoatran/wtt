@@ -7,6 +7,7 @@ import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { readSetting } from './read-setting.js';
 import { cleanupExpiredIntents, cleanupStuckProcessing } from './processors/media-intent-cleanup-processor.js';
+import { cleanupExpiredReceipts } from './processors/payment-receipt-retention.js';
 import { failProcessing, processImage, type MediaProcessorDeps } from './processors/media-image-processor.js';
 import type { WorkerActivity } from './worker-activity.js';
 import type { WorkerEnv } from './worker-env.js';
@@ -43,7 +44,10 @@ export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: Pri
     QueueName.Media,
     async (job: Job<{ mediaId?: string }>) => {
       if (job.name === MEDIA_CLEANUP_JOB) {
-        return { expired: await cleanupExpiredIntents(deps), stuck: await cleanupStuckProcessing(deps) };
+        const expired = await cleanupExpiredIntents(deps);
+        const stuck = await cleanupStuckProcessing(deps);
+        const receipts = await cleanupExpiredReceipts({ prisma, storage: deps.storage, logger });
+        return { expired, stuck, receipts };
       }
       if (job.name === MEDIA_PROCESS_JOB && job.data.mediaId) return { outcome: await processImage(deps, job.data.mediaId) };
       throw new Error(`unknown media job: ${job.name}`);
