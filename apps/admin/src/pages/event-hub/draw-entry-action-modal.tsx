@@ -21,16 +21,21 @@ const ENDPOINT: Record<Operation, string> = { replace: 'replace-entry', withdraw
 
 interface DrawEntryActionModalProps {
   target: DrawActionTarget | null;
-  data: BracketData;
+  /** The draw id / version / sub-event, plus the taken positions for a replace (a group view or the player console carries none). */
+  data: Pick<BracketData, 'id' | 'version' | 'subEventId' | 'positions'>;
+  /** Which radio a bracket cell opens on; the player console opens on withdraw. */
+  initialOperation?: 'replace' | 'withdraw';
+  /** Hides the replace choice: the player console only withdraws. */
+  lockOperation?: boolean;
   call: DrawCall;
   onClose: () => void;
   onDone: () => Promise<unknown>;
 }
 
-export function DrawEntryActionModal({ target, data, call, onClose, onDone }: DrawEntryActionModalProps) {
+export function DrawEntryActionModal({ target, data, initialOperation = 'replace', lockOperation = false, call, onClose, onDone }: DrawEntryActionModalProps) {
   const { token } = theme.useToken();
   const { message } = App.useApp();
-  const [picked, setPicked] = useState<'replace' | 'withdraw'>('replace');
+  const [picked, setPicked] = useState<'replace' | 'withdraw'>(initialOperation);
   const [newEntryId, setNewEntryId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -80,7 +85,7 @@ export function DrawEntryActionModal({ target, data, call, onClose, onDone }: Dr
   };
 
   const reset = () => {
-    setPicked('replace');
+    setPicked(initialOperation);
     setNewEntryId(null);
     setReason('');
     setError(null);
@@ -101,7 +106,7 @@ export function DrawEntryActionModal({ target, data, call, onClose, onDone }: Dr
     >
       <Flex vertical gap={token.margin}>
         {error && <Alert type="error" showIcon message={error} />}
-        {cell && (
+        {cell && !lockOperation && (
           <Radio.Group
             value={picked}
             onChange={(event) => {

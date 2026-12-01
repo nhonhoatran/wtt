@@ -3,7 +3,7 @@ import { Prisma } from '@kamito/db';
 
 export const entryNotFound = () => new NotFoundException({ code: 'ENTRY_NOT_FOUND', message: 'Không tìm thấy đăng ký' });
 
-export const PUBLISHED_DRAW_HINT = "Entry đang trong nhánh đã công bố. Dùng 'Rút khỏi nhánh' ở tab Bốc thăm";
+export const PUBLISHED_DRAW_HINT = "Đăng ký đang trong nhánh đã công bố. Dùng 'Rút khỏi nhánh' ở tab Bốc thăm";
 export const DRAFT_DRAW_WARNING = 'Nhánh nháp sẽ cần bốc lại';
 
 const SEED_INDEX = 'Entry_subEventId_stage_seed_key';

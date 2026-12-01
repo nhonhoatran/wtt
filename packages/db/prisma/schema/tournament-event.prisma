@@ -47,6 +47,7 @@ model Event {
   articles      ArticleEvent[]
   videos        Video[]
   sponsors      Sponsor[]
+  checkIns      EventCheckIn[]
 
   @@index([startDate])
   @@index([eventTypeId])

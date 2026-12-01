@@ -59,7 +59,7 @@ export class EntriesService {
         if (body.quotaType !== undefined && body.quotaType !== entry.quotaType) data.quotaType = body.quotaType;
         if (body.seed !== undefined && body.seed !== entry.seed) {
           if (entry.status === 'WITHDRAWN' && body.status !== 'CONFIRMED') {
-            throw fieldError('seed', 'Khôi phục entry trước khi đổi hạt giống', 'ENTRY_WITHDRAWN');
+            throw fieldError('seed', 'Khôi phục đăng ký trước khi đổi hạt giống', 'ENTRY_WITHDRAWN');
           }
           data.seed = body.seed;
         }
@@ -118,7 +118,7 @@ export class EntriesService {
   async guardWithdraw(tx: Tx, entryIds: string[], warnings: string[]): Promise<void> {
     const { locked, draft } = await entriesInLockedDraw(tx, entryIds);
     if (locked.length) {
-      const message = locked.length > 1 ? `${locked.length} entry đang trong nhánh đã công bố. Dùng 'Rút khỏi nhánh' ở tab Bốc thăm` : PUBLISHED_DRAW_HINT;
+      const message = locked.length > 1 ? `${locked.length} đăng ký đang trong nhánh đã công bố. Dùng 'Rút khỏi nhánh' ở tab Bốc thăm` : PUBLISHED_DRAW_HINT;
       throw new ConflictException({ code: 'ENTRY_IN_PUBLISHED_DRAW', message });
     }
     if (draft.length) warnings.push(DRAFT_DRAW_WARNING);
@@ -130,7 +130,7 @@ export class EntriesService {
     if (locked.length) {
       throw new ConflictException({
         code: 'ENTRY_IN_PUBLISHED_DRAW',
-        message: 'Entry đang trong nhánh đã công bố, không đổi được giai đoạn. Rút khỏi nhánh hoặc bỏ công bố nhánh trước',
+        message: 'Đăng ký đang trong nhánh đã công bố, không đổi được giai đoạn. Rút khỏi nhánh hoặc bỏ công bố nhánh trước',
       });
     }
   }

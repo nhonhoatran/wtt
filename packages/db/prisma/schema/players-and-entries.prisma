@@ -56,6 +56,7 @@ model Player {
   claims              PlayerClaim[]         @relation("PlayerClaims")
   registrationsAsA    Registration[]        @relation("PlayerRegistrationA")
   registrationsAsB    Registration[]        @relation("PlayerRegistrationB")
+  eventCheckIns       EventCheckIn[]
 
   @@index([normalizedName])
   @@index([normalizedPublicName])
@@ -144,4 +145,18 @@ model Entry {
   @@unique([subEventId, stage, seed])
   @@index([subEventId, status])
   @@index([competitorId])
+}
+
+// Match-day presence: one row per (event, player); undo deletes the row. Not shown publicly.
+model EventCheckIn {
+  eventId       String
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  playerId      String
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  checkedInAt   DateTime @default(now())
+  // Admin User.id; plain string like Match.officialById, so deleting a user never touches check-ins.
+  checkedInById String
+
+  @@id([eventId, playerId])
+  @@index([playerId])
 }

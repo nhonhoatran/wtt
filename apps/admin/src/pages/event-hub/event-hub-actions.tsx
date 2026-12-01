@@ -1,4 +1,5 @@
-import { EditOutlined, EllipsisOutlined, EyeOutlined } from '@ant-design/icons';
+import { EditOutlined, EllipsisOutlined, EyeOutlined, TeamOutlined } from '@ant-design/icons';
+import { useCan } from '@refinedev/core';
 import { App, Button, Dropdown, Tooltip, type MenuProps } from 'antd';
 import { useNavigate } from 'react-router';
 import { apiFetch } from '../../api/http-client';
@@ -6,6 +7,8 @@ import { publicEventUrl } from '../../api/public-site-url';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { ConfirmActionButton, useConfirmAction } from '../../components/confirm-action-button';
 import type { EventRecord } from '../../resources/events/event-labels';
+import { PlayerInEventDrawer } from './player-in-event-drawer';
+import { usePlayerConsole } from './use-player-in-event';
 
 interface EventHubActionsProps {
   event: EventRecord;
@@ -22,6 +25,9 @@ export function EventHubActions({ event, activeTab, canUpdate, canPublish, onCha
   const { message } = App.useApp();
   const navigate = useNavigate();
   const confirm = useConfirmAction();
+  const playerConsole = usePlayerConsole();
+  const canListMatches = useCan({ resource: 'matches', action: 'list' }).data?.can ?? false;
+  const canCheckIn = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const run = (action: string, done: string) => async () => {
     const response = await apiFetch(`/admin/events/${event.id}/${action}`, { method: 'POST' });
     await onChanged();
@@ -72,6 +78,14 @@ export function EventHubActions({ event, activeTab, canUpdate, canPublish, onCha
             </span>
           </Tooltip>
         ))}
+      {canListMatches && (
+        <>
+          <Button icon={<TeamOutlined />} onClick={playerConsole.show}>
+            VĐV trong giải
+          </Button>
+          <PlayerInEventDrawer eventId={event.id} timeZone={event.timezone} canEditEntries={canUpdate} canCheckIn={canCheckIn} console={playerConsole} />
+        </>
+      )}
       {canUpdate && activeTab !== 'info' && (
         <Button icon={<EditOutlined />} onClick={() => navigate(`/events/${event.id}/info`)}>
           Sửa thông tin

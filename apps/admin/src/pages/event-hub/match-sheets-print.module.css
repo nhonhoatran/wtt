@@ -11,6 +11,8 @@
   --sheet-cell-height: 9mm;
   --sheet-cell-padding: 1mm;
   --sheet-signature-height: 12mm;
+  --sheet-qr-size: 80px;
+  --sheet-dense-cell-height: 6.5mm;
   --sheet-ink: #000;
   --sheet-paper: #fff;
 }
@@ -24,6 +26,7 @@
 }
 
 .matchSheet {
+  position: relative;
   box-sizing: border-box;
   height: calc((var(--sheet-page-height) - 2 * var(--sheet-page-margin) - var(--sheet-gap) - var(--sheet-page-slack)) / 2);
   padding: var(--sheet-padding);
@@ -35,8 +38,21 @@
   overflow: hidden;
 }
 
+.denseSheet {
+  --sheet-cell-height: var(--sheet-dense-cell-height);
+}
+
+/* The QR sits in the top-right corner and adds no height; the title keeps clear of it. */
+.sheetQr {
+  position: absolute;
+  top: var(--sheet-padding);
+  right: var(--sheet-padding);
+  line-height: 0;
+}
+
 .matchSheet h2 {
   margin: 0 0 var(--sheet-gap);
+  padding-right: calc(var(--sheet-qr-size) + var(--sheet-gap));
   font-size: var(--sheet-title-size);
 }
 

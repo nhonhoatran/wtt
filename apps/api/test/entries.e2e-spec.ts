@@ -144,7 +144,7 @@ describe('admin entries (real Postgres)', () => {
     const entry = (await add('MS', { playerIds: [player.id] }).expect(201)).body.data;
     await kit.write('patch', `${API}/entries/${entry.id}`, adminCookie, { status: 'WITHDRAWN' }).expect(200);
     const res = await kit.write('patch', `${API}/entries/${entry.id}`, adminCookie, { seed: 31 }).expect(422);
-    expect(res.body.error).toMatchObject({ code: 'ENTRY_WITHDRAWN', message: 'Khôi phục entry trước khi đổi hạt giống' });
+    expect(res.body.error).toMatchObject({ code: 'ENTRY_WITHDRAWN', message: 'Khôi phục đăng ký trước khi đổi hạt giống' });
     const back = await kit.write('patch', `${API}/entries/${entry.id}`, adminCookie, { status: 'CONFIRMED', seed: 31 }).expect(200);
     expect(back.body.data).toMatchObject({ status: 'CONFIRMED', seed: 31 });
   });

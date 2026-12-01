@@ -23,6 +23,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ...crudLabels('matchFormat', 'thể thức trận'),
   ...crudLabels('groupScoringRule', 'quy tắc tính điểm bảng'),
   ...crudLabels('ranking.list', 'bảng xếp hạng'),
+  'event.checkIn': 'Điểm danh VĐV',
   'entry.create': 'Thêm đăng ký thi đấu',
   'entry.update': 'Sửa đăng ký thi đấu',
   'entry.override': 'Duyệt ngoại lệ đăng ký',

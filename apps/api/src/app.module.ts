@@ -23,6 +23,7 @@ import { MatchFormatsModule } from './modules/match-formats/match-formats.module
 import { TiersModule } from './modules/tiers/tiers.module.js';
 import { VenuesModule } from './modules/venues/venues.module.js';
 import { EntriesModule } from './modules/entries/entries.module.js';
+import { EventPlayersModule } from './modules/event-players/event-players.module.js';
 import { PairsModule } from './modules/pairs/pairs.module.js';
 import { PlayersModule } from './modules/players/players.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
@@ -80,6 +81,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     PlayersModule,
     PairsModule,
     EntriesModule,
+    EventPlayersModule,
     ImportsModule,
     ExportsModule,
     MatchesModule,
