@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q4 A - the registrant types the partner (name, gender, birth date, club) and ticks consent; BTC links or creates the profile at approval -->
 
-**Status: pending** · **Schema migration: YES** (additive: 4 nullable partner columns on `Registration` + CHECK)
+**Status: completed (ac05528)** · **Schema migration: YES** (additive: 4 nullable partner columns on `Registration` + CHECK)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-25a-proposed-doubles-partner-backend.md`
 Blocked by: P23b, P23c, P23d (L; same API/worker files). Parallel with: P24a, P24b (UI only). Sole owner of `packages/db/**`, `packages/shared/**`, the registration API and the expiry sweep in M.
@@ -92,7 +92,7 @@ pnpm --filter @kamito/client typecheck && pnpm --filter @kamito/admin typecheck
 Migration lands before P24a runs its Playwright suite on the shared `_test` DB (lead sequences).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] migration + contract · [ ] submit/view/cancel · [ ] review + approve decision · [ ] erase on every exit · [ ] e2e + worker green
+- [x] F tests red on HEAD · [x] migration + contract · [x] submit/view/cancel · [x] review + approve decision · [x] erase on every exit · [x] e2e + worker green
 
 ## Success Criteria
 - Two new players can register as a pair online; BTC resolves the partner in the same approval step, with duplicates shown first.
