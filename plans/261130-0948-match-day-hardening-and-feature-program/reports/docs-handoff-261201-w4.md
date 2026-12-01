@@ -125,3 +125,23 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
   - **Registration form.** It shows "Lệ phí: {amount} / VĐV|cặp · chuyển khoản trong {hours} giờ" before submit.
   - **Claim card.** It writes its submitted values as `<dl>`.
 - Client dependency: `lean-qr` (exact pin, MIT, zero deps).
+
+## P26a registration questions backend (group N)
+- `docs/online-registration.md`:
+  - **Questions:** `Event.registrationQuestions`, at most 10 per event. Types: TEXT, PARAGRAPH, CHOICE, YES_NO, PHONE. Each has a required flag and optional `labelEn`. CHOICE takes its options.
+    - Ids are issued by the API. A client id is kept only when it is already stored for the event or has answers.
+    - Stored questions are read item by item; a bad item is dropped, with a warning carrying the event id.
+    - Edited through the admin event PATCH (`tournaments.update`). The audit diff compares JSON by value.
+  - **Answers:** `Registration.answers`, validated at submit.
+    - NFC; the phone is normalized and at most 15 characters.
+    - YES_NO required means it must be ticked. Unknown ids are dropped.
+    - Errors are 422 `VALIDATION_FAILED` with `fields['answers.<id>']` set to one of `required`/`too_long`/`invalid`. The value is never echoed.
+    - Stored with a label snapshot (vi, and en when set).
+  - **Who sees answers:** the registrant (`byMe`) and BTC (admin row) only. Never public, never in mail. The audit records `answerCount` only.
+  - **Export:** `GET /admin/exports/registrations?eventId&subEventId?` (`tournaments.update`, `no-store`, attachment).
+    - One xlsx sheet per sub-event, in admin order.
+    - Columns: Mã chuyển khoản, Trạng thái, Thanh toán, VĐV (the typed partner shows as "(chưa có hồ sơ)"), Người đăng ký, Email, Ngày gửi, then the current questions, then removed questions as "(đã xóa)".
+    - Each download writes one `registration.export` audit row with counts only.
+  - **Safe text:** it also rejects lone surrogates and U+FFFE/U+FFFF.
+- `docs/architecture-data-and-media.md`: migration `20261201140000_add_registration_questions`: 2 JSON columns plus 2 array-shape CHECKs (≤ 10). It is additive; the CHECKs take a short ACCESS EXCLUSIVE lock, so deploy off-peak. Rollback SQL is in the P26a report.
+- `docs/auth-and-rbac.md`: the export route (`tournaments.update`) and the new audit action `registration.export`.
