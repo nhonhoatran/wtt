@@ -79,3 +79,18 @@ Applied after `code-reviewer-261201-p23d-payment-expiry-sweep.md` (approve-with-
 **Status:** DONE
 
 **Suggested commit message:** `feat(worker): auto-cancel unpaid registrations before the event ends, expiry and refund notices, receipt retention`
+
+### Test file split, revised (supersedes the lock below)
+
+The races file is merged back into `registration-payment-expiry.test.ts` (108 lines, all 6 cases, every assertion unchanged). The mkdir lock and stale-timeout code are removed from `registration-payment-expiry.fixtures.ts` (152 lines); only the fixture extraction stays. A single file runs its cases in sequence and no other file calls the sweep, so no lock is needed. Result: typecheck and lint clean; phase files 9 files / 59 tests; full worker suite 21 files / 127 tests, run twice (127 both times). DB target `localhost:5433/kamito_tt_w1p23d_test`.
+
+### Test file split (line limit), superseded
+
+`registration-payment-expiry.test.ts` (227 lines) is split with no assertion changed:
+- `public-mail/registration-payment-expiry.fixtures.ts` (177 lines): the DB catalog setup and teardown, `registration`, `endedSubEvent`, the lock-wait poll, `state`, `noticeJob`, `expireAudits`.
+- `registration-payment-expiry.test.ts` (53 lines): the core sweep case and the failed-enqueue case.
+- `registration-payment-expiry-races.test.ts` (65 lines): the lock race, ended-yesterday, ends-today and the retention sequence.
+
+The sweep cancels every due row in the database, so two files running in parallel could cancel each other's rows. The fixture takes a cross-process lock (an atomic `mkdir` in the OS temp dir, with a stale-lock timeout) in `setup` and releases it in `teardown`, so the two files never overlap. The lock directory is gone after a run.
+
+Result: typecheck and lint clean. Phase files: 10 files, 59 tests. Full worker suite: 22 files, 127 tests, run twice (127 both times). Both run against `localhost:5433/kamito_tt_w1p23d_test`.

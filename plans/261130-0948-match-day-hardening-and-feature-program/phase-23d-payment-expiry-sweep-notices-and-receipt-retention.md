@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q1 A - a receipt sent before the sweep stops the auto-cancel; the row stays PENDING until BTC confirms or rejects -->
 
-**Status: pending** · **Schema migration: no** (columns from P23a)
+**Status: completed (268cd8e)** · **Schema migration: no** (columns from P23a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-23d-payment-expiry-sweep-notices-and-receipt-retention.md`
 Blocked by: P23a (K). Parallel with: P23b, P23c. Sole owner of `apps/worker/**` in L.
@@ -74,7 +74,7 @@ pnpm --filter @kamito/worker test
 Worker DB tests count as a DB-backed suite: not while P23b/P23c run API e2e (lead sequences).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] sweep + scheduler · [ ] expiry/refund mail + redrive · [ ] receipt retention · [ ] worker suite green
+- [x] F tests red on HEAD · [x] sweep + scheduler · [x] expiry/refund mail + redrive · [x] receipt retention · [x] worker suite green
 
 ## Success Criteria
 - An unpaid fee registration is cancelled within 5 minutes after its due time, exactly once, with one mail; a confirmed one never is.
