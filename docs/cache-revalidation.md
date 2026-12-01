@@ -1,6 +1,6 @@
 # Revalidate cache công khai
 
-> Cập nhật: 2026-11-19 · Phase 11 thêm cache tags cho CMS; kiểm thử local và UI admin/công khai với API mẫu đã đạt. Chưa áp migration, chạy E2E dùng DB thật hoặc deploy staging. Các phần phase 07–10 đã có trong lịch sử và ghi chú bên dưới.
+> Cập nhật: 2026-12-01 · W3 (P16): tag vòng đời trận bỏ `event-*`, thêm `players-list`, lịch gửi tag VĐV; thêm gộp lượt đọc API phía client (single-flight). Phase 11 thêm cache tags cho CMS; kiểm thử local và UI admin/công khai với API mẫu đã đạt. Chưa áp migration, chạy E2E dùng DB thật hoặc deploy staging. Các phần phase 07–10 đã có trong lịch sử và ghi chú bên dưới.
 > Nguồn đối chiếu: `apps/api/src/modules/revalidation/` (`cache-tags.ts`, `route-tag-coverage.ts`, `revalidation-enqueue.service.ts`), `apps/api/test/cache-tags-coverage.e2e-spec.ts`, `packages/shared/src/{public-cache-tags,public-cache-tag-sets,revalidate-job-options,with-timeout}.ts`, `apps/worker/src/{revalidate-worker,publishing-worker,processors/revalidate-processor,processors/publishing-processors}.ts`, `apps/worker/src/import/import-revalidate-tags.ts`, `apps/admin/src/api/write-warnings.ts`.
 > Tổng quan kiến trúc: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Cách thêm route mới: [code-standards](./code-standards.md#route-ghi-admin-mới-phải-đăng-ký-tag).
 
@@ -11,6 +11,7 @@
 - [Mutation và tag](#mutation-và-tag)
 - [Bảng phủ route](#bảng-phủ-route)
 - [Hàng đợi và thử lại](#hàng-đợi-và-thử-lại)
+- [Gộp lượt đọc API phía client](#gộp-lượt-đọc-api-phía-client)
 - [Cảnh báo hiện cho admin](#cảnh-báo-hiện-cho-admin)
 - [Khe hở đã biết](#khe-hở-đã-biết)
 
@@ -80,19 +81,20 @@ Phase 10: mọi loader ngữ cảnh VĐV gửi cả `Player.slug` cũ và `publi
 
 | Nhóm | Mutation | Tag gửi |
 |---|---|---|
-| Trận | `match.start`, `match.unStart`, `match.saveProgress` | Giải, lịch, nhánh, bảng (nếu là trận bảng), các `match-*` bị ảnh hưởng, `player-*` của VĐV |
+| Trận | `match.start`, `match.unStart`, `match.saveProgress` | Lịch (`schedule-*`), nhánh (`draw-*`), bảng (`groups-*`, nếu là trận bảng), `match-*`, `results-strip`, `player-*` của VĐV hai phía. Không gửi `event-*`: header giải chỉ đếm trận OFFICIAL, nên bắt đầu hoặc lưu tạm không đổi header |
 | Trận | `match.confirm`, `match.amend`, `match.reopen` | Như trên, cộng `results-strip` và `player-*` của mọi VĐV hai phía |
 | Nhánh | `draw.publish` | `events` (thẻ giải có cờ `hasPublicMatches`), `event`, `schedule`, `draw-*`, `groups-*` nếu nhánh có bảng, `match-*` của các trận trong nhánh |
 | Nhánh | `draw.unpublish`, `draw.postPublishEdit` | Như trên (`events` chỉ ở `draw.unpublish`), `match-*` của cả nội dung (cả nhánh vòng loại và nhánh chính, vì rút có thể lan sang nhánh kia). `draw.postPublishEdit` thêm `player-*` của VĐV cũ và mới (khi thay) hoặc của VĐV bị rút |
 | Nhánh | `draw.placeQualifiers` | Như `draw.publish`, nhưng chỉ cho các trận và VĐV vừa được xếp vào ô của nhánh MAIN đã công bố. Nhánh nháp không gửi tag |
 | Bảng | `group.standings` | Như nhánh (bảng và nhánh). Dùng cho nhập hạng tay và tính lại BXH |
-| Lịch | `schedule.update`, `session.create`, `session.update`, `session.delete` | Giải, lịch, `draw-*`, `groups-*`, `match-*` của các trận có giờ hoặc ô đổi. `session.update` đổi mã, tên hoặc tên tiếng Anh của buổi thì gửi `match-*` của mọi trận trong buổi, vì trang trận hiển thị nhãn buổi |
+| Lịch | `schedule.update`, `session.create`, `session.update`, `session.delete` | Giải, lịch, `draw-*`, `groups-*`, `match-*` của các trận có giờ hoặc ô đổi, `player-*` của VĐV trong các trận đó. `session.update` đổi mã, tên hoặc tên tiếng Anh của buổi thì gửi `match-*` của mọi trận trong buổi, vì trang trận hiển thị nhãn buổi |
 | Giải | `event.create`, `event.update`, `event.delete` | `events`, `event-*`, `schedule-*`, `draw-*`, `groups-*`, `match-*` |
 | Giải | `event.publish`, `event.unpublish`, `event.cancel`, `event.uncancel` | Như `event.update`, cộng `results-strip` và các `match-*` của giải |
 | `event.refresh` | Mọi tag của giải, gồm `player-*` của VĐV trong giải (nút "Làm mới trang công khai") |
 | Nội dung thi đấu | `subEvent.create`, `subEvent.update`, `subEvent.delete` | `events` (thẻ giải hiển thị nội dung), `event-*`, `schedule-*`, `draw-*`, `groups-*` |
 | Đăng ký | `entry.create`, `entry.update`, `entry.bulk` | Giải, `draw-*`, `groups-*`, `player-*` của VĐV liên quan |
-| VĐV | `player.create`, `player.update`, `player.merge` | `players`, `rankings`, `player-*`, và tag giải và nội dung có đăng ký của VĐV |
+| VĐV | `player.create` | `players-list`, `player-*` của VĐV mới. Không gửi `players` (tag danh sách VĐV là `players-list`) |
+| VĐV | `player.update`, `player.merge` | `players`, `rankings`, `player-*`, và tag giải và nội dung có đăng ký của VĐV |
 | Danh mục | `tier.write`, `eventType.write`, `venue.write` | `events`, `event-*` của các giải dùng mục đó |
 | Bàn | `venueTable.write` | Với mỗi trận công khai (giải đã công bố, nhánh đã công bố) chơi trên bàn: `event-*`, `schedule-*`, `draw-*`, `groups-*` nếu là trận bảng, `match-*`, `player-*` của VĐV hai phía (slug cũ và `p-<UUID>`), cộng `results-strip`. Trận của giải nháp không gửi tag. Bàn chưa có trận công khai thì không gửi gì |
 | Ảnh | `media.update` | `events`, `event-*`, `players`, `rankings`, `articles`, `sponsors`, `home` để ảnh và alt text của hồ sơ, tin và nhà tài trợ được làm mới |
@@ -168,6 +170,7 @@ Bảng dưới đây liệt kê route theo mutation (cột "route") và theo lý
 | Đăng ký chờ duyệt không bao giờ công khai | `POST /admin/registrations/:id/reject` |
 | Thể thức không được API công khai và client hiển thị | `POST`, `PATCH`, `DELETE /admin/match-formats...`, `PATCH /admin/rounds/:id` |
 | Bàn đang được dùng trong phiên hoặc trận thì không được xóa | `DELETE /admin/venues/:id/tables/:tableId` |
+| Điểm danh VĐV không hiện trên trang công khai (W3, P21) | `POST /admin/events/:eventId/players/:playerId/check-in` |
 | Mới tạo, chưa có giải nào dùng | `POST /admin/categories`, `POST /admin/disciplines`, `POST /admin/group-scoring-rules`, `POST /admin/match-formats`, `POST /admin/venues`, `POST /admin/venues/:id/tables`, `POST /admin/venues/:id/tables/bulk` |
 | Chỉ đọc hoặc chỉ là gợi ý | `POST /admin/sub-events/:id/draws/preview`, `POST /admin/sub-events/:id/entries/suggest-seeds` |
 | Nhánh nháp, chưa công bố | `DELETE /admin/draws/:id`, `POST /admin/sub-events/:id/draws`, `POST /admin/draws/:id/swap`, `POST /admin/draws/:id/swap-group-members` |
@@ -213,6 +216,16 @@ Ghi CMS và audit metadata dùng chung transaction; audit không sao chép HTML 
 
 Kiểm thử local ngày 2026-11-19: 383 kiểm tra mã nguồn/script đạt (API `src` 177, worker 44, shared 101, client 50, admin 11); sáu package đều typecheck/lint/build đạt. [UI công khai với API mẫu](../plans/reports/tester-261119-phase-11-cms-mock-ui.md) đạt 14/14 lượt trang; [UI admin với API/media mẫu](../plans/reports/tester-261119-phase-11-admin-mock-ui.md) đạt 8/8 ca browser. Các lượt browser không kiểm queue/Redis/DB thật. Migration CMS chưa áp dụng; 16 ca API E2E và 18 ca Playwright dùng DB thật đã viết nhưng chưa chạy.
 
+## Gộp lượt đọc API phía client
+
+Nguồn: `apps/client/src/lib/api-client.ts`, `apps/client/src/lib/public-single-flight.ts`. Áp dụng cho đọc API công khai của client, không phải hàng đợi revalidate.
+
+| Cơ chế | Quy tắc |
+|---|---|
+| Single-flight | Trong một process, request cùng key đang bay chung một lượt gọi API. Key ghép cache generation, nên request sau một lần revalidate không nhập lượt bay trước đó. Lỗi chia cho người đang chờ, không giữ lại |
+| Ghi cache | Bỏ qua nếu generation đã đổi trong lúc gọi API |
+| Micro-cache | Chỉ khi Redis không có generation: giữ kết quả thành công 2000 ms, tối đa 500 key (key cũ nhất bị bỏ trước). Lỗi không giữ |
+
 ## Cảnh báo hiện cho admin
 
 Mutation có thể trả `warnings`. Admin hiện qua `apps/admin/src/api/write-warnings.ts`:
@@ -223,6 +236,8 @@ Mutation có thể trả `warnings`. Admin hiện qua `apps/admin/src/api/write-
 | `ARTICLE_PUBLISHING_DELAYED` | "Đã lưu lịch đăng. Tác vụ đăng đang chậm; hệ thống sẽ kiểm tra lại tự động" |
 | `RANKING_RECOMPUTE_DELAYED` | "Đã lưu. Bảng xếp hạng sẽ cập nhật chậm hơn" |
 | `RANKING_SNAPSHOT_REBUILD_SUGGESTED` | "Nên tạo lại bản chụp xếp hạng mới vì VĐV đã được gộp" |
+| `PLAYER_BUSY` | "Có VĐV đang đấu ở bàn khác". Cảnh báo không chặn, xem [match-results](./match-results.md#cảnh-báo-bận-khi-bắt-đầu-trận) |
+| `TABLE_BUSY` | "Bàn này đang có trận đang đấu". Cảnh báo không chặn, xem [match-results](./match-results.md#cảnh-báo-bận-khi-bắt-đầu-trận) |
 
 - Hàm `showWarnings(message, warnings)` hiện từng mã. Hàm `warningsOf(response)` đọc `warnings` từ response Refine.
 - Mã chưa có nhãn thì hiện đúng chuỗi mã.

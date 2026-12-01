@@ -1,6 +1,6 @@
 # Code Standards — Kamito
 
-> Cập nhật: 2026-11-30 · Phạm vi: phase 01, 03–12 và nhóm B của match-day hardening (phase 04–06: request admin, nhãn vòng, queue producer); cổng phát hành staging còn mở.
+> Cập nhật: 2026-12-01 · Phạm vi: phase 01, 03–12 và nhóm B của match-day hardening (phase 04–06: request admin, nhãn vòng, queue producer); W3 (P16) đổi 57014 thành 503 `DB_BUSY_RETRY`; cổng phát hành staging còn mở.
 > Nguồn đối chiếu: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `packages/*/package.json`, `apps/*/package.json`, `.editorconfig`, `.gitignore`, `apps/api/src/common/*`, `apps/worker/src/*`.
 > Mô tả kiến trúc xem [system-architecture.md](./system-architecture.md); quy trình triển khai xem [deployment-guide.md](./deployment-guide.md).
 
@@ -428,8 +428,7 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 |---|---|---|---|
 | P2034; `40P01` (deadlock); `40001` (serialization); message “deadlock detected” | 409 | `CONCURRENT_UPDATE_RETRY` | Client thử lại |
 | `55P03` (quá `lock_timeout`) | 409 | `CONCURRENT_UPDATE_RETRY` | Khóa bị giữ quá lâu |
-| `57014` (quá `statement_timeout` hoặc bị hủy) | 409 | `CONCURRENT_UPDATE_RETRY` | Truy vấn chậm hơn ngưỡng |
-| P2028, P2024, P2037; SQLSTATE `53300`, `57P03`; lỗi pool “timeout exceeded when trying to connect” hoặc “Connection terminated due to connection timeout” | 503 | `DB_BUSY_RETRY` | Kèm `Retry-After: 2` (`DB_BUSY_RETRY_AFTER_SECONDS`). Hết chỗ trong pool, hết kết nối, hoặc không mở được kết nối |
+| P2028, P2024, P2037; SQLSTATE `53300`, `57P03`, `57014` (quá `statement_timeout` hoặc bị hủy); lỗi pool “timeout exceeded when trying to connect” hoặc “Connection terminated due to connection timeout” | 503 | `DB_BUSY_RETRY` | Kèm `Retry-After: 2` (`DB_BUSY_RETRY_AFTER_SECONDS`). Hết chỗ trong pool, hết kết nối, hoặc không mở được kết nối |
 | P2025 | 404 | `NOT_FOUND` | |
 | P2003 | 409 | `IN_USE` | Dữ liệu liên quan đã đổi hoặc đang được dùng |
 | P2002 | 409 | `DUPLICATE` | |
@@ -437,7 +436,8 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 
 - Hai mã retry (`DB_BUSY_RETRY`, `CONCURRENT_UPDATE_RETRY`) là lỗi tạm thời: chờ `Retry-After` (nếu có) rồi thử lại.
 - Lỗi đã ánh xạ chỉ log `status`, `code`, `prismaCode` và `sqlState` (đã kiểm định dạng), không log thông điệp gốc của driver. 503 ghi mức `warn` (`database busy`). Lỗi 5xx chưa ánh xạ ghi `error` kèm `safeErrorSummary`.
-- Giới hạn đã biết: 57014 hiện là 409 retry. Xem lại khi bật `statement_timeout`. P2003 cũng đến từ thao tác không phải xóa; khi đó mã `IN_USE` dễ gây hiểu nhầm.
+- `57014` (W3, P16) là 503 `DB_BUSY_RETRY` kèm `Retry-After: 2`, không còn 409. Truy vấn chậm quá `statement_timeout` (API mặc định 15 000 ms) không phải xung đột ghi, nên client chờ rồi thử lại thay vì coi là xung đột. Trước W3 mã này là 409.
+- Giới hạn đã biết: P2003 cũng đến từ thao tác không phải xóa; khi đó mã `IN_USE` dễ gây hiểu nhầm.
 
 ## Worker và queue
 

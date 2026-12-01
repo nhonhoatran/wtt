@@ -1,6 +1,6 @@
 # Nhập, chốt, sửa và mở lại tỷ số (phase 07)
 
-> Cập nhật: 2026-11-30 (nhóm D: lưu ván tự bắt đầu trận, bản nháp, làm mới danh sách; nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`7691364`, `1a538fb`, `4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
+> Cập nhật: 2026-12-01 (W3: P17 cảnh báo bận khi bắt đầu trận, `startedAt` trong danh sách; P22 nhập trên điện thoại, panel xung đột 409, `officialBy`/`officialAt`) · 2026-11-30 (nhóm D: lưu ván tự bắt đầu trận, bản nháp, làm mới danh sách; nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`7691364`, `1a538fb`, `4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
 > Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
 > Hợp đồng API theo màn admin (tóm tắt): [phase-07-api-contract](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md).
@@ -11,12 +11,14 @@
 - [API](#api)
 - [Kiểm tỷ số](#kiểm-tỷ-số)
 - [Bắt đầu, hủy bắt đầu, lưu tạm](#bắt-đầu-hủy-bắt-đầu-lưu-tạm)
+- [Cảnh báo bận khi bắt đầu trận](#cảnh-báo-bận-khi-bắt-đầu-trận)
 - [Chốt kết quả](#chốt-kết-quả)
 - [Sửa tỷ số đã chốt](#sửa-tỷ-số-đã-chốt)
 - [Mở lại trận](#mở-lại-trận)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Revalidate cache công khai](#revalidate-cache-công-khai)
 - [Màn hình nhập tỷ số](#màn-hình-nhập-tỷ-số)
+- [Nhập trên điện thoại và xung đột](#nhập-trên-điện-thoại-và-xung-đột)
 - [Mã lỗi](#mã-lỗi)
 - [Chưa làm và việc còn mở](#chưa-làm-và-việc-còn-mở)
 
@@ -117,7 +119,23 @@ Mã trong `issues[].code` (422 `SCORE_INVALID`): `GAME_SCORE_INVALID`, `GAME_NOT
 - **`un-start`** (`match-progress.service.ts`): dùng để hoàn tác khi bấm nhầm. Xóa mọi ván đã lưu, đặt `SCHEDULED`, xóa `startedAt`, tăng `version`, ghi audit `match.unStart` với ván cũ trong `before`.
 - **`save-progress`**: thay toàn bộ ván của trận bằng danh sách gửi lên, tăng `version`, ghi audit `match.saveProgress` (ván cũ và mới). Dùng để không mất tỷ số đang nhập khi tải lại trang. Trận `SCHEDULED` có ít nhất một ván được tự bắt đầu trong cùng transaction: đặt `LIVE`, ghi `startedAt`, ghi audit `match.start` (`via: saveProgress`), rồi `match.saveProgress`; chỉ tăng `version` một lần. Trận thiếu một bên hoặc walkover treo trả `MATCH_NOT_READY` và không lưu gì. Danh sách ván rỗng không bao giờ bắt đầu trận.
 
-Ba thao tác này không đổi kết quả và không đẩy người thắng. Chúng gửi tag cache của trận, không gửi `results-strip` (dải kết quả chưa làm mới ngay, xem [public-site](./public-site.md#việc-còn-mở)). Lưu tạm không ghi `games1` và `games2`; trên site, tổng ván của trận `LIVE` được tính từ ván đã lưu ([public-site](./public-site.md#tổng-số-ván-trên-site-nhóm-c)).
+Ba thao tác này không đổi kết quả và không đẩy người thắng. Chúng gửi tag cache của trận và `results-strip`, nên dải kết quả trên site làm mới cùng lúc (W3, P16; trước đó không gửi). Lưu tạm không ghi `games1` và `games2`; trên site, tổng ván của trận `LIVE` được tính từ ván đã lưu ([public-site](./public-site.md#tổng-số-ván-trên-site-nhóm-c)). Tag gửi đi: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
+
+Cảnh báo khi trận bắt đầu (mục sau) không chặn thao tác và không đổi trạng thái.
+
+## Cảnh báo bận khi bắt đầu trận
+
+Khi trận chuyển sang `LIVE` (`start`, hoặc `save-progress` tự bắt đầu), API kiểm hai điều kiện trong cùng giải và trả thêm `warnings` (mã, không có chữ). Trận vẫn `200` và vẫn bắt đầu.
+
+| Mã | Điều kiện | Nhãn trong admin |
+|---|---|---|
+| `PLAYER_BUSY` | Một VĐV của trận (cả hai người của cặp đôi) đang trong một trận `LIVE` khác của cùng giải | "Có VĐV đang đấu ở bàn khác" |
+| `TABLE_BUSY` | Bàn của trận đang có một trận `LIVE` khác | "Bàn này đang có trận đang đấu" |
+
+- Phạm vi là **cùng giải**. Trận giải khác không gây cảnh báo.
+- Cảnh báo chỉ là gợi ý. Hai trận đồng thời có thể cùng không thấy cảnh báo nếu bắt đầu gần như cùng lúc.
+- Danh sách trận trong admin trả `startedAt` (thời điểm bắt đầu, `null` nếu chưa đấu). Tab "Bàn" của hub giải dùng trường này để hiện "Đang đấu từ HH:mm" (xem [scheduling](./scheduling.md#tab-bàn-của-hub-giải)).
+- Nguồn: `apps/api/src/modules/match-results/busy-match-warnings.ts`, gọi từ `match-result.service.ts` và `match-progress.service.ts`.
 
 ## Chốt kết quả
 
@@ -224,7 +242,7 @@ Route `/results` trong admin, cần quyền `matches.list`. Mục menu "Nhập t
 - **Danh sách trận**: phân trang, lọc trạng thái, session, bàn và nội dung, tìm theo số trận hoặc tên. Phân trang và lọc chạy ở server. Hàng trận `SCHEDULED` có nút "Bắt đầu"; hàng khác có nút "Nhập" hoặc "Xem".
 - **Thứ tự và số liệu**: danh sách gửi `include=none` nên server không tính xung đột. Thứ tự do server sắp (`sort`): `orderInSession:asc` khi chọn cả session và bàn, `scheduledAt:asc` khi chỉ chọn session hoặc bàn, `matchNo:asc` khi không lọc. Khi chọn session, danh sách đọc trọn một lần (trang 1, không phân trang ở server, antd phân trang phía client). "Trận kế tiếp" và nút trước/sau dùng thứ tự này. Dòng "Cập nhật HH:mm:ss" theo múi giờ của giải.
 - **Tự làm mới 15 giây**: khi giải đang diễn ra (`ONGOING`), danh sách đọc lại mỗi 15 giây (`RESULTS_REFRESH_MS`, `results-list-order.ts`) và khi quay lại tab. Giải khác không tự làm mới. Yêu cầu nền gửi header `x-kamito-background`, nên không gia hạn phiên ([code-standards](./code-standards.md#theo-dõi-lỗi-và-job-nhóm-d-e)). Khi phiên hết, việc làm mới dừng và yêu cầu đăng nhập lại.
-- **Drawer nhập ván** (`match-score-drawer.tsx`): nút "Bắt đầu" (hành động chính của trận `SCHEDULED`), "Hủy bắt đầu" (`un-start`), "Lưu tạm" (`save-progress`), "Chốt kết quả" (`confirm`, sau hộp xác nhận). Ván đầu được lưu cũng bắt đầu trận. Khi 409, lỗi hiện trong drawer kèm nút "Tải lại".
+- **Drawer nhập ván** (`match-score-drawer.tsx`): nút "Bắt đầu" (hành động chính của trận `SCHEDULED`), "Hủy bắt đầu" (`un-start`), "Lưu tạm" (`save-progress`), "Chốt kết quả" (`confirm`, sau hộp xác nhận). Ván đầu được lưu cũng bắt đầu trận. Khi 409 `MATCH_VERSION_CONFLICT`, drawer hiện panel so bản đã lưu với bản đang nhập ([xung đột](#nhập-trên-điện-thoại-và-xung-đột)). Các lỗi khác hiện trong drawer kèm nút "Tải lại". Trên điện thoại, drawer là một dòng mỗi ván ([nhập trên điện thoại](#nhập-trên-điện-thoại-và-xung-đột)).
 - **Sửa tỷ số** (`amend-scores-modal.tsx`): chỉ hiện cho trận đã chốt. Lý do bắt buộc.
 - **Mở lại** (`reopen-preview-modal.tsx`): hiện xem trước các ô bị ảnh hưởng và ô bị chặn. Chỉ ADMIN. Cưỡng chế có thêm bước xác nhận. Step-up hiện trên dialog.
 - **Không đến / Bỏ cuộc** (`match-abandon-modal.tsx`): chọn `WALKOVER`, `RETIRED` hoặc `DISQUALIFIED`. Lỗi hiện ngay trong modal.
@@ -240,6 +258,38 @@ Nguồn: `apps/admin/src/pages/results/` (`results-entry-page.tsx`, `match-score
 - **Đổi trên máy khác.** Khi trận đổi ở server lúc đang có tỷ số chưa lưu, banner "Trận đã đổi trên máy khác" hiện với nút "Tải lại". Bấm nút sẽ thay tỷ số đang nhập.
 - **Ván dở.** Khi có ván chưa xong, màn hiện ngay "Ván n chưa xong…" và chặn xác nhận tới khi ván xong hoặc chọn "Trận không đấu đủ…".
 - **Người không có quyền mở lại.** Khi sửa tỷ số cần mở lại trận (hoặc đổi người thắng), người không có quyền `reopen` thấy hộp "Báo quản trị viên mở lại trận #n" với liên kết sao chép được.
+
+## Nhập trên điện thoại và xung đột
+
+Nguồn: `apps/admin/src/pages/results/` (`game-score-inputs.tsx`, `game-score-phone-rows.tsx`, `game-quick-entry.ts`, `match-conflict-panel.tsx`, `match-conflict-text.ts`, `use-drawer-back-guard.ts`, `results-filters-phone.tsx`).
+
+### Nhập ván trên điện thoại
+
+- Dưới breakpoint `sm` của Ant Design, drawer ván hiện **một dòng mỗi ván** với ô lớn. Từ `sm` trở lên giữ lưới cũ.
+- Ô điểm đầy đủ thì tự chuyển sang ô kế tiếp (`shouldAdvance`). Ô cuối dùng `enterKeyHint` "done", các ô khác "next".
+- **Nhập nhanh** (chỉ điện thoại, công tắc "Nhập nhanh"): chạm người thắng ván, gõ điểm của người thua. Điểm người thắng = `max(điểm mỗi ván, điểm thua + chênh lệch tối thiểu)`. Trạng thái nhớ theo thiết bị trong `localStorage` khóa `kamito.admin.results.quick-entry`.
+- Dán hoặc gõ cả ván vào một ô (`11-5`, `11 5`, `11:5`, `9–11`, `12:10`) điền cả hai bên. Chuỗi không khớp thì không điền.
+- **Chống mất dữ liệu:** nút Back, đóng drawer hoặc đóng tab khi bản nháp còn thay đổi hiện hộp "Bỏ tỷ số đang nhập?" (nút "Bỏ và rời đi").
+- Bộ lọc danh sách trên điện thoại: ô tìm kiếm và chip "Bộ lọc (n)" mở bottom sheet. Chip hiện "Bàn {tên}" khi đã chọn bàn.
+
+### Panel xung đột (409)
+
+Khi lưu bị 409 (`MATCH_VERSION_CONFLICT`), panel so hai bản:
+
+| Dòng | Nội dung |
+|---|---|
+| Đã lưu | "Đã lưu: …" với tên người và giờ lưu. Trận `LIVE` ghi "Đã lưu tạm" |
+| Bạn nhập | "Bạn nhập: …" |
+
+| Nút hoặc thông báo | Điều kiện | Hành động |
+|---|---|---|
+| "Giữ bản đã lưu" | Luôn có | Bỏ bản đang nhập, tải bản đã lưu |
+| "Sửa theo bản của tôi" | Trận `OFFICIAL` kết quả `NORMAL` và có quyền sửa | Mở form sửa tỷ số, điền sẵn bản đang nhập |
+| "Mở lại trận để sửa" (thông tin) | Trận `OFFICIAL` có kết quả walkover hoặc bỏ cuộc | Phải mở lại trận trước |
+| "Báo quản trị viên mở lại trận #N" (thông tin) | Trận `OFFICIAL` và không có quyền sửa | Người dùng nhờ quản trị viên mở lại |
+
+- Trận đã chốt hiện "Chốt lúc HH:mm bởi {tên}". Tên là người chốt gốc, kể cả sau khi đã sửa tỷ số.
+- API admin chi tiết trận trả `officialBy: { name } | null`; danh sách trả `officialAt`.
 
 ## Mã lỗi
 
@@ -260,7 +310,8 @@ Nguồn: `apps/admin/src/pages/results/` (`results-entry-page.tsx`, `match-score
 | `STEP_UP_REQUIRED` | 403 | `reopen` khi chưa nhập lại mật khẩu trong thời hạn |
 | `FORBIDDEN` | 403 | Thiếu quyền, ví dụ `RESULTS_OPERATOR` gọi `reopen` |
 | `ADVANCEMENT_CONFLICT` | 409 | Ô trận kế đã có VĐV khác |
-| `CONCURRENT_UPDATE_RETRY` | 409 | Tranh chấp khóa (deadlock, serialization) |
+| `CONCURRENT_UPDATE_RETRY` | 409 | Tranh chấp khóa (deadlock, serialization, quá `lock_timeout`) |
+| `DB_BUSY_RETRY` | 503 | Hết chỗ trong pool, hoặc truy vấn quá `statement_timeout` (SQLSTATE 57014). Kèm `Retry-After: 2`. Thử lại sau vài giây (W3, P16) |
 
 Nguồn: `match-result-errors.ts`, `match-result-dtos.ts`, `scheduling-errors.ts`, `draw-errors.ts`.
 
@@ -277,7 +328,6 @@ Filter lỗi chỉ giữ các khóa chi tiết trong whitelist `DETAIL_KEYS` (`c
 | Mở lại trận bảng gỡ mọi suất của bảng khỏi nhánh chính | Cố ý | Preview phải nêu rõ. Chưa có thao tác gán lại từng suất riêng |
 | Bản nháp chỉ nằm trong `localStorage` của một trình duyệt | Cố ý | Không đồng bộ giữa máy hoặc tab khác. Máy khác thấy bản đã lưu trên server |
 | Cờ "Trận kế tiếp" khi trận đầu của danh sách phân trang chưa `ready` | Đã biết | Truy vấn trận mở kế lấy một dòng (`pageSize=1`) và API không lọc `ready`, nên nhãn có thể mất. Hiếm |
-| Dải kết quả không làm mới khi bắt đầu, hủy bắt đầu, lưu ván | Chờ W3 P16 | Chi tiết: [public-site](./public-site.md#việc-còn-mở) |
 
 Nguồn: `plans/reports/code-review-and-test-261113-phase-07-slice.md`, `plans/reports/ui-verifier-261114-phase-07.md`.
 

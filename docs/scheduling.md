@@ -21,6 +21,7 @@
 - [Cài đặt](#cài-đặt)
 - [Mã lỗi](#mã-lỗi)
 - [Màn hình admin](#màn-hình-admin)
+- [Tab Bàn của hub giải](#tab-bàn-của-hub-giải)
 - [Màu theo nội dung](#màu-theo-nội-dung)
 - [Chưa làm và việc còn mở](#chưa-làm-và-việc-còn-mở)
 
@@ -244,6 +245,7 @@ Phiếu trận dùng cho in cho trọng tài và bàn. Dữ liệu lấy từ `G
 - Mỗi phiếu: `matchId`, `matchNo`, mã session và ngày, mã và tên bàn, `orderInSession`, `scheduledAt`, mã và tên nội dung, mã vòng, mã bảng, thể thức (`bestOf`, `pointsPerGame`, `winBy`), tên và câu lạc bộ hai bên.
 - Thứ tự in: ngày và giờ session, thứ tự cột của session (không phải thứ tự cột của địa điểm), thứ tự trong session.
 - Trang in ở admin: `/events/:id/print/match-sheets` (quyền `tournaments.read`), CSS riêng `match-sheets-print.module.css`, chỉ áp dụng cho trang này.
+- Mã QR (80 px, góc trên phải) mở trận trong màn nhập tỷ số: `<origin>/results?event=&match=`, lấy từ `window.location.origin` lúc in (W3, P21). In từ URL quản trị công khai. In từ `localhost` hoặc IP LAN thì mã đó không mở được trên máy khác.
 
 ## Revalidate
 
@@ -298,6 +300,21 @@ Tab **Lịch & kết quả** trong hub giải (`pages/event-hub/schedule-tab.tsx
 - **In phiếu trận** và **xuất lịch, kết quả** nằm trên thanh công cụ của tab. Nút "Làm mới trang công khai" gọi `POST /admin/events/:id/revalidate`.
 
 Thông báo cảnh báo `warnings` được hiện qua `apps/admin/src/api/write-warnings.ts` (xem [code-standards](./code-standards.md#cảnh-báo-ghi-warnings)).
+
+### Tab Bàn của hub giải
+
+Tab **Bàn** (`pages/event-hub/table-board-tab.tsx`, mô hình ở `table-board-model.ts`, thẻ ở `table-board-card.tsx`) là tab mặc định của hub khi giải `ONGOING` và người dùng có `matches.list`. Mỗi bàn của session là một thẻ (W3, P17):
+
+| Thành phần | Nội dung |
+|---|---|
+| Đang đấu | Mọi trận `LIVE` của bàn, kèm "Đang đấu từ HH:mm". Có thể có hai trận khi bắt đầu trên bàn bận (cảnh báo không chặn, xem [match-results](./match-results.md#cảnh-báo-bận-khi-bắt-đầu-trận)) |
+| Kế tiếp, sau đó | Hai trận `SCHEDULED` tiếp theo theo thứ tự lượt |
+| Nhãn | "VĐV X đang đấu ở bàn Y" khi VĐV của trận kế tiếp đang `LIVE` ở bàn khác. "Chậm ~N phút" khi giờ xếp của trận kế đã qua ít nhất 1 phút (chỉ session hôm nay). "Bàn trống" khi không có trận `LIVE` |
+| Đã xong | Bàn có trận trong session nhưng không còn trận chờ |
+
+- Session mở mặc định là session đang đấu, hoặc session kế tiếp trong ngày.
+- Bảng đọc lại cùng chu kỳ 15 giây với lưới khi session là hôm nay. Số phút "Chậm" tính lại mỗi lần đọc, kể cả khi dữ liệu không đổi.
+- Thẻ có liên kết mở trận tại `/results` để nhập tỷ số.
 
 ## Màu theo nội dung
 

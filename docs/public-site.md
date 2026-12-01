@@ -1,5 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
+> Bổ sung 2026-12-01 (W3, P18): tự làm mới trang giải đang diễn ra, bảng TV `/events/:slug/board`, Refresh khi bị giới hạn tốc độ; xem [mục Tự làm mới và bảng TV](#tự-làm-mới-và-bảng-tv-w3-p18). Dải kết quả làm mới khi bắt đầu/lưu/hủy trận (W3, P16).
 > Bổ sung 2026-11-28 (phase 09): tài khoản người xem và sáu trang tài khoản, xem [mục Tài khoản người xem](#tài-khoản-người-xem). Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
 > Bổ sung phase 12: metadata Twitter, JSON-LD `SportsEvent` và header bảo mật đã có trong mã nguồn. CSP vẫn là report-only; chưa có báo cáo vi phạm staging để nghiệm thu chuyển sang enforce.
 > Nguồn đối chiếu: `apps/client/src/app/[locale]/`, `apps/client/src/lib/`, `apps/client/src/proxy.ts`, `apps/client/next.config.ts`, `apps/api/src/modules/{public-events,public-competition,public-rankings,public-players,public-content}/`, `apps/client/tests/e2e/`.
@@ -16,6 +17,7 @@
 - [Tổng số ván trên site (nhóm C)](#tổng-số-ván-trên-site-nhóm-c)
 - [Xếp hạng và hồ sơ VĐV (phase 10)](#xếp-hạng-và-hồ-sơ-vđv-phase-10)
 - [Tài khoản người xem](#tài-khoản-người-xem)
+- [Tự làm mới và bảng TV (W3, P18)](#tự-làm-mới-và-bảng-tv-w3-p18)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -95,6 +97,7 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/events/calendar` | `year`, `tier` | `getEventCalendar` | Nhóm theo tháng |
 | `/events/:slug` | — | `getEvent` | Tab Tổng quan |
 | `/events/:slug/info` | `session`, `table` (mã công khai) | `getEventInfo`, `getSchedule`, `getEventRankingPoints` | Lịch và điểm theo vòng; vẫn mở khi chỉ có bảng điểm |
+| `/events/:slug/board` | `session` (mã session của giải) | `getSchedule` | Bảng TV công khai, `noindex`, luôn tự làm mới. Xem [Tự làm mới và bảng TV](#tự-làm-mới-và-bảng-tv-w3-p18) |
 | `/events/:slug/matches` | `state` (live, completed, upcoming), `sub`, `date`, `q`, `page` | `getMatches` | `q` có → không cache |
 | `/events/:slug/matches/:matchNo` | — | `getMatch` | Trang trận |
 | Dải kết quả (header, mọi trang) | — | `getResultsStrip` | `GET /results/strip` |
@@ -351,6 +354,38 @@ Quy tắc:
 
 Trạng thái tại 2026-11-29: đã gắn vào trang. `account/page.tsx` có `MyPlayersSection` và `MyRegistrationsSection` dưới `AccountPanel`. `account/register/[eventSlug]/page.tsx` dựng `RegistrationForm`. `EventRegistrationCta` nằm trên trang giải, sau `SubEventCards`.
 
+## Tự làm mới và bảng TV (W3, P18)
+
+Nguồn: `apps/client/src/components/common/auto-refresh.tsx`, `apps/client/src/components/events/event-shell.tsx`, `apps/client/src/app/[locale]/events/[slug]/board/page.tsx`, `apps/client/src/components/schedule/venue-board.tsx`, `apps/client/src/components/schedule/venue-board-model.ts`, `apps/client/src/app/[locale]/global.css`.
+
+### Tự làm mới trang giải
+
+`AutoRefresh` chạy trên trang giải khi giải `ONGOING` (`EventShell`), và trên trang trận khi giải `ONGOING` và trận chưa `OFFICIAL`.
+
+| Quy tắc | Giá trị |
+|---|---|
+| Chu kỳ | `MATCHDAY_REVALIDATE_SECONDS`, lệch ±20 % để các tab cùng venue không làm mới đồng loạt |
+| Lỗi liên tiếp | Chu kỳ nhân đôi mỗi lần lỗi, tối đa 300 giây |
+| Tab ẩn | Tạm dừng; hiện lại thì làm mới |
+| Mạng | Sự kiện `online` làm mới ngay |
+| Điều kiện mỗi lần | `navigator.onLine` và `GET /api/health` phải thành công. `/api/health` của client không bị giới hạn tốc độ và trả `Cache-Control: no-store` |
+
+Trang lỗi `error.tsx` của trang giải tự thử lại theo cùng điều kiện. Trong một chuỗi lỗi chỉ báo lỗi đầu tiên.
+
+### Bảng TV `/events/:slug/board`
+
+Bảng TV công khai cho một session trên một lưới: mỗi bàn một làn, gồm mọi trận `LIVE` của bàn, trận kế tiếp và kết quả gần nhất. Trang không có liên kết trong site, `noindex`, cache như trang công khai và luôn tự làm mới (kể cả khi giải chưa `ONGOING`).
+
+| Mục | Quy định |
+|---|---|
+| Chọn session | Theo thứ tự: session đang đấu → session kế tiếp hôm nay → session gần nhất hôm nay → session kế tiếp sắp tới → session gần nhất. `session` trong URL chỉ được nhận khi giải có session đó; mã lạ thì dùng quy tắc trên |
+| Bố cục | `roomy` khi ≤ 4 bàn, `compact` khi nhiều hơn. Theo số liệu W3, 8 bàn vừa trên màn 1920×1080 |
+| Chế độ kiosk | `main` có `data-kiosk`. CSS ẩn link bỏ qua, header, dải kết quả và footer khi `body:has([data-kiosk])`. Cần Chromium ≥ 105 hoặc Safari ≥ 15.4 (`:has`) |
+
+Trình duyệt cũ không hỗ trợ `:has` sẽ vẫn thấy header và footer. Không có lỗi dữ liệu, chỉ là bố cục khác.
+
+Vận hành (giới hạn tốc độ, tải lại TV, preflight): [matchday-runbook](./matchday-runbook.md).
+
 ## Dữ liệu và cache
 
 Luồng:
@@ -384,8 +419,9 @@ Tag (`packages/shared/src/public-cache-tags.ts`, không dùng wildcard):
 | `draw-<slug>-<code>` | Nhánh | Trận, nhánh, lịch, đăng ký của nội dung |
 | `groups-<slug>-<code>` | Bảng đấu | Trận bảng, nhánh có bảng, `group.standings`, đăng ký |
 | `match-<slug>-<matchNo>` | Trang trận | Trận, lịch (trận có giờ đổi), `event.refresh` |
-| `results-strip` | Dải kết quả | `match.confirm`, `match.amend`, `match.reopen`, `event.publish`, `event.unpublish`, `event.cancel`, `event.uncancel`, `event.refresh` |
+| `results-strip` | Dải kết quả | `match.start`, `match.unStart`, `match.saveProgress` (W3, P16), `match.confirm`, `match.amend`, `match.reopen`, `event.publish`, `event.unpublish`, `event.cancel`, `event.uncancel`, `event.refresh` |
 | `players`, `player-<slug>` | Danh sách VĐV, hồ sơ, tên/link trên nhánh và trận | `player.*`, `ranking.publish`; trận/nhánh/entry gửi tag hồ sơ liên quan. Import cũng gửi khi có VĐV mới |
+| `players-list` | Danh sách VĐV `/players` (cùng `players`) | `player.create` và import có VĐV mới (W3, P16) |
 | `rankings`, `ranking-<code>` | Tổng quan, từng bảng, hạng hiện tại trong danh sách/hồ sơ, sitemap bảng | Công bố kỳ, đổi bảng, sửa/gộp VĐV; đổi ảnh/nhóm tuổi cũng làm mới |
 | `articles`, `article-<slug>`, `videos`, `video-<slug>`, `pages`, `page-<slug>`, `sponsors`, `home` | CMS, trang chủ, footer và nội dung liên quan giải | `content.write`; worker đăng bài gửi lại tag tin và trang chủ |
 
@@ -416,7 +452,7 @@ Cơ chế (`apps/client/src/lib/public-rate-limit.ts`):
 | Khóa | IP. IPv6 gom theo `/64` (một người dùng không đếm thành nhiều IP) |
 | IP thật | Header `X-Real-Ip`; nếu không có thì phần tử cuối của `X-Forwarded-For` |
 | Hai bucket | `page` (mọi trang) và `search` (thêm khi có `q`) |
-| Vượt ngưỡng | 429, header `Retry-After` (giây), `Cache-Control: no-store` |
+| Vượt ngưỡng | 429, header `Retry-After` (giây), `Cache-Control: no-store`. Với GET trang, thêm `Refresh: <Retry-After>` để trang tự tải lại khi hết cửa sổ (W3, P18) |
 | Bộ nhớ | Trần `maxTrackedIps` dùng chung; fallback cục bộ cũng có trần. Khi Redis lỗi fallback không bảo đảm tổng hạn mức toàn cụm |
 | Cấu hình | Lấy từ `GET /public/site`, giữ trong bộ nhớ một chu kỳ `MATCHDAY_REVALIDATE_SECONDS` |
 
@@ -490,7 +526,6 @@ Nguồn hiện tại sau rà ngày 2026-11-15: [đối chiếu nợ review](../p
 
 | Việc | Nguồn | Hướng xử lý |
 |---|---|---|
-| Dải kết quả không làm mới khi bắt đầu, hủy bắt đầu, lưu ván | Review P09 M1 | `match.start`, `match.unStart`, `match.saveProgress` không gửi tag `results-strip`. Dải cập nhật theo TTL của `policy` ([Dữ liệu và cache](#dữ-liệu-và-cache)) đến khi W3 P16 thêm tag |
 | Kiểm lịch trên staging | Phase 08 mục 10, bổ sung 2026-11-15 | API tích hợp và Playwright lịch local đã đạt; tiếp tục kiểm trên staging |
 | Mốc M1: deploy staging, chạy Playwright trên staging | Phase 08 bước 4 | Chờ staging (phase 01 và 02) |
 | Traefik: quy tắc chặn `/api/revalidate` theo path và `forwardedHeaders` | Phase 08 Spike E | Kiểm trên staging. Rate limit và IP phụ thuộc vào đây |

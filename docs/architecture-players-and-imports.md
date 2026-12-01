@@ -155,3 +155,20 @@ Phase 06 chèn `Draw` và `Group` sau `SubEvent`, trước `Player`. Xem [Bốc 
 - Năm sinh, CLB và mã VĐV vẫn hiện cho cả hai vai trò.
 - Dữ liệu dòng import và file export không chứa ngày sinh, SĐT hay email.
 - `GET /public/*` có từ phase 08. Phase 10 đọc `player.showAge` trong query hồ sơ; chỉ xuất tuổi khi bật, không xuất ngày/năm sinh. Xem [hồ sơ công khai](./architecture-competition-and-public.md#xếp-hạng-và-hồ-sơ-công-khai-phase-10).
+
+## Console VĐV trong giải và điểm danh (W3, P21)
+
+Nguồn: `apps/api/src/modules/event-players/` (`admin-event-players.controller.ts`, `event-player-search.query.ts`, `event-player-overview.query.ts`, `event-check-in.service.ts`), `apps/admin/src/pages/event-hub/` (`player-in-event-drawer.tsx`, `use-player-in-event.ts`, `player-check-in-tag.tsx`), `packages/db/prisma/migrations/20261201100000_add_event_check_ins/`.
+
+Hành động "VĐV trong giải" trong hub giải mở một drawer để tra cứu VĐV ngay tại bàn đón. Quyền: `matches.list` để xem, `matches.update` để điểm danh.
+
+| Thành phần | Quy định |
+|---|---|
+| Tìm kiếm | `GET /admin/events/:eventId/players?q=`. `q` tối thiểu 2 ký tự, tối đa 100. Tối đa 20 VĐV mỗi lần. Gồm VĐV có đăng ký (đã xác nhận hoặc đã rút). Nhãn lấy từ `playerOptionLabel` và có nhãn "Đã có mặt" |
+| Chi tiết | `GET /admin/events/:eventId/players/:playerId`: mọi đăng ký, suất trong nhánh và bảng, trận đang mở. Trận đang mở chỉ lấy từ nhánh đã công bố, không gồm trận đã hủy hoặc trận BYE |
+| Thao tác | Rút đăng ký và các thao tác khác dùng lại hộp thoại có sẵn của từng màn |
+| Điểm danh | `POST /admin/events/:eventId/players/:playerId/check-in` với body `{ present: boolean }`. Mỗi VĐV một trạng thái có mặt trong giải |
+
+- Bảng `EventCheckIn` có khóa chính `(eventId, playerId)`, cột `checkedInAt` và `checkedInById`. Mỗi lần đổi ghi audit `event.checkIn` (nhãn "Điểm danh VĐV"); `present: false` xóa thời điểm điểm danh.
+- Điểm danh không đổi trận, nhánh hay lịch, và không gửi tag cache công khai (route có nhãn `none` trong bảng phủ route).
+- Migration `20261201100000_add_event_check_ins`: tạo bảng mới, hai khóa ngoại tới `Event` và `Player`. Khóa ngoại giữ khóa ngắn trên hai bảng này; chạy ngoài giờ thi đấu. Rollback: `DROP TABLE "EventCheckIn"`.

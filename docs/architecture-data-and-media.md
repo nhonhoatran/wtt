@@ -29,6 +29,7 @@ Migration theo thứ tự:
 20. `packages/db/prisma/migrations/20261127110000_private_player_profile_default` (consent 2026-11-27: chỉ ALTER DEFAULT hồ sơ mới `false`, không UPDATE/backfill; đã áp DB test, chưa dev/staging; lúc áp có 0 VĐV cũ)
 21. `packages/db/prisma/migrations/20261128130000_add_public_auth` (phase 09: `PublicUser`, `PublicSession`, `PublicAccount`, `PublicVerification`, outbox `PublicAuthMail`; enum `PublicAuthMailKind`; chỉ thêm bảng)
 22. `packages/db/prisma/migrations/20261128140000_public_auth_expiry_indexes` (phase 09: index `expiresAt` cho ba bảng outbox/phiên/verification để job dọn hằng giờ; chỉ thêm index)
+23. `packages/db/prisma/migrations/20261201100000_add_event_check_ins` (W3, P21: bảng `EventCheckIn`, khóa `(eventId, playerId)`, cột `checkedInAt`, `checkedInById`; chi tiết và rollback ở [deployment-guide](./deployment-guide.md#migration-w3-2026-12-01))
 
 Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`.
 

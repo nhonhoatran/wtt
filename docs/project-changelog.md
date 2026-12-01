@@ -1,7 +1,31 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-11-30. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-01. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-01 — Match-day W3: tải và cache, bàn HQ, tự làm mới và bảng TV, VĐV trong giải, nhập tỷ số trên điện thoại (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm G: phase 16; nhóm H: phase 17, 18, 21; nhóm I: phase 22). Commit: `a9395a4` (phase 16), `2d93744` (phase 17), `c6ca751` (phase 18), `4b062e5` (phase 21), `ac8c08c` (phase 22). Phase 19 và 20 đang làm, chưa merge vào `main`.
+
+### Thêm
+- **Tag cache, gộp lượt đọc, tải matchday** (`a9395a4`, P16): vòng đời trận (`match.start`, `match.unStart`, `match.saveProgress`) gửi `results-strip` và tag VĐV hai phía, không gửi `event-*`. Tag `players-list` mới cho danh sách VĐV (`player.create` và import). Client gộp các lượt đọc API cùng key khi đang bay; micro-cache 2 giây khi Redis lỗi. Kịch bản `pnpm test:load:matchday`.
+- **Cảnh báo bận khi bắt đầu trận** (`2d93744`, P17): `PLAYER_BUSY` và `TABLE_BUSY`, không chặn, trong cùng giải. API danh sách trận trả `startedAt`.
+- **Tab Bàn trong hub giải** (`2d93744`, P17): mỗi bàn một thẻ gồm trận đang đấu, trận kế tiếp, nhãn VĐV đang bận ở bàn khác và "Chậm ~N phút". Là tab mặc định khi giải đang diễn ra.
+- **Tự làm mới và bảng TV** (`c6ca751`, P18): `AutoRefresh` trên trang giải và trang trận của giải đang diễn ra. Bảng TV `/events/:slug/board?session=` (kiosk, `noindex`). Proxy trả `Refresh` khi GET bị 429.
+- **VĐV trong giải và điểm danh** (`4b062e5`, P21): drawer "VĐV trong giải" trong hub; `GET` và `POST /admin/events/:eventId/players...`; bảng `EventCheckIn`; audit `event.checkIn`. QR trên phiếu trận mở đúng trận trong màn nhập tỷ số.
+- **Nhập tỷ số trên điện thoại** (`ac8c08c`, P22): một dòng mỗi ván, công tắc nhập nhanh, dán "11-5", panel xung đột 409 (giữ bản đã lưu hoặc sửa theo bản của mình), "Chốt lúc … bởi …", hộp xác nhận khi thoát lúc đang nhập dở, bộ lọc dạng bottom sheet.
+
+### Đổi
+- `API_DB_STATEMENT_TIMEOUT_MS` mặc định 15 000 ms cho API (`0` tắt). Worker vẫn 0.
+- `57014` (quá `statement_timeout`) từ 409 `CONCURRENT_UPDATE_RETRY` thành 503 `DB_BUSY_RETRY` kèm `Retry-After: 2`.
+- Dải kết quả làm mới khi bắt đầu, hủy bắt đầu và lưu tạm; trước đây chờ TTL.
+
+### Breaking và lưu ý
+- Migration `20261201100000_add_event_check_ins` tạo bảng mới. Chạy ngoài giờ thi đấu. Rollback: `DROP TABLE "EventCheckIn"`.
+- Deploy client cùng lúc hoặc trước API, vì API mới gửi tag `players-list`.
+- Trước ngày thi đấu, nâng `public.rateLimit.maxRequests` và làm preflight theo [vận hành ngày thi đấu](./matchday-runbook.md).
+- Cảnh báo bận là gợi ý: hai lần bắt đầu gần như đồng thời có thể cùng không thấy cảnh báo.
+- Số đo tải chạy trên máy phát triển, chỉ tham khảo. Traefik và staging chưa kiểm.
 
 ## 2026-11-30 — Match-day hardening, nhóm D và E: nhập tỷ số, làm mới danh sách, cảnh báo job, sao lưu, CI Playwright (đã commit)
 

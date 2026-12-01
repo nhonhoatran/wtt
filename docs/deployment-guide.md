@@ -3,6 +3,7 @@
 > Cập nhật: 2026-11-20 · CMS và SEO/hardening phase 12 có trong working tree; API local thật 132 ca/21 spec, full public trước metadata 96/8 skip, focused SEO/axe build cuối 27/5 skip, axe 36 scan không violation; lát cắt API → BullMQ → SSR 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100. DB riêng `localhost:5433/kamito_tt_phase12_test` đủ 18 migration; không áp migration mới vào dev/staging. Tải nhẹ có packet riêng; staging/production Dokploy và cổng ra mắt chưa được nghiệm thu.
 > Nguồn đối chiếu: `docker-compose.yml`, `docker-compose.dev.yml`, `docker/*`, `scripts/print-db-target.mjs`, `.env.example`, `.github/workflows/ci.yml`, `apps/api/src/cli/create-admin.ts`.
 > Bổ sung 2026-11-27: migration19 `Discipline.colorHex` và migration20 default hồ sơ mới ẩn đã áp DB test riêng xác nhận; chưa áp dev/staging. Migration20 chỉ ALTER DEFAULT, không backfill; DB test lúc áp có 0 VĐV cũ, không suy từ đó đã test bảo toàn row cũ. Runner full-flow trong `scripts/` thay điểm vào ignored cũ; lệnh và giới hạn ở [runbook](#admin-full-flow-có-runner-trong-git).
+> Bổ sung 2026-12-01 (W3): `API_DB_STATEMENT_TIMEOUT_MS` mặc định 15 000 ms; migration `20261201100000_add_event_check_ins` (xem [migration W3](#migration-w3-2026-12-01)); preflight health và Traefik cho bảng TV; runbook ngày thi đấu và tải matchday tách sang [vận hành ngày thi đấu](./matchday-runbook.md).
 > Kiến trúc và luồng khởi động xem [system-architecture.md](./system-architecture.md). Tiêu chuẩn migration xem [code-standards.md](./code-standards.md#database-và-migration).
 
 ## Contents
@@ -262,7 +263,7 @@ Compose đọc `API_DB_*` và `WORKER_DB_*` rồi truyền vào container với 
 | `API_DB_POOL_IDLE_TIMEOUT_MS` | api | 10000 | Đóng kết nối rỗi sau thời gian này |
 | `API_DB_LOCK_TIMEOUT_MS` | api | 10000 | Tham số khởi động `lock_timeout`. Chờ khóa quá lâu thì 409 `CONCURRENT_UPDATE_RETRY` |
 | `API_DB_IDLE_IN_TX_TIMEOUT_MS` | api | 60000 | Tham số `idle_in_transaction_session_timeout`. Giao dịch treo quá lâu bị Postgres ngắt |
-| `API_DB_STATEMENT_TIMEOUT_MS` | api | 0 (tắt) | Tham số `statement_timeout`. Chưa bật; cân nhắc khoảng 15 s sau đợt k6 W3 |
+| `API_DB_STATEMENT_TIMEOUT_MS` | api | 15 000 (W3, P16) | Tham số `statement_timeout`. Truy vấn quá ngưỡng thành 503 `DB_BUSY_RETRY` kèm `Retry-After: 2`. `0` tắt hẳn. Worker mặc định vẫn là 0 |
 | `WORKER_DB_POOL_MAX` | worker | 8 | Một client cho mọi job. Phải ≥ tổng concurrency của job dùng DB: media + import + ranking + publishing (2) + public-mail |
 | `WORKER_DB_POOL_CONNECT_TIMEOUT_MS` | worker | 120000 | Worker không có người chờ trực tiếp nên để rộng |
 | `WORKER_DB_POOL_IDLE_TIMEOUT_MS` | worker | 10000 | Như API |
@@ -357,6 +358,7 @@ Kết quả preflight chưa có trong repo. Ghi lại khi có, kèm output lện
 | Thiết kế upload | (a) trình duyệt upload trực tiếp bằng URL ký, hoặc (b) upload qua API | Chưa chọn |
 | Traefik | Có chuyển IP thật vào container không; có ghi đè XFF không; có tin `forwardedHeaders` không. Rate limit công khai của client đọc `X-Real-Ip`, nếu không có thì phần tử cuối `X-Forwarded-For`. Nếu Traefik tin header do client gửi, client giả được IP để vượt ngưỡng hoặc gây 429 cho người khác. Quy tắc chặn `/api/revalidate` theo path cũng nằm ở Traefik | Chưa kiểm (chưa có staging) |
 | Sao lưu | Chủ sở hữu, RPO, lịch, thời gian giữ, nơi lưu | Chưa chốt |
+| Health và revalidate (W3, P18) | `GET /api/health` của client công khai phải trả 200 và không cache (`no-store`). Quy tắc Traefik chặn `/api/revalidate` phải khớp đúng path, không `PathPrefix(/api)`, nếu không bảng TV ngừng làm mới. Chi tiết: [vận hành ngày thi đấu](./matchday-runbook.md#preflight-trước-ngày-thi-đấu) | Chưa kiểm (chưa có staging) |
 
 ## Quy trình phát hành
 
@@ -366,7 +368,7 @@ Kết quả preflight chưa có trong repo. Ghi lại khi có, kèm output lện
 2. **Xác nhận target.** Người phát hành đọc output của `migrate` (host, port, database) và danh sách migration chờ. Xác nhận đúng môi trường trước khi tiếp tục.
 3. **Sao lưu.** `pnpm db:backup` DB của môi trường đó trước migrate (xem [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục)); nơi lưu ngoài máy do chủ hạ tầng chỉ định. Không ghi đè bản trước. Chưa có nơi lưu đã chốt: không nạp dữ liệu thật cho đến khi có.
 4. **Migrate.** Chạy qua `depends_on` (tự động) hoặc tay qua profile `tools` (nếu đã cấu hình).
-5. **Đổi container** api, worker, client, admin. Kiểm `/api/v1/health/live` và smoke test.
+5. **Đổi container** api, worker, client, admin. Kiểm `/api/v1/health/live` và smoke test. Từ W3: deploy client cùng lúc hoặc trước API, vì API mới gửi tag `players-list`. Ngày thi đấu: xem [vận hành ngày thi đấu](./matchday-runbook.md).
 6. **Lỗi:** rollback về image trước. Schema mới vẫn chạy được với code cũ nhờ [quy tắc tương thích ngược](./code-standards.md#database-và-migration). Migration lỗi giữa chừng: xem [runbook](#runbook-migration-lỗi).
 
 ### Cổng xác nhận target
@@ -397,6 +399,12 @@ Làm trước lần deploy staging hoặc production đầu tiên, và sau mỗi
 | 5 | Mỗi service nằm trong pool của mình | `SELECT application_name, count(*) FROM pg_stat_activity GROUP BY 1;`. `kamito-api` và `kamito-worker` không vượt pool size |
 
 Số liệu production còn mở (pooler, `max_connections`, số replica API) ghi ở [Việc còn mở](#việc-còn-mở), mục 26.
+
+### Migration W3 (2026-12-01)
+
+| Migration | Tác dụng | Thời điểm | Rollback |
+|---|---|---|---|
+| `20261201100000_add_event_check_ins` | Tạo bảng `EventCheckIn` (khóa `(eventId, playerId)`, index theo `playerId`) và hai khóa ngoại tới `Event` và `Player`. Không đổi dữ liệu cũ | Chạy ngoài giờ thi đấu: khóa ngoại giữ khóa ngắn trên `Event` và `Player` | `DROP TABLE "EventCheckIn"`. Chỉ làm khi không cần giữ dữ liệu điểm danh. Tính năng điểm danh ([players và đăng ký](./architecture-players-and-imports.md#console-vđv-trong-giải-và-điểm-danh-w3-p21)) sẽ không hoạt động sau đó |
 
 ## Tạo admin đầu tiên
 
@@ -706,6 +714,7 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | Ảnh dev không hiện (`STORAGE_DRIVER=local`) | api không chạy, hoặc thư mục `UPLOAD_LOCAL_DIR` không nằm cùng repo root với worker | Kiểm `apps/api/uploads/public/` có file không. Api và worker đều tính đường dẫn từ repo root |
 | Đăng ký, gửi lại hoặc quên mật khẩu trả 503 `SERVICE_UNAVAILABLE` | Redis lỗi ở đường fail-closed | Khôi phục Redis. Đăng nhập, xác minh và đặt lại không bị ảnh hưởng (fail open) |
 | Người dùng không nhận thư | Vượt `publicAuth.mail.emailMaxRequests` trong cửa sổ, worker chưa chạy, SMTP lỗi, hoặc thư vào spam | Xem log `public mail processed` (`outcome`). Chỉnh ngưỡng ở `/settings` nếu cần |
+| 503 `DB_BUSY_RETRY` kèm `Retry-After: 2` | Hết chỗ trong pool, hoặc truy vấn quá `statement_timeout` (API mặc định 15 s) | Thử lại sau 2 giây. Nếu lặp lại, xem [cấu hình kết nối database](#kết-nối-database-api-và-worker) |
 | `/api/v1/health/jobs` trả 503 với `WORKER_STALE` | Worker dừng hoặc treo, hoặc Redis không đọc được | [Runbook: worker không khỏe](#runbook-worker-không-khỏe) |
 | `/api/v1/health/jobs` trả 503 với `FAILED_JOBS` hoặc `REVALIDATE_BACKLOG` | Job lỗi hoặc backlog vượt ngưỡng | Xem lý do lỗi trong bull-board. Ngưỡng ở biến `JOB_ALERT_*` |
 | `pnpm db:restore` thoát `4` | Verify lệch migration hoặc số dòng | Không trỏ app vào DB đó. So manifest, diễn tập lại từ dump khác |

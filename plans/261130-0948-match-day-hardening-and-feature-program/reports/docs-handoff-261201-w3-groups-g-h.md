@@ -23,3 +23,9 @@ Collected by the lead from implementer and reviewer reports; for the docs-manage
 - Match sheets: QR (80 px, top-right) encodes `<admin origin>/results?event=&match=` — print from the public admin URL, not localhost/LAN IP.
 - `docs/deployment-guide.md`: migration `20261201100000_add_event_check_ins` (new table, FKs briefly lock Event/Player: deploy outside match hours); rollback `DROP TABLE "EventCheckIn"`.
 - API endpoints: `GET /admin/events/:eventId/players?q=` (≥2 chars, max 20), `GET .../players/:playerId`, `POST .../players/:playerId/check-in {present}`.
+
+## P22 phone score entry + conflict panel (ac8c08c)
+- `docs/match-results.md` / admin guide: below the `sm` breakpoint the score drawer shows one row per game (large inputs, auto-advance after a complete score, `enterKeyHint`); desktop/tablet keep the grid. Optional "Nhập nhanh" (phones only): tap the game winner, type the loser's points; winner = max(pointsPerGame, loser + winBy); remembered per device (localStorage `kamito.admin.results.quick-entry`). Pasted/inserted "11-5", "11 5", "9–11", "12:10" fill both sides.
+- 409 conflict panel: "Đã lưu: … · {tên} {HH:mm}" vs "Bạn nhập: …"; actions "Giữ bản đã lưu" and (OFFICIAL NORMAL result + amend permission) "Sửa theo bản của tôi" → amend prefilled; walkover/retired copy → info "Mở lại trận để sửa"; without amend permission → "Báo quản trị viên mở lại trận #N". LIVE copy: "Đã lưu tạm".
+- Official view: "Chốt lúc {HH:mm} bởi {tên}" (API admin match detail adds `officialBy: {name} | null`, list items add `officialAt`). After an amend the name still shows the original confirmer (W8).
+- Back/close/unload guard while a draft is dirty ("Bỏ tỷ số đang nhập?"). Results filters on phones: search + "Bộ lọc (n)" chip → bottom sheet.
