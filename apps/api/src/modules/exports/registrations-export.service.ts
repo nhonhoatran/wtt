@@ -12,13 +12,20 @@ const PAGE = 500;
 const FIXED_HEADERS = ['Mã chuyển khoản', 'Trạng thái', 'Thanh toán', 'VĐV', 'Người đăng ký', 'Email', 'Ngày gửi'];
 const FIXED_WIDTHS = [16, 14, 18, 36, 24, 30, 20];
 const STATUS_LABELS = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', CANCELLED: 'Đã hủy' } as const;
-const PAYMENT_LABELS: Record<RegistrationPaymentState | 'FREE', string> = {
+// Same words as the admin inbox tags; an unpaid row the sweep cancelled reads "Hết hạn" there too.
+const PAYMENT_LABELS: Record<RegistrationPaymentState | 'FREE' | 'EXPIRED', string> = {
   FREE: 'Miễn phí',
-  AWAITING: 'Chờ thanh toán',
+  AWAITING: 'Chờ chuyển khoản',
   PAID: 'Đã thanh toán',
   UNPAID: 'Chưa thanh toán',
+  EXPIRED: 'Hết hạn',
   REFUND_NEEDED: 'Cần hoàn tiền',
   REFUNDED: 'Đã hoàn tiền',
+};
+
+const paymentLabel = (row: Parameters<typeof registrationPaymentState>[0] & { cancelReason: string | null }): string => {
+  const state = registrationPaymentState(row) ?? 'FREE';
+  return PAYMENT_LABELS[state === 'UNPAID' && row.cancelReason === 'PAYMENT_EXPIRED' ? 'EXPIRED' : state];
 };
 const BAD_SHEET_NAME_CHARS = /[\\/?*[\]:]/g;
 
@@ -100,6 +107,7 @@ export class RegistrationsExportService {
           feeVnd: true,
           paidAt: true,
           refundedAt: true,
+          cancelReason: true,
           createdAt: true,
           answers: true,
           registrant: { select: { name: true, email: true } },
@@ -116,7 +124,7 @@ export class RegistrationsExportService {
           .addRow([
             row.paymentCode ?? '',
             STATUS_LABELS[row.status],
-            PAYMENT_LABELS[registrationPaymentState(row) ?? 'FREE'],
+            paymentLabel(row),
             players,
             row.registrant.name,
             row.registrant.email,

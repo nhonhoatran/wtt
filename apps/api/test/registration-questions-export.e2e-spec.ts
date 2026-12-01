@@ -94,6 +94,21 @@ describe('registration export: columns, partner, order, audit (real Postgres + R
     expect(row[9]).toBe('ab');
   });
 
+  it('labels payments with the admin inbox words, "Hết hạn" for a row the sweep cancelled', async () => {
+    await h.setQuestions();
+    const awaiting = await submitted('pay-a', 'WS');
+    const expired = await submitted('pay-e', 'WS');
+    const code = () => `KMT${Array.from({ length: 6 }, () => 'ABCDEFGHJK'[Math.floor(Math.random() * 10)]).join('')}`;
+    await h.kit.prisma.registration.update({ where: { id: awaiting.id }, data: { feeVnd: 150_000, paymentCode: code(), paymentDueAt: new Date(Date.now() + 86_400_000) } });
+    await h.kit.prisma.registration.update({
+      where: { id: expired.id },
+      data: { feeVnd: 150_000, paymentCode: code(), paymentDueAt: new Date(Date.now() - 60_000), status: 'CANCELLED', cancelReason: 'PAYMENT_EXPIRED', cancelledAt: new Date() },
+    });
+    const sheet = (await download(h.fx.subEvents.WS)).workbook.getWorksheet('WS')!;
+    expect(rowOf(sheet, awaiting.v)[2]).toBe('Chờ chuyển khoản');
+    expect(rowOf(sheet, expired.v).slice(1, 3)).toEqual(['Đã hủy', 'Hết hạn']);
+  });
+
   it('orders sheets like the admin list: order, then code with numbers as numbers', async () => {
     const codes = { WS: 'ZZ-10', MS: 'ZZ-2', XD: 'ZZ-1' } as const;
     for (const [from, code] of Object.entries(codes)) {

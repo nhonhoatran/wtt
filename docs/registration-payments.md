@@ -264,7 +264,7 @@ Tab "Đăng ký trực tuyến" trong hub giải. Chỉ có cột, bộ lọc v�
 | Cài đặt | Nhóm "Thanh toán": số tài khoản, chủ tài khoản, ngân hàng (xem [bảng cài đặt](#tài-khoản-nhận-nhóm-payments-chỉ-admin)) |
 | Nhật ký | Nhãn: "Gửi ảnh chuyển khoản", "Xác nhận đã nhận lệ phí", "Hủy xác nhận lệ phí", "Ghi nhận đã hoàn lệ phí", "Hủy đăng ký vì hết hạn chuyển khoản". Chưa có nhãn cho `registration.export` |
 
-- Nhãn trạng thái trên màn admin khác với nhãn trong file Excel (xem [online-registration](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a)).
+- File Excel dùng cùng nhãn thanh toán với màn admin; thêm "Chưa thanh toán" cho dòng từ chối hoặc tự hủy khi chưa trả (xem [online-registration](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a)).
 - Không có trạng thái "miễn phí" riêng, như đã nói ở [API admin](#api-admin).
 
 ## Mã lỗi

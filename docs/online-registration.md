@@ -367,7 +367,7 @@ Mỗi giải có tối đa 10 câu hỏi (`Event.registrationQuestions`). Phần
 - `GET /api/v1/admin/exports/registrations?eventId=…[&subEventId=…]`, quyền `tournaments.update`, `Cache-Control: no-store`, `Content-Disposition: attachment`. Tên file `dang-ky-online-<slug giải>.xlsx`.
 - Mỗi nội dung một sheet, theo thứ tự nội dung của admin. Cột cố định: Mã chuyển khoản, Trạng thái, Thanh toán, VĐV, Người đăng ký, Email, Ngày gửi. Sau đó là câu hỏi hiện tại theo thứ tự, rồi các câu đã xóa mà vẫn có đáp án, tiêu đề ghi thêm "(đã xóa)".
 - VĐV: đối tác tự nhập đang `PENDING` ghi "(chưa có hồ sơ)".
-- Thanh toán trong file dùng nhãn riêng: "Miễn phí", "Chờ thanh toán", "Đã thanh toán", "Chưa thanh toán", "Cần hoàn tiền", "Đã hoàn tiền". Các nhãn này khác với màn admin (xem [registration-payments](./registration-payments.md#giao-diện-admin-p24b)).
+- Cột Thanh toán trong file dùng cùng chữ với màn admin: "Miễn phí", "Chờ chuyển khoản", "Đã thanh toán", "Cần hoàn tiền", "Đã hoàn tiền", "Hết hạn" (dòng bị hủy vì hết hạn chuyển khoản), và "Chưa thanh toán" cho dòng từ chối hoặc tự hủy khi chưa trả (xem [registration-payments](./registration-payments.md#giao-diện-admin-p24b)).
 - Chứa email và đáp án (có thể là số điện thoại), nên chỉ dành cho quyền `tournaments.update`.
 - Mỗi lần tải ghi một audit `registration.export` (entity `Event`, `{ subEventId, rows }`). Chỉ đếm, không có đáp án hay liên hệ. Nhật ký admin chưa có nhãn cho hành động này.
 
