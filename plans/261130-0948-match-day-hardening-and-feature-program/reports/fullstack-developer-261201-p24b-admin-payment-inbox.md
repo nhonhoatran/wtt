@@ -43,3 +43,13 @@ Results: typecheck and lint clean, unit 204/204, inbox spec 6/6, settings spec 4
 - Row actions order: Duyệt, payment buttons, Từ chối (danger last).
 - Code search sits above the "Đã nhận {code}" line; a pasted statement line is reduced to its KMT code.
 - Bulk create fee opens on 0.
+
+## Re-review fixes (third pass)
+- **RI1:** `placeholderData: undefined` on the code lookup query (Refine defaults to keepPreviousData). New `registration-payment-lookup.browser.mjs` with a delayed lookup: busy spinner visible, no miss line for a code while it loads, no extra history entry after a hit, Back then a miss keeps the URL and box and never requests the old code, cross then a new search never brings the old code back. The history test was red before the fix (4 vs 3 entries), green after.
+- **RM1:** the payment select stays while a payment filter is applied (`paymentFiltered`). Test in the settings spec; red with the fix reverted, green with it.
+- **RM2:** unit cases record the first-match behaviour (several codes, "KMTKMT7F3K9Q" gives "KMTKMT7F3", "CK KMTEVENTS ..." gives "KMTEVENTS"). The docs should say a statement line with several codes searches the first one.
+- **RM3:** fee parser: "." is read as a decimal only when an English grouping comma shows ("150,000.00"); a comma decimal may be followed by a unit ("150.000,00 đ"). Backspace on "1.500" still gives 150. Unit case red before the fix, green after.
+- **RM4:** error border follows the dismissed error line.
+- **RM5:** 401 during lookup opens re-login, sign-in resumes and finds the row (mock server only; passes on the earlier code too, a coverage addition). Loading state asserted. Settings smoke test asserts no console errors.
+- Support file: `lookupDelay`, `lookupLost` (also makes /auth/me 401), `extraRows`, sign-in endpoint.
+- Results: typecheck and lint clean, unit 206/206, lookup spec 3/3, settings 5/5, inbox 6/6, online-registrations 6/6, full admin browser suite 179/179.

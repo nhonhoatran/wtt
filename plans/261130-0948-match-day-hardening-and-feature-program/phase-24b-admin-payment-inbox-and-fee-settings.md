@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q7 A (SearchInput export and the listed extractions) and Q8 A (code search above the sub-event pills; fee digit grouping; P8) - conditional steps below are required -->
 
-**Status: pending** · **Schema migration: no**
+**Status: completed (f4f9b9e)** · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-24b-admin-payment-inbox-and-fee-settings.md`
 Blocked by: P23a (K), P23c (L: organizer API). Parallel with: P24a, P25a. Sole owner of `apps/admin/**` in M.
@@ -82,7 +82,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/*.browser.mjs
 No DB needed (routes mocked); run browser specs one at a time on a quiet machine.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] columns split + maps · [ ] actions + gate · [ ] filter + code search · [ ] modal summary + receipt · [ ] fee + deadline fields · [ ] audit labels · [ ] browser + ui verifying
+- [x] F tests red on HEAD · [x] columns split + maps · [x] actions + gate · [x] filter + code search · [x] modal summary + receipt · [x] fee + deadline fields · [x] audit labels · [x] browser + ui verifying
 
 ## Success Criteria
 - From a bank-statement line, the organizer finds the registration by code in one search, confirms it with one dialog, and approves it; refund-needed rows are listable and closable.
