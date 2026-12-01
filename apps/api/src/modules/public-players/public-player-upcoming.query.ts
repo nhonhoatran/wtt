@@ -6,7 +6,8 @@ import { PUBLIC_PROFILE_WHERE } from './public-players.query.js';
 import { PUBLIC_PLAYER_MATCH_SELECT, publicPlayerSideWhere, toPublicPlayerMatch } from './public-player-matches.js';
 
 const UPCOMING_LIMIT = 3;
-const yesterdayUtc = () => new Date(Date.parse(new Date().toISOString().slice(0, 10)) - 86_400_000);
+/** Midnight UTC of yesterday: a match whose event ended before this day is not upcoming. */
+export const yesterdayUtc = () => new Date(Date.parse(new Date().toISOString().slice(0, 10)) - 86_400_000);
 
 @Injectable()
 export class PublicPlayerUpcomingQuery {

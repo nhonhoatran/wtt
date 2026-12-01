@@ -23,7 +23,7 @@ describe('public account: session isolation, cross-visitor privacy and default-d
   const visitors: Visitor[] = [];
   const secret = () => process.env.SSR_INTERNAL_SECRET!;
 
-  /** The eight visitor handlers, each with a body valid enough that validation cannot mask a missing auth check. */
+  /** The nine visitor handlers, each with a body valid enough that validation cannot mask a missing auth check. */
   const calls = (cookie?: string) => [
     () => kit.get(`${R.lookup}?q=abcdef&purpose=claim`, cookie),
     () => kit.get(R.claims, cookie),
@@ -33,6 +33,7 @@ describe('public account: session isolation, cross-visitor privacy and default-d
     () => kit.post(R.registrations, { subEventId: fx.subEvents.MS, playerIds: [ownedPlayerId], locale: 'vi' }, cookie),
     () => kit.get(R.registrationContext(slug), cookie),
     () => kit.post(R.cancel(registrationId), {}, cookie),
+    () => kit.get(R.matches, cookie),
   ];
 
   beforeAll(async () => {
@@ -62,19 +63,19 @@ describe('public account: session isolation, cross-visitor privacy and default-d
     }
   }, 60_000);
 
-  it('answers 401 without a cookie and 403 without the SSR secret on all eight visitor routes', async () => {
-    expect(calls()).toHaveLength(8);
+  it('answers 401 without a cookie and 403 without the SSR secret on all nine visitor routes', async () => {
+    expect(calls()).toHaveLength(9);
     const anonymous = await Promise.all(calls().map((call) => call()));
-    expect(anonymous.map((res) => res.status)).toEqual(Array(8).fill(401));
+    expect(anonymous.map((res) => res.status)).toEqual(Array(9).fill(401));
     const noSecret = await Promise.all(calls(a.cookie).map((call) => call().set(SSR_SECRET_HEADER, 'wrong-secret')));
-    expect(noSecret.map((res) => res.status)).toEqual(Array(8).fill(403));
+    expect(noSecret.map((res) => res.status)).toEqual(Array(9).fill(403));
   });
 
   it('never accepts an admin session on visitor routes, as-is or renamed to the public cookie', async () => {
     const renamed = `${PUBLIC_SESSION_COOKIE}=${valueOf(adminCookie)}`;
     for (const cookie of [adminCookie, renamed]) {
       const results = await Promise.all(calls(cookie).map((call) => call()));
-      expect(results.map((res) => res.status)).toEqual(Array(8).fill(401));
+      expect(results.map((res) => res.status)).toEqual(Array(9).fill(401));
     }
     expect(await kit.prisma.registration.count({ where: { registrantId: a.id } })).toBe(1);
   });
@@ -96,7 +97,7 @@ describe('public account: session isolation, cross-visitor privacy and default-d
     await kit.get(R.claims, unverified.cookie).expect(200);
     await kit.prisma.publicUser.update({ where: { id: unverified.id }, data: { emailVerified: false } });
     const results = await Promise.all(calls(unverified.cookie).map((call) => call()));
-    expect(results.map((res) => res.status)).toEqual(Array(8).fill(401));
+    expect(results.map((res) => res.status)).toEqual(Array(9).fill(401));
   });
 
   it('hides visitor A claims and registrations from visitor B (404 on cancel, empty lists)', async () => {
@@ -131,12 +132,12 @@ describe('public account: session isolation, cross-visitor privacy and default-d
     }
   });
 
-  it('answers 404 for every public/account path outside the eight routes, with the SSR secret and a valid cookie', async () => {
+  it('answers 404 for every public/account path outside the nine routes, with the SSR secret and a valid cookie', async () => {
     const probes: [string, string][] = [
       ['get', 'me'], ['get', 'players'], ['get', 'players/lookup/x'], ['get', `claims/${ZERO}`], ['get', 'claims/new-profile'],
       ['get', `registrations/${ZERO}`], ['get', `registrations/${ZERO}/cancel`], ['post', `registrations/${ZERO}/approve`],
       ['post', `claims/${ZERO}/approve`], ['post', 'sign-in'], ['delete', R.claims], ['delete', `registrations/${ZERO}`],
-      ['patch', R.registrations], ['put', R.claims], ['get', `events/${slug}`], ['post', `events/${slug}/registration`],
+      ['patch', R.registrations], ['patch', R.matches], ['post', R.matches], ['put', R.claims], ['get', `events/${slug}`], ['post', `events/${slug}/registration`],
     ];
     for (const [method, path] of probes) {
       const res = await kit.admin.http[method as 'get'](`${PUBLIC_ACCOUNT_BASE}/${path}`).set(SSR_SECRET_HEADER, secret()).set('Cookie', a.cookie).send(method === 'get' ? undefined : {});

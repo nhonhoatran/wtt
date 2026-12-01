@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { MyMatchesSection } from '../../../components/account/my-matches-section';
 import { MyPlayersSection } from '../../../components/account/my-players-section';
 import { MyRegistrationsSection } from '../../../components/account/my-registrations-section';
 import { AccountPanel } from '../../../components/auth/account-panel';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { noindexPageMetadata } from '../../../lib/page-metadata';
-import { getMyClaims, getMyRegistrations } from '../../../lib/public-account/account-loaders';
+import { getMyClaims, getMyMatches, getMyRegistrations } from '../../../lib/public-account/account-loaders';
 import { claimPlayerAction, requestNewProfileAction } from '../../../lib/public-account/claim-actions';
 import { lookupPlayersAction } from '../../../lib/public-account/player-lookup-action';
 import { cancelRegistrationAction } from '../../../lib/public-account/registration-actions';
@@ -27,9 +28,13 @@ export default async function AccountPage({ params, searchParams }: Props) {
   if (!isLocale(locale)) notFound();
   const user = await getPublicSession();
   if (!user) redirect(`/${locale}/sign-in`);
-  const [{ registered, review }, claims, registrations] = await Promise.all([searchParams, getMyClaims(), getMyRegistrations()]);
+  // A failed matches read only empties that section; claims and registrations (and cancelling) must keep working.
+  const [{ registered, review }, claims, registrations, matches] = await Promise.all([
+    searchParams, getMyClaims(), getMyRegistrations(),
+    getMyMatches().catch((error: unknown) => { console.error('account matches failed', error); return 'failed' as const; }),
+  ]);
   // A 401 between the session check and the loaders means the session just ended.
-  if (!claims || !registrations) redirect(`/${locale}/sign-in`);
+  if (!claims || !registrations || !matches) redirect(`/${locale}/sign-in`);
   const dictionary = getDictionary(locale);
   const flash = registered === '1' ? (review === '1' ? 'review' : 'registered') : undefined;
   return (
@@ -40,6 +45,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
         locale={locale} copy={dictionary.account} authCopy={dictionary.auth} claims={claims}
         lookupAction={lookupPlayersAction} claimAction={claimPlayerAction} newProfileAction={requestNewProfileAction}
       />
+      <MyMatchesSection locale={locale} t={dictionary} matches={matches} />
       <MyRegistrationsSection
         locale={locale} copy={dictionary.account} authCopy={dictionary.auth} registrations={registrations}
         cancelAction={cancelRegistrationAction} flash={flash}

@@ -1,6 +1,7 @@
 'use client';
 
 import type { PublicRegistrationView } from '@kamito/shared';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId } from 'react';
 import type { Dictionary } from '../../i18n/get-dictionary';
@@ -58,7 +59,7 @@ export function MyRegistrationsSection({ locale, copy, authCopy, registrations, 
             <li key={r.id}>
               <article className={styles.card}>
                 <div className={styles.head}>
-                  <h3 className={styles.name}>{pickLocalized(locale, r.event.name, r.event.nameEn)}</h3>
+                  <h3 className={styles.name}><Link className="text-link" href={`/${locale}/events/${r.event.slug}`}>{pickLocalized(locale, r.event.name, r.event.nameEn)}</Link></h3>
                   <RegistrationStatusPill status={r.status} labels={t.status} />
                 </div>
                 <p className={styles.meta}>{pickLocalized(locale, r.subEvent.name, r.subEvent.nameEn)}</p>

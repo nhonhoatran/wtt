@@ -2,16 +2,28 @@ import type { Locale } from '../i18n/locales';
 
 const INTL_LOCALE: Record<Locale, string> = { vi: 'vi-VN', en: 'en-GB' };
 
-/** Short "dd/MM HH:mm" in the event's own time zone, whatever zone the server runs in. */
+const matchTimeFormat = (locale: Locale, timeZone: string) => new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+  timeZone,
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+/**
+ * Short date and time in the event's own time zone, whatever zone the server runs in. Vietnamese is always "dd/MM HH:mm"
+ * (built from parts: vi-VN prints "HH:mm dd-MM" under current ICU); English keeps its locale's own order.
+ */
 export function formatMatchTime(iso: string, locale: Locale, timeZone: string): string {
-  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
-    timeZone,
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(iso));
+  const format = matchTimeFormat(locale, timeZone);
+  const date = new Date(iso);
+  if (locale !== 'vi') return format.format(date);
+  const parts = format.formatToParts(date);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  // Some ICU builds print midnight as "24"; a match time is 00 then.
+  const hour = part('hour') === '24' ? '00' : part('hour');
+  return `${part('day')}/${part('month')} ${hour}:${part('minute')}`;
 }
 
 // Calendar dates (YYYY-MM-DD) carry no zone; formatting them in UTC keeps the day as written.

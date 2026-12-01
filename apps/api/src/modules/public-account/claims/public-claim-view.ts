@@ -1,6 +1,6 @@
 import type { Prisma } from '@kamito/db';
-import type { PublicClaimView } from '@kamito/shared';
-import { PLAYER_BRIEF_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
+import { publicPlayerSlug, type PublicClaimView } from '@kamito/shared';
+import { CLAIM_PLAYER_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
 
 export const PUBLIC_CLAIM_SELECT = {
   id: true,
@@ -14,7 +14,7 @@ export const PUBLIC_CLAIM_SELECT = {
   decisionNote: true,
   reviewedAt: true,
   createdAt: true,
-  player: { select: PLAYER_BRIEF_SELECT },
+  player: { select: CLAIM_PLAYER_SELECT },
 } satisfies Prisma.PlayerClaimSelect;
 
 export type PublicClaimRow = Prisma.PlayerClaimGetPayload<{ select: typeof PUBLIC_CLAIM_SELECT }>;
@@ -26,6 +26,7 @@ export function toPublicClaimView(row: PublicClaimRow): PublicClaimView {
     kind: row.kind,
     status: row.status,
     player: row.player ? toPlayerBrief(row.player) : null,
+    profileSlug: row.status === 'APPROVED' && row.player?.isActive && row.player.isPublicProfile && !row.player.mergedIntoId ? publicPlayerSlug(row.player.id) : null,
     proposed:
       row.kind === 'NEW_PROFILE' && row.proposedFullName
         ? {

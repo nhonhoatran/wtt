@@ -1,4 +1,5 @@
 import type { PublicClaimView } from '@kamito/shared';
+import Link from 'next/link';
 import type { Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { formatInstantDate } from '../../lib/format-date-time';
@@ -20,7 +21,7 @@ export function ClaimListItem({ claim, locale, copy }: { claim: PublicClaimView;
     <li>
       <article className={styles.card}>
         <div className={styles.head}>
-          <h3 className={styles.name}>{name}</h3>
+          <h3 className={styles.name}>{claim.profileSlug ? <Link className="text-link" href={`/${locale}/players/${claim.profileSlug}`}>{name}</Link> : name}</h3>
           <RegistrationStatusPill status={claim.status} labels={t.status} />
         </div>
         {isNew && <p className={styles.tag}>{copy.newProfile.kindTag}</p>}

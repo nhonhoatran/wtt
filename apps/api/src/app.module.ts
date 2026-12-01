@@ -49,6 +49,7 @@ import { ContentModule } from './modules/content/content.module.js';
 import { PublicAuthModule } from './modules/public-auth/public-auth.module.js';
 import { PublicClaimsModule } from './modules/public-account/claims/public-claims.module.js';
 import { PublicRegistrationsModule } from './modules/public-account/registrations/public-registrations.module.js';
+import { PublicAccountMatchesModule } from './modules/public-account/matches/public-account-matches.module.js';
 import { AdminPlayerClaimsModule } from './modules/online-registration-admin/claims/admin-player-claims.module.js';
 import { AdminRegistrationsModule } from './modules/online-registration-admin/registrations/admin-registrations.module.js';
 
@@ -99,6 +100,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     PublicAuthModule,
     PublicClaimsModule,
     PublicRegistrationsModule,
+    PublicAccountMatchesModule,
     AdminPlayerClaimsModule,
     AdminRegistrationsModule,
     RankingJobsModule,

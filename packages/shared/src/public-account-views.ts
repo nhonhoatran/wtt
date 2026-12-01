@@ -1,5 +1,6 @@
 import type { RegistrationWindowState } from './registration-window.js';
 import type { PublicRegistrationWindow } from './public-event-contract.js';
+import type { PublicPlayerResult } from './public-ranking-contract.js';
 
 /** Response shapes of the signed-in visitor endpoints. Dates are ISO strings; no contact, birth or eligibility text of other people. */
 
@@ -27,6 +28,8 @@ export interface PublicClaimView {
   status: PlayerClaimStatusName;
   /** Null for a NEW_PROFILE that is not approved yet. */
   player: PublicPlayerLookupItem | null;
+  /** Public profile slug: only when APPROVED and the profile is public; otherwise null. */
+  profileSlug: string | null;
   /** NEW_PROFILE only: the caller's own submitted values; gender and birthDate are null once decided. */
   proposed: PublicClaimProposed | null;
   note: string | null;
@@ -65,4 +68,14 @@ export interface PublicRegistrationContext {
   windowState: RegistrationWindowState;
   subEvents: PublicRegistrationSubEvent[];
   myPlayers: PublicPlayerLookupItem[];
+}
+
+/** A match of one of the caller's approved players; `forPlayerIds` lists which of them are on it. */
+export interface PublicAccountMatch extends PublicPlayerResult {
+  forPlayerIds: string[];
+}
+
+/** LIVE and upcoming first, then recent results, in server order. Private to the signed-in caller. */
+export interface PublicAccountMatches {
+  items: PublicAccountMatch[];
 }

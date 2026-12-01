@@ -676,6 +676,13 @@
         "club": "Tên CLB quá dài."
       }
     },
+    "matches": {
+      "title": "Lịch thi đấu của tôi",
+      "empty": "Chưa có trận nào của các VĐV bạn đã liên kết.",
+      "error": "Chưa tải được lịch thi đấu. Vui lòng tải lại trang sau ít phút.",
+      "timeChanged": "Đổi giờ: {from} → {to}",
+      "tableChanged": "Đổi bàn: {from} → {to}"
+    },
     "registrations": {
       "title": "Đăng ký thi đấu",
       "empty": "Bạn chưa có đăng ký nào.",

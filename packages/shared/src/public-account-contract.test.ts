@@ -106,6 +106,7 @@ describe('contract constants', () => {
   it('builds route paths', () => {
     expect(PUBLIC_ACCOUNT_ROUTES.registrationContext('giai-a')).toBe('events/giai-a/registration');
     expect(PUBLIC_ACCOUNT_ROUTES.cancel(uuid)).toBe(`registrations/${uuid}/cancel`);
+    expect(PUBLIC_ACCOUNT_ROUTES.matches).toBe('matches');
   });
   it('keeps notice job ids deterministic and payloads id-only', () => {
     expect(accountNoticeJobOptions('CLAIM', uuid).jobId).toBe(`pnotice-claim-${uuid}`);

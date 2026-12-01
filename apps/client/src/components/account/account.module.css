@@ -47,3 +47,13 @@
 .radio { composes: consent; align-items: center; }
 
 .cancelForm { display: grid; gap: 6px; justify-items: start; }
+
+/* Match cards in a grid like the player page lists (player-upcoming-section.module.css), not the single-column account cards. */
+.matchGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+
+/* Sits right under its match card, borders joined to the card's, so the note reads as part of it (MatchCard has no footer slot). */
+.changeNotes { display: flex; flex-wrap: wrap; gap: 8px; margin: -1px 0 0; padding: 8px 12px; border: 1px solid var(--color-border); border-top: 0; border-radius: 0 0 var(--radius-button) var(--radius-button); background: var(--color-surface); }
+
+/* The followed-players chips render nothing when empty: no spacing then. */
+.followedSlot { margin-top: 32px; }
+.followedSlot:empty { display: none; }

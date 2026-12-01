@@ -11,6 +11,7 @@ export const PUBLIC_ACCOUNT_ROUTES = {
   claims: 'claims',
   newProfile: 'claims/new-profile',
   registrations: 'registrations',
+  matches: 'matches',
   registrationContext: (slug: string) => `events/${slug}/registration`,
   cancel: (id: string) => `registrations/${id}/cancel`,
 } as const;

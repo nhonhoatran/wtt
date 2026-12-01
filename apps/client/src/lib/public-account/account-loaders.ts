@@ -1,6 +1,7 @@
 import {
   PUBLIC_ACCOUNT_ROUTES,
   PUBLIC_SESSION_COOKIE,
+  type PublicAccountMatches,
   type PublicClaimView,
   type PublicRegistrationContext,
   type PublicRegistrationView,
@@ -33,6 +34,11 @@ export const getMyClaims = cache(async (): Promise<PublicClaimView[] | null> => 
 export const getMyRegistrations = cache(async (): Promise<PublicRegistrationView[] | null> => {
   const result = await loadAccountData<PublicRegistrationView[]>(PUBLIC_ACCOUNT_ROUTES.registrations);
   return result ? (result.data ?? []) : null;
+});
+
+export const getMyMatches = cache(async (): Promise<PublicAccountMatches | null> => {
+  const result = await loadAccountData<PublicAccountMatches>(PUBLIC_ACCOUNT_ROUTES.matches);
+  return result ? (result.data ?? { items: [] }) : null;
 });
 
 export const getRegistrationContext = cache(async (slug: string): Promise<PublicRegistrationContext | null | 'not-found'> => {

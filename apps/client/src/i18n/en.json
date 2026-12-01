@@ -676,6 +676,13 @@
         "club": "Club name is too long."
       }
     },
+    "matches": {
+      "title": "My matches",
+      "empty": "No matches yet for the players you are linked to.",
+      "error": "Could not load your matches. Please reload the page in a few minutes.",
+      "timeChanged": "Time changed: {from} → {to}",
+      "tableChanged": "Table changed: {from} → {to}"
+    },
     "registrations": {
       "title": "Event registrations",
       "empty": "You have no registrations yet.",
