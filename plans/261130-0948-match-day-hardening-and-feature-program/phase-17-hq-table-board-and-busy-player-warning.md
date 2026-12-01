@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: tab "Bàn" after "Lịch thi đấu" AND hub opens on it while ONGOING -> conditional step 7 required; lead: Q1 extractions approved (200-line rule) -->
 
-**Status: pending**
+**Status: completed (2d93744)**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-17-hq-table-board-and-busy-player-warning.md`
 Blocked by: Group G (P16) done. Parallel with: P18, P21.
