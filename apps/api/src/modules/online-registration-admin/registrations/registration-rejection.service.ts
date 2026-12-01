@@ -19,17 +19,18 @@ export class RegistrationRejectionService {
   /** Allowed whatever the draw or the window says; only the row lock is taken. */
   async reject(id: string, body: RegistrationRejectBody, adminId: string) {
     const reviewedAt = new Date();
-    await this.prisma.$transaction(async (tx) => {
+    const refundNeeded = await this.prisma.$transaction(async (tx) => {
       if (!(await lockRegistrationForUpdate(tx, id))) throw registrationNotFound();
-      const row = await tx.registration.findUniqueOrThrow({ where: { id }, select: { status: true, subEventId: true } });
+      const row = await tx.registration.findUniqueOrThrow({ where: { id }, select: { status: true, subEventId: true, paidAt: true } });
       if (row.status !== 'PENDING') throw registrationNotPending();
       await tx.registration.update({ where: { id }, data: { status: 'REJECTED', decisionNote: body.note ?? null, reviewedById: adminId, reviewedAt } });
       await this.audit.record(
-        { action: 'registration.reject', entity: 'Registration', entityId: id, before: { status: 'PENDING' }, after: { status: 'REJECTED', subEventId: row.subEventId }, reason: body.note },
+        { action: 'registration.reject', entity: 'Registration', entityId: id, before: { status: 'PENDING' }, after: { status: 'REJECTED', subEventId: row.subEventId, refundNeeded: row.paidAt !== null }, reason: body.note },
         tx,
       );
+      return row.paidAt !== null;
     });
     const warnings = await this.notices.enqueue('REGISTRATION', id);
-    return { data: { id, status: 'REJECTED' as const, entryId: null, reviewedAt: reviewedAt.toISOString() }, warnings };
+    return { data: { id, status: 'REJECTED' as const, entryId: null, reviewedAt: reviewedAt.toISOString(), refundNeeded }, warnings };
   }
 }

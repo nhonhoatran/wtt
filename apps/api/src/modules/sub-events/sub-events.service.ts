@@ -2,11 +2,13 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import { lockSubEvent, Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AppSettingsService } from '../settings/app-settings.service.js';
 import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
 import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS, type CacheTagMutation } from '../revalidation/cache-tags.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { BulkSubEventsBody, CreateSubEventBody, UpdateSubEventBody } from './sub-event-dtos.js';
+import { assertFeeAllowed } from './sub-event-fee-guard.js';
 import { resolveFormat } from './sub-event-format.js';
 import { resolveItems, SUB_EVENT_INCLUDE } from './sub-event-items.js';
 import { assertRankingListFits } from './sub-event-ranking-list.js';
@@ -19,6 +21,7 @@ export class SubEventsService {
     private readonly audit: AuditService,
     private readonly ranking: RankingEnqueueService,
     private readonly revalidation: RevalidationEnqueueService,
+    private readonly settings: AppSettingsService,
   ) {}
 
   async list(eventId: string) {
@@ -38,6 +41,7 @@ export class SubEventsService {
     const [item] = await resolveItems(this.prisma, [body], false);
     const format = await resolveFormat(this.prisma, body);
     await assertRankingListFits(this.prisma, body.rankingListId, [item!.disciplineId]);
+    await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd');
     try {
       const row = await this.prisma.$transaction(async (tx) => {
         const order = body.order ?? (await nextOrder(tx, eventId));
@@ -51,6 +55,7 @@ export class SubEventsService {
             nameEn: body.nameEn,
             hasQualifying: body.hasQualifying,
             maxEntries: body.maxEntries,
+            entryFeeVnd: body.entryFeeVnd,
             rankingListId: body.rankingListId,
             order,
           },
@@ -70,6 +75,7 @@ export class SubEventsService {
     const items = await resolveItems(this.prisma, body.items, true);
     const format = await resolveFormat(this.prisma, body.defaults);
     await assertRankingListFits(this.prisma, body.defaults.rankingListId, items.map((item) => item.disciplineId));
+    await assertFeeAllowed(this.settings, body.defaults.entryFeeVnd, 'defaults.entryFeeVnd');
     const codes = items.map((item) => item.code);
     const existing = await this.prisma.subEvent.findMany({ where: { eventId, code: { in: codes } }, select: { code: true } });
     const seen = new Set<string>();
@@ -80,11 +86,11 @@ export class SubEventsService {
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const start = await nextOrder(tx, eventId);
-        const { hasQualifying, maxEntries, rankingListId } = body.defaults;
+        const { hasQualifying, maxEntries, rankingListId, entryFeeVnd } = body.defaults;
         const ids: string[] = [];
         for (const [index, item] of items.entries()) {
           const row = await tx.subEvent.create({
-            data: { eventId, ...item, ...format, format: body.defaults.format, hasQualifying, maxEntries, rankingListId, order: start + index },
+            data: { eventId, ...item, ...format, format: body.defaults.format, hasQualifying, maxEntries, rankingListId, entryFeeVnd, order: start + index },
             select: { id: true },
           });
           ids.push(row.id);
@@ -106,6 +112,7 @@ export class SubEventsService {
     const current = await this.requireSubEvent(eventId, id);
     const listChanged = body.rankingListId !== undefined && body.rankingListId !== current.rankingListId;
     if (listChanged) await assertRankingListFits(this.prisma, body.rankingListId, [current.disciplineId]);
+    await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd', current.entryFeeVnd);
     let dirty: string[] = [];
     const row = await this.prisma.$transaction(async (tx) => {
       // Same lock order as draw generation, so an edit and a first draw cannot interleave.
@@ -120,7 +127,7 @@ export class SubEventsService {
           action: 'subEvent.update',
           entity: 'SubEvent',
           entityId: id,
-          before: { format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId },
+          before: { entryFeeVnd: locked.entryFeeVnd, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId },
           after: data,
         },
         tx,
@@ -137,6 +144,9 @@ export class SubEventsService {
     await this.prisma.$transaction(async (tx) => {
       if ((await tx.entry.count({ where: { subEventId: id } })) > 0) {
         throw new ConflictException({ code: 'SUB_EVENT_HAS_ENTRIES', message: 'Nội dung đã có đăng ký, không xóa được' });
+      }
+      if ((await tx.registration.count({ where: { subEventId: id, paidAt: { not: null } } })) > 0) {
+        throw new ConflictException({ code: 'SUB_EVENT_HAS_PAYMENTS', message: 'Nội dung có đăng ký đã thanh toán, không xóa được' });
       }
       const { count } = await tx.subEvent.deleteMany({ where: { id, event: { publishStatus: 'DRAFT' } } });
       if (count === 0) {

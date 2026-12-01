@@ -20,6 +20,7 @@ const DRAFT_DRAW = 'draft draws are not public';
 const IMPORT = 'writes the import tables only; the worker enqueues the refresh when it commits entries';
 const RANKING_DRAFT = 'feeds drafts and the ledger; public rankings change only on snapshot publish';
 const USERS = 'staff accounts are not public';
+const PAYMENT_STATE = 'payment state is never public';
 const ACCOUNT_LINK = 'links a public account to a player; no public page shows account links';
 
 export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
@@ -114,6 +115,9 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/players': tags('player.create'),
   'POST /admin/players/merge': tags('player.merge'),
   'POST /admin/registrations/:id/approve': tags('entry.create'),
+  'POST /admin/registrations/:id/payment/confirm': none(PAYMENT_STATE),
+  'POST /admin/registrations/:id/payment/refunded': none(PAYMENT_STATE),
+  'POST /admin/registrations/:id/payment/unconfirm': none(PAYMENT_STATE),
   'POST /admin/registrations/:id/reject': none('pending registrations are never public'),
   'POST /admin/ranking-lists': tags('rankingList.write'),
   'POST /admin/ranking-points': none(RANKING_DRAFT),

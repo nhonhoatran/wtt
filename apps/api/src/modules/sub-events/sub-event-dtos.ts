@@ -1,3 +1,4 @@
+import { ENTRY_FEE_MAX_VND } from '@kamito/shared';
 import { z } from 'zod';
 
 /** One request runs in a single transaction; 50 rows keeps it short and the modal list usable. */
@@ -26,6 +27,8 @@ const formatDefaults = {
   rankingListId: uuid('Bảng xếp hạng không hợp lệ').nullable().optional(),
   hasQualifying: z.boolean().optional(),
   maxEntries: maxEntries.optional(),
+  /** Whole VND per entry (a pair pays once); 0 = free. */
+  entryFeeVnd: z.number().int('Phải là số nguyên').min(0, 'Không âm').max(ENTRY_FEE_MAX_VND, 'Lệ phí quá lớn').optional(),
 };
 
 export const createSubEventBody = z.object({

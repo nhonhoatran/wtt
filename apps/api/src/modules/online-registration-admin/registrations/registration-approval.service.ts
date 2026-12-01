@@ -35,6 +35,9 @@ export class RegistrationApprovalService {
         const row = await tx.registration.findUniqueOrThrow({ where: { id } });
         const samePlayers = row.playerAId === probe.playerAId && row.playerBId === probe.playerBId;
         if (row.status !== 'PENDING' || row.subEventId !== probe.subEventId || !samePlayers) throw registrationNotPending();
+        if (row.feeVnd > 0 && !row.paidAt) {
+          throw new ConflictException({ code: 'PAYMENT_NOT_CONFIRMED', message: 'Chưa xác nhận đã nhận lệ phí' });
+        }
         const owned = new Set(await ownedPlayerIds(tx, probe.registrantId));
         if (!playerIds.some((playerId) => owned.has(playerId))) {
           throw new ConflictException({ code: 'REGISTRANT_NOT_OWNER', message: 'Tài khoản đăng ký không còn liên kết với VĐV trong yêu cầu' });

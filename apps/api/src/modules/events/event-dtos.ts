@@ -1,4 +1,4 @@
-import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema, registrationWindowInput } from '@kamito/shared';
+import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema, PAYMENT_DEADLINE_HOURS, registrationWindowInput } from '@kamito/shared';
 import { z } from 'zod';
 import { isRealDateOnly } from './date-only.js';
 
@@ -59,6 +59,13 @@ const optionalFields = {
   showInfoTab: z.boolean().optional(),
   /** Wall clock in the event timezone; null clears, omitted leaves unchanged. */
   registrationWindow: registrationWindowInput.optional(),
+  /** Hours an unpaid registration may wait before the auto-cancel (the column defaults to 48). */
+  paymentDeadlineHours: z
+    .number()
+    .int('Phải là số nguyên')
+    .min(PAYMENT_DEADLINE_HOURS.min, `Tối thiểu ${PAYMENT_DEADLINE_HOURS.min} giờ`)
+    .max(PAYMENT_DEADLINE_HOURS.max, `Tối đa ${PAYMENT_DEADLINE_HOURS.max} giờ`)
+    .optional(),
 };
 
 const endNotBeforeStart = (value: { startDate?: string; endDate?: string }) =>

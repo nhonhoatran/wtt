@@ -1,5 +1,5 @@
 import type { Prisma } from '@kamito/db';
-import type { AdminRegistrationRow } from '@kamito/shared';
+import { registrationPaymentState, type AdminRegistrationPayment, type AdminRegistrationRow } from '@kamito/shared';
 
 const PLAYER_SELECT = { id: true, code: true, fullName: true, club: true, gender: true, birthYear: true } as const;
 
@@ -20,7 +20,26 @@ function toFlags(value: Prisma.JsonValue): AdminRegistrationRow['flags'] {
   });
 }
 
-export function toAdminRegistrationRow(row: RegistrationWithRelations, drawLocked: boolean, registrantOwns: string[]): AdminRegistrationRow {
+/** Null on a free registration. Never carries the receipt key; the image comes from the admin receipt route. */
+function toPayment(row: RegistrationWithRelations, names: ReadonlyMap<string, string>): AdminRegistrationPayment | null {
+  const state = registrationPaymentState(row);
+  if (!state || !row.paymentCode || !row.paymentDueAt) return null;
+  const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
+  return {
+    feeVnd: row.feeVnd,
+    code: row.paymentCode,
+    dueAt: row.paymentDueAt.toISOString(),
+    state,
+    paidAt: row.paidAt?.toISOString() ?? null,
+    paidBy: nameOf(row.paidById),
+    receipt: row.receiptUploadedAt ? { uploadedAt: row.receiptUploadedAt.toISOString() } : null,
+    refundedAt: row.refundedAt?.toISOString() ?? null,
+    refundedBy: nameOf(row.refundedById),
+  };
+}
+
+/** `names`: display names of the admins in paidById / refundedById, one lookup per page. */
+export function toAdminRegistrationRow(row: RegistrationWithRelations, drawLocked: boolean, registrantOwns: string[], names: ReadonlyMap<string, string>): AdminRegistrationRow {
   return {
     id: row.id,
     status: row.status,
@@ -34,8 +53,7 @@ export function toAdminRegistrationRow(row: RegistrationWithRelations, drawLocke
     subEvent: { id: row.subEvent.id, code: row.subEvent.code, name: row.subEvent.name ?? row.subEvent.code },
     players: [row.playerA, ...(row.playerB ? [row.playerB] : [])],
     entryId: row.entryId,
-    // Placeholder: P23c builds the payment block from the payment columns already on `row`.
-    payment: null,
+    payment: toPayment(row, names),
     cancelReason: row.cancelReason,
   };
 }

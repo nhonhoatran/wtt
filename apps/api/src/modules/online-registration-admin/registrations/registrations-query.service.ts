@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { subEventsWithLockedDraw, type Prisma } from '@kamito/db';
-import type { AdminRegistrationCount, PaginationQueryShape } from '@kamito/shared';
+import { normalizePaymentCode, PAYMENT_FILTER_VALUES, type AdminRegistrationCount, type PaginationQueryShape } from '@kamito/shared';
 import { z } from 'zod';
 import { toPaginatedResult } from '../../../common/pagination/pagination-query.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -10,9 +10,11 @@ const listFilter = z.object({
   eventId: z.uuid().optional(),
   subEventId: z.uuid().optional(),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']).optional(),
+  payment: z.enum(PAYMENT_FILTER_VALUES).optional(),
+  code: z.string().trim().optional(),
 });
 
-export const REGISTRATION_FILTER_KEYS = ['eventId', 'subEventId', 'status'] as const;
+export const REGISTRATION_FILTER_KEYS = ['eventId', 'subEventId', 'status', 'payment', 'code'] as const;
 
 /** Validates the `filter[...]` values the admin data provider sends (already whitelisted by the pagination parser). */
 export function parseRegistrationFilter(raw: Record<string, string>) {
@@ -24,6 +26,19 @@ export function parseRegistrationFilter(raw: Record<string, string>) {
   return parsed.data;
 }
 
+/** Mirrors registrationPaymentState: AWAITING is unpaid PENDING, PAID is paid and still alive, REFUND_NEEDED is paid, rejected or cancelled and not yet refunded. */
+const PAYMENT_WHERE: Record<(typeof PAYMENT_FILTER_VALUES)[number], Prisma.RegistrationWhereInput> = {
+  AWAITING: { status: 'PENDING', feeVnd: { gt: 0 }, paidAt: null },
+  PAID: { status: { in: ['PENDING', 'APPROVED'] }, paidAt: { not: null } },
+  REFUND_NEEDED: { paidAt: { not: null }, refundedAt: null, status: { in: ['REJECTED', 'CANCELLED'] } },
+};
+
+/** Exact match on the unique index; an input that cannot be a code matches nothing (an empty page, not a 400). */
+function codeWhere(input: string): Prisma.RegistrationWhereInput {
+  const code = normalizePaymentCode(input);
+  return code ? { paymentCode: code } : { id: { in: [] } };
+}
+
 @Injectable()
 export class RegistrationsQueryService {
   constructor(private readonly prisma: PrismaService) {}
@@ -33,12 +48,13 @@ export class RegistrationsQueryService {
       ...(filter.status && { status: filter.status }),
       ...(filter.subEventId && { subEventId: filter.subEventId }),
       ...(filter.eventId && { subEvent: { eventId: filter.eventId } }),
+      AND: [filter.payment ? PAYMENT_WHERE[filter.payment] : {}, filter.code ? codeWhere(filter.code) : {}],
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.registration.findMany({
         where,
         include: ADMIN_REGISTRATION_INCLUDE,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        orderBy: filter.payment === 'AWAITING' ? [{ paymentDueAt: 'asc' }, { id: 'asc' }] : [{ createdAt: 'asc' }, { id: 'asc' }],
         skip: (page.page - 1) * page.pageSize,
         take: page.pageSize,
       }),
@@ -49,9 +65,12 @@ export class RegistrationsQueryService {
       where: { publicUserId: { in: [...new Set(rows.map((row) => row.registrantId))] }, status: 'APPROVED', playerId: { not: null } },
       select: { publicUserId: true, playerId: true },
     });
+    const adminIds = [...new Set(rows.flatMap((row) => [row.paidById, row.refundedById]).filter((id): id is string => id !== null))];
+    const admins = await this.prisma.user.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true } });
+    const names = new Map(admins.map((admin) => [admin.id, admin.name]));
     const owns = (userId: string) => claims.flatMap((claim) => (claim.publicUserId === userId && claim.playerId ? [claim.playerId] : []));
     return toPaginatedResult(
-      rows.map((row) => toAdminRegistrationRow(row, locked.has(row.subEventId), owns(row.registrantId))),
+      rows.map((row) => toAdminRegistrationRow(row, locked.has(row.subEventId), owns(row.registrantId), names)),
       total,
       page,
     );
