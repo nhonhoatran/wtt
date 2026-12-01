@@ -79,7 +79,7 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 |---|---|---|---|
 | 23a | [Payment schema, contracts, VietQR](phase-23a-payment-schema-contracts-and-vietqr.md) (**migration**) | K | completed (f035df1) |
 | 23b | [Visitor payment API, receipt upload](phase-23b-visitor-payment-api-and-receipt-upload.md) | L | pending |
-| 23c | [Organizer payment API, fee settings](phase-23c-organizer-payment-api-and-fee-settings.md) | L | pending |
+| 23c | [Organizer payment API, fee settings](phase-23c-organizer-payment-api-and-fee-settings.md) | L | completed (255acec) |
 | 23d | [Expiry sweep, notices, receipt retention](phase-23d-payment-expiry-sweep-notices-and-receipt-retention.md) | L | completed (268cd8e) |
 | 24a | [Account payment card, QR, receipt upload](phase-24a-account-payment-card-qr-and-receipt-upload.md) | M | pending |
 | 24b | [Admin payment inbox, fee settings](phase-24b-admin-payment-inbox-and-fee-settings.md) | M | pending |

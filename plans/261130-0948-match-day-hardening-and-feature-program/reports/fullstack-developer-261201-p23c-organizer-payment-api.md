@@ -83,3 +83,13 @@ Changes:
 Recorded only: S1 and S5 go to P24b. Waived fees are handled as "Đã nhận tiền" with the note "Miễn lệ phí"; no new feature.
 
 Docs note: a repeat confirm on a decided paid row returns 409 (review deviation 4); unconfirm now also covers REFUND_NEEDED rows.
+
+## Spec split (200-line rule)
+
+The 331-line spec was split with every assertion unchanged:
+- `test/admin-registration-payments.e2e-spec.ts` (112 lines, 7 tests): confirm, refusals, approve gate, reject and refund, unconfirm, unconfirm on a REFUND_NEEDED row, RBAC.
+- `test/admin-registration-payment-filters.e2e-spec.ts` (118 lines, 5 tests): AWAITING and code filters, receipt stream, AND filters, long code, receipt binding and storage failure.
+- `test/sub-event-fee-settings.e2e-spec.ts` (90 lines, 3 tests): fee and deadline, SUB_EVENT_HAS_PAYMENTS delete, bank guard, unchanged-fee skip, fee audit.
+- Shared setup in `test/support/admin-registration-payment-kit.ts` (66 lines). `registration-payment-fixtures.ts` is untouched.
+
+Result: the 3 specs 15/15 passed. The phase regression list in the same sequential run: 13 files, 92 tests passed (15 + 77, same total as before). Typecheck and lint of @kamito/api clean. `db:print-target` showed `kamito_tt_w1p23c_test`.

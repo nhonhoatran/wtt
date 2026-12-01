@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q2 A - no reopen; late money after an auto-cancel = re-register or BTC adds the entry by hand -->
 
-**Status: pending** · **Schema migration: no** (columns from P23a)
+**Status: completed (255acec)** · **Schema migration: no** (columns from P23a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-23c-organizer-payment-api-and-fee-settings.md`
 Blocked by: P23a (K). Parallel with: P23b, P23d. Owns the admin registration API, the sub-event/event DTOs and `route-tag-coverage.ts` in L.
@@ -95,7 +95,7 @@ pnpm --filter @kamito/api exec vitest run test/admin-registration-payments.e2e-s
 Never two API e2e suites at once (P23b shares the `_test` DB).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] payment service + routes · [ ] approve gate / reject flag · [ ] filters + row · [ ] receipt GET · [ ] fee/deadline DTOs + guard · [ ] route tags + e2e
+- [x] F tests red on HEAD · [x] payment service + routes · [x] approve gate / reject flag · [x] filters + row · [x] receipt GET · [x] fee/deadline DTOs + guard · [x] route tags + e2e
 
 ## Success Criteria
 - An organizer can find a transfer by its code, confirm it once (double clicks harmless), approve only paid fee registrations, and track refunds to done.

@@ -50,3 +50,40 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
 - `docs/architecture-data-and-media.md` / `deployment-guide.md`:
   - **Receipt retention.** The media cleanup job deletes receipts, only keys under `private/payment-receipts/`, 30 days after the event's end date (00:00 UTC on day 31), whatever the registration status.
   - **Storage config.** The worker needs the same `S3_INCOMING_BUCKET` as the API. Without it, retention fails and logs one warning per run.
+
+## P23b visitor payment API, receipt upload (group L)
+- `docs/online-registration.md`:
+  - **Submit to a fee sub-event.**
+    - Snapshots `feeVnd`, a `KMT` code and `paymentDueAt = submit + event.paymentDeadlineHours`.
+    - With no bank account configured: 409 `PAYMENT_UNAVAILABLE`, and no row is created.
+    - A pair pays once: a PENDING row in the same sub-event that names a player the caller owns blocks a second submit with 409 `REGISTRATION_EXISTS`. This changes rule 3 for fee sub-events only; free sub-events still accept the duplicate and flag it `DUPLICATE_PENDING`.
+  - **Visitor views.** They carry `payment` and `cancelReason`. The transfer details and VietQR payload are shown only while AWAITING, before `paymentDueAt`, and only to the registrant or owner.
+  - **Visitor cancel.** Records `cancelReason REGISTRANT`. A paid row becomes REFUND_NEEDED (Q3 A).
+  - **Receipt upload** (`PUT /public/account/registrations/:id/receipt`):
+    - JPEG, PNG or WEBP, checked by magic bytes; at most 1 MiB, whether the length is declared or the body is chunked.
+    - Allowed only while AWAITING and before `paymentDueAt`. A new receipt replaces the old one.
+    - Audit `registration.receipt.upload` with `{mime, size}`. The storage key is never returned.
+    - Errors: 503 `RECEIPT_UPLOAD_UNAVAILABLE` without private storage, 415 `RECEIPT_INVALID` (also for an empty body), 413 `RECEIPT_TOO_LARGE`, 409 `PAYMENT_NOT_AWAITING`.
+  - **Known limits.** A crash between the storage write and the commit can orphan an object (W8). An ambiguous commit is theoretical and is only documented.
+- `docs/auth-and-rbac.md`: the new public/account route, with both guards like the other account routes.
+- `docs/deployment-guide.md`: the front proxy body limit must allow a 1 MiB receipt. The client sends it with `Content-Length`.
+
+## P23c organizer payment API, fee settings (group L)
+- `docs/online-registration.md` (admin API):
+  - **Payment actions.** `POST /admin/registrations/:id/payment/{confirm|unconfirm|refunded}` require `tournaments.update` (ADMIN). Each takes the row lock only, is idempotent and is audited.
+    - Confirm: PENDING only. A repeat on a decided paid row gets 409.
+    - Unconfirm: for paid, unrefunded rows that are PENDING, REJECTED or CANCELLED, so a mistaken confirm can be undone. 409 for APPROVED or refunded rows.
+    - Refunded: for paid REJECTED or CANCELLED rows.
+  - **Approve gate.** 409 `PAYMENT_NOT_CONFIRMED` while a fee row is unpaid. Reject returns `refundNeeded`.
+  - **Receipt.** `GET …/receipt` is admin-only and `no-store`. It is bound to the registration's own key prefix and an allowed mime. Storage errors other than not-found return 500.
+  - **Inbox filters.**
+    - `payment` (AWAITING | PAID | REFUND_NEEDED) mirrors the derived states and ANDs with `status`.
+    - `code` normalizes the input; long or garbage input gives an empty page.
+    - AWAITING rows are sorted by due time.
+  - **Waived fee.** BTC presses "Đã nhận tiền"; the audit records who and when.
+  - **Fee and deadline settings.**
+    - `SubEvent.entryFeeVnd` can be set on create, bulk and patch.
+    - A fee needs a bank account: 422 `PAYMENT_ACCOUNT_MISSING`, unless the fee is unchanged. The change is audited with before and after.
+    - `Event.paymentDeadlineHours` takes 1..336.
+  - **Delete guard.** A sub-event with paid registrations cannot be deleted: 409 `SUB_EVENT_HAS_PAYMENTS`.
+- `docs/auth-and-rbac.md`: the 4 new admin routes, all `tournaments.update`. RESULTS_OPERATOR gets 403.
