@@ -126,6 +126,29 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
   - **Claim card.** It writes its submitted values as `<dl>`.
 - Client dependency: `lean-qr` (exact pin, MIT, zero deps).
 
+## P24b admin payment inbox and fee settings (group M)
+- Admin user guide / `docs/registration-payments.md` (admin section), "Đăng ký trực tuyến" tab:
+  - **"Thanh toán" column:** amount, copyable code, state tag, "Hạn …" or a warning "Hết hạn …", and "Có ảnh chuyển khoản" when a receipt is attached.
+  - **Row buttons:** Duyệt → "Đã nhận tiền" / "Hủy xác nhận" / "Đã hoàn tiền" → Từ chối (the danger button stays last). Every action asks for confirmation.
+    - "Hủy xác nhận" also works on "Cần hoàn tiền" rows, to undo a mistaken confirm.
+    - When the row is past due and has no receipt, the undo dialog warns that the registration will auto-cancel within minutes.
+    - A refused write (409, timeout, offline) refreshes the table.
+  - **Approve gate:** "Duyệt" is disabled with "Chưa xác nhận đã nhận tiền" until payment is confirmed. A stale 409 in the decision modal refreshes the table behind it.
+  - **Filters:** a payment filter (Chờ chuyển khoản / Đã thanh toán / Cần hoàn tiền) combined with status. Changing a filter returns to page 1.
+  - **Transfer-code search:** above the sub-event pills.
+    - Event-wide; it finds the row whatever its status. A pasted bank-statement line is reduced to its first `KMT…` code; a line with several codes searches the first one.
+    - It shows a loading state and "Không có đăng ký nào có mã {code}." on a miss.
+  - **Decision modal:** a payment summary ("Thanh toán", copyable code, deadline, receipt preview or "—"). Rejecting a paid row warns that it becomes "Cần hoàn tiền".
+  - **Free events:** no payment column, filter or search, unless a row still carries a payment.
+  - **Waived fee:** press "Đã nhận tiền".
+- Event and sub-event forms:
+  - **"Lệ phí"** in the sub-event edit modal, the list ("Lệ phí: …" on the "Nội dung" line) and bulk create ("Lệ phí mặc định", which starts at 0).
+    - It is typed with digit grouping; pasting "150.000,50" or "150,000.00" gives 150000.
+    - Clearing it sends 0. Without a bank account the API refuses a fee above 0.
+  - **"Hạn chuyển khoản"** (hours, default 48 on create) sits inside the online registration window.
+  - **Settings** tab "Thanh toán": bank, account number and holder.
+- Audit log labels for the 5 payment actions.
+
 ## P26a registration questions backend (group N)
 - `docs/online-registration.md`:
   - **Questions:** `Event.registrationQuestions`, at most 10 per event. Types: TEXT, PARAGRAPH, CHOICE, YES_NO, PHONE. Each has a required flag and optional `labelEn`. CHOICE takes its options.
