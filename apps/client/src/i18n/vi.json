@@ -674,7 +674,8 @@
         "gender": "Hãy chọn giới tính.",
         "birthDate": "Nhập ngày sinh hợp lệ.",
         "club": "Tên CLB quá dài."
-      }
+      },
+      "clubValueLabel": "Câu lạc bộ"
     },
     "matches": {
       "title": "Lịch thi đấu của tôi",
@@ -701,7 +702,43 @@
         "APPROVED": "Đã duyệt",
         "REJECTED": "Không được duyệt",
         "CANCELLED": "Đã hủy"
-      }
+      },
+      "cancelConfirmPaid": "Đăng ký này đã thanh toán; nếu hủy, BTC sẽ hoàn tiền sau. Bạn chắc chắn muốn hủy?",
+      "flashPay": "Đã gửi đăng ký. Hãy chuyển khoản lệ phí theo hướng dẫn trong thẻ đăng ký bên dưới.",
+      "payment": {
+        "fee": "Lệ phí: {amount}",
+        "state": {
+          "AWAITING": "Chờ chuyển khoản",
+          "PAID": "Đã thanh toán",
+          "REFUND_NEEDED": "Chờ hoàn tiền",
+          "REFUNDED": "Đã hoàn tiền"
+        },
+        "dueBy": "Chuyển khoản trước {time}",
+        "overdue": "Đã hết hạn chuyển khoản.",
+        "bank": "Ngân hàng",
+        "accountNumber": "Số tài khoản",
+        "accountName": "Chủ tài khoản",
+        "code": "Nội dung chuyển khoản",
+        "qrLabel": "Mã QR chuyển khoản",
+        "qrHint": "Chụp màn hình mã QR rồi mở trong ứng dụng ngân hàng.",
+        "copy": "Sao chép",
+        "copied": "Đã sao chép",
+        "receiptSentAt": "Đã gửi ảnh lúc {time}",
+        "paidAt": "Đã thanh toán lúc {time}",
+        "refundNeeded": "BTC sẽ hoàn lại {amount}.",
+        "refunded": "BTC đã hoàn tiền.",
+        "expired": "Đã hủy vì hết hạn chuyển khoản.",
+        "receiptSentOverdue": "Đã gửi ảnh lúc {time}. BTC sẽ đối chiếu và xác nhận.",
+        "noTransfer": "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức.",
+        "copyFailed": "Không sao chép được. Hãy sao chép thủ công."
+      },
+      "receipt": {
+        "label": "Ảnh chuyển khoản (không bắt buộc)",
+        "hint": "Chỉ BTC xem ảnh này. Gửi ảnh trước hạn để giữ đăng ký trong lúc BTC đối chiếu.",
+        "submit": "Gửi ảnh",
+        "sent": "Đã gửi ảnh chuyển khoản."
+      },
+      "cancelConfirmReceipt": "Bạn đã gửi ảnh chuyển khoản. Nếu hủy, hãy liên hệ ban tổ chức để được hoàn tiền. Bạn chắc chắn muốn hủy?"
     },
     "register": {
       "metaTitle": "Đăng ký thi đấu",
@@ -718,7 +755,9 @@
       "partnerHint": "Chỉ cần với nội dung đôi.",
       "submit": "Gửi đăng ký",
       "drawLocked": "Nội dung này đã bốc thăm, không nhận đăng ký thêm.",
-      "backToEvent": "Quay lại giải đấu"
+      "backToEvent": "Quay lại giải đấu",
+      "feeSingles": "Lệ phí: {amount} / VĐV · chuyển khoản trong {hours} giờ",
+      "feeDoubles": "Lệ phí: {amount} / cặp · chuyển khoản trong {hours} giờ"
     },
     "errors": {
       "PLAYER_NOT_FOUND": "Không tìm thấy VĐV.",
@@ -735,6 +774,10 @@
       "REGISTRATION_NOT_PENDING": "Đăng ký này đã được xử lý.",
       "SUB_EVENT_NOT_FOUND": "Không tìm thấy nội dung thi đấu.",
       "EVENT_NOT_FOUND": "Không tìm thấy giải đấu.",
+      "RECEIPT_TOO_LARGE": "Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn.",
+      "RECEIPT_INVALID": "Không gửi được ảnh này. Hãy chọn ảnh khác.",
+      "PAYMENT_NOT_AWAITING": "Đăng ký này không còn chờ chuyển khoản.",
+      "PAYMENT_UNAVAILABLE": "Chưa thể nhận lệ phí cho nội dung này lúc này. Vui lòng thử lại sau.",
       "generic": "Có lỗi xảy ra. Vui lòng thử lại."
     }
   }

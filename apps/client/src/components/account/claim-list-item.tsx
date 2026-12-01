@@ -28,12 +28,12 @@ export function ClaimListItem({ claim, locale, copy }: { claim: PublicClaimView;
         {proposed ? (
           <>
             <p className={styles.meta}>{copy.newProfile.submittedValues}</p>
-            <ul className={styles.values}>
-              <li>{copy.newProfile.fullNameLabel}: {proposed.fullName}</li>
-              {gender && <li>{copy.newProfile.genderLabel}: {gender}</li>}
-              {proposed.birthDate && <li>{copy.newProfile.birthDateLabel}: {formatBirthDate(proposed.birthDate)}</li>}
-              {proposed.club && <li>{proposed.club}</li>}
-            </ul>
+            <dl className={styles.values}>
+              <div><dt>{copy.newProfile.fullNameLabel}</dt><dd>{proposed.fullName}</dd></div>
+              {gender && <div><dt>{copy.newProfile.genderLabel}</dt><dd>{gender}</dd></div>}
+              {proposed.birthDate && <div><dt>{copy.newProfile.birthDateLabel}</dt><dd>{formatBirthDate(proposed.birthDate)}</dd></div>}
+              {proposed.club && <div><dt>{copy.newProfile.clubValueLabel}</dt><dd>{proposed.club}</dd></div>}
+            </dl>
           </>
         ) : (
           club && <p className={styles.meta}>{club}</p>

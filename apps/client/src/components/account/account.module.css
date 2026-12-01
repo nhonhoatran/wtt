@@ -57,3 +57,24 @@
 /* The followed-players chips render nothing when empty: no spacing then. */
 .followedSlot { margin-top: 32px; }
 .followedSlot:empty { display: none; }
+
+/* Payment block of a registration card: same grid rhythm as the card, no divider. */
+.payment { display: grid; gap: 8px; }
+.feeLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.transfer { display: grid; gap: 12px; }
+.values div { min-width: 0; }
+.values dt, .values dd { display: inline; margin: 0; }
+.values dt::after { content: ': '; }
+.values .copy { margin-left: 8px; }
+.copyStatus { composes: meta; margin-left: 8px; }
+.copyError { composes: error; margin-left: 8px; }
+
+/* QR size: 4-base, at most 316px (390 viewport - 2 x 16 gutter - 2 x 20 card padding - 2 border). Black on white, quiet zone drawn in the SVG. */
+.qrBox { display: grid; gap: 8px; justify-items: start; }
+.qr { --qr-size: 240px; display: block; width: var(--qr-size); max-width: 100%; height: auto; aspect-ratio: 1; color: var(--color-ink); background: var(--color-surface); }
+
+/* Details first (a phone visitor copies); from 768px the QR sits beside them (a desktop visitor scans with the phone), and the phone hint goes. */
+@media (min-width: 768px) {
+  .transfer { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 24px; }
+  .qrHint { display: none; }
+}

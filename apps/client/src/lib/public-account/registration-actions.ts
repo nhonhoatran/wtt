@@ -13,18 +13,20 @@ import { cancelRegistrationRaw, cancelRegistrationSchema, registrationRaw } from
 export const submitRegistrationAction: RegistrationAction = async (_previous, formData) => {
   const locale = readLocale(formData);
   let needsReview = false;
+  let awaitingPayment = false;
   const result: AuthActionState = await runAuthAction(formData, {
     ...accountTransport(formData, PUBLIC_ACCOUNT_ROUTES.registrations),
     schema: createRegistrationBody,
     raw: registrationRaw,
     onSuccess: async (response) => {
-      const body = (await response.json().catch(() => null)) as { data?: { needsReview?: unknown } } | null;
+      const body = (await response.json().catch(() => null)) as { data?: { needsReview?: unknown; payment?: { state?: unknown } | null } } | null;
       needsReview = body?.data?.needsReview === true;
+      awaitingPayment = body?.data?.payment?.state === 'AWAITING';
       return { status: 'success' };
     },
   });
   // redirect() throws NEXT_REDIRECT, so it stays outside the try/catch blocks inside the runner.
-  if (result.status === 'success') redirect(`/${locale}/account?registered=1${needsReview ? '&review=1' : ''}`);
+  if (result.status === 'success') redirect(`/${locale}/account?registered=1${needsReview ? '&review=1' : ''}${awaitingPayment ? '&pay=1' : ''}`);
   return result;
 };
 

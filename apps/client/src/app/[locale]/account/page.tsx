@@ -10,12 +10,13 @@ import { noindexPageMetadata } from '../../../lib/page-metadata';
 import { getMyClaims, getMyMatches, getMyRegistrations } from '../../../lib/public-account/account-loaders';
 import { claimPlayerAction, requestNewProfileAction } from '../../../lib/public-account/claim-actions';
 import { lookupPlayersAction } from '../../../lib/public-account/player-lookup-action';
+import { uploadReceiptAction } from '../../../lib/public-account/receipt-actions';
 import { cancelRegistrationAction } from '../../../lib/public-account/registration-actions';
 import { updateNameAction } from '../../../lib/public-auth/account-actions';
 import { signOutAction } from '../../../lib/public-auth/auth-actions';
 import { getPublicSession } from '../../../lib/public-auth/public-session';
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ registered?: string | string[]; review?: string | string[] }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ registered?: string | string[]; review?: string | string[]; pay?: string | string[] }> };
 
 export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
   const { locale } = await params;
@@ -29,14 +30,15 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const user = await getPublicSession();
   if (!user) redirect(`/${locale}/sign-in`);
   // A failed matches read only empties that section; claims and registrations (and cancelling) must keep working.
-  const [{ registered, review }, claims, registrations, matches] = await Promise.all([
+  const [{ registered, review, pay }, claims, registrations, matches] = await Promise.all([
     searchParams, getMyClaims(), getMyRegistrations(),
     getMyMatches().catch((error: unknown) => { console.error('account matches failed', error); return 'failed' as const; }),
   ]);
   // A 401 between the session check and the loaders means the session just ended.
   if (!claims || !registrations || !matches) redirect(`/${locale}/sign-in`);
   const dictionary = getDictionary(locale);
-  const flash = registered === '1' ? (review === '1' ? 'review' : 'registered') : undefined;
+  // A payment to make wins over the review note; the card still shows its own needs-review line.
+  const flash = registered === '1' ? (pay === '1' ? 'pay' : review === '1' ? 'review' : 'registered') : undefined;
   return (
     <main id="content" className="container">
       <h1 className="page-title">{dictionary.auth.account.title}</h1>
@@ -48,7 +50,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
       <MyMatchesSection locale={locale} t={dictionary} matches={matches} />
       <MyRegistrationsSection
         locale={locale} copy={dictionary.account} authCopy={dictionary.auth} registrations={registrations}
-        cancelAction={cancelRegistrationAction} flash={flash}
+        cancelAction={cancelRegistrationAction} receiptAction={uploadReceiptAction} flash={flash}
       />
     </main>
   );

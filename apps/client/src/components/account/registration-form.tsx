@@ -1,6 +1,6 @@
 'use client';
 
-import type { PublicPlayerLookupItem, PublicRegistrationContext } from '@kamito/shared';
+import { formatVnd, type PublicPlayerLookupItem, type PublicRegistrationContext } from '@kamito/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { type Dictionary, format } from '../../i18n/get-dictionary';
@@ -65,6 +65,11 @@ export function RegistrationForm({ locale, copy, authCopy, context, lookupAction
         <option value="" disabled />
         {open.map((s) => <option key={s.id} value={s.id}>{pickLocalized(locale, s.name, s.nameEn)}</option>)}
       </AccountSelectField>
+      {chosen && chosen.feeVnd > 0 && (
+        <p role="status" className={styles.meta}>
+          {format(doubles ? t.feeDoubles : t.feeSingles, { amount: formatVnd(chosen.feeVnd, locale), hours: event.paymentDeadlineHours })}
+        </p>
+      )}
       <AccountSelectField name="playerId" label={t.playerLabel} required value={playerId} onChange={(e) => setPlayerId(e.target.value)}>
         <option value="" disabled />
         {context.myPlayers.map((p) => <option key={p.id} value={p.id}>{p.club ? `${p.name} (${p.club})` : p.name}</option>)}

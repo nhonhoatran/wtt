@@ -1,19 +1,16 @@
-'use client';
-
 import type { PublicRegistrationView } from '@kamito/shared';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useId } from 'react';
+import { useId } from 'react';
 import type { Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { pickLocalized } from '../../i18n/pick-localized';
 import { formatInstantDate } from '../../lib/format-date-time';
-import type { CancelRegistrationAction } from '../../lib/public-account/account-action-types';
-import { AuthFormMessages } from '../auth/auth-form-messages';
-import { useAuthAction } from '../auth/use-auth-action';
+import type { CancelRegistrationAction, ReceiptUploadAction } from '../../lib/public-account/account-action-types';
 import { EmptyState } from '../common/empty-state';
 import styles from './account.module.css';
+import { CancelRegistrationForm } from './cancel-registration-form';
 import { ACCOUNT_TIME_ZONE } from './registration-form-state';
+import { RegistrationPaymentPanel } from './registration-payment-panel';
 import { RegistrationStatusPill } from './registration-status-pill';
 
 interface MyRegistrationsSectionProps {
@@ -23,34 +20,25 @@ interface MyRegistrationsSectionProps {
   authCopy: Dictionary['auth'];
   registrations: PublicRegistrationView[];
   cancelAction: CancelRegistrationAction;
-  flash?: 'registered' | 'review';
+  receiptAction: ReceiptUploadAction;
+  flash?: 'registered' | 'review' | 'pay';
 }
 
-function CancelRegistrationForm({ locale, copy, authCopy, registrationId, action }: { locale: Locale; copy: Dictionary['account']; authCopy: Dictionary['auth']; registrationId: string; action: CancelRegistrationAction }) {
-  const router = useRouter();
-  const [state, formAction, pending] = useAuthAction(action, authCopy);
-  useEffect(() => { if (state.status === 'success') router.refresh(); }, [state, router]);
-  return (
-    <form
-      action={formAction}
-      className={styles.cancelForm}
-      onSubmit={(event) => { if (!window.confirm(copy.registrations.cancelConfirm)) event.preventDefault(); }}
-    >
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="registrationId" value={registrationId} />
-      <button type="submit" className={`btn-outline ${styles.button}`} disabled={pending}>{pending ? authCopy.common.sending : copy.registrations.cancel}</button>
-      <AuthFormMessages state={state} successFallback={copy.registrations.cancelled} errorFallback={copy.errors.generic} />
-    </form>
-  );
+/** Paid money and a sent receipt both need a refund conversation; the plain text is for everything else. */
+function cancelConfirmKind(r: PublicRegistrationView): 'plain' | 'receipt' | 'paid' {
+  if (r.payment?.state === 'PAID') return 'paid';
+  return r.payment?.state === 'AWAITING' && r.payment.receiptUploadedAt ? 'receipt' : 'plain';
 }
 
-export function MyRegistrationsSection({ locale, copy, authCopy, registrations, cancelAction, flash }: MyRegistrationsSectionProps) {
+const FLASH_KEY = { registered: 'flashRegistered', review: 'flashReview', pay: 'flashPay' } as const;
+
+export function MyRegistrationsSection({ locale, copy, authCopy, registrations, cancelAction, receiptAction, flash }: MyRegistrationsSectionProps) {
   const headingId = useId();
   const t = copy.registrations;
   return (
     <section aria-labelledby={headingId} className={styles.section}>
       <h2 id={headingId} className="section-title">{t.title}</h2>
-      {flash && <p role="status" className={styles.success}>{flash === 'review' ? t.flashReview : t.flashRegistered}</p>}
+      {flash && <p role="status" className={styles.success}>{t[FLASH_KEY[flash]]}</p>}
       {registrations.length === 0 ? (
         <EmptyState text={t.empty} />
       ) : (
@@ -69,7 +57,10 @@ export function MyRegistrationsSection({ locale, copy, authCopy, registrations, 
                 {r.needsReview && r.status === 'PENDING' && <p className={styles.meta}>{t.needsReview}</p>}
                 {r.note && <p className={styles.meta}>{t.btcNote}: {r.note}</p>}
                 <p className={styles.meta}>{formatInstantDate(r.createdAt, locale, ACCOUNT_TIME_ZONE)}</p>
-                {r.canCancel && <CancelRegistrationForm locale={locale} copy={copy} authCopy={authCopy} registrationId={r.id} action={cancelAction} />}
+                <RegistrationPaymentPanel locale={locale} copy={copy} authCopy={authCopy} registration={r} receiptAction={receiptAction} />
+                {r.canCancel && (
+                  <CancelRegistrationForm locale={locale} copy={copy} authCopy={authCopy} registrationId={r.id} confirm={cancelConfirmKind(r)} action={cancelAction} />
+                )}
               </article>
             </li>
           ))}

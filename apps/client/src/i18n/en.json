@@ -674,7 +674,8 @@
         "gender": "Please select a gender.",
         "birthDate": "Enter a valid date of birth.",
         "club": "Club name is too long."
-      }
+      },
+      "clubValueLabel": "Club"
     },
     "matches": {
       "title": "My matches",
@@ -701,7 +702,43 @@
         "APPROVED": "Approved",
         "REJECTED": "Not approved",
         "CANCELLED": "Cancelled"
-      }
+      },
+      "cancelConfirmPaid": "This registration is paid; if you cancel, the organizers will refund you later. Are you sure you want to cancel?",
+      "flashPay": "Registration sent. Please transfer the fee as shown on the registration card below.",
+      "payment": {
+        "fee": "Fee: {amount}",
+        "state": {
+          "AWAITING": "Awaiting transfer",
+          "PAID": "Paid",
+          "REFUND_NEEDED": "Refund pending",
+          "REFUNDED": "Refunded"
+        },
+        "dueBy": "Transfer before {time}",
+        "overdue": "The transfer deadline has expired.",
+        "bank": "Bank",
+        "accountNumber": "Account number",
+        "accountName": "Account holder",
+        "code": "Transfer message",
+        "qrLabel": "Transfer QR code",
+        "qrHint": "Take a screenshot of the QR code and open it in your banking app.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "receiptSentAt": "Receipt sent at {time}",
+        "paidAt": "Paid at {time}",
+        "refundNeeded": "The organizers will refund {amount}.",
+        "refunded": "The organizers have refunded you.",
+        "expired": "Cancelled because the transfer deadline passed.",
+        "receiptSentOverdue": "Receipt sent at {time}. The organizers will check it and confirm.",
+        "noTransfer": "Transfer details are not available yet. Please contact the organizers.",
+        "copyFailed": "Could not copy. Please copy it manually."
+      },
+      "receipt": {
+        "label": "Payment receipt (optional)",
+        "hint": "Only the organizers see this receipt. Send it before the deadline to keep your registration while they check.",
+        "submit": "Send receipt",
+        "sent": "Receipt sent."
+      },
+      "cancelConfirmReceipt": "You have sent a payment receipt. If you cancel, please contact the organizers to get a refund. Are you sure you want to cancel?"
     },
     "register": {
       "metaTitle": "Event registration",
@@ -718,7 +755,9 @@
       "partnerHint": "Only needed for doubles.",
       "submit": "Submit registration",
       "drawLocked": "The draw for this competition is done; no more registrations.",
-      "backToEvent": "Back to event"
+      "backToEvent": "Back to event",
+      "feeSingles": "Fee: {amount} / player · transfer within {hours} hours",
+      "feeDoubles": "Fee: {amount} / pair · transfer within {hours} hours"
     },
     "errors": {
       "PLAYER_NOT_FOUND": "Player not found.",
@@ -735,6 +774,10 @@
       "REGISTRATION_NOT_PENDING": "This registration has already been processed.",
       "SUB_EVENT_NOT_FOUND": "Competition not found.",
       "EVENT_NOT_FOUND": "Event not found.",
+      "RECEIPT_TOO_LARGE": "The receipt is too large. Please choose a smaller image.",
+      "RECEIPT_INVALID": "This receipt could not be sent. Please choose another image.",
+      "PAYMENT_NOT_AWAITING": "This registration is no longer awaiting a transfer.",
+      "PAYMENT_UNAVAILABLE": "The fee for this competition cannot be accepted right now. Please try again later.",
       "generic": "Something went wrong. Please try again."
     }
   }

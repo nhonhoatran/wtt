@@ -21,6 +21,7 @@
     "@sentry/browser": "11.13.0",
     "@sentry/node": "11.13.0",
     "ioredis": "6.0.0",
+    "lean-qr": "2.7.4",
     "next": "16.4.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",

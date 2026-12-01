@@ -16,3 +16,5 @@ export type NewProfileClaimAction = AuthAction;
 export type RegistrationAction = AuthAction;
 /** Form fields: locale, registrationId. */
 export type CancelRegistrationAction = AuthAction;
+/** Form fields: locale, registrationId, receipt (an image File, already downscaled by the browser). */
+export type ReceiptUploadAction = AuthAction;
