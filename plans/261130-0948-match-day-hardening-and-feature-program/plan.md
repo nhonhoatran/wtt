@@ -63,7 +63,7 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 | 19 | [Player next match and follow](phase-19-player-next-match-and-follow.md) | I | pending |
 | 20 | [Account my matches, schedule notices](phase-20-account-my-matches-and-schedule-notices.md) | J | pending |
 | 21 | [Player-in-event console, QR check-in](phase-21-player-in-event-console-and-qr-check-in.md) (**migration**) | H | completed (4b062e5) |
-| 22 | [Phone score entry, conflict panel](phase-22-phone-score-entry-and-conflict-panel.md) | I | pending |
+| 22 | [Phone score entry, conflict panel](phase-22-phone-score-entry-and-conflict-panel.md) | I | completed (ac8c08c) |
 
 Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 each own the client dictionaries in their group, so they sit in separate groups. P19 needs P16 + P18; P20 needs P19; P22 needs P17. UI rules: [W3 checklist](ui-consistency-checklist-w3.md). Ownership: [matrix § W3](file-ownership-matrix.md#w3--match-day-visibility-groups-g--j). Planner notes: [report](reports/planner-261201-w3-detailing.md).
 

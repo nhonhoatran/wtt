@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: quick mode on phones only (xs); lead: venue model unknown -> phone layout below sm only, tablets keep desktop entry -->
 
-**Status: pending**
+**Status: completed (ac8c08c)**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-22-phone-score-entry-and-conflict-panel.md`
 Blocked by:
