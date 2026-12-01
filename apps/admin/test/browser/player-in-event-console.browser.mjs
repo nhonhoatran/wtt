@@ -119,9 +119,15 @@ for (const width of [390, 1440]) {
     it('"Rút khỏi nhánh" opens the draw dialog on the withdraw choice', async () => {
       const { page, context } = await open(width, '/events/e1/draws?player=p1');
       await drawer(page).getByRole('button', { name: /^Rút khỏi nhánh/ }).click();
-      const dialog = page.getByRole('dialog', { name: /Thao tác với Nguyễn Văn An/ });
-      await expect(dialog.getByRole('button', { name: 'Rút khỏi nhánh' })).toBeVisible();
+      // Filter by text, not accessible name: under NODE_ENV=test rc-util's useId returns the constant "test-id", so every antd
+      // dialog's aria-labelledby points at the first element with that id (the outer drawer title). Production ids are unique.
+      const dialog = page.getByRole('dialog').filter({ hasText: 'Thao tác với Nguyễn Văn An' });
+      const confirm = dialog.getByRole('button', { name: 'Rút khỏi nhánh' });
+      await expect(confirm).toBeVisible();
       await expect(dialog.getByRole('radio')).toHaveCount(0);
+      await expect(confirm).toBeDisabled(); // withdraw is preselected but needs a reason
+      await dialog.getByRole('textbox').fill('Chấn thương');
+      await expect(confirm).toBeEnabled();
       await context.close();
     });
 
