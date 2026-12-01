@@ -6,6 +6,7 @@ import { publicScope } from '../../public-scope/public-scope.js';
 import { subEventNames } from '../../public-competition/public-bracket.serializer.js';
 import { PLAYER_BRIEF_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
 import { visitorError } from '../common/visitor-errors.js';
+import { readEventQuestions } from '../../events/stored-registration-questions.js';
 
 @Injectable()
 export class RegistrationContextService {
@@ -16,6 +17,7 @@ export class RegistrationContextService {
     const event = await this.prisma.event.findFirst({
       where: publicScope.event(slug),
       select: {
+        id: true,
         slug: true,
         name: true,
         nameEn: true,
@@ -23,6 +25,7 @@ export class RegistrationContextService {
         registrationOpensAt: true,
         registrationClosesAt: true,
         paymentDeadlineHours: true,
+        registrationQuestions: true,
         subEvents: {
           orderBy: [{ discipline: { order: 'asc' } }, { code: 'asc' }],
           select: {
@@ -69,6 +72,7 @@ export class RegistrationContextService {
           open: subEventRegistrationOpen(windowState, subEvent.draws.length > 0),
           feeVnd: subEvent.entryFeeVnd,
         })),
+        questions: readEventQuestions(event.id, event.registrationQuestions),
         myPlayers: players.map(toPlayerBrief),
       },
     };

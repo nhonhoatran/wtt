@@ -1,4 +1,4 @@
-import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema, PAYMENT_DEADLINE_HOURS, registrationWindowInput } from '@kamito/shared';
+import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema, PAYMENT_DEADLINE_HOURS, registrationQuestionsSchema, registrationWindowInput } from '@kamito/shared';
 import { z } from 'zod';
 import { isRealDateOnly } from './date-only.js';
 
@@ -66,6 +66,8 @@ const optionalFields = {
     .min(PAYMENT_DEADLINE_HOURS.min, `Tối thiểu ${PAYMENT_DEADLINE_HOURS.min} giờ`)
     .max(PAYMENT_DEADLINE_HOURS.max, `Tối đa ${PAYMENT_DEADLINE_HOURS.max} giờ`)
     .optional(),
+  /** Questions asked at registration (max 10); ids of new questions are assigned by the API. Omitted leaves them unchanged. */
+  registrationQuestions: registrationQuestionsSchema.optional(),
 };
 
 const endNotBeforeStart = (value: { startDate?: string; endDate?: string }) =>

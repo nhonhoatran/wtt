@@ -52,6 +52,7 @@ export * from './registration-partner-contract.js';
 export * from './safe-text.js';
 export * from './registration-window.js';
 export * from './registration-payment.js';
+export * from './registration-questions.js';
 export * from './vietqr-payload.js';
 export * from './payment-settings.js';
 export * from './account-notice-job.js';

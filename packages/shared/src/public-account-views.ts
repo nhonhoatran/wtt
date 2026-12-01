@@ -1,3 +1,4 @@
+import type { RegistrationAnswer, RegistrationQuestion } from './registration-questions.js';
 import type { RegistrationWindowState } from './registration-window.js';
 import type { PublicRegistrationWindow } from './public-event-contract.js';
 import type { PublicPlayerResult } from './public-ranking-contract.js';
@@ -76,6 +77,8 @@ export interface PublicRegistrationView {
   proposedPartner: { name: string; club: string | null } | null;
   /** Why a CANCELLED registration ended; null for other statuses and legacy rows. */
   cancelReason: RegistrationCancelReasonName | null;
+  /** The registrant's own answers (may hold a phone number); [] for everyone else, never public. */
+  answers: RegistrationAnswer[];
   createdAt: string;
   decidedAt: string | null;
 }
@@ -104,6 +107,8 @@ export interface PublicRegistrationContext {
   };
   windowState: RegistrationWindowState;
   subEvents: PublicRegistrationSubEvent[];
+  /** The organizer's questions for this event, in display order. */
+  questions: RegistrationQuestion[];
   myPlayers: PublicPlayerLookupItem[];
 }
 

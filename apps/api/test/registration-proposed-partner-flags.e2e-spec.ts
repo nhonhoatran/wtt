@@ -124,6 +124,6 @@ describe('typed doubles partner: flags, candidates, views of decided rows, races
     const v = await visitor('n1');
     const own = await owned(v, 'MALE', `Own n1 ${fx.tag}`);
     await submit(v, fx.subEvents.MD!, [own.id], typed({ fullName: 'A\u0000B' })).expect(422);
-    await submit(v, fx.subEvents.MD!, [own.id], typed({ club: 'C‮D' })).expect(422);
+    await submit(v, fx.subEvents.MD!, [own.id], typed({ club: 'C\u202eD' })).expect(422);
   });
 });

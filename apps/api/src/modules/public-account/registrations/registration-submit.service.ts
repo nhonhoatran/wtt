@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { lockPublicUserForUpdate, lockSubEvent, ownedPlayerIds, subEventsWithLockedDraw, type Prisma } from '@kamito/db';
-import { PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView } from '@kamito/shared';
+import { PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView, type RegistrationQuestion } from '@kamito/shared';
 import { AuditService } from '../../../common/audit/audit.service.js';
 import { EntryEligibilityService, type EligiblePlayer, type EntryIssue, type SubEventRules } from '../../entries/entry-eligibility.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { lookupVisiblePlayerWhere } from '../common/player-lookup-visibility.js';
 import { rethrowEligibilityForVisitor, visitorError } from '../common/visitor-errors.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
+import { readEventQuestions } from '../../events/stored-registration-questions.js';
+import { validateAnswers } from './registration-answers.js';
 import { allocatePaymentCode } from './registration-payment-code.js';
 import { RegistrationPaymentContextService } from './registration-payment-context.service.js';
 
@@ -46,8 +48,10 @@ export class RegistrationSubmitService {
     return this.prisma.$transaction(async (tx) => {
       if (!(await lockPublicUserForUpdate(tx, userId))) throw visitorError('UNAUTHORIZED');
       await lockSubEvent(tx, body.subEventId);
-      const { subEvent, paymentDeadlineHours } = await this.openSubEvent(tx, body.subEventId);
+      const { subEvent, paymentDeadlineHours, questions } = await this.openSubEvent(tx, body.subEventId);
       if (body.partner && subEvent.discipline.competitorKind !== 'DOUBLES') throw visitorError('VALIDATION_FAILED', { fields: { partner: 'invalid' } });
+      const { answers, errors } = validateAnswers(questions, body.answers);
+      if (Object.keys(errors).length) throw visitorError('VALIDATION_FAILED', { fields: errors });
       const feeVnd = subEvent.entryFeeVnd;
       // Fail closed: a fee without a receiving account would leave the visitor owing money with no way to pay.
       if (feeVnd > 0 && !payment.bank) throw visitorError('PAYMENT_UNAVAILABLE');
@@ -70,7 +74,7 @@ export class RegistrationSubmitService {
       const owing =
         feeVnd > 0 ? { feeVnd, paymentCode: await allocatePaymentCode(tx), paymentDueAt: new Date(Date.now() + paymentDeadlineHours * HOUR_MS) } : {};
       const row = await tx.registration.create({
-        data: { registrantId: userId, subEventId: subEvent.id, playerAId: playerAId!, playerBId: playerBId ?? null, locale: body.locale, flags, ...owing, ...partnerColumns(body.partner) },
+        data: { registrantId: userId, subEventId: subEvent.id, playerAId: playerAId!, playerBId: playerBId ?? null, locale: body.locale, flags, ...owing, ...partnerColumns(body.partner), ...(answers.length ? { answers: answers.map((answer) => ({ ...answer })) } : {}) },
         select: REGISTRATION_VIEW_SELECT,
       });
       await this.audit.record(
@@ -78,7 +82,7 @@ export class RegistrationSubmitService {
           action: 'registration.create',
           entity: 'Registration',
           entityId: row.id,
-          after: { subEventId: subEvent.id, playerIds: [playerAId, ...(playerBId ? [playerBId] : [])], flagCodes: flags.map((flag) => flag.code), feeVnd, ...(typed ? { proposedPartner: true } : {}) },
+          after: { subEventId: subEvent.id, playerIds: [playerAId, ...(playerBId ? [playerBId] : [])], flagCodes: flags.map((flag) => flag.code), feeVnd, answerCount: answers.length, ...(typed ? { proposedPartner: true } : {}) },
           actorPublicUserId: userId,
         },
         tx,
@@ -88,13 +92,13 @@ export class RegistrationSubmitService {
   }
 
   /** Sub-event must exist, belong to a published live event, sit inside the window and have no published draw. */
-  private async openSubEvent(tx: Tx, subEventId: string): Promise<{ subEvent: SubEventRules; paymentDeadlineHours: number }> {
+  private async openSubEvent(tx: Tx, subEventId: string): Promise<{ subEvent: SubEventRules; paymentDeadlineHours: number; questions: RegistrationQuestion[] }> {
     const subEvent = await this.eligibility.loadSubEvent(tx, subEventId).catch(() => {
       throw visitorError('SUB_EVENT_NOT_FOUND');
     });
     const event = await tx.event.findUniqueOrThrow({
       where: { id: subEvent.eventId },
-      select: { publishStatus: true, isCancelled: true, registrationOpensAt: true, registrationClosesAt: true, paymentDeadlineHours: true },
+      select: { publishStatus: true, isCancelled: true, registrationOpensAt: true, registrationClosesAt: true, paymentDeadlineHours: true, registrationQuestions: true },
     });
     const window = event.registrationOpensAt && event.registrationClosesAt ? { opensAt: event.registrationOpensAt, closesAt: event.registrationClosesAt } : null;
     const closed =
@@ -103,7 +107,7 @@ export class RegistrationSubmitService {
       registrationWindowState(window, new Date()) !== 'OPEN' ||
       (await subEventsWithLockedDraw(tx, [subEvent.id])).length > 0;
     if (closed) throw visitorError('REGISTRATION_CLOSED');
-    return { subEvent, paymentDeadlineHours: event.paymentDeadlineHours };
+    return { subEvent, paymentDeadlineHours: event.paymentDeadlineHours, questions: readEventQuestions(subEvent.eventId, event.registrationQuestions) };
   }
 
   /** A player is nameable when publicly visible or owned by the caller (an approved new profile stays private). */

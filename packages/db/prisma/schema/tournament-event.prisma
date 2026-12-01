@@ -38,6 +38,8 @@ model Event {
   registrationClosesAt DateTime?
   // Hours a registrant has to pay before an unpaid request auto-cancels; snapshotted into Registration.paymentDueAt at submit.
   paymentDeadlineHours Int       @default(48)
+  // Organizer questions asked at registration: [{ id, label, labelEn, type, required, options? }], at most 10; shape lives in @kamito/shared registrationQuestionsSchema.
+  registrationQuestions Json     @default("[]")
   createdAt     DateTime              @default(now())
   updatedAt     DateTime              @updatedAt
   subEvents     SubEvent[]

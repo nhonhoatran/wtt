@@ -18,6 +18,7 @@ import { assertEventReferences } from './event-reference-checks.js';
 import { isSlugTaken, suggestSlug } from './event-slug.js';
 import { EVENT_RELATIONS, toEventView } from './event-view.js';
 import { diffEventFields, toEventFields } from './event-write-data.js';
+import { issuedQuestionIds } from './registration-question-ids.js';
 
 @Injectable()
 export class EventsService {
@@ -65,7 +66,8 @@ export class EventsService {
     }
     if (newSlug && (await isSlugTaken(this.prisma, newSlug, id))) throw await this.slugTaken(newSlug, id);
 
-    const fields = toEventFields(body, { timezone: body.timezone ?? current.timezone, current });
+    const issued = body.registrationQuestions ? await issuedQuestionIds(this.prisma, id, current.registrationQuestions) : undefined;
+    const fields = toEventFields(body, { timezone: body.timezone ?? current.timezone, current, issuedQuestionIds: issued });
     const diff = diffEventFields(current, fields);
     if (!diff) return { data: toEventView(current) };
     const data = Object.fromEntries(Object.entries(fields).filter(([key]) => key in diff.after));

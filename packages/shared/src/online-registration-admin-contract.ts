@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isRealCalendarDate, personBirthDateSchema, PUBLIC_NEW_PROFILE_NAME_MAX, PUBLIC_NEW_PROFILE_NAME_MIN } from './public-account-contract.js';
+import type { RegistrationAnswer } from './registration-questions.js';
 import type { PlayerClaimKindName, PlayerClaimStatusName, RegistrationStatusName } from './public-account-views.js';
 import type { RegistrationCancelReasonName, RegistrationPaymentState } from './registration-payment.js';
 import { PLAYER_CLUB_MAX_LENGTH } from './public-player-slug.js';
@@ -168,6 +169,8 @@ export interface AdminRegistrationRow {
   cancelReason: RegistrationCancelReasonName | null;
   /** Typed doubles partner awaiting a profile; birth year only (the full date lives in the partner review). Null otherwise. */
   proposedPartner: { fullName: string; club: string | null; birthYear: number | null } | null;
+  /** Answers to the event questions with the label at answer time (may hold phone numbers). */
+  answers: RegistrationAnswer[];
 }
 
 export interface AdminRegistrationCount {

@@ -99,6 +99,8 @@ model Registration {
   partnerGender     Gender?
   partnerBirthDate  DateTime?                 @db.Date
   partnerClub       String?
+  // Answers to the event questions: [{ questionId, label, type, value }] with the label at answer time. Personal data (phones): admin and registrant only, never in audit values, logs or mail. NULL = none asked/given.
+  answers           Json?
   createdAt         DateTime                  @default(now())
   updatedAt         DateTime                  @updatedAt
 

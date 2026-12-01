@@ -11,6 +11,7 @@ import type { BulkSubEventsBody, CreateSubEventBody, UpdateSubEventBody } from '
 import { assertFeeAllowed } from './sub-event-fee-guard.js';
 import { resolveFormat } from './sub-event-format.js';
 import { resolveItems, SUB_EVENT_INCLUDE } from './sub-event-items.js';
+import { compareSubEvents } from './sub-event-order.js';
 import { assertRankingListFits } from './sub-event-ranking-list.js';
 import { resolveRuleUpdate } from './sub-event-rules-lock.js';
 
@@ -32,7 +33,7 @@ export class SubEventsService {
       include: SUB_EVENT_INCLUDE,
     });
     // Same `order` falls back to the code with numbers compared as numbers (MS-2 before MS-10), which SQL cannot do.
-    data.sort((a, b) => a.order - b.order || a.code.localeCompare(b.code, undefined, { numeric: true }));
+    data.sort(compareSubEvents);
     return { data, total: data.length, page: 1, pageSize: data.length };
   }
 

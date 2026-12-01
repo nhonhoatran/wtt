@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PUBLIC_AUTH_LOCALES } from './public-auth-contract.js';
 import { PLAYER_CLUB_MAX_LENGTH } from './public-player-slug.js';
+import { registrationAnswersBody } from './registration-questions.js';
 import { isSafeText, UNSAFE_TEXT_MESSAGE } from './safe-text.js';
 
 /** Contract of the signed-in visitor endpoints (lookup, claims, registrations); base `/api/v1/public/account`. */
@@ -117,6 +118,8 @@ export const createRegistrationBody = z
     subEventId: z.uuid(),
     playerIds: z.array(z.uuid()).min(1).max(2),
     partner: proposedPartnerBody.optional(),
+    /** Question id -> value; checked against the event's questions by the API. */
+    answers: registrationAnswersBody.optional(),
     locale: localeSchema,
   })
   .refine((body) => body.partner === undefined || body.playerIds.length === 1, { path: ['partner'], message: 'A typed partner replaces the second player' });

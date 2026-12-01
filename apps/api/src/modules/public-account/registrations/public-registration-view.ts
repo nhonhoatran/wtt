@@ -1,5 +1,5 @@
 import type { Prisma } from '@kamito/db';
-import { REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, type PublicPlayerLookupItem, type PublicRegistrationView } from '@kamito/shared';
+import { REGISTRATION_FLAG_DUPLICATE_PENDING, toAnswers, REGISTRATION_FLAG_PROPOSED_PARTNER, type PublicPlayerLookupItem, type PublicRegistrationView } from '@kamito/shared';
 import { subEventNames } from '../../public-competition/public-bracket.serializer.js';
 import { PLAYER_BRIEF_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
 import { buildPaymentView, type PaymentViewContext } from './registration-payment-view.js';
@@ -24,6 +24,7 @@ export const REGISTRATION_VIEW_SELECT = {
   receiptUploadedAt: true,
   partnerFullName: true,
   partnerClub: true,
+  answers: true,
   playerA: { select: PLAYER_BRIEF_SELECT },
   playerB: { select: PLAYER_BRIEF_SELECT },
   entry: { select: { status: true } },
@@ -74,6 +75,8 @@ export function toRegistrationView(row: RegistrationViewRow, callerId: string, o
     // Only the typist sees the typed name; gender and birth date are never selected here.
     proposedPartner: byMe && row.status === 'PENDING' && row.partnerFullName && !row.playerB ? { name: row.partnerFullName, club: row.partnerClub } : null,
     cancelReason: row.cancelReason,
+    // Phone numbers and free text: the typist only, not a partner who merely owns a player on the row.
+    answers: byMe ? toAnswers(row.answers) : [],
     createdAt: row.createdAt.toISOString(),
     decidedAt: decidedAt ? decidedAt.toISOString() : null,
   };

@@ -1,5 +1,5 @@
 import type { Prisma } from '@kamito/db';
-import { registrationPaymentState, type AdminRegistrationPayment, type AdminRegistrationRow } from '@kamito/shared';
+import { registrationPaymentState, toAnswers, type AdminRegistrationPayment, type AdminRegistrationRow } from '@kamito/shared';
 
 const PLAYER_SELECT = { id: true, code: true, fullName: true, club: true, gender: true, birthYear: true } as const;
 
@@ -55,6 +55,7 @@ export function toAdminRegistrationRow(row: RegistrationWithRelations, drawLocke
     entryId: row.entryId,
     payment: toPayment(row, names),
     cancelReason: row.cancelReason,
+    answers: toAnswers(row.answers),
     proposedPartner: row.status === 'PENDING' && row.partnerFullName && !row.playerB ? { fullName: row.partnerFullName, club: row.partnerClub, birthYear: row.partnerBirthDate?.getUTCFullYear() ?? null } : null,
   };
 }
