@@ -168,3 +168,14 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
   - **Safe text:** it also rejects lone surrogates and U+FFFE/U+FFFF.
 - `docs/architecture-data-and-media.md`: migration `20261201140000_add_registration_questions`: 2 JSON columns plus 2 array-shape CHECKs (≤ 10). It is additive; the CHECKs take a short ACCESS EXCLUSIVE lock, so deploy off-peak. Rollback SQL is in the P26a report.
 - `docs/auth-and-rbac.md`: the export route (`tournaments.update`) and the new audit action `registration.export`.
+
+## P25b partner UI (group N): notes so far
+- **Known limit:** a typed partner can later get an account and register the same pair from it on a fee sub-event. Nothing blocks this: neither registrant can see the other's row, so the pair can pay twice. BTC sees both rows and refunds one.
+- **Client:**
+  - The disclosure "Đồng đội chưa có hồ sơ? Gửi thông tin đồng đội" appears for doubles only. It holds the partner fields in a fieldset, a privacy note and a consent tick.
+  - While the registration is PENDING, the account card shows "{name} (chờ BTC tạo hồ sơ)".
+- **Admin:**
+  - The typed partner is shown in the inbox VĐV cell and in the modals.
+  - The decision block "Đồng đội đề xuất" offers candidates (link) or create fields ("Tạo hồ sơ & duyệt", which needs `players.create`).
+  - The flag "Đồng đội chưa có hồ sơ" shows only while the registration is pending.
+- Final wording comes after the P25b fix round.
