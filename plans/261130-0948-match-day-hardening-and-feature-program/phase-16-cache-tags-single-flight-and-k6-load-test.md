@@ -110,12 +110,12 @@ wsl.exe -e docker ps >/dev/null && pnpm test:load:matchday   # stop the dev work
 ```
 
 ## Todo List
-- [ ] Baseline k6 on HEAD (report)
-- [ ] Shared + API tag changes, F tests red on HEAD then green
-- [ ] Client tag helpers + single-flight
-- [ ] Card-query cost probe
-- [ ] After-run k6 + comparison report
-- [ ] statement_timeout decision recorded: ___ ; format lookups decision: ___
+- [x] Baseline k6 on HEAD (report)
+- [x] Shared + API tag changes, F tests red on HEAD then green
+- [x] Client tag helpers + single-flight
+- [x] Card-query cost probe
+- [x] After-run k6 + comparison report
+- [x] statement_timeout decision recorded: ENABLED, API default 15_000 ms (after-run API p99 124 ms, API max 636 ms < 5 s; rule applied to API requests because the timeout only bounds DB statements — site page max 6387 ms came from one saturated Next process at 200 VUs, not DB time); worker stays 0; 57014 → 503 DB_BUSY_RETRY + Retry-After 2. Format lookups decision: KEEP (card-query probe 315 matches: ratio 1.06 implementer / 1.04 reviewer, threshold 1.3).
 
 ## Success Criteria
 - During play, `event-<slug>` is invalidated only by confirm, amend, reopen and non-match writes: visible in the e2e and in a worker log sample.
