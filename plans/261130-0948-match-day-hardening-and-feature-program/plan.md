@@ -106,7 +106,7 @@ Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: sche
 3. Choose the DSN provider (sentry.io or GlitchTip); re-verify P12 reviewer I1–I4 before setting it.
 4. Backup: off-site copy, encryption, schedule and RPO (P13).
 5. Production Postgres pooler, `max_connections`, replica count; size `API_DB_POOL_MAX` (P03).
-6. Local test-DB password printed once in a tester transcript (localhost only); rotate if desired.
+6. Local test secrets printed in transcripts (localhost only): the test-DB password (W1-W2 and W3 gates) and the test env PUBLIC_ACCOUNT_INBOX_KEY (W4, a lead setup trace); rotate if desired.
 7. Payments (W4), before the first paid event: scan a real VietQR with 3 bank apps (amount, content code), check the BIN list against the current SBV/NAPAS list, set a private `S3_INCOMING_BUCKET` in production (receipts are refused without it).
 
 ## Validation Log

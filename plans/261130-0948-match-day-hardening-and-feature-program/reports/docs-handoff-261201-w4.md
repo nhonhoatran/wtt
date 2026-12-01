@@ -179,3 +179,6 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
   - The decision block "Đồng đội đề xuất" offers candidates (link) or create fields ("Tạo hồ sơ & duyệt", which needs `players.create`).
   - The flag "Đồng đội chưa có hồ sơ" shows only while the registration is pending.
 - Final wording comes after the P25b fix round.
+
+## Ops note (lead, 2026-12-01 23:00)
+The WSL VM began shutting down whenever no WSL process was running, and the wtt-debt-261127 containers (postgres, redis, s3, mailpit) went down with it. Those containers have no restart policy. The lead restarted them under a keep-alive (`wsl -e sh -c "exec sleep infinity"` in the background) for the rest of W4. Gate runs must check that 5433 and 6380 are open before starting. Optional owner action: give these containers `restart: unless-stopped`, or keep WSL alive during long test runs.
