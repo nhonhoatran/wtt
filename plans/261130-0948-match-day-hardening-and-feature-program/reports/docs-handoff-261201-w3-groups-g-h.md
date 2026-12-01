@@ -1,0 +1,25 @@
+# Docs hand-off — W3 groups G and H (P16, P17, P18, P21)
+
+Collected by the lead from implementer and reviewer reports; for the docs-manager pass. Do not invent behaviour beyond this list; verify against code on main.
+
+## P16 cache tags, single-flight, load run (a9395a4)
+- `docs/cache-revalidation.md`: lifecycle tag set for match start/unStart/saveProgress = schedule, draw, groups?, match…, `results-strip`, player… (no `event-<slug>`; event header counts OFFICIAL only); new `players-list` tag (player.create + imports); schedule writes emit player tags; per-process single-flight keyed by cache generation + 2 s micro-cache (max 500) when Redis is down.
+- `docs/code-standards.md:431,440`: Postgres 57014 now maps to 503 `DB_BUSY_RETRY` + `Retry-After: 2` (was 409).
+- `docs/deployment-guide.md:265`: API `statement_timeout` default 15 000 ms (worker 0; `API_DB_STATEMENT_TIMEOUT_MS=0` disables). Load runbook: `pnpm test:load:matchday` (refuses non-`_test` DB; k6 via `grafana/k6` in WSL, reaches Windows services via WSL gateway IP; `--report=` needs a Windows-style path). Deploy client together with or before API (new `players-list` tag).
+
+## P17 HQ table board (2d93744)
+- `docs/match-results.md`: start / save-progress auto-start return non-blocking warnings `PLAYER_BUSY`, `TABLE_BUSY` (scope: same event only; concurrent starts may both miss the warning); admin match list exposes `startedAt`.
+- Admin guide: event hub tab "Bàn" (after "Lịch thi đấu", needs `matches.list`, default tab while ONGOING); board shows all LIVE matches per table, next match, "Chậm ~N phút" (today only), opens current/next session today.
+
+## P18 public auto-refresh + venue TV board
+- `docs/public-site.md`: `AutoRefresh` on ONGOING event pages (EventShell) and match pages (event ONGOING and match not OFFICIAL); period = matchday TTL, ±20 % jitter, back-off ×2 up to 300 s, pauses while hidden, `online` listener; each tick is gated by `navigator.onLine` + `GET /api/health` (not rate-limited, `no-store`). Segment `error.tsx` on event pages retries itself with the same gate; reports only the first error per streak.
+- Board route `/[locale]/events/[slug]/board?session=`: public, cached, noindex, kiosk via `body:has([data-kiosk])` (hides skip link, header, results strip, footer; Chromium ≥105 / Safari ≥15.4); always refreshes; session pick = running now → next today → last today → next upcoming → last; `roomy` ≤4 tables else `compact` (8 tables fit 1920×1080).
+- Proxy: page-limiter 429 for GET sends `Refresh: <Retry-After>` so a refused page reloads itself.
+- Match-day runbook (rate limits, answer A): one open tab ≈ 2 page views/min; 300 phones behind one venue NAT ≈ 600/min = default limit. Before match day raise `public.rateLimit.maxRequests` to ~3000 in /settings (window 60 s); lower it after the event. No client deploys during play (reload TVs after one).
+- Deployment-guide preflight: `GET /api/health` public and uncached on the client host; Traefik rule for `/api/revalidate` must be an exact path, not `PathPrefix(/api)`, or boards stop refreshing.
+
+## P21 player-in-event console + check-in (4b062e5)
+- `docs/draws-and-matches.md` / admin guide: hub action "VĐV trong giải" (needs `matches.list`), drawer with search (playerOptionLabel + "Đã có mặt"), entries, draw/group slots, open matches (published draws only, no voided/BYE); "Có mặt" check-in once per event (`matches.update`, audited as `event.checkIn`); withdraw actions reuse existing dialogs (withdraw only from the console).
+- Match sheets: QR (80 px, top-right) encodes `<admin origin>/results?event=&match=` — print from the public admin URL, not localhost/LAN IP.
+- `docs/deployment-guide.md`: migration `20261201100000_add_event_check_ins` (new table, FKs briefly lock Event/Player: deploy outside match hours); rollback `DROP TABLE "EventCheckIn"`.
+- API endpoints: `GET /admin/events/:eventId/players?q=` (≥2 chars, max 20), `GET .../players/:playerId`, `POST .../players/:playerId/check-in {present}`.

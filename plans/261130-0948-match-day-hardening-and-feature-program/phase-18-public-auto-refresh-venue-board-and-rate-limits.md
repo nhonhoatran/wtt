@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: TV board public + cached, one grid of all tables, clock time + "Sau N trận" while ONGOING, header/footer hidden via body:has([data-kiosk]); rate limits = A (no limiter code, runbook raises public.rateLimit.maxRequests to ~3000 on match day); refresh period = matchday TTL -->
 
-**Status: pending**
+**Status: completed (c6ca751)**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-18-public-auto-refresh-venue-board-and-rate-limits.md`
 Blocked by: Group G (P16: narrowed tags + single-flight keep refresh load bounded). Parallel with: P17, P21. **Sole owner of the client dictionaries in Group H.**
