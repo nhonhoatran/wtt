@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: check-in once per event by operators + admins (matches.update); desk checks in by name search; QR on match sheet opens that match for score entry; no per-player QR, no in-app scanner -->
 
-**Status: pending** · **Schema migration: YES** (new `EventCheckIn` table)
+**Status: completed (4b062e5)** · **Schema migration: YES** (new `EventCheckIn` table)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-21-player-in-event-console-and-qr-check-in.md`
 Blocked by: Group G done. Parallel with: P17, P18. Sole owner of `packages/db/**`, `app.module.ts` and `route-tag-coverage.ts` in Group H.
