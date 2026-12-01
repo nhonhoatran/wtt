@@ -105,3 +105,23 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
 - `docs/cache-revalidation.md`: approve also enqueues `player.create`.
 - `docs/architecture-data-and-media.md`: add migration `20261201130000_add_registration_proposed_partner` (4 nullable columns + CHECK). Rollback: drop the CHECK and the 4 columns (SQL in the P25a implementer report).
 - `docs/auth-and-rbac.md`: the partner-review route uses `tournaments.update`. Approve with `create` also needs `players.create`.
+
+## P24a account payment card (group M)
+- `docs/public-site.md`, /account section:
+  - **Payment block.** Each fee registration card shows:
+    - "Lệ phí: {amount}" with a state pill;
+    - "Chuyển khoản trước {time}";
+    - the bank details as a `<dl>`: bank, account number, holder and transfer content;
+    - copy buttons for the account number and the code. The visible "Đã sao chép" uses an `execCommand` fallback, then a visible alert;
+    - a server-rendered SVG VietQR (lean-qr, server only, no third party). Below 768 px a hint says to take a screenshot and open it in the bank app.
+  - **Receipt.** The visitor picks an optional receipt photo. The browser downscales it to under 1 MiB, honouring orientation, and sends it once with `Content-Length`. A new photo replaces the last one. The form resets after a successful send.
+  - **Other states:**
+    - overdue: "Đã hết hạn chuyển khoản.", or with a receipt sent before the deadline, "Đã gửi ảnh lúc {time}. BTC sẽ đối chiếu và xác nhận.";
+    - paid: "Đã thanh toán lúc {time}";
+    - refund: "BTC sẽ hoàn lại {amount}." / "BTC đã hoàn tiền.";
+    - expired: "Đã hủy vì hết hạn chuyển khoản.";
+    - no bank configured: "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức."
+  - **Cancel confirm.** A paid row warns that BTC will refund. An awaiting row with a receipt tells the visitor to contact BTC for a refund.
+  - **Registration form.** It shows "Lệ phí: {amount} / VĐV|cặp · chuyển khoản trong {hours} giờ" before submit.
+  - **Claim card.** It writes its submitted values as `<dl>`.
+- Client dependency: `lean-qr` (exact pin, MIT, zero deps).

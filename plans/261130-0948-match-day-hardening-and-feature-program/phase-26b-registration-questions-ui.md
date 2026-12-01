@@ -85,5 +85,14 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/registration-questio
 ## Next Steps
 - W4 regression gate after O (lead): API + worker + client Playwright + admin browser/full-flow + docs pass.
 
+## Review notes from N (lead, 2026-12-01)
+- The editor sends question ids back unchanged; new questions are sent without an id. The API keeps only ids it issued for the event (P26a review M3).
+- `toQuestions` and `toAnswers` and the answer error codes (`required`, `too_long`, `invalid`) come from `@kamito/shared` (P26a review M4/M5). Field messages under `answers.<id>` are always one of those codes. Map them to dictionary copy.
+- A 422 can name a question the open form does not show, because the organizer added a required question meanwhile. The form then refetches the registration context and shows the new question.
+- Answer snapshots carry `label` (vi) and `labelEn` when set. The account card shows the label for the current locale, falling back to vi (P26a review M8).
+- Admin audit label for the new action `registration.export`: "Xuất danh sách đăng ký".
+- Admin browser mocks (`online-registrations.fixture.tsx`, the P24b inbox support) must add `answers: []` to rows (P26a review note).
+- Safe text: the API rejects control, bidi, lone-surrogate and U+FFFE/U+FFFF characters in labels, options and answers. The editor can reuse `isSafeText` for client-side hints.
+
 ## Unresolved questions
 - None for the user. Validation Session 3: Q5 A, Q6 A, Q7 A, Q8 A.
