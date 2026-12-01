@@ -1,4 +1,5 @@
-import { DatePicker, Flex, Form, Input, Switch, TimePicker, theme } from 'antd';
+import { PAYMENT_DEADLINE_HOURS } from '@kamito/shared';
+import { DatePicker, Flex, Form, Input, InputNumber, Switch, TimePicker, theme } from 'antd';
 import { DISPLAY_DATE_FORMAT, TIME_FORMAT, WINDOW_CLOSES_ERROR_SLOT, WINDOW_ERROR_SLOT, windowOrderError, type RegistrationWindowFormValues } from './event-labels';
 
 const REQUIRED_DATE = [{ required: true, message: 'Chọn ngày' }];
@@ -61,6 +62,14 @@ export function RegistrationWindowField() {
               <TimePicker format={TIME_FORMAT} needConfirm={false} />
             </Form.Item>
           </Flex>
+          <Form.Item
+            name="paymentDeadlineHours"
+            label="Hạn chuyển khoản"
+            rules={[{ required: true, message: 'Nhập số giờ' }]}
+            extra="Tính từ lúc gửi đăng ký; chỉ áp dụng cho nội dung có lệ phí."
+          >
+            <InputNumber min={PAYMENT_DEADLINE_HOURS.min} max={PAYMENT_DEADLINE_HOURS.max} precision={0} suffix="giờ" />
+          </Form.Item>
         </>
       )}
       <ServerErrorSlot name={WINDOW_ERROR_SLOT} />

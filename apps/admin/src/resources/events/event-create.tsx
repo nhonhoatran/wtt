@@ -1,3 +1,4 @@
+import { PAYMENT_DEADLINE_HOURS } from '@kamito/shared';
 import { useForm } from '@refinedev/antd';
 import { Create } from '../../components/crud-page';
 import { useQuery } from '@tanstack/react-query';
@@ -48,6 +49,7 @@ export function EventCreate() {
           eventTypeId: defaults.data.lastEventTypeId ?? undefined,
           isFeatured: false,
           showTicket: false,
+          paymentDeadlineHours: PAYMENT_DEADLINE_HOURS.default,
         }}
         onFinish={(values) => formProps.onFinish?.(toEventPayload(values) as unknown as EventFormValues)}
         style={{ maxWidth: EVENT_FORM_MAX_WIDTH }}

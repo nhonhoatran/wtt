@@ -1,5 +1,6 @@
 import { useCan } from '@refinedev/core';
 import { useQuery } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 import { Alert, Button, Empty, Flex, Result, Skeleton, Tag, Typography } from 'antd';
 import { apiFetch } from '../../api/http-client';
 import { whenText } from '../results/match-when-text';
@@ -7,6 +8,7 @@ import { entryCountsKey, type EntryCount, type EntrySubEvent } from './entry-lab
 import type { HubTabContext } from './hub-tab-context';
 import { OnlineRegistrationTable } from './online-registration-table';
 import { capacityText, pendingOf } from './online-registration-labels';
+import { RegistrationCodeSearch } from './registration-code-search';
 import { subEventsKey } from './sub-event-labels';
 import { SubEventPills, useSubEventParam } from './sub-event-pills';
 import { useRegistrationCounts } from './use-online-registrations';
@@ -24,6 +26,15 @@ export function OnlineRegistrationsTab({ event }: HubTabContext) {
   });
   const pending = useRegistrationCounts(event.id);
   const [selected, select] = useSubEventParam(subEvents.data ?? []);
+  // A transfer code found by the event-wide search, with the content it was found in; picking a pill by hand drops it.
+  const [hit, setHit] = useState<{ code: string; subEventId: string }>();
+  // Bumped by a pill pick: the search box starts clean.
+  const [searchEpoch, setSearchEpoch] = useState(0);
+  const found = useCallback((subEventId: string, code: string) => {
+    select(subEventId);
+    setHit({ code, subEventId });
+  }, [select]);
+  const cleared = useCallback(() => setHit(undefined), []);
 
   if (subEvents.isLoading) return <Skeleton active />;
   if (subEvents.isError || !subEvents.data) {
@@ -31,6 +42,9 @@ export function OnlineRegistrationsTab({ event }: HubTabContext) {
   }
   if (!selected) return <Empty description="Chưa có nội dung" />;
 
+  // Back after a hit, or a stale content list, shows another pill: the code then does not apply.
+  const code = hit && hit.subEventId === selected.id ? hit.code : undefined;
+  const hasFees = subEvents.data.some((subEvent) => subEvent.entryFeeVnd > 0);
   const registrationWindow = event.registrationWindow;
   const windowText = registrationWindow
     ? `Mở ${whenText(registrationWindow.opensAt, event.timezone)} – Đóng ${whenText(registrationWindow.closesAt, event.timezone)}`
@@ -40,6 +54,7 @@ export function OnlineRegistrationsTab({ event }: HubTabContext) {
 
   return (
     <Flex vertical gap="middle">
+      {hasFees && <RegistrationCodeSearch key={searchEpoch} eventId={event.id} applied={code} onFound={found} onClear={cleared} />}
       <Flex vertical>
         <Typography.Text type="secondary">{windowText}</Typography.Text>
         <Typography.Text type="secondary">{`Đã nhận ${selected.code}: ${capacityText(confirmed, selected.maxEntries)}`}</Typography.Text>
@@ -47,7 +62,11 @@ export function OnlineRegistrationsTab({ event }: HubTabContext) {
       <SubEventPills
         subEvents={subEvents.data}
         selectedId={selected.id}
-        onSelect={select}
+        onSelect={(id) => {
+          setHit(undefined);
+          setSearchEpoch((epoch) => epoch + 1);
+          select(id);
+        }}
         renderMeta={(id) => <Tag bordered={false}>{pendingOf(pending.data, id)}</Tag>}
       />
       {(pending.isError || entryCounts.isError) && (
@@ -62,7 +81,7 @@ export function OnlineRegistrationsTab({ event }: HubTabContext) {
           }
         />
       )}
-      <OnlineRegistrationTable key={selected.id} eventId={event.id} subEventId={selected.id} canOverride={canOverride} onCountsChanged={refreshCounts} />
+      <OnlineRegistrationTable key={`${selected.id}:${code ?? ''}`} eventId={event.id} subEventId={selected.id} canOverride={canOverride} code={code} hasFees={hasFees} onCountsChanged={refreshCounts} />
     </Flex>
   );
 }

@@ -1,3 +1,5 @@
+import { formatVnd } from '@kamito/shared';
+
 export type SubEventFormat = 'KNOCKOUT' | 'GROUP_KNOCKOUT';
 
 export interface SubEventRecord {
@@ -7,6 +9,8 @@ export interface SubEventRecord {
   format: SubEventFormat;
   hasQualifying: boolean;
   maxEntries: number | null;
+  /** Whole VND per player (singles) or per pair (doubles); 0 = free. */
+  entryFeeVnd: number;
   matchFormatId: string;
   groupScoringRuleId: string | null;
   rankingListId: string | null;
@@ -45,3 +49,22 @@ const SUB_EVENT_DRAFT_HINT = ' Bấm “Xóa bản nháp” ở tab Bốc thăm 
 /** Notice text; a sub-event with only draft draws also learns how to unlock it. */
 export const subEventRulesLockedText = (draws?: { status: string }[]) =>
   draws?.some((draw) => draw.status === 'PUBLISHED') ? SUB_EVENT_RULES_LOCKED_TEXT : SUB_EVENT_RULES_LOCKED_TEXT + SUB_EVENT_DRAFT_HINT;
+
+/** Digits of the fee input grouped the way the rest of the product writes money, without the unit (the input's suffix shows it). */
+export const feeInputFormatter = (value: string | number | undefined): string => {
+  if (value === undefined || value === null || value === '') return '';
+  const amount = Number(value);
+  return Number.isSafeInteger(amount) && amount >= 0 ? formatVnd(amount, 'vi').replace(/\s*đ$/u, '') : '';
+};
+/**
+ * Digits only; no digits (or a minus sign) is an empty field, so the user can clear it and type again. A pasted decimal part is
+ * dropped: ",50" in vi grouping, ".50" only when an English grouping comma ("150,000.00") shows the text is en. Without that
+ * comma "." is never a decimal (Backspace on "1.500" leaves "1.50", which must read as 150).
+ */
+export const feeInputParser = (text: string | undefined): number => {
+  const raw = (text ?? '').trim();
+  const whole = /,\d{3}/.test(raw) ? raw.replace(/\.\d{1,2}(?=\D*$)/, '') : raw.replace(/,\d{1,2}(?=\D*$)/, '');
+  const digits = raw.startsWith('-') ? '' : whole.replace(/\D/g, '');
+  // InputNumber reads null as "empty"; the payloads turn it into 0.
+  return digits === '' ? (null as unknown as number) : Number(digits);
+};

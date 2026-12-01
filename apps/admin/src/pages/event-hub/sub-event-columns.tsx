@@ -1,4 +1,5 @@
-import { Button, Space, Tag, Tooltip, Typography } from 'antd';
+import { formatVnd } from '@kamito/shared';
+import { Button, Space, Tag, Tooltip, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Link } from 'react-router';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
@@ -24,13 +25,16 @@ interface ColumnOptions {
   onRemove: (row: SubEventRecord) => () => Promise<void>;
 }
 
-const Secondary = ({ children }: { children: React.ReactNode }) => (
-  <div>
-    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-      {children}
-    </Typography.Text>
-  </div>
-);
+const Secondary = ({ children }: { children: React.ReactNode }) => {
+  const { token } = theme.useToken();
+  return (
+    <div>
+      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+        {children}
+      </Typography.Text>
+    </div>
+  );
+};
 
 const tabLink = (eventId: string, tab: string, subEventId: string) => `/events/${eventId}/${tab}?${SUB_EVENT_QUERY_PARAM}=${subEventId}`;
 
@@ -42,7 +46,7 @@ export function subEventColumns(options: ColumnOptions): ColumnsType<SubEventRec
     {
       title: 'Nội dung',
       render: (_, row) => {
-        const extras = [row.groupScoringRule && `Luật vòng bảng: ${row.groupScoringRule.name}`, row.rankingList && `BXH: ${row.rankingList.name}`].filter(Boolean);
+        const extras = [row.groupScoringRule && `Luật vòng bảng: ${row.groupScoringRule.name}`, row.rankingList && `BXH: ${row.rankingList.name}`, row.entryFeeVnd > 0 && `Lệ phí: ${formatVnd(row.entryFeeVnd, 'vi')}`].filter(Boolean);
         return (
           <>
             <Space size={6}>

@@ -1,11 +1,12 @@
-import { Alert, App, Button, Checkbox, Flex, Form, Modal, Select, Typography, theme } from 'antd';
+import { ENTRY_FEE_MAX_VND } from '@kamito/shared';
+import { Alert, App, Button, Checkbox, Flex, Form, InputNumber, Modal, Select, Typography, theme } from 'antd';
 import { useId, useMemo, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useCatalogRows, useCatalogSelect } from '../../resources/events/use-catalog-options';
 import { SubEventFormatFields } from './sub-event-format-fields';
 import { SubEventRankingField } from './sub-event-ranking-field';
-import { DEFAULT_SUB_EVENT_FORMAT, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
+import { DEFAULT_SUB_EVENT_FORMAT, feeInputFormatter, feeInputParser, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
 import type { RankingListTarget } from './use-ranking-list-options';
 
 const DISCIPLINE_COLUMN_MIN_WIDTH = 180;
@@ -22,6 +23,7 @@ interface BulkValues {
   matchFormatId?: string;
   groupScoringRuleId?: string;
   rankingListId?: string;
+  entryFeeVnd?: number | null;
 }
 
 export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSubEventModalProps) {
@@ -80,6 +82,7 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
             matchFormatId: defaults.matchFormatId,
             groupScoringRuleId: defaults.format === 'GROUP_KNOCKOUT' ? defaults.groupScoringRuleId : undefined,
             rankingListId: sharedKind ? defaults.rankingListId : undefined,
+            entryFeeVnd: defaults.entryFeeVnd ?? 0,
           },
         },
       });
@@ -139,9 +142,12 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
             onChange={setPickedCategories}
           />
         </div>
-        <Form form={form} layout="vertical" initialValues={{ format: DEFAULT_SUB_EVENT_FORMAT }}>
+        <Form form={form} layout="vertical" initialValues={{ format: DEFAULT_SUB_EVENT_FORMAT, entryFeeVnd: 0 }}>
           <SubEventFormatFields form={form} />
           <SubEventRankingField form={form} targets={rankingTargets} autoFill />
+          <Form.Item name="entryFeeVnd" label="Lệ phí mặc định" extra="Mỗi VĐV với nội dung đơn, mỗi cặp với nội dung đôi. Để 0 nếu miễn phí.">
+            <InputNumber min={0} max={ENTRY_FEE_MAX_VND} precision={0} suffix="đ" formatter={feeInputFormatter} parser={feeInputParser} style={{ width: '100%' }} />
+          </Form.Item>
         </Form>
       </Flex>
     </Modal>

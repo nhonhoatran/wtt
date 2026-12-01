@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { ApiError, apiFetch } from '../../src/api/http-client';
 import { OnlineRequestsCard } from '../../src/pages/dashboard/online-requests-card';
+import { StepUpProvider } from '../../src/components/step-up-modal';
 import { OnlineRegistrationsTab } from '../../src/pages/event-hub/online-registrations-tab';
 import { accessControlProvider } from '../../src/providers/access-control-provider';
 import { dataProvider } from '../../src/providers/data-provider';
@@ -24,7 +25,7 @@ function WindowForm() {
     }
   };
   return (
-    <Form form={form} layout="vertical" initialValues={{ name: 'Fixture', timezone: 'Asia/Ho_Chi_Minh' }} onFinish={save}>
+    <Form form={form} layout="vertical" initialValues={{ name: 'Fixture', timezone: 'Asia/Ho_Chi_Minh', paymentDeadlineHours: 48 }} onFinish={save}>
       <Form.Item name="timezone" label="Múi giờ"><Input /></Form.Item>
       <RegistrationWindowField />
       <Button type="primary" htmlType="submit">Lưu</Button>
@@ -45,9 +46,11 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <App>
         <Refine dataProvider={dataProvider} accessControlProvider={accessControlProvider} options={{ disableTelemetry: true }}>
+          <StepUpProvider>
           {scene === 'card' && <OnlineRequestsCard />}
           {scene === 'form' && <WindowForm />}
           {scene === 'tab' && <OnlineRegistrationsTab event={event} canUpdate canCreate canDelete={false} onChanged={async () => undefined} />}
+          </StepUpProvider>
         </Refine>
       </App>
     </BrowserRouter>

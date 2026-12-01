@@ -1,6 +1,7 @@
-import { DECISION_NOTE_MAX, type AdminRegistrationRow } from '@kamito/shared';
+import { DECISION_NOTE_MAX, formatVnd, type AdminRegistrationRow } from '@kamito/shared';
 import { Alert, Flex, Form, Input, Modal, Typography } from 'antd';
 import { OVERRIDE_REASON_HELP, REGISTRATION_FIELD_LABELS, overrideReasonReady } from './online-registration-labels';
+import { RegistrationPaymentSummary } from './registration-payment-summary';
 import { useRegistrationDecision, type RegistrationDecision } from './use-online-registrations';
 
 const MODAL_WIDTH = 640;
@@ -22,10 +23,15 @@ interface DecisionModalProps {
 /** Approve or reject one request; the visitor-facing note is optional, an override reason is asked only after the rules refuse. */
 export function OnlineRegistrationDecisionModal({ registration, decision, canOverride, onClose, onDone }: DecisionModalProps) {
   const [form] = Form.useForm<FormValues>();
-  const { submit, feedback, saving } = useRegistrationDecision(registration.id, decision, async () => {
-    await onDone();
-    onClose();
-  });
+  const { submit, feedback, saving } = useRegistrationDecision(
+    registration.id,
+    decision,
+    async () => {
+      await onDone();
+      onClose();
+    },
+    onDone,
+  );
   const reason = Form.useWatch('overrideReason', form) ?? '';
   const asking = decision === 'approve' && canOverride && Boolean(feedback?.ineligible && feedback.overridable);
   const approving = decision === 'approve';
@@ -53,6 +59,10 @@ export function OnlineRegistrationDecisionModal({ registration, decision, canOve
         <Flex vertical gap="middle">
           <Flex vertical gap="small">
             <Typography.Text strong>{names}</Typography.Text>
+            <RegistrationPaymentSummary row={registration} />
+            {!approving && registration.payment?.state === 'PAID' && (
+              <Alert type="warning" showIcon message={`Đăng ký này đã thanh toán ${formatVnd(registration.payment.feeVnd, 'vi')}. Từ chối sẽ chuyển sang Cần hoàn tiền.`} />
+            )}
             {feedback && !feedback.ineligible && <Alert type="error" showIcon message={feedback.messages[0]} />}
             {feedback?.ineligible && (
               <Flex vertical gap="small" role="alert">

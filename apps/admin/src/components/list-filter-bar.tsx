@@ -26,15 +26,37 @@ const SEARCH_WIDTH = 280;
 const SELECT_MIN_WIDTH = 160;
 
 /** Keeps typed text while focused, but follows the applied filter (e.g. after "Xóa lọc"). */
-function SearchInput({ placeholder, applied, onSearch, compact }: { placeholder: string; applied?: string; onSearch: (value: string) => void; compact: boolean }) {
+export function SearchInput({
+  placeholder,
+  applied,
+  onSearch,
+  compact,
+  loading,
+  status,
+  onTextChange,
+}: {
+  placeholder: string;
+  applied?: string;
+  onSearch: (value: string) => void;
+  compact: boolean;
+  /** Spinner for a search that runs its own request. */
+  loading?: boolean;
+  status?: 'error';
+  onTextChange?: (value: string) => void;
+}) {
   const [text, setText] = useState(applied ?? '');
   useEffect(() => setText(applied ?? ''), [applied]);
   return (
     <Input.Search
       allowClear
+      loading={loading}
+      status={status}
       placeholder={placeholder}
       value={text}
-      onChange={(event) => setText(event.target.value)}
+      onChange={(event) => {
+        setText(event.target.value);
+        onTextChange?.(event.target.value);
+      }}
       onSearch={onSearch}
       style={{ width: compact ? '100%' : SEARCH_WIDTH }}
     />

@@ -1,3 +1,5 @@
+import { PAYMENT_CODE_ALPHABET, PAYMENT_CODE_PREFIX, PAYMENT_CODE_RANDOM_LENGTH, PAYMENT_FILTER_VALUES, type AdminRegistrationPayment, type AdminRegistrationRow, type RegistrationCancelReasonName, type RegistrationPaymentState } from '@kamito/shared';
+
 export type OnlineRegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type RegistrationFlag = 'GENDER' | 'MIXED_PAIR' | 'AGE_UNKNOWN' | 'AGE_ABOVE' | 'AGE_BELOW' | 'CAPACITY' | 'DUPLICATE_PENDING';
 
@@ -72,3 +74,65 @@ export const capacityText = (confirmed: number, maxEntries: number | null | unde
 
 /** The reason may be sent once it has the minimum length after trimming. */
 export const overrideReasonReady = (reason: string): boolean => reason.trim().length >= OVERRIDE_REASON_MIN;
+
+export const PAYMENT_STATE_LABELS: Record<RegistrationPaymentState, string> = {
+  AWAITING: 'Chờ chuyển khoản',
+  PAID: 'Đã thanh toán',
+  REFUND_NEEDED: 'Cần hoàn tiền',
+  REFUNDED: 'Đã hoàn tiền',
+  UNPAID: 'Hết hạn',
+};
+
+export const PAYMENT_STATE_COLORS: Record<RegistrationPaymentState, string | undefined> = {
+  AWAITING: 'gold',
+  PAID: 'green',
+  REFUND_NEEDED: 'orange',
+  REFUNDED: undefined,
+  UNPAID: undefined,
+};
+
+/** The three values the API accepts as filter[payment]. */
+export const PAYMENT_STATE_OPTIONS = PAYMENT_FILTER_VALUES.map((value) => ({ value, label: PAYMENT_STATE_LABELS[value] }));
+
+export const PAYMENT_NOT_CONFIRMED_TOOLTIP = 'Chưa xác nhận đã nhận tiền';
+
+/** UNPAID is only worth a tag when the sweep cancelled the row; a visitor-cancelled unpaid row has nothing to say. */
+export function paymentTagOf(payment: AdminRegistrationPayment, cancelReason: RegistrationCancelReasonName | null): { label: string; color: string | undefined } | null {
+  if (payment.state === 'UNPAID' && cancelReason !== 'PAYMENT_EXPIRED') return null;
+  return { label: PAYMENT_STATE_LABELS[payment.state], color: PAYMENT_STATE_COLORS[payment.state] };
+}
+
+/** formatTime is the page's date formatter; an awaiting row past its deadline reads as a warning. */
+export function paymentDueText(payment: Pick<AdminRegistrationPayment, 'dueAt' | 'state'>, now: Date, formatTime: (iso: string) => string): { text: string; overdue: boolean } {
+  const overdue = payment.state === 'AWAITING' && new Date(payment.dueAt).getTime() < now.getTime();
+  return { text: `${overdue ? 'Hết hạn' : 'Hạn'} ${formatTime(payment.dueAt)}`, overdue };
+}
+
+export type RegistrationPaymentAction = 'confirm' | 'unconfirm' | 'refunded';
+
+/** Payment buttons a row offers: confirm while awaiting, undo while paid and undecided (or a mistaken confirm on a refund row), refund once refund is due. */
+export function paymentActionsOf(row: Pick<AdminRegistrationRow, 'status' | 'payment'>): RegistrationPaymentAction[] {
+  const state = row.payment?.state;
+  const actions: RegistrationPaymentAction[] = [];
+  if (state === 'AWAITING') actions.push('confirm');
+  if ((state === 'PAID' && row.status === 'PENDING') || state === 'REFUND_NEEDED') actions.push('unconfirm');
+  if (state === 'REFUND_NEEDED') actions.push('refunded');
+  return actions;
+}
+
+export const PAYMENT_UNDO_OVERDUE_WARNING = 'Đã hết hạn chuyển khoản: đăng ký sẽ tự hủy trong vài phút sau khi hủy xác nhận.';
+
+/** The sweep cancels a PENDING row past its deadline with no receipt, so undoing its confirm leads to an automatic cancel. */
+export const undoOverdueWarning = (row: Pick<AdminRegistrationRow, 'status' | 'payment'>, now: Date): string | undefined =>
+  row.status === 'PENDING' && row.payment && !row.payment.receipt && new Date(row.payment.dueAt).getTime() < now.getTime() ? PAYMENT_UNDO_OVERDUE_WARNING : undefined;
+
+const CODE_IN_TEXT = new RegExp(`${PAYMENT_CODE_PREFIX}[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}`, 'i');
+
+/** A pasted bank-statement line gives the first transfer code in it; text without one is sent as typed. */
+export const paymentCodeFromText = (text: string): string => text.match(CODE_IN_TEXT)?.[0].toUpperCase() ?? text.trim();
+
+/** Why "Duyệt" is disabled; one reason at a time, the draw lock first. */
+export function approveBlockedReason(row: Pick<AdminRegistrationRow, 'drawLocked' | 'payment'>): string | undefined {
+  if (row.drawLocked) return DRAW_LOCKED_TOOLTIP;
+  return row.payment && row.payment.state !== 'PAID' ? PAYMENT_NOT_CONFIRMED_TOOLTIP : undefined;
+}

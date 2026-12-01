@@ -31,6 +31,8 @@ export interface EventRecord {
   showInfoTab: boolean;
   /** Wall clock in `timezone` plus the ISO instants; null while online registration has no window. */
   registrationWindow?: AdminRegistrationWindowView | null;
+  /** Hours an unpaid registration may wait before the automatic cancel. */
+  paymentDeadlineHours?: number;
   updatedAt: string;
   lifecycle: EventLifecycle;
   eventType: { id: string; name: string; colorHex: string | null; tier: { colorHex: string } };
@@ -77,6 +79,7 @@ export const eventTypeColor = (event: Pick<EventRecord, 'eventType'>) => event.e
 /** Form side of the online registration window: pickers hold wall-clock values of the event timezone, never converted. */
 export interface RegistrationWindowFormValues {
   registrationWindowEnabled?: boolean;
+  paymentDeadlineHours?: number | null;
   opensDate?: Dayjs | null;
   opensTime?: Dayjs | null;
   closesDate?: Dayjs | null;

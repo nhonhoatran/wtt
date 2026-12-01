@@ -1,3 +1,4 @@
+import { ENTRY_FEE_MAX_VND } from '@kamito/shared';
 import { App, Form, Input, InputNumber, Modal, Switch } from 'antd';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
@@ -7,7 +8,7 @@ import { overallDrawState } from './draw-labels';
 import type { DrawRef } from './draw-types';
 import { SubEventFormatFields } from './sub-event-format-fields';
 import { SubEventRankingField } from './sub-event-ranking-field';
-import { subEventRulesLockedText, subEventTitle, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
+import { feeInputFormatter, feeInputParser, subEventRulesLockedText, subEventTitle, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
 
 interface SubEventEditModalProps {
   eventId: string;
@@ -27,6 +28,7 @@ interface EditValues {
   groupScoringRuleId?: string | null;
   hasQualifying: boolean;
   maxEntries?: number | null;
+  entryFeeVnd?: number | null;
   rankingListId?: string | null;
 }
 
@@ -52,6 +54,7 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
           ...values,
           name: values.name?.trim() || null,
           maxEntries: values.maxEntries ?? null,
+          entryFeeVnd: values.entryFeeVnd ?? 0,
           rankingListId: values.rankingListId ?? null,
           groupScoringRuleId: values.format === 'GROUP_KNOCKOUT' ? values.groupScoringRuleId : null,
         },
@@ -96,6 +99,9 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
           />
           <Form.Item name="maxEntries" label="Số lượng tối đa" extra="Để trống nếu không giới hạn.">
             <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="entryFeeVnd" label="Lệ phí" extra="Mỗi VĐV với nội dung đơn, mỗi cặp với nội dung đôi. Để 0 nếu miễn phí.">
+            <InputNumber min={0} max={ENTRY_FEE_MAX_VND} precision={0} suffix="đ" formatter={feeInputFormatter} parser={feeInputParser} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="hasQualifying" label="Có vòng loại" valuePropName="checked">
             <Switch disabled={readOnly} />

@@ -82,6 +82,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'registration.cancel': 'Hủy đăng ký trực tuyến',
   'registration.approve': 'Duyệt đăng ký trực tuyến',
   'registration.reject': 'Từ chối đăng ký trực tuyến',
+  'registration.receipt.upload': 'Gửi ảnh chuyển khoản',
+  'registration.payment.confirm': 'Xác nhận đã nhận lệ phí',
+  'registration.payment.unconfirm': 'Hủy xác nhận lệ phí',
+  'registration.payment.refund': 'Ghi nhận đã hoàn lệ phí',
+  'registration.expire': 'Hủy đăng ký vì hết hạn chuyển khoản',
   'setting.update': 'Đổi cài đặt',
   'setting.reset': 'Khôi phục cài đặt mặc định',
 };

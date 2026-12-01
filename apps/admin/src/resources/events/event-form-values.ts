@@ -1,3 +1,4 @@
+import { PAYMENT_DEADLINE_HOURS } from '@kamito/shared';
 import dayjs, { type Dayjs } from 'dayjs';
 import { DATE_ONLY_FORMAT, toWindowBody, toWindowFormValues, WINDOW_CLOSES_ERROR_SLOT, type EventRecord, type RegistrationWindowFormValues } from './event-labels';
 
@@ -37,6 +38,8 @@ export function toEventPayload(values: EventFormValues): Record<string, unknown>
     venueId: values.venueId ?? null,
     bannerMediaId: values.bannerMediaId ?? null,
     ticketUrl: blankToNull(values.ticketUrl),
+    // Cleared means "leave unchanged": the API rejects null and defaults a new event to 48.
+    paymentDeadlineHours: values.paymentDeadlineHours ?? undefined,
     registrationWindow: toWindowBody({ registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime }),
   };
   for (const key of ['city', 'nameEn', 'shortName', 'presentedBy', 'summary', 'summaryEn'] as const) {
@@ -70,6 +73,7 @@ export function toEventFormValues(event: EventRecord): EventFormValues {
     infoBody: event.infoBody,
     infoBodyEn: event.infoBodyEn,
     showInfoTab: event.showInfoTab,
+    paymentDeadlineHours: event.paymentDeadlineHours ?? PAYMENT_DEADLINE_HOURS.default,
     ...toWindowFormValues(event.registrationWindow),
   };
 }
