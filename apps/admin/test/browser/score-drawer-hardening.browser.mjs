@@ -145,11 +145,12 @@ for (const width of [390, 1440]) {
       const other = detailOf({ status: 'LIVE', version: 5, games: [game(1, 11, 3)] });
       const refocus = (page) => page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
       const dirty = await open(width);
-      await typeGame(dirty.page, 0, '11', '5');
+      // "1" cannot end a game, so the phone's auto-advance (and its game-done save) does not fire: the draft stays dirty.
+      await typeGame(dirty.page, 0, '11', '1');
       dirty.server.detail = other;
       await refocus(dirty.page);
       await expect(dirty.page.getByText('Trận đã đổi trên máy khác')).toBeVisible();
-      await expect(cell(dirty.page, 0, 1)).toHaveValue('5');
+      await expect(cell(dirty.page, 0, 1)).toHaveValue('1');
       await dirty.page.getByRole('button', { name: 'Tải lại' }).click();
       await expect(cell(dirty.page, 0, 1)).toHaveValue('3');
       await expect(dirty.page.getByText('Trận đã đổi trên máy khác')).toHaveCount(0);

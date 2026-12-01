@@ -4,13 +4,12 @@ import { Alert, App, Button, Flex, Space, theme } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { AmendScoresModal } from './amend-scores-modal';
+import { MatchDrawerNotices } from './match-conflict-panel';
 import { GameScoreInputs } from './game-score-inputs';
 import { MatchAbandonModal } from './match-abandon-modal';
 import { MatchActionBar } from './match-action-bar';
 import { MatchDrawerHeader } from './match-drawer-header';
 import { MatchOfficialResult } from './match-official-result';
-import { MatchProblemAlert } from './match-problem-alert';
-import { MatchRemoteChangeAlert } from './match-remote-change-alert';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
 import { MatchVersusPanel } from './match-versus-panel';
 import { MatchWinnerBox } from './match-winner-box';
@@ -45,6 +44,7 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
   const [dialog, setDialog] = useState<Dialog>(null);
   const actions = useMatchActions(detail.id, setBase);
   const { outcome } = analysis;
+  const [amendSeed, setAmendSeed] = useState<typeof analysis.entered>();
   const official = detail.status === 'OFFICIAL';
   const canEnter = !official && detail.ready;
   const names = { 1: sideName(detail.side1), 2: sideName(detail.side2) };
@@ -67,6 +67,7 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
 
   const openDialog = (next: Dialog) => {
     actions.clearProblem();
+    setAmendSeed(undefined);
     setDialog(next);
   };
 
@@ -124,6 +125,13 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
     setDialog(null);
     takeServerCopy(await onReload());
   };
+  // The other operator's copy becomes the base, and amend opens with the games typed here.
+  const amendMine = () => {
+    setBase(latest);
+    stored.clear();
+    openDialog('amend');
+    setAmendSeed(analysis.entered);
+  };
 
   const scored = official ? detail.games1 !== null : analysis.entered.length > 0;
   const shown = official ? { games1: detail.games1 ?? 0, games2: detail.games2 ?? 0 } : outcome;
@@ -133,13 +141,13 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
     <Flex vertical>
       <Flex vertical gap="middle" style={{ padding: token.paddingLG }}>
         <MatchDrawerHeader detail={detail} timeZone={timeZone} />
-        {actions.problem && dialog === null && <MatchProblemAlert problem={actions.problem} onReload={() => void reloadFromProblem()} />}
-        {newerElsewhere && dirty && actions.problem?.kind !== 'conflict' && <MatchRemoteChangeAlert onReload={() => takeServerCopy(latest)} />}
+        <MatchDrawerNotices problem={actions.problem} latest={latest} baseVersion={detail.version} typed={analysis.entered} timeZone={timeZone} canAmend={canAmend} dialogOpen={dialog !== null}
+          remoteChange={newerElsewhere && dirty} onKeepSaved={() => void reloadFromProblem()} onAmendMine={amendMine} onTakeLatest={() => takeServerCopy(latest)} />
         {!official && !detail.ready && <Alert type="info" showIcon message="Trận chưa đủ hai bên nên chưa nhập được tỷ số" />}
         <MatchVersusPanel side1={detail.side1} side2={detail.side2} games1={shown.games1} games2={shown.games2} scored={scored} />
         {official ? (
           <>
-            <MatchOfficialResult detail={detail} names={names} />
+            <MatchOfficialResult detail={detail} names={names} timeZone={timeZone} />
             <Space wrap>
               {canAmend && <Button onClick={() => openDialog('amend')}>Sửa tỷ số</Button>}
               {canReopen && <Button onClick={() => openDialog('reopen')}>Mở lại</Button>}
@@ -147,49 +155,23 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
           </>
         ) : (
           <>
-            <GameScoreInputs
-              draft={draft}
-              analysis={analysis}
-              disabled={!canEnter || !canConfirm || (actions.busy && !autoSave.saving)}
-              side1Name={names[1]}
-              side2Name={names[2]}
-              onChange={(index, patch) => setDraft((current) => current.map((game, i) => (i === index ? { ...game, ...patch } : game)))}
-              onSubmit={submit}
-              onGameDone={autoSave.onGameDone}
-              abandonHint
-            />
+            <GameScoreInputs draft={draft} analysis={analysis} disabled={!canEnter || !canConfirm || (actions.busy && !autoSave.saving)} side1Name={names[1]} side2Name={names[2]}
+              format={detail.format} autoFocusFirst={detail.status !== 'SCHEDULED'} onSubmit={submit} onGameDone={autoSave.onGameDone} abandonHint
+              onChange={(index, patch) => setDraft((current) => current.map((game, i) => (i === index ? { ...game, ...patch } : game)))} />
             <MatchWinnerBox winnerName={winnerName} bestOf={detail.format.bestOf} gamesNeeded={gamesToWin(detail.format)} />
           </>
         )}
       </Flex>
       {!official && (
-        <MatchActionBar
-          detail={detail}
-          actions={actions}
-          canEnter={canEnter}
-          blockReason={blockReason}
-          entered={analysis.entered}
-          onSubmit={submit}
-          onStarted={onStarted}
-          onSaved={() => void onReload()}
-          onUnStart={unStart}
-          onAbandon={() => openDialog('abandon')}
-        />
+        <MatchActionBar detail={detail} actions={actions} canEnter={canEnter} blockReason={blockReason} entered={analysis.entered} onSubmit={submit} onStarted={onStarted}
+          onSaved={() => void onReload()} onUnStart={unStart} onAbandon={() => openDialog('abandon')} />
       )}
       {dialog === 'abandon' && (
-        <MatchAbandonModal
-          open
-          detail={detail}
-          games={analysis.entered}
-          busy={actions.busy}
-          problem={actions.problem}
-          onReload={() => void reloadFromProblem()}
-          onCancel={() => setDialog(null)}
-          onSubmit={(body) => void actions.confirm(body).then(afterConfirm)}
-        />
+        <MatchAbandonModal open detail={detail} games={analysis.entered} busy={actions.busy} problem={actions.problem} onReload={() => void reloadFromProblem()}
+          onCancel={() => setDialog(null)} onSubmit={(body) => void actions.confirm(body).then(afterConfirm)} />
       )}
       {dialog === 'amend' && (
-        <AmendScoresModal detail={detail} actions={actions} onClose={() => setDialog(null)} onAmended={afterRewrite} onReopen={() => openDialog('reopen')} onReload={() => void reloadFromProblem()} />
+        <AmendScoresModal detail={detail} actions={actions} onClose={() => setDialog(null)} onAmended={afterRewrite} onReopen={() => openDialog('reopen')} onReload={() => void reloadFromProblem()} initialGames={amendSeed} />
       )}
       {dialog === 'reopen' && (
         <ReopenPreviewModal detail={detail} actions={actions} onClose={() => setDialog(null)} onReopened={afterRewrite} onReload={() => void reloadFromProblem()} />

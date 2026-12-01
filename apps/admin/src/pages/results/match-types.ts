@@ -42,11 +42,15 @@ export interface MatchListItem {
   scheduledAt?: string | null;
   /** Set when the match went LIVE; older cached responses may not carry it. */
   startedAt?: string | null;
+  /** When the result became official; null before that. Older cached responses may not carry it. */
+  officialAt?: string | null;
 }
 
 export interface MatchDetail extends MatchListItem {
   games: { number: number; score1: number; score2: number }[];
   format: { name: string; bestOf: number; pointsPerGame: number; winBy: number };
+  /** Display name of the user who confirmed the result (OFFICIAL only); null when unknown. */
+  officialBy?: { name: string } | null;
 }
 
 export interface MatchWriteResponse {

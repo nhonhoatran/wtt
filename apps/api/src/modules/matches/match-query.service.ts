@@ -98,9 +98,10 @@ export class MatchQueryService {
     return { data, total, page: 1, pageSize: Math.max(data.length, 1), truncated: total > data.length };
   }
 
-  async detail(id: string, client: Pick<Prisma.TransactionClient, 'match'> = this.prisma) {
+  async detail(id: string, client: Pick<Prisma.TransactionClient, 'match' | 'user'> = this.prisma) {
     const row = await client.match.findUnique({ where: { id }, include: MATCH_DETAIL_INCLUDE });
     if (!row) throw matchNotFound();
-    return toMatchDetail(row);
+    const official = row.status === 'OFFICIAL' && row.officialById ? await client.user.findUnique({ where: { id: row.officialById }, select: { name: true } }) : null;
+    return toMatchDetail(row, official);
   }
 }

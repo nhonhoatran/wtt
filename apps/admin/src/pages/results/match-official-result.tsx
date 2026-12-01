@@ -1,7 +1,10 @@
 import { Flex, Typography } from 'antd';
+import { timeInZone } from '../event-hub/schedule-types';
+import { officialByLine } from './match-conflict-text';
 import { RESULT_TYPE_LABELS, type MatchDetail } from './match-types';
 
-export function MatchOfficialResult({ detail, names }: { detail: MatchDetail; names: Record<1 | 2, string> }) {
+export function MatchOfficialResult({ detail, names, timeZone }: { detail: MatchDetail; names: Record<1 | 2, string>; timeZone: string }) {
+  const by = officialByLine(detail, (iso) => timeInZone(iso, timeZone));
   return (
     <Flex vertical gap="small">
       {detail.winnerSide && (
@@ -10,6 +13,7 @@ export function MatchOfficialResult({ detail, names }: { detail: MatchDetail; na
           {detail.resultType && detail.resultType !== 'NORMAL' ? ` · ${RESULT_TYPE_LABELS[detail.resultType]}` : ''}
         </Typography.Text>
       )}
+      {by && <Typography.Text type="secondary">{by}</Typography.Text>}
       {detail.games.map((game) => (
         <Typography.Text key={game.number}>{`Ván ${game.number}: ${game.score1}–${game.score2}`}</Typography.Text>
       ))}

@@ -69,10 +69,12 @@ export function toMatchResultItem(m: MatchResultRow) {
     orderInSession: m.orderInSession,
     scheduledAt: m.scheduledAt?.toISOString() ?? null,
     startedAt: m.startedAt?.toISOString() ?? null,
+    officialAt: m.officialAt?.toISOString() ?? null,
     scheduleVersion: m.scheduleVersion,
   };
 }
 
-export function toMatchDetail(m: MatchDetailRow) {
-  return { ...toMatchResultItem(m), games: m.games, format: resolveMatchFormat(m) };
+/** `officialBy` is the staff display name behind `officialById` (a plain column, so the caller looks it up); null when unknown or gone. */
+export function toMatchDetail(m: MatchDetailRow, officialBy: { name: string } | null = null) {
+  return { ...toMatchResultItem(m), games: m.games, format: resolveMatchFormat(m), officialBy };
 }

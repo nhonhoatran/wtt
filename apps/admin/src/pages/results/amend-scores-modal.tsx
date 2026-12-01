@@ -1,4 +1,5 @@
 import { useCan } from '@refinedev/core';
+import type { GameScore } from '@kamito/competition-engine';
 import { MATCH_REASON_MAX_LENGTH, MATCH_REASON_MIN_LENGTH } from '@kamito/shared';
 import { Alert, Button, Flex, Form, Input, Modal, Typography, theme } from 'antd';
 import { useMemo, useState } from 'react';
@@ -6,7 +7,7 @@ import { resultsLink } from '../dashboard/pending-match-status';
 import { GameScoreInputs } from './game-score-inputs';
 import { MatchProblemAlert } from './match-problem-alert';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
-import { analyzeDraft, draftFromDetail, type GameDraft } from './score-draft';
+import { analyzeDraft, draftFromDetail, emptyDraft, type GameDraft } from './score-draft';
 import type { MatchActions } from './use-match-actions';
 
 const POINTS_TO_REOPEN_CODES = ['MATCH_WINNER_CHANGED', 'AMEND_CHANGES_PLACED_RANKS'];
@@ -18,12 +19,22 @@ interface AmendScoresModalProps {
   onAmended: (response: MatchWriteResponse | null) => void;
   onReopen: () => void;
   onReload: () => void;
+  /** Start from these games (the ones typed in a conflict) instead of the saved ones. */
+  initialGames?: GameScore[];
 }
 
-export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen, onReload }: AmendScoresModalProps) {
+function draftFromGames(detail: MatchDetail, games: readonly GameScore[]): GameDraft[] {
+  const draft = emptyDraft(detail.format);
+  games.forEach((game, index) => {
+    if (draft[index]) draft[index] = { a: String(game.score1), b: String(game.score2) };
+  });
+  return draft;
+}
+
+export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen, onReload, initialGames }: AmendScoresModalProps) {
   const { token } = theme.useToken();
   const canReopen = useCan({ resource: 'matches', action: 'reopen' }).data?.can ?? false;
-  const [draft, setDraft] = useState<GameDraft[]>(() => draftFromDetail(detail));
+  const [draft, setDraft] = useState<GameDraft[]>(() => (initialGames ? draftFromGames(detail, initialGames) : draftFromDetail(detail)));
   const [reason, setReason] = useState('');
   const analysis = useMemo(() => analyzeDraft(draft, detail.format), [draft, detail.format]);
   const { outcome } = analysis;
@@ -72,6 +83,7 @@ export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen
           disabled={actions.busy}
           side1Name={names[1]}
           side2Name={names[2]}
+          format={detail.format}
           onChange={(index, patch) => setDraft((current) => current.map((game, i) => (i === index ? { ...game, ...patch } : game)))}
           onSubmit={() => void submit()}
         />

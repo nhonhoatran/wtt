@@ -8,6 +8,7 @@ import { browserStorage, clearStoredDraft, sweepExpiredDrafts } from './match-dr
 import { MatchDrawerBody } from './match-drawer-body';
 import type { MatchNavigation } from './match-navigation';
 import { matchDetailKey, type MatchDetail } from './match-types';
+import { DISCARD_CONTENT, DISCARD_TITLE, useDrawerBackGuard } from './use-drawer-back-guard';
 
 /** Wide enough for the grid beside the list on a desktop, full screen on a phone. */
 const DRAWER_WIDTH = 'min(720px, 100vw)';
@@ -34,6 +35,19 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
   const setDirty = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
+  // A closed or switched match is no longer dirty, even when its body went away without saying so.
+  useEffect(
+    () => () => {
+      dirty.current = false;
+    },
+    [matchId],
+  );
+  useDrawerBackGuard(
+    () => dirty.current,
+    () => {
+      if (matchId) clearStoredDraft(browserStorage(), matchId);
+    },
+  );
   const detail = useQuery({
     queryKey: matchDetailKey(matchId),
     enabled: matchId !== null,
@@ -60,8 +74,8 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
   const guarded = (okText: string, proceed: () => void) => {
     if (!dirty.current) return proceed();
     confirmAction({
-      title: 'Bỏ tỷ số đang nhập?',
-      content: 'Tỷ số vừa nhập chưa được lưu và sẽ mất. Bấm "Lưu nháp" trước nếu muốn giữ lại.',
+      title: DISCARD_TITLE,
+      content: DISCARD_CONTENT,
       okText,
       danger: true,
       onConfirm: async () => {
