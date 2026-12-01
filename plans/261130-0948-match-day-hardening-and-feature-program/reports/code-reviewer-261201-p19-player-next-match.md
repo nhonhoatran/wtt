@@ -99,3 +99,58 @@ None.
 
 ## Unresolved questions
 - M1: should a WITHDRAWN entry's pending matches be hidden from the player's "next matches"? This is a product call.
+
+## Re-check after fix round (2026-12-01)
+
+Score: 9/10. I1 is resolved. No Critical or Important issues remain.
+
+### Runs
+Same setup as before: DB `kamito_tt_w1p19_test` printed first, Redis db 6, ports 3190/3191/3199. I rebuilt shared, api, worker and the client (`next build`, NODE_ENV=production). Servers were stopped afterwards.
+
+| Check | Result |
+|---|---|
+| api + client typecheck; api lint; client lint (package script) | all clean |
+| API e2e `public-player-upcoming` + `public-players` | 23 pass (2 new cases: ended event, withdrawn entry) |
+| client unit tests | 55 files / 329 pass (`refreshFollowedName` added) |
+| client e2e `player-next-match-and-follow` + `rankings-and-players`, prod, `--workers=1` | 33/34. The only failure is `rankings-and-players.spec.ts:179` [mobile] |
+| `player-next-match-and-follow` alone (to regenerate screenshots) | 10/10 |
+| `rankings-and-players.spec.ts:179` re-run with `--repeat-each=2` | 3/4 |
+
+The `:179` failure is outside P19:
+- The failing assertion is `ranking-publish.seed.ts:91`: `queue.getCompletedCount() > 0`.
+- All the HTML assertions before it pass: the page is refreshed in under 10 s.
+- The failure is intermittent (1 in 4 here, 0 of 2 in the first round).
+- P19 changes nothing on the ranking or queue path.
+- Likely cause: the SSR revalidate becomes visible before BullMQ records the job as completed. That is a test race, not a product bug; my guess, not proven. Track it outside P19.
+
+### Fix verification
+- **I1, resolved.** `public-player-upcoming.query.ts`: `OR [LIVE, SCHEDULED with event.endDate >= yesterdayUtc()]`.
+  - On UTC vs event timezone: `endDate` is a date-only column. Comparing it with yesterday's UTC date keeps an event's SCHEDULED matches until the end of the UTC day after its end date.
+  - Every zone offset (-12 to +14 h) is under 24 h, so the whole local last day is always covered. The worst case is about 1.5 extra days of visibility, and nothing is ever dropped early.
+  - This is conservative and correct. Exact event-zone math would not change the outcome enough to justify the code. E2e: an event ended in 2020 gives `[]`; LIVE is still listed.
+- **M1, resolved.** `publicPlayerSideWhere(ids, 'CONFIRMED')` puts the status on the same entry as the player match, so it checks the player's own entry. Results and outcome callers are unchanged (no status). E2e: the withdrawn player gets `[]`, the opponent still sees the match.
+- **M2, resolved.** `getPlayerUpcoming(...).catch(() => null)`. During an outage the section shows the empty text, an acceptable degradation.
+- **M3, partially resolved.**
+  - The accessible name is now a constant `aria-label` "Theo dõi {name}" plus `aria-pressed`, and axe passes.
+  - Residual (Minor): when pressed, the visible text "Đang theo dõi" ("Following" in en) is not contained in the accessible name. That fails WCAG 2.5.3 (Label in Name): a voice-control user saying "click Đang theo dõi" will miss it.
+  - Fix: either keep the visible text constant and let the filled pressed style carry the state, or drop the `aria-label` and keep the changing text without `aria-pressed`. Not blocking.
+- **M4, resolved.** `refreshFollowedName` on mount rewrites a changed name in place, keeping the order and swallowing storage errors.
+  - Side effect: the stored name follows the locale last visited (vi/en). This is harmless.
+- **M6, resolved.** Both the button and the chips listen to `storage` events (key match or `null` for clear) and clean up on unmount.
+- **M8, resolved.** `scheduledAt` is saved and restored.
+- **UI items, all fine.**
+  - Chips heading now uses the global `.result-count` (muted sentence case, as in the screenshots). The private `.label` is gone.
+  - A `.follow:focus-visible` outline was added.
+  - Print hides the follow button and chips.
+  - The upcoming list moved to its own `player-upcoming-section.module.css`, and the event line reuses `player-results.module.css` `.cardEvent`, so it is written exactly like the results list.
+  - The empty text reuses the existing `matches.empty.upcoming` ("Không có trận nào sắp tới.") instead of a new `noUpcoming` key. This is DRY; it differs from the checklist wording, which is acceptable.
+  - `AutoRefresh` now renders above the bio.
+  - i18n parity holds (`followAria` in both locales). All files are under 200 lines.
+- **Screenshots (390/1440, new run).**
+  - Profile: "Cập nhật lúc", then "Trận kế tiếp" with the event link line and the match card, then the results. The "Theo dõi" button is in the hero; no horizontal overflow.
+  - /players: the muted "VĐV đang theo dõi" label and the chip sit above the filter panel, and the chip padding is correct.
+  - M5 (layout shift after mount) and M7 (raw slug in href) are unchanged; both are optional.
+
+**Status:** DONE_WITH_CONCERNS
+**Summary:** The P19 fixes check out (I1, M1, M2, M4, M6, M8, UI). The P19 spec passes 10/10 in prod mode, the API e2e passes 23/23, and unit tests, lint and typecheck are green.
+**Concerns/Blockers:** M3 still fails Label in Name when the button is pressed (Minor). `rankings-and-players.spec.ts:179` fails intermittently on a queue-count assertion; P19 does not touch that path, so track it separately. No blockers.

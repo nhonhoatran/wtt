@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: follow without login, localStorage; chips at top of /players + a line on /account; lead: empty "Trận kế tiếp" shown with EmptyState; chips CSS extraction approved -->
 
-**Status: pending**
+**Status: completed (946941a)**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-19-player-next-match-and-follow.md`
 Blocked by:
