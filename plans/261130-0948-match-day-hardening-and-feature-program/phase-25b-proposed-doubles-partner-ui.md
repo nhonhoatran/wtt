@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q4 A; Q7 A (new-profile field extractions in both apps) - conditional steps below are required -->
 
-**Status: pending** · **Schema migration: no** (columns from P25a)
+**Status: completed (ca0ab15)** · **Schema migration: no** (columns from P25a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-25b-proposed-doubles-partner-ui.md`
 Blocked by: P25a (M), P24a, P24b (M; same UI files). Parallel with: P26a (backend only). Sole owner of the client app, the client dictionaries and `apps/admin/**` in N.
@@ -69,7 +69,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/registration-partner-re
 Not while P26a runs API e2e on the shared `_test` DB.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] client extraction + disclosure · [ ] card line + copy · [ ] admin extraction + review block · [ ] e2e + browser + ui verifying
+- [x] F tests red on HEAD · [x] client extraction + disclosure · [x] card line + copy · [x] admin extraction + review block · [x] e2e + browser + ui verifying
 
 ## Success Criteria
 - A newcomer pair registers online without BTC turning on a public profile first; BTC links or creates the partner inside the approval.

@@ -84,7 +84,7 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 | 24a | [Account payment card, QR, receipt upload](phase-24a-account-payment-card-qr-and-receipt-upload.md) | M | completed (ba55221) |
 | 24b | [Admin payment inbox, fee settings](phase-24b-admin-payment-inbox-and-fee-settings.md) | M | completed (f4f9b9e) |
 | 25a | [Doubles partner without profile: API](phase-25a-proposed-doubles-partner-backend.md) (**migration**) | M | completed (ac05528) |
-| 25b | [Doubles partner without profile: UI](phase-25b-proposed-doubles-partner-ui.md) | N | pending |
+| 25b | [Doubles partner without profile: UI](phase-25b-proposed-doubles-partner-ui.md) | N | completed (ca0ab15) |
 | 26a | [Registration questions: API, export](phase-26a-registration-questions-backend.md) (**migration**) | N | completed (61bae2c) |
 | 26b | [Registration questions: UI](phase-26b-registration-questions-ui.md) | O | pending |
 
