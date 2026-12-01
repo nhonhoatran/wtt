@@ -1,4 +1,4 @@
-# File ownership matrix — W1-W3 (one owner per path per group)
+# File ownership matrix — W1-W4 (one owner per path per group)
 
 Source of truth for exact paths: each phase's "Related Code Files". A path not listed for a phase is not editable by it; ask the lead. Groups run in order A → F, so a path may change owner between groups (hand-offs below). Paths are relative to `f:\wtt`.
 
@@ -90,3 +90,50 @@ Groups run in order G → H → I → J. One owner per path per group. The clien
 - Shared `_test` DB: never two API e2e suites or a client Playwright run at once. P21 applies its migration before P17/P18 start DB-backed tests in H.
 - `@kamito/shared` builds: in H only P18 (conditional) touches shared; P19 (I) and P20 (J) rebuild in their own groups.
 - Docs: no W3 phase edits `docs/**`; a docs-manager pass runs after each group.
+
+# W4 — registration (groups K → O)
+
+Groups run in order K → L → M → N → O. One owner per path per group. Paths below are under `apps/api/src/modules/` (API), `apps/worker/src/` (worker), `apps/client/src/` (client), `apps/admin/src/` (admin) unless written in full; `(+test)` = the sibling `.test.ts`. The client dictionaries have one owner per group: P24a (M) → P25b (N) → P26b (O).
+
+## Group K (runs alone: schema + shared contracts)
+| Owner | Paths |
+|---|---|
+| P23a | `packages/db/prisma/schema/{online-registration,tournament-event}.prisma` + migration; `packages/shared/src/{registration-payment,vietqr-payload,payment-settings}(+test).ts`, `app-setting-registry.ts`, `app-setting-definition.ts`, `public-account-views.ts`, `public-account-contract.ts`, `online-registration-admin-contract.ts`, `index.ts`, `media/{media-contract,storage-env}.ts`, `object-storage/s3-object-storage(+test).ts`; API `public-account/common/visitor-errors.ts`, `public-account/registrations/{registration-context.service,public-registration-view}.ts`, `online-registration-admin/registrations/admin-registration-view.ts`; `apps/client/tests/unit/registration-form-state.test.ts`; `apps/api/test/registration-payment-foundation.e2e-spec.ts`, `apps/api/test/support/registration-payment-fixtures.ts` |
+
+## Group L
+| Owner | Paths |
+|---|---|
+| P23b | API `public-account/registrations/{registration-submit.service,public-registration-view,registration-cancel.service,registration-query.service,public-registrations.module}.ts` + new `{registration-payment-code,registration-payment-context.service,registration-payment-view(+test),registration-receipt.service,receipt-image-sniff(+test),public-registration-receipts.controller}.ts`; `apps/api/test/public-account-registration-{payments,receipts}.e2e-spec.ts` |
+| P23c | API `online-registration-admin/registrations/{registration-approval.service,registration-rejection.service,admin-registration-view,registrations-query.service,admin-registrations.module}.ts` + new `{registration-payment.service,admin-registration-payments.controller,registration-receipt-response}.ts`; `sub-events/{sub-event-dtos,sub-events.service}.ts` + new `sub-event-fee-guard.ts`; `events/event-dtos.ts`; `revalidation/route-tag-coverage.ts`; `apps/api/test/admin-registration-payments.e2e-spec.ts` |
+| P23d | worker `public-mail-worker.ts`, `media-worker.ts`, `public-mail/{account-notice-processor,account-notice-templates,account-notice-redrive}.ts` + new `public-mail/{registration-payment-expiry(+test),account-notice-expiry.test}.ts`, `processors/payment-receipt-retention(+test).ts` |
+
+## Group M
+| Owner | Paths |
+|---|---|
+| P24a | client `components/account/{my-registrations-section.tsx,account-status-tone.ts,registration-form.tsx,account.module.css}` + new `{cancel-registration-form,registration-payment-panel,payment-qr,receipt-upload-form}.tsx`; `app/[locale]/account/page.tsx`; `lib/public-account/{registration-actions,account-action-types}.ts` + new `{receipt-actions,receipt-downscale}.ts`; `lib/public-auth/public-auth-api.ts`; `i18n/{vi,en}.json`; `apps/client/package.json`, `pnpm-lock.yaml`; conditional `components/common/copy-button.tsx`; `apps/client/tests/unit/{payment-status-tone,receipt-downscale}.test.ts`, `apps/client/tests/e2e/registration-payment.spec.ts`, `apps/client/tests/e2e/support/registration-payment-world.ts` |
+| P24b | admin `pages/event-hub/{online-registration-table,online-registration-approve-modal,online-registrations-tab,sub-event-edit-modal,sub-event-columns,bulk-sub-event-modal}.tsx`, `pages/event-hub/{online-registration-labels,sub-event-labels}.ts` + new `pages/event-hub/{online-registration-columns,registration-payment-cell,registration-payment-actions,registration-payment-summary,registration-receipt-preview,registration-code-search}.tsx`, `use-registration-payment.ts`; `resources/events/{event-registration-window-field.tsx,event-form-values.ts,event-labels.ts}`; `resources/audit-logs/audit-log-labels.ts`; conditional `components/list-filter-bar.tsx`; `apps/admin/test/registration-payment-labels.test.mjs`, `apps/admin/test/browser/registration-payment-inbox.browser.mjs` |
+| P25a | `packages/db/prisma/schema/online-registration.prisma` + migration; shared new `registration-partner-contract(+test).ts`, `public-account-contract.ts`, `public-account-views.ts`, `online-registration-admin-contract.ts`, `index.ts`; API `public-account/registrations/{registration-submit.service,public-registration-view,registration-cancel.service}.ts`, `online-registration-admin/registrations/{registration-approval.service,registration-rejection.service,admin-registration-view,admin-registrations.controller,admin-registrations.module}.ts` + new `{registration-partner-review.service,registration-partner-decision}.ts`, `online-registration-admin/claims/{player-claim-candidates,player-claims-query.service}.ts`; worker `public-mail/registration-payment-expiry(+test).ts`; `apps/api/test/registration-proposed-partner.e2e-spec.ts` |
+
+## Group N
+| Owner | Paths |
+|---|---|
+| P25b | client `components/account/{registration-form,my-registrations-section,new-profile-request-form}.tsx`, `registration-form-state.ts` + new `{new-profile-fields,new-partner-fields}.tsx`; `lib/public-account/{account-form-fields,account-action-types}.ts`; `i18n/{vi,en}.json`; `apps/client/tests/unit/registration-form-state.test.ts`, `apps/client/tests/e2e/registration-proposed-partner.spec.ts`; admin `pages/event-hub/{online-registration-approve-modal.tsx,online-registration-labels.ts}` + new `registration-partner-review.tsx`, `resources/player-claims/new-profile-review-modal.tsx` + new `new-profile-form-fields.tsx`; `apps/admin/test/browser/registration-partner-review.browser.mjs` |
+| P26a | `packages/db/prisma/schema/{tournament-event,online-registration}.prisma` + migration; shared new `registration-questions(+test).ts`, `public-account-contract.ts`, `public-account-views.ts`, `online-registration-admin-contract.ts`, `index.ts`; API `events/{event-dtos,event-write-data}.ts`, `public-account/registrations/{registration-context.service,registration-submit.service,public-registration-view}.ts` + new `registration-answers(+test).ts`, `online-registration-admin/registrations/admin-registration-view.ts`, `exports/{admin-exports.controller,exports.module}.ts` + new `registrations-export.service.ts`; `apps/api/test/registration-questions.e2e-spec.ts` |
+
+## Group O (runs alone)
+| Owner | Paths |
+|---|---|
+| P26b | admin `resources/events/{event-form-sections.tsx,event-form-values.ts,event-labels.ts}` + new `registration-questions-field.tsx`, `pages/event-hub/{online-registration-approve-modal,online-registration-table}.tsx`, `apps/admin/test/browser/registration-questions.browser.mjs`; client `components/account/{registration-form,my-registrations-section}.tsx`, `registration-form-state.ts` + new `registration-question-fields.tsx`, `lib/public-account/account-form-fields.ts`, `i18n/{vi,en}.json`, `apps/client/tests/unit/registration-form-state.test.ts`, `apps/client/tests/e2e/registration-questions.spec.ts` |
+
+## W4 hand-offs
+- `packages/db/**`, `packages/shared/**`: P23a (K) → P25a (M) → P26a (N).
+- `public-registration-view.ts`: P23a (K) → P23b (L) → P25a (M) → P26a (N). `admin-registration-view.ts`: P23a → P23c → P25a → P26a. `registration-context.service.ts`: P23a → P26a. `registration-submit.service.ts`: P23b → P25a → P26a. `registration-cancel.service.ts`: P23b → P25a.
+- `registration-approval.service.ts`, `registration-rejection.service.ts`, `admin-registrations.module.ts`: P23c (L) → P25a (M). `events/event-dtos.ts`: P23c (L) → P26a (N). `registration-payment-expiry(+test).ts`: P23d (L) → P25a (M).
+- Client `registration-form.tsx`, `my-registrations-section.tsx`, dictionaries: P24a (M) → P25b (N) → P26b (O); `registration-form-state.test.ts`: P23a (K) → P25b → P26b. Admin `online-registration-approve-modal.tsx`, `online-registration-labels.ts`: P24b (M) → P25b (N) → P26b (O); `online-registration-table.tsx`: P24b → P26b.
+- Read-only imports: `test/support/registration-payment-fixtures.ts` (P23b, P23c, P25a), `media/media-upload-stream.ts` (P23b), `exports/xlsx-stream.ts` (P26a), `resources/player-claims/new-profile-candidates.tsx` (P25b), `api/api-url.ts` (P24b, P26b).
+
+## W4 coordination
+- Shared `_test` DB: never two API e2e suites, a worker DB suite or a client Playwright run at once. P25a applies its migration before P24a's Playwright run in M; P26a before P25b's in N.
+- `@kamito/shared` builds: K (P23a), M (P25a only), N (P26a only); never two at once. P24a/P24b only read shared.
+- Client receipt e2e needs private storage for the API web server (`STORAGE_DRIVER=local`, temp `UPLOAD_LOCAL_DIR`, printed first); never edit `test.env`.
+- Docs: no W4 phase edits `docs/**`; a docs-manager pass runs after each group.

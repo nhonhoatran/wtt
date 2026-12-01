@@ -3,7 +3,7 @@ title: "Match-day hardening and feature program"
 description: "Harden match-day writes and score entry, add match-day visibility, registration payment, format extensions, umpires and team events from the 2026-11-30 audit."
 status: in-progress
 priority: P1
-effort: "W1-W2 ~20d (done); W3 ~15d; full program ~80d (estimate)"
+effort: "W1-W2 ~20d (done); W3 ~15d (done); W4 ~17d agent work, ~10d critical path; full program ~80d (estimate)"
 branch: main
 tags: [refactor, bugfix, feature, backend, frontend, infra, parallel]
 blockedBy: []
@@ -49,9 +49,8 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 
 ## W1–W2 result (gate on 1a538fb, 2026-11-30)
 - GREEN, 0 failed, 0 flaky. Full report: [gate](reports/tester-261130-w1-w2-regression-gate.md). Groups: [A](reports/tester-261130-group-a-gate.md) · [B](reports/tester-261130-group-b-gate.md) (red, fixed 4d876a6) · [C](reports/tester-261130-group-c-gate.md)
-- Lint/typecheck 18/18 · build 9/9 · unit 8 commands pass · API 1015/1015 · admin browser 111/111
+- Lint/typecheck 18/18 · build 9/9 · unit 8 commands pass · API 1015/1015 · admin browser 111/111 · root `pnpm test` 13/13 · compose config rc 0 (syntax only)
 - Client Playwright prod 154 pass / 22 skip / 0 fail · admin full-flow desktop + mobile pass · Lighthouse match 97/100/100, event 99/100/100
-- Root `pnpm test` 13/13 · compose config rc 0 (syntax only)
 - Not run: GitHub CI, staging, base-checkout proof that new specs fail on 206ec6b, server-hook error-tracking test
 
 ## Phases (W3 match-day visibility, detailed 2026-12-01 on 9d8ed42; validated Session 2)
@@ -69,26 +68,33 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 
 ## W3 result (gate on 81f3a04 + test fixes 1bb37f4..370bd38, 2026-12-01)
 - GREEN after test-only fixes. Full report: [gate](reports/tester-261201-w3-regression-gate.md).
-- Checks:
-  - lint/typecheck 18/18 · build 9/9
-  - unit: client 339, admin 195, worker 109, shared 173, competition 243, ranking 36, ui-tokens 10
-  - API 1064/1064 · admin browser 165/165
-  - client Playwright prod 181 pass / 27 declared skip / 0 fail
-  - admin full-flow desktop + mobile pass · root `pnpm test` 13/13
+- Checks: lint/typecheck 18/18 · build 9/9 · unit client 339, admin 195, worker 109, shared 173, competition 243, ranking 36, ui-tokens 10 · API 1064/1064 · admin browser 165/165 · client Playwright prod 181 pass / 27 declared skip / 0 fail · admin full-flow desktop + mobile pass · root `pnpm test` 13/13
 - k6 (200 VUs): 0 5xx/429/DB_BUSY. Upstream calls per render 0.129 (W2 baseline 1.733).
 - Lighthouse: match 95/100/100 · ONGOING event 99/100/100. Board and fixture player profiles are `noindex` by design, so they are excluded from the SEO threshold.
-- First-run failures were test-side:
-  - `NODE_ENV=test` makes antd dialog ids collide;
-  - a P22 phone filter sheet the full-flow helper did not open;
-  - a draft-write race;
-  - the BullMQ completed-count race in the ranking seed.
+- First-run failures were test-side: `NODE_ENV=test` makes antd dialog ids collide; a P22 phone filter sheet the full-flow helper did not open; a draft-write race; the BullMQ completed-count race in the ranking seed.
 - Gaps: k6 has no board/auto-refresh/profile traffic. The Lighthouse runner has no `/account` auth. Both moved to W8.
+
+## Phases (W4 registration, detailed 2026-12-01 on 9fd09d4; validated Session 3)
+| # | Phase | Group | Status |
+|---|---|---|---|
+| 23a | [Payment schema, contracts, VietQR](phase-23a-payment-schema-contracts-and-vietqr.md) (**migration**) | K | pending |
+| 23b | [Visitor payment API, receipt upload](phase-23b-visitor-payment-api-and-receipt-upload.md) | L | pending |
+| 23c | [Organizer payment API, fee settings](phase-23c-organizer-payment-api-and-fee-settings.md) | L | pending |
+| 23d | [Expiry sweep, notices, receipt retention](phase-23d-payment-expiry-sweep-notices-and-receipt-retention.md) | L | pending |
+| 24a | [Account payment card, QR, receipt upload](phase-24a-account-payment-card-qr-and-receipt-upload.md) | M | pending |
+| 24b | [Admin payment inbox, fee settings](phase-24b-admin-payment-inbox-and-fee-settings.md) | M | pending |
+| 25a | [Doubles partner without profile: API](phase-25a-proposed-doubles-partner-backend.md) (**migration**) | M | pending |
+| 25b | [Doubles partner without profile: UI](phase-25b-proposed-doubles-partner-ui.md) | N | pending |
+| 26a | [Registration questions: API, export](phase-26a-registration-questions-backend.md) (**migration**) | N | pending |
+| 26b | [Registration questions: UI](phase-26b-registration-questions-ui.md) | O | pending |
+
+Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: schema + shared contracts every later phase compiles against. The outline's 23–26 are split by owner (schema/contracts, visitor API, organizer API, worker; client vs admin; API then UI); numbering kept, W5 starts at 27. Client dictionaries: one owner per group (24a, 25b, 26b). All phases follow Validation Session 3. Three additive migrations deploy together, outside match hours. UI rules: [W4 checklist](ui-consistency-checklist-w4.md). Ownership: [matrix § W4](file-ownership-matrix.md#w4--registration-groups-k--o). Planner notes: [report](reports/planner-261201-w4-detailing.md).
 
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
 |---|---|
 | W3 match-day visibility | detailed above (phases 16–22) |
-| W4 registration | 23 payment backend (fees, VietQR, private receipts, confirm, expiry sweep, refund flag) · 24 payment UI (account + admin inbox) · 25 doubles pairing for new players · 26 dynamic registration form |
+| W4 registration | detailed above (phases 23a–26b) |
 | W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
 | W7 team events | 31 domain + schema · 32 ties engine + API · 33 admin UI · 34 public pages |
@@ -101,6 +107,7 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 4. Backup: off-site copy, encryption, schedule and RPO (P13).
 5. Production Postgres pooler, `max_connections`, replica count; size `API_DB_POOL_MAX` (P03).
 6. Local test-DB password printed once in a tester transcript (localhost only); rotate if desired.
+7. Payments (W4), before the first paid event: scan a real VietQR with 3 bank apps (amount, content code), check the BIN list against the current SBV/NAPAS list, set a private `S3_INCOMING_BUCKET` in production (receipts are refused without it).
 
 ## Validation Log
 
@@ -120,3 +127,23 @@ Open for later waves: W4 pay-then-approve vs approve-then-pay; W7 team match for
 ### Session 2 — 2026-12-01 (W3, red team skipped)
 User answers (7 questions, all recommended options): HQ board = hub tab "Bàn", opens by default while ONGOING (P17) · TV board public + cached, one grid, "Sau N trận" (P18) · rate limits: no code, match-day runbook raises `public.rateLimit.maxRequests` ~3000 (P18) · follow without login in localStorage, chips on `/players` + `/account` (P19) · schedule-change notice per-browser, no migration/email (P20) · check-in per event at the desk by name, sheet QR opens the match, no scanner (P21) · quick score mode on phones only (P22).
 Lead decisions: W3 checklist extractions approved (200-line rule); refresh period = matchday TTL; empty "Trận kế tiếp" shown; no auto-refresh on `/account`; single-flight per process (replicas unknown); k6 200 VUs. Execution/git rules from Session 1 carry over.
+
+### Session 3 — 2026-12-01 (W4, red team skipped)
+User answers:
+- Before detailing (4 questions): pay first, then approve, with a refund flag on reject · fee per sub-event (a pair pays once; 0 = free, today's flow) · unpaid auto-cancel after a per-event deadline (default 48 h) · manual "Đã nhận tiền", optional private receipt, no bank webhook.
+- After detailing (7 questions, all recommended options):
+  - a receipt sent before the deadline stops the auto-cancel (P23d);
+  - no reopen after an auto-cancel (P23c);
+  - a visitor may cancel after paying, refund derived (P23b);
+  - doubles partner typed by the registrant with consent, BTC links or creates at approval (P25);
+  - 5 question types, max 10, one set per event, answers to BTC + Excel + the registrant only (P26);
+  - W4 UI extractions and checklist defaults accepted (Q1–Q3, P7 `<dl>`, P8).
+Lead decisions:
+- transfer code `KMT` + 6 unambiguous characters;
+- confirm allowed while PENDING until the sweep runs;
+- fee shown in the registration form only (not on public event pages);
+- no mail on payment confirm;
+- QR via `lean-qr` (fallback `qrcode-generator`), payload built in code;
+- receipt hint copy for Q1 A in P24a;
+- migrations deploy together after the W4 gate, outside match hours.
+Execution/git rules from Session 1 carry over.
