@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q3 A - a visitor may cancel after paying; the row derives REFUND_NEEDED. Q1 A - a receipt uploaded while AWAITING keeps the row out of the expiry sweep (P23d) -->
 
-**Status: pending** · **Schema migration: no** (columns from P23a)
+**Status: completed (252953d)** · **Schema migration: no** (columns from P23a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-23b-visitor-payment-api-and-receipt-upload.md`
 Blocked by: P23a (K). Parallel with: P23c, P23d. Owns the visitor registration API files in L.
@@ -92,7 +92,7 @@ pnpm --filter @kamito/api exec vitest run test/public-account-registration-payme
 Never two API e2e suites at once (P23c shares the `_test` DB; the lead sequences).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] payment view + context · [ ] submit snapshot · [ ] cancel reason · [ ] receipt route · [ ] e2e green
+- [x] F tests red on HEAD · [x] payment view + context · [x] submit snapshot · [x] cancel reason · [x] receipt route · [x] e2e green
 
 ## Success Criteria
 - A visitor registering for a paid sub-event gets a code, a due time and a QR payload in one response; a free sub-event answers exactly as before.
