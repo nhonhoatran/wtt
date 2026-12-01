@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: pay first, fee per sub-event, per-event deadline 48 h, manual confirm (binding); then all recommended options - receipt before the deadline stops the auto-cancel (Q1 A); no reopen after an auto-cancel (Q2 A); visitor may cancel after paying, refund derived (Q3 A); typed doubles partner (Q4 A); 5 question types, one set per event (Q5/Q6 A); W4 UI extractions and defaults accepted (Q7/Q8 A) -->
 
-**Status: pending** · **Schema migration: YES** (additive: payment columns on `Registration`, `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, SQL CHECKs)
+**Status: completed (f035df1)** · **Schema migration: YES** (additive: payment columns on `Registration`, `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, SQL CHECKs)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-23a-payment-schema-contracts-and-vietqr.md`
 Blocked by: W3 done (9fd09d4). Runs alone in K: sole owner of `packages/db/**` and `packages/shared/**`. Every L phase compiles against this output; nothing user-visible changes (fee 0 everywhere).
@@ -136,7 +136,7 @@ pnpm --filter @kamito/client typecheck && pnpm --filter @kamito/admin typecheck 
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD (recorded) · [ ] migration on `_test`, db + shared builds · [ ] shared helpers + contracts · [ ] compile-through + fixtures · [ ] e2e + all typechecks
+- [x] F tests red on HEAD (recorded) · [x] migration on `_test`, db + shared builds · [x] shared helpers + contracts · [x] compile-through + fixtures · [x] e2e + all typechecks
 
 ## Success Criteria
 - `migrate status` clean on `_test`; the SQL holds only ADD COLUMN, CREATE TYPE/INDEX and CHECKs (no DROP).
