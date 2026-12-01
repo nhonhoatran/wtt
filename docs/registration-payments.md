@@ -1,7 +1,7 @@
 # Thanh toán đăng ký — Kamito
 
-> Cập nhật: 2026-12-01 · W4 nhóm K và L (P23a–P23d) đã có trong `main`: P23a `f035df1`, P23b `252953d`, P23c `255acec`, P23d `268cd8e`. Chưa có giao diện người xem và admin (P24a, P24b thuộc nhóm M). Migration `20261201120000_add_registration_payments` chưa áp ở môi trường nào.
-> Nguồn: `packages/db/prisma/schema/{online-registration,tournament-event}.prisma`, migration `20261201120000_add_registration_payments`; `packages/shared/src/{registration-payment,vietqr-payload,payment-settings}.ts`, `media/{media-contract,storage-env}.ts`; `apps/api/src/modules/public-account/registrations/`, `online-registration-admin/registrations/`, `sub-events/`; `apps/worker/src/public-mail/{registration-payment-expiry,account-notice-*}.ts`, `apps/worker/src/processors/payment-receipt-retention.ts`.
+> Cập nhật: 2026-12-01 · W4 nhóm K, L, M đã có trong `main` (HEAD `3672029`): P23a `f035df1`, P23b `252953d`, P23c `255acec`, P23d `268cd8e`, P24a `ba55221`, P24b `f4f9b9e`. Giao diện người xem (P24a) và admin (P24b) đã có. Đối tác đôi tự nhập (P25a, API) và câu hỏi đăng ký (P26a, API) đã có; giao diện của hai phần này là P25b và P26b, chưa làm. Ba migration W4 đã có trên `main`, chưa deploy.
+> Nguồn: `packages/db/prisma/schema/{online-registration,tournament-event}.prisma`, migration `20261201120000_add_registration_payments`; `packages/shared/src/{registration-payment,vietqr-payload,payment-settings}.ts`, `media/{media-contract,storage-env}.ts`; `apps/api/src/modules/public-account/registrations/`, `online-registration-admin/registrations/`, `sub-events/`; `apps/worker/src/public-mail/{registration-payment-expiry,account-notice-*}.ts`, `apps/worker/src/processors/payment-receipt-retention.ts`; giao diện: `apps/client/src/components/account/{registration-payment-panel,payment-qr,receipt-upload-form}.tsx`, `apps/admin/src/pages/event-hub/registration-*.tsx` và `online-registration-labels.ts`.
 > Quan hệ: luồng duyệt ở [online-registration](./online-registration.md), route và quyền ở [auth-and-rbac](./auth-and-rbac.md#liên-kết-vđv-của-người-xem-phase-16), kho lưu trữ ở [architecture-data-and-media](./architecture-data-and-media.md#biên-lai-thanh-toán-w4).
 
 ## Contents
@@ -18,6 +18,8 @@
 - [Thư thông báo](#thư-thông-báo)
 - [Lưu giữ biên lai](#lưu-giữ-biên-lai)
 - [Khóa](#khóa)
+- [Giao diện người xem (P24a)](#giao-diện-người-xem-p24a)
+- [Giao diện admin (P24b)](#giao-diện-admin-p24b)
 - [Mã lỗi](#mã-lỗi)
 - [Vận hành](#vận-hành)
 - [Giới hạn đã biết](#giới-hạn-đã-biết)
@@ -97,7 +99,7 @@ Response cũng có `cancelReason`, để người xem biết dòng bị hủy v�
 - Cấu trúc EMVCo: `00` phiên bản `01`; `01` loại khởi tạo `12` (động, số tiền cố định); `38` tài khoản thụ hưởng (GUID NAPAS `A000000727`, BIN và số tài khoản, dịch vụ `QRIBFTTA`); `53` tiền tệ `704`; `54` số tiền = `feeVnd`; `58` `VN`; `62/08` nội dung = `paymentCode`; `63` CRC-16/CCITT-FALSE.
 - Nội dung chuyển khoản tối đa 25 ký tự ASCII chữ, số và khoảng trắng. Mã `KMT…` đáp ứng.
 - Hằng `VIETQR_POINT_OF_INITIATION` (`12`) là một chỗ duy nhất. Nguồn tham khảo không thống nhất về hành vi của app ngân hàng. Nếu bài kiểm quét của chủ tài khoản thất bại, đổi hằng này trong code rồi build và deploy lại.
-- Client vẽ QR từ `qrPayload` là việc của P24a, chưa có.
+- Client vẽ QR từ `qrPayload` bằng `lean-qr` trên server, thành SVG nội tuyến (P24a). Chi tiết ở [giao diện người xem](#giao-diện-người-xem-p24a).
 
 ## Biên lai
 
@@ -235,6 +237,36 @@ Job dọn media (`cleanup-expired-intents`, chạy theo `MEDIA_CLEANUP_INTERVAL_
   - lượt quét đó lỗi và được ghi log; lượt 5 phút sau xử lý phần còn lại.
   - Đây là kết luận của review P23d (M5), chưa tái hiện được trong test.
 
+## Giao diện người xem (P24a)
+
+Thẻ thanh toán nằm trong thẻ mỗi đăng ký có lệ phí ở `/account`. Mọi chi tiết giao diện (trạng thái, nội dung, sao chép, QR, biên lai, hộp hủy) ở [public-site](./public-site.md#thanh-toán-đăng-ký-w4-p24a). Phần do API quyết định:
+
+- Số tài khoản, chủ tài khoản, nội dung chuyển khoản và QR chỉ có khi `payment.transfer` khác `null` (đang `AWAITING`, còn trước `paymentDueAt`, người xem là người đăng ký hoặc chủ VĐV).
+- Ảnh biên lai gửi từ trình duyệt đã thu nhỏ (cạnh dài tối đa 1600 px, JPEG, dưới 900 000 byte), nên luôn dưới giới hạn 1 MiB của API. Trình duyệt không giải mã được ảnh (ví dụ HEIC) thì không gửi.
+- Form đăng ký hiện dòng "Lệ phí: … / VĐV" (hoặc "/ cặp") và "chuyển khoản trong … giờ" khi nội dung đã chọn có phí.
+
+## Giao diện admin (P24b)
+
+Tab "Đăng ký trực tuyến" trong hub giải. Chỉ có cột, bộ lọc và ô tìm mã khi giải có nội dung có phí, hoặc khi đã có dòng mang thanh toán. Giải miễn phí vẫn như trước.
+
+| Phần | Hành vi |
+|---|---|
+| Cột "Thanh toán" | Số tiền; mã `KMT…` (bấm để sao chép); nhãn trạng thái; "Hạn …", hoặc "Hết hạn …" (cảnh báo) khi `AWAITING` đã qua hạn; "Có ảnh chuyển khoản" khi có biên lai |
+| Nút trên dòng | Thứ tự: **Duyệt** → **Đã nhận tiền** / **Hủy xác nhận** / **Đã hoàn tiền** → **Từ chối** (nút đỏ, cuối cùng). Mọi nút hỏi xác nhận và nhắc số tiền, mã |
+| Duyệt bị khóa | Khi chưa "Đã nhận tiền": nút vô hiệu, tooltip "Chưa xác nhận đã nhận tiền" |
+| Hủy xác nhận | Có cả ở dòng "Cần hoàn tiền", để sửa khi bấm nhầm. Quá hạn và không có biên lai: hộp xác nhận cảnh báo đăng ký sẽ tự hủy trong vài phút |
+| Lỗi khi ghi | 409, quá thời gian hoặc mất mạng: bảng được làm mới |
+| Từ chối dòng đã đóng | Hộp cảnh báo dòng sẽ thành "Cần hoàn tiền" |
+| Bộ lọc "Thanh toán" | Chờ chuyển khoản / Đã thanh toán / Cần hoàn tiền. Kết hợp với "Trạng thái" bằng AND. Chọn "Cần hoàn tiền" thì bỏ bộ lọc trạng thái. Đổi bộ lọc về trang 1 |
+| Tìm theo mã | Ô trên hàng nội dung. Tìm toàn giải, không phụ thuộc trạng thái dòng. Dán cả dòng sao kê thì lấy **mã `KMT…` đầu tiên** trong dòng; dòng có nhiều mã chỉ tìm mã đầu. Không tìm thấy: "Không có đăng ký nào có mã {mã}." |
+| Hộp quyết định | Tóm tắt: lệ phí, mã (sao chép được), hạn, ảnh biên lai xem trước hoặc "—" |
+| Lệ phí và hạn | Ô "Lệ phí" trong sửa nội dung, danh sách ("Lệ phí: …" ở dòng "Nội dung") và tạo hàng loạt ("Lệ phí mặc định", mặc định 0). Nhập có nhóm chữ số; dán "150.000,50" hoặc "150,000.00" đều thành 150000; xóa ô thì gửi 0. "Hạn chuyển khoản" (giờ) trong cửa sổ đăng ký của giải, mặc định 48 khi tạo giải |
+| Cài đặt | Nhóm "Thanh toán": số tài khoản, chủ tài khoản, ngân hàng (xem [bảng cài đặt](#tài-khoản-nhận-nhóm-payments-chỉ-admin)) |
+| Nhật ký | Nhãn: "Gửi ảnh chuyển khoản", "Xác nhận đã nhận lệ phí", "Hủy xác nhận lệ phí", "Ghi nhận đã hoàn lệ phí", "Hủy đăng ký vì hết hạn chuyển khoản". Chưa có nhãn cho `registration.export` |
+
+- Nhãn trạng thái trên màn admin khác với nhãn trong file Excel (xem [online-registration](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a)).
+- Không có trạng thái "miễn phí" riêng, như đã nói ở [API admin](#api-admin).
+
 ## Mã lỗi
 
 ### Người xem (`PublicAccountErrorCode`)
@@ -275,13 +307,28 @@ Job dọn media (`cleanup-expired-intents`, chạy theo `MEDIA_CLEANUP_INTERVAL_
 - Chỉ thêm cột và CHECK, không đổi dữ liệu có sẵn. Mọi dòng cũ có `feeVnd` = 0 và mọi cột thanh toán `NULL`.
 - Chạy ngoài giờ thi đấu. Migration giữ khóa ngắn trên `Event`, `Registration` và `SubEvent`.
 - Thứ tự: migration trước, rồi api và worker (code mới đọc các cột này).
-- W4 có ba migration: P23a (`20261201120000_add_registration_payments`), P25a và P26a. Ba file deploy cùng lúc sau cổng W4. Trên `main` hiện chỉ có file đầu tiên.
+- W4 có ba migration, cả ba đã có trên `main` và deploy cùng lúc sau cổng W4:
+  1. `20261201120000_add_registration_payments` (P23a, phần thanh toán);
+  2. `20261201130000_add_registration_proposed_partner` (P25a, bốn cột đối tác tự nhập và CHECK `Registration_partner_shape_check`);
+  3. `20261201140000_add_registration_questions` (P26a, `Event.registrationQuestions`, `Registration.answers` và hai CHECK mảng).
+- Migration 3 đặt CHECK dạng `CHECK (...)` không `NOT VALID`, nên mỗi CHECK quét bảng dưới khóa `ACCESS EXCLUSIVE` trên `Event` hoặc `Registration`. Chạy lúc vắng, không trong giờ thi đấu.
 
 ### Rollback
 
-Chỉ dùng khi chưa có đăng ký nào đóng tiền hoặc gửi biên lai. Rollback xóa dữ liệu của các cột này:
+Chỉ dùng khi chưa có đăng ký nào đóng tiền, gửi biên lai, nhập đối tác tự nhập hoặc trả lời câu hỏi. Rollback xóa dữ liệu của các cột này. Chạy theo thứ tự ngược lại: P26a, P25a, rồi P23a.
 
 ```sql
+-- P26a: 20261201140000_add_registration_questions (xóa mọi đáp án đã lưu)
+ALTER TABLE "Registration" DROP CONSTRAINT "Registration_answers_array_check";
+ALTER TABLE "Event" DROP CONSTRAINT "Event_registrationQuestions_array_check";
+ALTER TABLE "Registration" DROP COLUMN "answers";
+ALTER TABLE "Event" DROP COLUMN "registrationQuestions";
+
+-- P25a: 20261201130000_add_registration_proposed_partner (xóa tên đối tác tự nhập đã lưu)
+ALTER TABLE "Registration" DROP CONSTRAINT "Registration_partner_shape_check";
+ALTER TABLE "Registration" DROP COLUMN "partnerBirthDate", DROP COLUMN "partnerClub", DROP COLUMN "partnerFullName", DROP COLUMN "partnerGender";
+
+-- P23a: 20261201120000_add_registration_payments
 ALTER TABLE "Registration" DROP CONSTRAINT "Registration_cancel_reason_check", DROP CONSTRAINT "Registration_receipt_check",
   DROP CONSTRAINT "Registration_refund_check", DROP CONSTRAINT "Registration_paid_by_check",
   DROP CONSTRAINT "Registration_payment_shape_check", DROP CONSTRAINT "Registration_fee_check";
@@ -296,21 +343,22 @@ ALTER TABLE "Event" DROP COLUMN "paymentDeadlineHours";
 DROP TYPE "RegistrationCancelReason";
 ```
 
-- SQL lấy từ báo cáo P23a (`reports/fullstack-developer-261201-p23a-payment-foundation.md`). Báo cáo ghi migration đã áp vào DB `_test` và `migrate diff` sạch; SQL rollback không được chạy trên DB thật trong lần viết này.
-- Sau SQL: `pnpm --filter @kamito/db exec prisma migrate resolve --rolled-back 20261201120000_add_registration_payments`, rồi deploy bản build trước W4.
+- SQL P23a lấy từ báo cáo `reports/fullstack-developer-261201-p23a-payment-foundation.md`. SQL P25a và P26a lấy từ báo cáo `fullstack-developer-261201-p25a-proposed-partner-backend.md` và `fullstack-developer-261201-p26a-registration-questions-backend.md`.
+- Báo cáo ghi các migration đã áp vào DB `_test`. SQL rollback chưa được chạy trên DB thật.
+- Sau SQL: `pnpm --filter @kamito/db exec prisma migrate resolve --rolled-back <tên migration>` cho từng migration đã rollback, rồi deploy bản build trước W4.
 - Biên lai đã nằm trong `S3_INCOMING_BUCKET` không bị SQL này xóa. Xóa tay theo prefix `private/payment-receipts/` nếu cần.
 
 ### Lưu trữ và proxy
 
 - Bucket riêng tư: xem [Lưu trữ và fail closed](./architecture-data-and-media.md#biên-lai-thanh-toán-w4). Lifecycle rule chỉ áp cho `incoming/`. Không đặt rule nào cho `private/payment-receipts/`, vì xóa biên lai là việc của ứng dụng.
 - Proxy phía trước: route `PUT …/registrations/:id/receipt` nhận body tối đa 1 MiB. Mọi lớp proxy trước API phải cho phép tối thiểu 1 MiB cho route này. Repo không có cấu hình proxy cho `/api/v1/public/`: `docker/admin-nginx.conf` chỉ chuyển route admin, auth và media công khai. Giới hạn JSON của API (`JSON_BODY_LIMIT`) không áp dụng cho body ảnh.
-- Client chưa có luồng tải biên lai, nên cách client gửi `Content-Length` chưa kiểm được.
+- Client gửi biên lai bằng `fetch` với body là byte ảnh. `fetch` tự đặt `Content-Length` theo buffer (`public-auth-api.ts`). Đường đi thật qua proxy chưa kiểm trên staging.
 
 ## Giới hạn đã biết
 
 | # | Giới hạn | Trạng thái |
 |---|---|---|
-| 1 | Chưa có giao diện: người đăng ký chưa thấy QR và form biên lai, BTC chưa có màn đối soát | P24a, P24b (nhóm M) |
+| 1 | Giao diện thanh toán đã có (P24a, P24b). Phần đối tác tự nhập và câu hỏi đăng ký chưa có giao diện | P25b, P26b |
 | 2 | Không có webhook ngân hàng. Đối soát bằng tay | Chủ đích (quyết định Session 3) |
 | 3 | Crash giữa lúc ghi storage và commit để lại object mồ côi, và không có job dọn object không có dòng DB. Commit không rõ kết quả về lý thuyết cũng có thể để lại object | W8 |
 | 4 | BTC vẫn xác nhận được sau hạn, cho đến khi quét chạy (tối đa khoảng 5 phút) | Chủ đích |
@@ -318,7 +366,7 @@ DROP TYPE "RegistrationCancelReason";
 | 6 | Mã QR chưa được kiểm trên ứng dụng ngân hàng thật | Chờ bài kiểm của chủ tài khoản |
 | 7 | Danh sách BIN lấy theo nguồn ghi trong code, chưa đối chiếu lại | Việc vận hành |
 | 8 | Hoàn tiền chỉ là ghi nhận (`refundedAt`). Ứng dụng không chuyển tiền | Chủ đích |
-| 9 | Rollback SQL chưa chạy trên DB thật | Chưa kiểm |
+| 9 | Rollback SQL của cả ba migration W4 chưa chạy trên DB thật | Chưa kiểm |
 | 10 | Lỗi xếp hàng thư chỉ được đếm. Redrive gửi bù trong 7 ngày | Chấp nhận |
 | 11 | Biên lai bị xóa sau 30 ngày kể từ khi giải kết thúc, không khôi phục được | Chủ đích |
 | 12 | Giải đã kết thúc mà đăng ký vẫn `PENDING`, chưa đóng: quét không chạm tới, BTC phải từ chối bằng tay | Chủ đích |
@@ -326,6 +374,7 @@ DROP TYPE "RegistrationCancelReason";
 ## Liên quan
 
 - [online-registration.md](./online-registration.md): luồng đăng ký, duyệt, API và lỗi chung
+- [public-site.md](./public-site.md#thanh-toán-đăng-ký-w4-p24a): thẻ thanh toán và form biên lai trên `/account`
 - [auth-and-rbac.md](./auth-and-rbac.md#liên-kết-vđv-của-người-xem-phase-16): route, bucket, quyền và audit
 - [architecture-data-and-media.md](./architecture-data-and-media.md#biên-lai-thanh-toán-w4): prefix biên lai, fail closed, lưu giữ
 - [deployment-guide.md](./deployment-guide.md#migration-w4-2026-12-01): biến môi trường, migration và thứ tự deploy

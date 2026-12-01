@@ -508,9 +508,9 @@ Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm t
 
 ### Quyền và audit
 
-- Người xem không có vai trò admin. Phân quyền admin dùng lại quyền có sẵn: `players.update` (xem danh sách, duyệt, liên kết), `players.create` (`create-player`), `tournaments.update` (duyệt đăng ký). Danh sách yêu cầu chỉ ADMIN xem được.
+- Người xem không có vai trò admin. Phân quyền admin dùng lại quyền có sẵn: `players.update` (xem danh sách, duyệt, liên kết), `players.create` (`create-player`), `tournaments.update` (duyệt đăng ký). Duyệt với `partner: { create }` cần thêm `players.create`. Danh sách yêu cầu chỉ ADMIN xem được.
 - Thao tác của người xem ghi audit với `actorType` `PUBLIC_USER` (`AuditService`, `actorPublicUserId`): `playerClaim.create`, `registration.create`, `registration.cancel`, `registration.receipt.upload`.
-- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `registration.payment.confirm`, `registration.payment.unconfirm`, `registration.payment.refund`, `player.create` (tạo VĐV từ hồ sơ mới), `player.merge`, `subEvent.update` (đổi lệ phí ghi `before`/`after`).
+- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `registration.payment.confirm`, `registration.payment.unconfirm`, `registration.payment.refund`, `registration.export` (xuất Excel đăng ký, entity `Event`, chỉ ghi số dòng), `player.create` (tạo VĐV từ hồ sơ mới hoặc đối tác tự nhập), `player.merge`, `subEvent.update` (đổi lệ phí ghi `before`/`after`).
 - Quét hết hạn thanh toán ghi audit `registration.expire` với `actorType` `SYSTEM`.
 
 ### Quyền thanh toán đăng ký (W4)
@@ -526,6 +526,19 @@ Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm t
 - Cài đặt `payment.bank.*` (nhóm `payments`) chỉ ADMIN sửa được.
 - Luồng và quy tắc: [registration-payments](./registration-payments.md#api-admin).
 - `player.create` do hồ sơ mới tạo ghi cả ngày sinh và giới tính, giống admin tạo tay. Đây là hành vi có chủ đích, xem [giới hạn](./online-registration.md#giới-hạn-đã-biết).
+
+### Đối tác tự nhập, câu hỏi và xuất Excel (W4, P25a, P26a)
+
+| Method | Path | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/api/v1/admin/registrations/:id/partner-review` | `tournaments.update` | Hồ sơ đối tác tự nhập và ứng viên trùng. Id sai định dạng: 400 |
+| POST | `/api/v1/admin/registrations/:id/approve` | `tournaments.update`, và `players.create` khi body có `partner.create` | Quyết định đối tác: body `partner: { playerId }` hoặc `partner: { create }` |
+| GET | `/api/v1/admin/exports/registrations` | `tournaments.update` | Xlsx đăng ký, `no-store`. Ghi `registration.export` |
+
+- Quyền `tournaments.update` là quyền của cả ba route; `RESULTS_OPERATOR` nhận 403 (chỉ có `tournaments.list` và `tournaments.read`).
+- Chi tiết: [online-registration](./online-registration.md#đối-tác-đôi-tự-nhập-p25a) và [câu hỏi đăng ký](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a).
+
+## Giới hạn đã biết
 
 ## Giới hạn đã biết
 

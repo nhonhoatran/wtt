@@ -3,6 +3,31 @@
 > Cập nhật: 2026-12-01. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-01 — W4 nhóm M và P26a: giao diện thanh toán, đối tác đôi tự nhập (API), câu hỏi đăng ký và xuất Excel (API) (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `ba55221` (P24a), `f4f9b9e` (P24b), `ac05528` (P25a), `61bae2c` (P26a). Nhóm K, L, M xong. Nhóm N còn P25b (giao diện đối tác); nhóm O (P26b, giao diện câu hỏi) chưa làm. Chi tiết: [registration-payments](./registration-payments.md), [online-registration](./online-registration.md).
+
+### Thêm
+- **Thẻ thanh toán trên `/account`** (`ba55221`, P24a): "Lệ phí", trạng thái, hạn, số tài khoản và nội dung chuyển khoản có nút sao chép, mã QR VietQR vẽ trên server (`lean-qr`), form ảnh biên lai (trình duyệt thu nhỏ, dưới 1 MiB), các trạng thái quá hạn, hoàn tiền và hết hạn. Dòng lệ phí trên form đăng ký.
+- **Hộp thanh toán trong admin** (`f4f9b9e`, P24b): cột "Thanh toán", các nút "Đã nhận tiền", "Hủy xác nhận", "Đã hoàn tiền" (có xác nhận), bộ lọc thanh toán, ô tìm theo mã chuyển khoản trên toàn giải, xem trước biên lai, lệ phí trong form nội dung và hạn đóng tiền trong form giải, nhóm cài đặt "Thanh toán".
+- **Đối tác đôi tự nhập** (`ac05528`, P25a, API): đăng ký đôi có đối tác chưa có hồ sơ (`partner`, kèm `consent`). Admin xem đề xuất và ứng viên trùng (`GET …/partner-review`), duyệt bằng `playerId` hoặc `create` (cần `players.create`). Migration `20261201130000_add_registration_proposed_partner`.
+- **Câu hỏi đăng ký, đáp án và xuất Excel** (`61bae2c`, P26a, API): tối đa 10 câu hỏi mỗi giải; đáp án kiểm khi gửi; người đăng ký và BTC xem đáp án; `GET /admin/exports/registrations` xuất xlsx theo nội dung, ghi audit `registration.export`. Migration `20261201140000_add_registration_questions`.
+
+### Đổi
+- [registration-payments](./registration-payments.md): thêm giao diện người xem và admin, rollback của hai migration mới, ghi chú migration có khóa `ACCESS EXCLUSIVE`.
+- [online-registration](./online-registration.md): mục đối tác tự nhập, câu hỏi và xuất Excel, ký tự an toàn; known limit #1 đã giải quyết ở API, thêm #11 và #12.
+- [public-site](./public-site.md), [auth-and-rbac](./auth-and-rbac.md), [architecture-data-and-media](./architecture-data-and-media.md), [deployment-guide](./deployment-guide.md), [cache-revalidation](./cache-revalidation.md): route, quyền, audit, migration và tag cache mới.
+- Mọi chuỗi an toàn (tên, CLB, đáp án, chủ tài khoản) dùng chung `isSafeText`, gồm cả ký tự surrogate đơn và U+FFFE/U+FFFF.
+
+### Breaking và lưu ý
+- Ba migration W4 có trên `main` và deploy cùng nhau sau cổng W4, ngoài giờ thi đấu. Migration `20261201140000` giữ khóa `ACCESS EXCLUSIVE` ngắn trên `Event` và `Registration` khi quét CHECK.
+- **Trên `main`, admin duyệt đơn có đối tác tự nhập trả 409 `PARTNER_DECISION_REQUIRED`**, vì giao diện chưa gửi `partner`. Giao diện người gửi nhập đối tác (P25b) cũng chưa có.
+- Câu hỏi đăng ký chưa có giao diện nhập (P26b). Xuất Excel chưa có nút trên admin, chỉ gọi được qua API. Nhật ký admin chưa có nhãn cho `registration.export`.
+- Đôi có đối tác tự nhập: giới tính và ngày sinh của đối tác vẫn còn khi đơn không được quyết định (W8).
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main` (HEAD `3672029`). Lần cập nhật này không chạy test, không chạy repomix, không chạy `validate-docs.cjs`. Kiểm liên kết và anchor bằng script tạm rồi xóa. Báo cáo: `plans/261130-0948-match-day-hardening-and-feature-program/reports/docs-manager-261201-w4-group-mn-docs.md`.
+
 ## 2026-12-01 — W4 đăng ký có lệ phí, nhóm K và L: schema thanh toán, API người xem và admin, quét hết hạn (đã commit)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (nhóm K: phase 23a; nhóm L: phase 23b, 23c, 23d). Commit: `f035df1` (23a), `252953d` (23b), `255acec` (23c), `268cd8e` (23d). Nhóm M đến O (24a–26b) chưa làm. Chi tiết: [registration-payments](./registration-payments.md).

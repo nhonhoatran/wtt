@@ -417,9 +417,11 @@ Số liệu production còn mở (pooler, `max_connections`, số replica API) g
 | Migration | Tác dụng | Thời điểm | Rollback |
 |---|---|---|---|
 | `20261201120000_add_registration_payments` | Thêm 11 cột trên `Registration` (lệ phí, mã chuyển khoản, hạn, xác nhận, biên lai, hoàn tiền, lý do hủy), `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, 2 index và 8 CHECK. Không đổi dữ liệu cũ: mọi đăng ký cũ có `feeVnd` = 0 | Chạy ngoài giờ thi đấu. Khóa ngắn trên `Event`, `Registration` và `SubEvent` | SQL đầy đủ ở [vận hành thanh toán](./registration-payments.md#rollback). Chỉ dùng khi chưa có khoản đóng tiền hoặc biên lai nào |
+| `20261201130000_add_registration_proposed_partner` | Thêm 4 cột nullable trên `Registration` (đối tác tự nhập) và CHECK `Registration_partner_shape_check`. Không đổi dữ liệu cũ | Ngoài giờ thi đấu. Khóa ngắn trên `Registration` | SQL ở [vận hành thanh toán](./registration-payments.md#rollback). Mất tên đối tác đã lưu |
+| `20261201140000_add_registration_questions` | Thêm `Event.registrationQuestions` (JSONB, mặc định `[]`), `Registration.answers` (JSONB, `NULL`) và 2 CHECK mảng tối đa 10. Không đổi dữ liệu cũ | Ngoài giờ thi đấu: CHECK giữ khóa `ACCESS EXCLUSIVE` trên `Event` và `Registration` khi quét bảng | SQL ở [vận hành thanh toán](./registration-payments.md#rollback). Mất mọi đáp án đã lưu |
 
-- Ba migration W4 (P23a, P25a, P26a) deploy cùng lúc sau cổng W4, không tách. Trên `main` hiện chỉ có file đầu tiên.
-- Thứ tự deploy: migration, rồi api và worker. Client và admin chưa có màn thanh toán, nên chỉ api và worker dùng các cột mới.
+- Ba migration W4 (P23a, P25a, P26a) đã có trên `main` và deploy cùng lúc sau cổng W4, không tách.
+- Thứ tự deploy: migration, rồi api và worker, rồi client và admin. Client và admin đã có giao diện thanh toán (P24a, P24b) và chỉ gọi route API mới.
 - Trước sự kiện có phí đầu tiên, làm các bước của chủ sở hữu ở [vận hành thanh toán](./registration-payments.md#trước-sự-kiện-có-lệ-phí-đầu-tiên-chủ-sở-hữu): cấu hình tài khoản nhận, quét QR bằng ba ứng dụng ngân hàng, đối chiếu 12 BIN.
 - Proxy phía trước API: route `PUT …/registrations/:id/receipt` nhận body tối đa 1 MiB (1 048 576 byte). Mọi lớp proxy phải cho phép tối thiểu mức này cho route đó. Repo không có cấu hình proxy cho `/api/v1/public/`, nên giá trị thật nằm ở Traefik của Dokploy và chưa kiểm trên staging.
 

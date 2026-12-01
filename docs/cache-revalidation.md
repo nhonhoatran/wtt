@@ -143,7 +143,7 @@ Bảng dưới đây liệt kê route theo mutation (cột "route") và theo lý
 | `entry.create` | `POST /admin/sub-events/:id/entries`, `POST /admin/registrations/:id/approve` (duyệt đăng ký trực tuyến) |
 | `entry.update` | `PATCH /admin/entries/:id` |
 | `entry.bulk` | `POST /admin/entries/bulk` |
-| `player.create` | `POST /admin/players`, `POST /admin/player-claims/:id/create-player` (VĐV riêng tư, `noindex`) |
+| `player.create` | `POST /admin/players`, `POST /admin/player-claims/:id/create-player`, `POST /admin/registrations/:id/approve` khi body có `partner: { create }` (VĐV riêng tư, `noindex`; tag được gửi khi approve tạo VĐV, không gửi khi approve chỉ gắn `playerId`) |
 | `player.update` | `PATCH /admin/players/:id` |
 | `player.merge` | `POST /admin/players/merge` |
 | `tier.write` | `POST /admin/tiers`, `PATCH /admin/tiers/:id`, `DELETE /admin/tiers/:id` |

@@ -246,6 +246,7 @@ Giữ dạng env (chốt trong plan phase 04):
   - trên `Registration`: `Registration_fee_check`, `Registration_payment_shape_check`, `Registration_paid_by_check`, `Registration_refund_check`, `Registration_receipt_check`, `Registration_cancel_reason_check`;
   - trên `SubEvent` và `Event`: `SubEvent_entry_fee_check`, `Event_payment_deadline_check`.
   - Index: `Registration_paymentCode_key` (unique) và `Registration_status_paymentDueAt_idx`. Chi tiết: [registration-payments](./registration-payments.md#mô-hình-dữ-liệu).
+- **Đối tác tự nhập và câu hỏi (W4, P25a, P26a):** CHECK `Registration_partner_shape_check` (migration `20261201130000_add_registration_proposed_partner`); `Registration_answers_array_check` và `Event_registrationQuestions_array_check` (migration `20261201140000_add_registration_questions`). Chi tiết: [online-registration](./online-registration.md#đối-tác-đôi-tự-nhập-p25a).
 - Không sửa migration đã áp dụng ở bất kỳ môi trường nào. Sai thì tạo migration mới.
 - Migration được track trong git. Danh sách migration đi kèm image: `packages/db/src/migration-state.ts` (`listBundledMigrations`).
 - Kiểm tra migration chờ áp dụng: `findPendingMigrations(prisma)` trong `@kamito/db`. API dùng hàm này lúc boot và ở `/api/v1/health/ready`.

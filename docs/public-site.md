@@ -358,6 +358,43 @@ Quy tắc:
 
 Trạng thái tại 2026-11-29: đã gắn vào trang. `account/page.tsx` có `MyPlayersSection` và `MyRegistrationsSection` dưới `AccountPanel`. `account/register/[eventSlug]/page.tsx` dựng `RegistrationForm`. `EventRegistrationCta` nằm trên trang giải, sau `SubEventCards`.
 
+### Thanh toán đăng ký (W4, P24a)
+
+Thẻ thanh toán nằm dưới mỗi đăng ký có lệ phí trong `MyRegistrationsSection` (`components/account/registration-payment-panel.tsx`). Đăng ký miễn phí không có khối này. Quy tắc API và trạng thái: [registration-payments](./registration-payments.md#giao-diện-người-xem-p24a).
+
+**Nội dung theo trạng thái** (`payment.state`, và `cancelReason`):
+
+| Trạng thái | Hiển thị |
+|---|---|
+| Mọi đăng ký có lệ phí | "Lệ phí: {số tiền}" kèm nhãn: Chờ chuyển khoản, Đã thanh toán, Chờ hoàn tiền, Đã hoàn tiền |
+| `AWAITING`, còn hạn | "Chuyển khoản trước {giờ}", khối chuyển khoản, mã QR, form ảnh biên lai. "Đã gửi ảnh lúc {giờ}" nếu đã gửi |
+| `AWAITING`, quá hạn, chưa gửi ảnh | "Đã hết hạn chuyển khoản." |
+| `AWAITING`, quá hạn, đã gửi ảnh | "Đã gửi ảnh lúc {giờ}. BTC sẽ đối chiếu và xác nhận." |
+| `AWAITING`, không có `transfer` | "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức." |
+| `PAID` | "Đã thanh toán lúc {giờ}" |
+| `REFUND_NEEDED` | "BTC sẽ hoàn lại {số tiền}." |
+| `REFUNDED` | "BTC đã hoàn tiền." |
+| `cancelReason` = `PAYMENT_EXPIRED` | "Đã hủy vì hết hạn chuyển khoản." |
+
+"Quá hạn" được tính trên màn hình theo `dueAt` và giờ hiện tại, cùng với cờ của API, nên hai đồng hồ không lệch nhau.
+
+**Khối chuyển khoản:** `<dl>` gồm Ngân hàng, Số tài khoản, Chủ tài khoản và Nội dung chuyển khoản. Số tài khoản và nội dung có nút "Sao chép". Bấm thì thử Clipboard API trước, rồi `execCommand('copy')` trên một textarea tạm. Thành công hiện "Đã sao chép" trong 3 giây. Cả hai cách đều lỗi thì hiện cảnh báo "Không sao chép được. Hãy sao chép thủ công.".
+
+**Mã QR:** VietQR được vẽ trên server bằng `lean-qr` (phiên bản pin chính xác, `apps/client/package.json`), thành SVG nội tuyến. Không gọi dịch vụ ảnh bên ngoài. Dưới 768 px có gợi ý "Chụp màn hình mã QR rồi mở trong ứng dụng ngân hàng."; từ 768 px QR nằm cạnh phần chi tiết và gợi ý được ẩn.
+
+**Form biên lai:** "Ảnh chuyển khoản (không bắt buộc)", chỉ JPEG, PNG hoặc WEBP. Nút "Gửi ảnh" tắt tới khi chọn ảnh. Trình duyệt vẽ lại ảnh trước khi gửi:
+- cạnh dài tối đa 1600 px, JPEG chất lượng 0,82; nếu vẫn trên 900 000 byte thì thử 1280 px và chất lượng 0,70;
+- xoay theo hướng ảnh (EXIF) và bỏ hết EXIF, kể cả vị trí chụp;
+- ảnh không giải mã được (ví dụ HEIC) thì báo lỗi, không gửi.
+
+Ảnh được gửi một lần, `Content-Length` do trình duyệt đặt. Ảnh mới thay ảnh cũ. Sau khi gửi thành công, form được xóa và trang làm mới. Gợi ý dưới ô chọn ảnh: "Chỉ BTC xem ảnh này. Gửi ảnh trước hạn để giữ đăng ký trong lúc BTC đối chiếu."
+
+**Hộp xác nhận hủy:** đã thanh toán thì cảnh báo BTC sẽ hoàn tiền sau. Đã gửi ảnh (còn `AWAITING`) thì hướng dẫn liên hệ BTC để được hoàn tiền. Còn lại là hộp thường.
+
+**Dòng lệ phí trong form đăng ký:** "Lệ phí: {số tiền} / VĐV" hoặc "/ cặp", kèm "chuyển khoản trong {giờ} giờ". Chỉ hiện khi nội dung đã chọn có phí. Giải không hiện lệ phí ở trang công khai.
+
+**Thẻ yêu cầu nhận hồ sơ** ghi các giá trị đã gửi dưới dạng `<dl>`, giống khối thanh toán.
+
 ## Tự làm mới và bảng TV (W3, P18)
 
 Nguồn: `apps/client/src/components/common/auto-refresh.tsx`, `apps/client/src/components/events/event-shell.tsx`, `apps/client/src/app/[locale]/events/[slug]/board/page.tsx`, `apps/client/src/components/schedule/venue-board.tsx`, `apps/client/src/components/schedule/venue-board-model.ts`, `apps/client/src/app/[locale]/global.css`.
