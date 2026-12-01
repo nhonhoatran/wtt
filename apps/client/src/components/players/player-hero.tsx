@@ -4,6 +4,7 @@ import type { Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { pickLocalized } from '../../i18n/pick-localized';
 import { initialsOf } from '../common/initials-avatar';
+import { FollowPlayerButton } from './follow-player-button';
 import { PlayerHeroStats } from './player-hero-stats';
 import styles from './players.module.css';
 
@@ -31,6 +32,7 @@ export function PlayerHero({ player, locale, t }: { player: PublicPlayerProfile;
           <div className={styles.heroSide}>
             <PlayerHeroStats player={player} locale={locale} t={t} />
             {top && <Link className={styles.rankLink} href={`/${locale}/rankings/${top.list.code}?${new URLSearchParams({ q: player.name.slice(0, PUBLIC_SEARCH_MAX_LENGTH) })}`}>{t.profile.viewRanking}</Link>}
+            <FollowPlayerButton slug={player.slug} name={name} label={t.profile.follow} />
           </div>
         </div>
       </div>

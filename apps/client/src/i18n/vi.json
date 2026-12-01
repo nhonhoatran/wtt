@@ -389,8 +389,11 @@
     "doublesRank": "Hạng đôi",
     "noRank": "Chưa có hạng",
     "filteredEmpty": "Không có vận động viên nào khớp bộ lọc.",
+    "followedTitle": "VĐV đang theo dõi",
     "profile": {
       "back": "Danh sách vận động viên",
+      "upcoming": "Trận kế tiếp",
+      "follow": "Theo dõi",
       "currentRanks": "Thứ hạng hiện tại",
       "bio": "Tiểu sử",
       "results": "Kết quả thi đấu",

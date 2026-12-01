@@ -4,6 +4,7 @@ import { PUBLIC_SEARCH_MAX_LENGTH } from '@kamito/shared';
 import { EmptyState } from '../../../components/common/empty-state';
 import { FilterForm } from '../../../components/common/filter-form';
 import { PaginationLinks } from '../../../components/common/pagination-links';
+import { FollowedPlayersChips } from '../../../components/players/followed-players-chips';
 import { PlayerTable } from '../../../components/players/player-table';
 import { format, getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
@@ -40,6 +41,7 @@ export default async function PlayersPage({ params, searchParams }: PlayersProps
   return (
     <main id="content" className="container">
       <h1 className="page-title">{t.players.title}</h1>
+      <FollowedPlayersChips locale={locale} label={t.players.followedTitle} />
       <FilterForm action={base} label={t.players.filters} t={t.common} fields={[
         { kind: 'search', name: 'q', label: t.players.search, value: selected.get('q') ?? '', maxLength: PUBLIC_SEARCH_MAX_LENGTH },
         { kind: 'select', name: 'gender', label: t.players.gender, value: selected.get('gender') ?? '', options: ['MALE', 'FEMALE'].map((gender) => ({ value: gender, label: t.players.genders[gender as 'MALE' | 'FEMALE'] })) },

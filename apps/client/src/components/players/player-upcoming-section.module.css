@@ -1,0 +1,1 @@
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }

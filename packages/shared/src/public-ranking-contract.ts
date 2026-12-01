@@ -112,6 +112,11 @@ export interface PublicPlayerResults {
   total: number;
 }
 
+/** LIVE and next scheduled public matches of one player, LIVE first (max 3). */
+export interface PublicPlayerUpcoming {
+  items: PublicPlayerResult[];
+}
+
 export interface PublicEventRankingPoints {
   items: {
     subEvent: PublicCoded;

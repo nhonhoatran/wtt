@@ -21,6 +21,7 @@ import {
   type PublicPlayerProfile,
   type PublicPlayerRedirect,
   type PublicPlayerResults,
+  type PublicPlayerUpcoming,
   type PublicEventRankingPoints,
   type PublicArticle,
   type PublicArticleList,
@@ -107,6 +108,12 @@ export const getPlayerProfile = cache((slug: string) =>
 
 export const getPlayerResults = cache((slug: string, query = '') =>
   publicGet<PublicPlayerResults>(`/players/${slug}/results${query}`, {
+    tags: [tags.player(slug), tags.players(), tags.events(), tags.settings()], policy: 'matchday',
+  }),
+);
+
+export const getPlayerUpcoming = cache((slug: string) =>
+  publicGet<PublicPlayerUpcoming>(`/players/${slug}/upcoming`, {
     tags: [tags.player(slug), tags.players(), tags.events(), tags.settings()], policy: 'matchday',
   }),
 );

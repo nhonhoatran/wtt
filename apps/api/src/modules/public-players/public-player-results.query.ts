@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { publicPlayerIdFromSlug, tournamentSettings, type PublicPlayerResults } from '@kamito/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { pageWindow, parsePublicPage } from '../public-scope/public-query-params.js';
-import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard } from '../public-competition/public-match.serializer.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { PUBLIC_PROFILE_WHERE } from './public-players.query.js';
+import { PUBLIC_PLAYER_MATCH_SELECT, toPublicPlayerMatch } from './public-player-matches.js';
 import { publicPlayerResultsWhere } from './public-player-results-where.js';
 
 @Injectable()
@@ -21,16 +21,12 @@ export class PublicPlayerResultsQuery {
     const [rows, total] = await Promise.all([
       this.prisma.match.findMany({
         where,
-        select: { ...PUBLIC_MATCH_CARD_SELECT, officialAt: true, event: { select: { slug: true, name: true, nameEn: true, timezone: true } } },
+        select: PUBLIC_PLAYER_MATCH_SELECT,
         orderBy: [{ officialAt: { sort: 'desc', nulls: 'last' } }, { eventId: 'asc' }, { matchNo: 'desc' }],
         ...pageWindow(page, pageSize),
       }),
       this.prisma.match.count({ where }),
     ]);
-    return { items: rows.map((row) => ({
-      ...toPublicMatchCard(row),
-      event: { slug: row.event.slug, name: row.event.name, nameEn: row.event.nameEn, timezone: row.event.timezone },
-      officialAt: row.officialAt?.toISOString() ?? null,
-    })), page, pageSize, total };
+    return { items: rows.map(toPublicPlayerMatch), page, pageSize, total };
   }
 }

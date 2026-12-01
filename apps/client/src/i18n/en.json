@@ -389,8 +389,11 @@
     "doublesRank": "Doubles rank",
     "noRank": "Unranked",
     "filteredEmpty": "No players match these filters.",
+    "followedTitle": "Players you follow",
     "profile": {
       "back": "All players",
+      "upcoming": "Next matches",
+      "follow": "Follow",
       "currentRanks": "Current rankings",
       "bio": "Biography",
       "results": "Match results",
