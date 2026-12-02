@@ -1,3 +1,4 @@
+import { THIRD_PLACE_ROUND_CODE } from '@kamito/shared';
 import type { RoundStyle } from './types.js';
 
 const NAMED_ROUNDS: Record<number, string> = { 2: 'F', 4: 'SF', 8: 'QF' };
@@ -22,9 +23,11 @@ export type RoundCodeInfo =
   | { kind: 'QF'; n: number }
   | { kind: 'R'; n: number } // n = slots playing in the round (F 2, SF 4, QF 8, R16 16...)
   | { kind: 'QUAL'; fromFinal: number } // QF-1 is the qualifying decider
-  | { kind: 'GR'; n: number }; // group matchday
+  | { kind: 'GR'; n: number } // group matchday
+  | { kind: 'THIRD_PLACE' }; // match between the semifinal losers
 
 const NAMED_KINDS: Record<string, RoundCodeInfo> = {
+  [THIRD_PLACE_ROUND_CODE]: { kind: 'THIRD_PLACE' },
   F: { kind: 'F', n: 2 },
   SF: { kind: 'SF', n: 4 },
   QF: { kind: 'QF', n: 8 },
@@ -34,7 +37,7 @@ const KNOCKOUT_PATTERN = new RegExp(`^R(${POSITIVE_INT})$`);
 const QUALIFYING_PATTERN = new RegExp(`^QF-(${POSITIVE_INT})$`);
 const GROUP_PATTERN = new RegExp(`^GR(${POSITIVE_INT})$`);
 
-/** Exact inverse of the three generators above; anything they cannot have produced returns null. */
+/** Exact inverse of the three generators above plus the fixed third-place code; anything else returns null. */
 export function describeRoundCode(code: string): RoundCodeInfo | null {
   const named = Object.hasOwn(NAMED_KINDS, code) ? NAMED_KINDS[code] : undefined;
   if (named) return { ...named } as RoundCodeInfo;

@@ -7,7 +7,9 @@ export type PublicDrawKind = (typeof PUBLIC_DRAW_KINDS)[PublicDrawKindParam];
 export type PublicSideSource =
   | { type: 'WINNER_OF'; matchNo: number }
   | { type: 'QUALIFIER'; index: number }
-  | { type: 'GROUP_PLACE'; group: string; place: number };
+  | { type: 'GROUP_PLACE'; group: string; place: number }
+  | { type: 'LOSER_OF'; matchNo: number }
+  | { type: 'BEST_PLACED'; place: number; index: number };
 
 export interface PublicPlayerName {
   name: string;
@@ -62,6 +64,8 @@ export interface PublicBracketRound {
 export interface PublicBracketSection {
   section: number;
   rounds: PublicBracketRound[];
+  /** The 3P round, kept out of `rounds`. */
+  thirdPlace: PublicBracketRound | null;
 }
 
 export interface PublicBracket {

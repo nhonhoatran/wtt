@@ -4,16 +4,18 @@
  * (scopeKey, roundNumber, orderInRound) -- both 1-based.
  */
 
-export type PositionSource = 'ENTRY' | 'BYE' | 'QUALIFIER' | 'GROUP_PLACE';
+export type PositionSource = 'ENTRY' | 'BYE' | 'QUALIFIER' | 'GROUP_PLACE' | 'BEST_PLACED';
 
 /** Placeholder that a bracket position or a match side waits for. */
 export type PlaceholderRef =
   | { type: 'QUALIFIER'; index: number }
-  | { type: 'GROUP_PLACE'; group: string; place: number };
+  | { type: 'GROUP_PLACE'; group: string; place: number }
+  | { type: 'BEST_PLACED'; place: number; index: number };
 
 export type SideSource =
   | PlaceholderRef
-  | { type: 'WINNER_OF'; scopeKey: string; roundNumber: number; orderInRound: number };
+  | { type: 'WINNER_OF'; scopeKey: string; roundNumber: number; orderInRound: number }
+  | { type: 'LOSER_OF'; scopeKey: string; roundNumber: number; orderInRound: number };
 
 export interface DrawEntry {
   id: string;
@@ -61,6 +63,8 @@ export interface MatchData {
   side1Source: SideSource | null;
   side2Source: SideSource | null;
   next?: MatchTarget;
+  /** Semifinal of a draw with a third-place match. */
+  loserNext?: MatchTarget;
   /** BYE matches are born finished: status OFFICIAL, resultType BYE, winner already advanced. */
   bye?: { winnerSide: 1 | 2 };
   status: 'SCHEDULED' | 'OFFICIAL';

@@ -43,7 +43,7 @@ describe('public groups and entries API (real Postgres)', () => {
     const standing = ['groups[].standings', 'groups[].standings[].side', ...ENTRY_ITEM_KEYS.map((k) => `groups[].standings[].side.${k}`), ...STANDING_KEYS.filter((k) => k !== 'side').map((k) => `groups[].standings[].${k}`)];
     const expected = [
       ...EVENT_KEYS, ...SUB_EVENT_KEYS,
-      'groups', 'groups[].code', ...standing,
+      'bestPlaced', 'groups', 'groups[].code', ...standing,
       // Group fixture matches have no games yet, so no games[] element keys can appear.
       ...MATCH_CARD_KEYS.filter((k) => !k.startsWith('games[]')).map((k) => `groups[].matches[].${k}`),
       'groups[].matches',

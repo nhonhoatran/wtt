@@ -81,6 +81,7 @@ export class PublicGroupsQuery {
           .sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER)),
         matches: cards.filter((m) => m.groupCode === group.code),
       })),
+      bestPlaced: null,
     };
   }
 }

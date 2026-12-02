@@ -13,6 +13,8 @@ const match = (id: string, over: Partial<ImpactMatch> = {}): ImpactMatch => ({
   side2EntryId: null,
   nextMatchId: null,
   nextMatchSide: null,
+  loserNextMatchId: null,
+  loserNextMatchSide: null,
   ...over,
 });
 const official = (id: string, over: Partial<ImpactMatch> = {}) => match(id, { status: 'OFFICIAL', resultType: 'NORMAL', winnerSide: 1, ...over });

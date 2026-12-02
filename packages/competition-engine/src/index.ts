@@ -3,6 +3,7 @@ export * from './bracket-size.js';
 export * from './round-codes.js';
 export * from './seeded-random.js';
 export * from './seed-positions.js';
+export * from './bracket-regions.js';
 export * from './bye-allocation.js';
 export * from './derive-matches.js';
 export * from './knockout-generator.js';

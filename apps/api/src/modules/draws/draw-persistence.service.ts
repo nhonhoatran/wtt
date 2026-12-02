@@ -91,11 +91,15 @@ export class DrawPersistenceService {
       side2Source: toStoredSource(m.side2Source, matchNoOf),
       nextMatchId: m.next ? ids.get(key({ scopeKey: m.scopeKey, ...m.next })) : undefined,
       nextMatchSide: m.next?.side,
+      loserNextMatchId: m.loserNext ? ids.get(key({ scopeKey: m.scopeKey, ...m.loserNext })) : undefined,
+      loserNextMatchSide: m.loserNext?.side,
       status: m.status,
       resultType: m.bye ? 'BYE' : undefined,
       winnerSide: m.bye?.winnerSide,
     }));
-    await insertChunked(data, (rows) => tx.match.createMany({ data: rows }));
+    // Link targets (later rounds, the third-place match) come after their sources in plan order and the FKs are not
+    // deferrable, so insert back to front: a link never points into a chunk that is not stored yet.
+    await insertChunked([...data].reverse(), (rows) => tx.match.createMany({ data: rows }));
     return { matchCount: data.length };
   }
 }

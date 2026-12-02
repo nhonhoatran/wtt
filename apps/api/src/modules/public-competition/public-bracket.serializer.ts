@@ -78,6 +78,8 @@ export function toPublicSource(raw: Prisma.JsonValue | null): PublicSideSource |
   if (raw.type === 'WINNER_OF' && isInt(raw.matchNo)) return { type: 'WINNER_OF', matchNo: raw.matchNo };
   if (raw.type === 'QUALIFIER' && isInt(raw.index)) return { type: 'QUALIFIER', index: raw.index };
   if (raw.type === 'GROUP_PLACE' && typeof raw.group === 'string' && isInt(raw.place)) return { type: 'GROUP_PLACE', group: raw.group, place: raw.place };
+  if (raw.type === 'LOSER_OF' && isInt(raw.matchNo)) return { type: 'LOSER_OF', matchNo: raw.matchNo };
+  if (raw.type === 'BEST_PLACED' && isInt(raw.place) && isInt(raw.index)) return { type: 'BEST_PLACED', place: raw.place, index: raw.index };
   return null;
 }
 
@@ -103,7 +105,7 @@ function toMatch(m: MatchRow, format: ScoreFormat): PublicBracketMatch {
 export function toPublicBracket(subEvent: SubEventRow, draw: DrawRow, rounds: RoundRow[]): PublicBracket {
   const sections = new Map<number, PublicBracketSection>();
   for (const round of rounds) {
-    const section = sections.get(round.section) ?? { section: round.section, rounds: [] };
+    const section = sections.get(round.section) ?? { section: round.section, rounds: [], thirdPlace: null };
     const format = pickMatchFormat(round, draw, subEvent);
     section.rounds.push({ code: round.code, number: round.number, matches: round.matches.map((m) => toMatch(m, format)) });
     sections.set(round.section, section);

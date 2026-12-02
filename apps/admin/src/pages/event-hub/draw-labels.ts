@@ -61,6 +61,7 @@ export function roundTitle(code: string, number?: number, options: { inSection?:
   if (info.kind === 'QF') return 'Tứ kết';
   if (info.kind === 'R') return `Vòng ${info.n}`;
   if (info.kind === 'GR') return `Lượt ${info.n}`;
+  if (info.kind === 'THIRD_PLACE') return 'Tranh hạng Ba';
   const prefix = options.inSection ? '' : 'Vòng loại · ';
   if (info.fromFinal === 1) return `${prefix}Lượt quyết định`;
   return number ? `${prefix}Lượt ${number}` : 'Vòng loại';
@@ -69,7 +70,9 @@ export function roundTitle(code: string, number?: number, options: { inSection?:
 export function sideSourceLabel(source: SideSource | null): string {
   if (!source) return 'Chờ xác định';
   if (source.type === 'WINNER_OF') return `Thắng #${source.matchNo}`;
+  if (source.type === 'LOSER_OF') return `Thua #${source.matchNo}`;
   if (source.type === 'QUALIFIER') return `Suất vòng loại ${source.index}`;
+  if (source.type === 'BEST_PLACED') return `${source.place === 2 ? 'Nhì bảng' : `Hạng ${source.place}`} tốt nhất #${source.index}`;
   const place = source.place === 1 ? 'Nhất' : source.place === 2 ? 'Nhì' : `Hạng ${source.place}`;
   return `${place} bảng ${source.group}`;
 }

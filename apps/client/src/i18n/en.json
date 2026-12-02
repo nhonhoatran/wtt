@@ -41,14 +41,18 @@
       "R": "Round of {n}",
       "QUAL_FINAL": "Qualifying final",
       "QUAL": "Round {n}",
-      "GR": "Matchday {n}"
+      "GR": "Matchday {n}",
+      "THIRD": "Third-place match"
     },
     "source": {
       "WINNER_OF": "Winner of match {matchNo}",
+      "LOSER_OF": "Loser of match {matchNo}",
       "QUALIFIER": "Q{index}",
       "GROUP_PLACE_1": "Group {group} winner",
       "GROUP_PLACE_2": "Group {group} runner-up",
       "GROUP_PLACE_N": "Group {group} #{place}",
+      "BEST_PLACED_2": "Best runner-up #{index}",
+      "BEST_PLACED_N": "Best place-{place} #{index}",
       "TBD": "To be decided"
     },
     "bye": "Bye",

@@ -20,6 +20,8 @@ const MATCH_SELECT = {
   side2EntryId: true,
   nextMatchId: true,
   nextMatchSide: true,
+  loserNextMatchId: true,
+  loserNextMatchSide: true,
   drawId: true,
   section: true,
   orderInRound: true,

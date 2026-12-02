@@ -19,7 +19,7 @@ describe('round codes', () => {
     for (let exp = 1; exp <= 10; exp++) {
       const n = 2 ** exp;
       const info = describeRoundCode(knockoutRoundCode(n));
-      expect(info && info.kind !== 'QUAL' ? info.n : null).toBe(n);
+      expect(info && (info.kind === 'F' || info.kind === 'SF' || info.kind === 'QF' || info.kind === 'R') ? info.n : null).toBe(n);
     }
     expect(describeRoundCode('F')?.kind).toBe('F');
     expect(describeRoundCode('R16')).toEqual({ kind: 'R', n: 16 });
@@ -29,6 +29,12 @@ describe('round codes', () => {
 
   it.each(['', 'R', 'R0', 'R01', 'R24', 'R8', 'QF-0', 'QF-01', 'GR0', 'gr1', 'QF1', 'constructor'])('rejects %j', (code) => {
     expect(describeRoundCode(code)).toBeNull();
+  });
+
+  it('reads the third-place code and keeps it distinct from other codes', () => {
+    expect(describeRoundCode('3P')).toEqual({ kind: 'THIRD_PLACE' });
+    for (const other of ['3', 'P3', '3p', 'QF-3', 'R3', 'GR3']) expect(describeRoundCode(other)?.kind).not.toBe('THIRD_PLACE');
+    expect(describeRoundCode('QF-1')).toEqual({ kind: 'QUAL', fromFinal: 1 });
   });
 
   it('picks the code by style', () => {

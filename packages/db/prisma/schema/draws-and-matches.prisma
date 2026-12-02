@@ -20,7 +20,10 @@ model Draw {
   seedCount       Int               @default(0)
   qualifierCount  Int?
   groupCount      Int?
+  // 1..4; set on a GROUP draw and on the MAIN draw built from its groups.
   advancePerGroup Int?
+  // GROUP draws: entries of place advancePerGroup+1 that also advance, best across groups first; null = none (never 0).
+  bestPlacedCount Int?
   matchFormatId   String?
   matchFormat     MatchFormat?      @relation(fields: [matchFormatId], references: [id], onDelete: SetNull)
   // Seed of the RNG used to generate the draw; makes a draw reproducible for disputes.
@@ -44,6 +47,7 @@ enum PositionSource {
   BYE
   QUALIFIER
   GROUP_PLACE
+  BEST_PLACED
 }
 
 model BracketPosition {
@@ -55,7 +59,7 @@ model BracketPosition {
   source    PositionSource
   entryId   String?
   entry     Entry?         @relation(fields: [entryId], references: [id], onDelete: Restrict)
-  // {type: 'QUALIFIER', index} | {type: 'GROUP_PLACE', group, place}
+  // {type: 'QUALIFIER', index} | {type: 'GROUP_PLACE', group, place} | {type: 'BEST_PLACED', place, index}
   sourceRef Json?
 
   @@unique([drawId, section, position])
@@ -131,6 +135,11 @@ model Match {
   nextMatch       Match?        @relation("MatchAdvance", fields: [nextMatchId], references: [id], onDelete: SetNull)
   previousMatches Match[]       @relation("MatchAdvance")
   nextMatchSide   Int?
+  // Semifinals of a draw with a third-place match: where the loser goes.
+  loserNextMatchId     String?
+  loserNextMatch       Match?        @relation("MatchLoserAdvance", fields: [loserNextMatchId], references: [id], onDelete: SetNull)
+  previousLoserMatches Match[]       @relation("MatchLoserAdvance")
+  loserNextMatchSide   Int?
   status          MatchStatus   @default(SCHEDULED)
   resultType      ResultType?
   winnerSide      Int?
@@ -163,6 +172,7 @@ model Match {
   @@index([side1EntryId])
   @@index([side2EntryId])
   @@index([nextMatchId])
+  @@index([loserNextMatchId])
   @@index([sessionId, tableId, orderInSession])
   @@index([tableId])
   @@index([eventId, scheduledAt])

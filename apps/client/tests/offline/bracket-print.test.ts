@@ -57,7 +57,7 @@ function fixture(size: number, doubles: boolean): PublicBracket {
   return {
     event: { slug: 'offline-print', name: 'Giải kiểm tra bản in', nameEn: 'Print verification tournament', timezone: 'Asia/Ho_Chi_Minh' },
     subEvent: { code: doubles ? 'MD' : 'MS', name: doubles ? 'Đôi nam' : 'Đơn nam', nameEn: doubles ? "Men's doubles" : "Men's singles" },
-    draw: { kind: 'MAIN', size, publishedAt: null }, availableKinds: ['MAIN'], sections: [{ section: 1, rounds }],
+    draw: { kind: 'MAIN', size, publishedAt: null }, availableKinds: ['MAIN'], sections: [{ section: 1, rounds, thirdPlace: null }],
   };
 }
 

@@ -152,10 +152,10 @@ export const tournamentSettings = {
     key: 'draw.defaultAdvancePerGroup',
     group: 'draw',
     label: 'Số VĐV đi tiếp mỗi bảng (mặc định)',
-    description: 'Chỉ hỗ trợ 1 (nhất bảng) hoặc 2 (nhất và nhì bảng).',
+    description: 'Từ 1 (nhất bảng) đến 4 (nhất đến hạng 4).',
     unit: 'VĐV',
     min: 1,
-    max: 2,
+    max: 4,
     defaultValue: 2,
   }),
   defaultQualifierCount: defineNumberSetting({

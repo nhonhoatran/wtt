@@ -12,6 +12,8 @@ export interface ImpactMatch {
   side2EntryId: string | null;
   nextMatchId: string | null;
   nextMatchSide: number | null;
+  loserNextMatchId: string | null;
+  loserNextMatchSide: number | null;
 }
 
 /** A bracket slot of another draw that holds an entry coming from the reopened match's draw. */

@@ -41,14 +41,18 @@
       "R": "Vòng {n}",
       "QUAL_FINAL": "Lượt quyết định",
       "QUAL": "Lượt {n}",
-      "GR": "Lượt {n}"
+      "GR": "Lượt {n}",
+      "THIRD": "Tranh hạng Ba"
     },
     "source": {
       "WINNER_OF": "Thắng trận #{matchNo}",
+      "LOSER_OF": "Thua trận #{matchNo}",
       "QUALIFIER": "Q{index}",
       "GROUP_PLACE_1": "Nhất bảng {group}",
       "GROUP_PLACE_2": "Nhì bảng {group}",
       "GROUP_PLACE_N": "Hạng {place} bảng {group}",
+      "BEST_PLACED_2": "Nhì bảng tốt nhất #{index}",
+      "BEST_PLACED_N": "Hạng {place} tốt nhất #{index}",
       "TBD": "Chờ xác định"
     },
     "bye": "Miễn đấu",

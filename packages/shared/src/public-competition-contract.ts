@@ -61,10 +61,32 @@ export interface PublicGroup {
   matches: PublicMatchCard[];
 }
 
+export interface PublicBestPlacedRow {
+  rank: number;
+  group: string;
+  side: PublicSide;
+  played: number;
+  won: number;
+  lost: number;
+  matchPoints: number;
+  gamesFor: number;
+  gamesAgainst: number;
+  qualified: boolean;
+  byLot: boolean;
+}
+
+export interface PublicBestPlaced {
+  place: number;
+  slots: number;
+  final: boolean;
+  rows: PublicBestPlacedRow[];
+}
+
 export interface PublicGroups {
   event: PublicNamed & { slug: string; timezone: string };
   subEvent: PublicCoded;
   groups: PublicGroup[];
+  bestPlaced: PublicBestPlaced | null;
 }
 
 export const PUBLIC_ENTRY_STAGES = { main: 'MAIN', qualifying: 'QUALIFYING' } as const;

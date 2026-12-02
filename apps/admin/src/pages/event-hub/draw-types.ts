@@ -41,7 +41,7 @@ export interface EntryBrief {
   players: { id: string; fullName: string; club: string | null }[];
 }
 
-export type PositionSource = 'ENTRY' | 'BYE' | 'QUALIFIER' | 'GROUP_PLACE';
+export type PositionSource = 'ENTRY' | 'BYE' | 'QUALIFIER' | 'GROUP_PLACE' | 'BEST_PLACED';
 
 export interface BracketPosition {
   id: string;
@@ -65,8 +65,10 @@ export interface DrawRound {
 
 export type SideSource =
   | { type: 'WINNER_OF'; matchNo: number }
+  | { type: 'LOSER_OF'; matchNo: number }
   | { type: 'QUALIFIER'; index: number }
-  | { type: 'GROUP_PLACE'; group: string; place: number };
+  | { type: 'GROUP_PLACE'; group: string; place: number }
+  | { type: 'BEST_PLACED'; place: number; index: number };
 
 export interface DrawMatch {
   id: string;

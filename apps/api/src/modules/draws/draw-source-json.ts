@@ -3,10 +3,10 @@ import { Prisma } from '@kamito/db';
 
 type MatchRef = { scopeKey: string; roundNumber: number; orderInRound: number };
 
-/** Stored form of a side placeholder: WINNER_OF points at the feeding match by its event-wide matchNo. */
+/** Stored form of a side placeholder: WINNER_OF and LOSER_OF point at the feeding match by its event-wide matchNo. */
 export function toStoredSource(source: SideSource | null, matchNoOf: (ref: MatchRef) => number): Prisma.InputJsonObject | undefined {
   if (!source) return undefined;
-  if (source.type === 'WINNER_OF') return { type: 'WINNER_OF', matchNo: matchNoOf(source) };
+  if (source.type === 'WINNER_OF' || source.type === 'LOSER_OF') return { type: source.type, matchNo: matchNoOf(source) };
   return { ...source };
 }
 

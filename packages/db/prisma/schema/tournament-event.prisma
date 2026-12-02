@@ -76,6 +76,8 @@ model SubEvent {
   nameEn             String?
   format             SubEventFormat
   hasQualifying      Boolean               @default(false)
+  // Knockout adds a match for 3rd place between the semifinal losers.
+  hasThirdPlaceMatch Boolean               @default(false)
   matchFormatId      String
   matchFormat        MatchFormat           @relation(fields: [matchFormatId], references: [id], onDelete: Restrict)
   groupScoringRuleId String?
