@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ImpactCell, ReopenImpact } from '@kamito/competition-engine';
 import type { Prisma } from '@kamito/db';
-import type { UserRoleName } from '@kamito/shared';
+import { canForceReopen } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { MATCH_DETAIL_INCLUDE, type MatchDetailRow } from '../matches/match-result-view.js';
@@ -12,6 +12,7 @@ import { loadMatchLockedAcrossDraws } from './match-lock.js';
 import { applyReopenCells } from './reopen-apply.js';
 import { loadReopenImpact } from './reopen-impact-loader.js';
 import { matchSnapshot } from './match-snapshot.js';
+import type { MatchActor } from './match-write-scope.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
 
@@ -61,7 +62,7 @@ export class MatchReopenService {
     return { data };
   }
 
-  reopen(matchId: string, body: ReopenMatchBody, actor: { role: UserRoleName }) {
+  reopen(matchId: string, body: ReopenMatchBody, actor: MatchActor) {
     return this.runner.run('match.reopen', matchId, async (tx) => {
       const m = await loadMatchLockedAcrossDraws(tx, matchId, body.expectedVersion);
       assertReopenable(m);
@@ -74,12 +75,12 @@ export class MatchReopenService {
         if (fresh.length !== seen.length || fresh.some((id, i) => id !== seen[i])) throw reopenImpactChanged(preview);
       }
       if (forced && !body.force) throw reopenBlocked(preview);
-      if (forced && actor.role !== 'ADMIN') throw forceReopenAdminOnly();
+      if (forced && !canForceReopen(actor.role)) throw forceReopenAdminOnly();
 
       const reset = await applyReopenCells(tx, impact.cells, matches);
       await tx.match.update({
         where: { id: m.id },
-        data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, officialAt: null, officialById: null, version: { increment: 1 } },
+        data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, officialAt: null, officialById: null, amendedAt: null, amendedById: null, umpireUserId: null, version: { increment: 1 } },
       });
       if (m.groupId) await this.standings.recompute(tx, m.groupId);
 

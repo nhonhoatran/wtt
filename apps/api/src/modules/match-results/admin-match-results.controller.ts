@@ -9,6 +9,12 @@ import { MatchProgressService } from './match-progress.service.js';
 import { MatchReopenService } from './match-reopen.service.js';
 import { MatchResultService } from './match-result.service.js';
 import { amendScoresBody, confirmMatchBody, reopenMatchBody, saveProgressBody, versionedMatchBody } from './match-result-dtos.js';
+import type { MatchActor } from './match-write-scope.js';
+
+const actorOf = (req: Request): MatchActor => {
+  const { id, role } = requireAuthContext(req).user;
+  return { id, role };
+};
 
 @Controller('admin/matches')
 export class AdminMatchResultsController {
@@ -22,36 +28,36 @@ export class AdminMatchResultsController {
   @Post(':id/start')
   @HttpCode(200)
   @RequirePermission('matches', 'update')
-  start(@Param('id') id: string, @Body() body: unknown) {
-    return this.results.start(id, parseBody(versionedMatchBody, body).expectedVersion);
+  start(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.results.start(id, parseBody(versionedMatchBody, body).expectedVersion, actorOf(req));
   }
 
   @Post(':id/un-start')
   @HttpCode(200)
   @RequirePermission('matches', 'update')
-  unStart(@Param('id') id: string, @Body() body: unknown) {
-    return this.progress.unStart(id, parseBody(versionedMatchBody, body).expectedVersion);
+  unStart(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.progress.unStart(id, parseBody(versionedMatchBody, body).expectedVersion, actorOf(req));
   }
 
   @Post(':id/save-progress')
   @HttpCode(200)
   @RequirePermission('matches', 'update')
-  saveProgress(@Param('id') id: string, @Body() body: unknown) {
-    return this.progress.saveProgress(id, parseBody(saveProgressBody, body));
+  saveProgress(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.progress.saveProgress(id, parseBody(saveProgressBody, body), actorOf(req));
   }
 
   @Post(':id/confirm')
   @HttpCode(200)
   @RequirePermission('matches', 'confirm')
   confirm(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
-    return this.results.confirm(id, parseBody(confirmMatchBody, body), requireAuthContext(req).user.id);
+    return this.results.confirm(id, parseBody(confirmMatchBody, body), actorOf(req));
   }
 
   @Post(':id/amend-scores')
   @HttpCode(200)
   @RequirePermission('matches', 'amend')
-  amendScores(@Param('id') id: string, @Body() body: unknown) {
-    return this.amendments.amend(id, parseBody(amendScoresBody, body));
+  amendScores(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.amendments.amend(id, parseBody(amendScoresBody, body), actorOf(req));
   }
 
   @Get(':id/reopen-preview')
@@ -65,6 +71,6 @@ export class AdminMatchResultsController {
   @RequirePermission('matches', 'reopen')
   @RequireStepUp()
   reopen(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
-    return this.reopens.reopen(id, parseBody(reopenMatchBody, body), requireAuthContext(req).user);
+    return this.reopens.reopen(id, parseBody(reopenMatchBody, body), actorOf(req));
   }
 }

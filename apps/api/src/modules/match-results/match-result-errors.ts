@@ -35,3 +35,14 @@ export const forceReopenAdminOnly = () =>
 
 export const reopenImpactChanged = (preview: unknown) =>
   new ConflictException({ code: 'REOPEN_IMPACT_CHANGED', message: 'Danh sách trận bị ảnh hưởng đã thay đổi từ lúc xem trước. Xem lại rồi xác nhận lần nữa', preview });
+
+export const matchNotAssigned = () => new ForbiddenException({ code: 'MATCH_NOT_ASSIGNED', message: 'Trận này không được phân cho bạn' });
+
+export const resultTypeNotAllowed = () =>
+  new ForbiddenException({ code: 'RESULT_TYPE_NOT_ALLOWED', message: 'Xử thắng và truất quyền do tổng trọng tài hoặc bàn điều hành quyết định' });
+
+export const checkInNotAllowed = () =>
+  new ForbiddenException({ code: 'CHECK_IN_NOT_ALLOWED', message: 'Trọng tài không điểm danh được. Liên hệ bàn điều hành' });
+
+export const retiredNeedsPlay = () =>
+  new UnprocessableEntityException({ code: 'RETIRED_NEEDS_PLAY', message: 'Chỉ ghi bỏ cuộc khi trận đã đấu. Trận chưa đấu do tổng trọng tài hoặc bàn điều hành xử.' });

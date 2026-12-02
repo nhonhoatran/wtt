@@ -10,6 +10,7 @@ import type { Prisma } from '@kamito/db';
 import type { AmendScoresBody } from './match-result-dtos.js';
 import { amendChangesPlacedRanks, matchStateInvalid, scoreInvalid, winnerChanged } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
+import type { MatchActor } from './match-write-scope.js';
 import { assertResultEditable, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
@@ -25,7 +26,7 @@ export class MatchAmendService {
   ) {}
 
   /** Changes the game scores of an official match without changing who won, so nothing downstream moves. */
-  amend(matchId: string, body: AmendScoresBody) {
+  amend(matchId: string, body: AmendScoresBody, actor: MatchActor) {
     return this.runner.run('match.amend', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, body.expectedVersion);
       if (m.status !== 'OFFICIAL') throw matchStateInvalid('Chỉ sửa tỷ số được trận đã chốt kết quả');
@@ -44,7 +45,7 @@ export class MatchAmendService {
       if (body.games.length) {
         await tx.game.createMany({ data: body.games.map((g, i) => ({ matchId, number: i + 1, score1: g.score1, score2: g.score2 })) });
       }
-      await tx.match.update({ where: { id: m.id }, data: { games1: outcome.games1, games2: outcome.games2, version: { increment: 1 } } });
+      await tx.match.update({ where: { id: m.id }, data: { games1: outcome.games1, games2: outcome.games2, amendedAt: new Date(), amendedById: actor.id, version: { increment: 1 } } });
       if (m.groupId) await this.recomputeGroup(tx, m.groupId, m.subEventId);
 
       await this.audit.record(

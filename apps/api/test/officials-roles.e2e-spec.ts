@@ -51,12 +51,18 @@ describe('officials roles, effective umpire and chief referee field (real Postgr
     await kit.get(`${API}/settings`, cookie).expect(403);
   });
 
-  it('UMPIRE can read matches but cannot start, confirm or check in until 30c adds the per-match scope', async () => {
-    const cookie = await kit.signIn(await createUmpire(kit, 'Ump ReadOnly'));
+  it('UMPIRE starts and confirms only an own match and cannot check in', async () => {
+    const umpire = await createUmpire(kit, 'Ump Scoped');
+    const cookie = await kit.signIn(umpire);
     await kit.get(`${API}/events/${sf.fx.eventId}/matches`, cookie).expect(200);
-    await kit.write('post', `${API}/matches/${tm.matchA}/start`, cookie, { expectedVersion: 0 }).expect(403);
-    await kit.write('post', `${API}/matches/${tm.matchA}/confirm`, cookie, { expectedVersion: 0 }).expect(403);
-    await kit.write('post', `${API}/events/${sf.fx.eventId}/players/${sf.sharedPlayer.id}/check-in`, cookie, { present: true }).expect(403);
+    await setTableUmpire(kit, tm.sessionId, tm.tableA, umpire.id);
+    const denied = await kit.write('post', `${API}/matches/${tm.matchB}/start`, cookie, { expectedVersion: 0 }).expect(403);
+    expect(denied.body.error.code).toBe('MATCH_NOT_ASSIGNED');
+    const noGames = await kit.write('post', `${API}/matches/${tm.matchB}/confirm`, cookie, { expectedVersion: 0, resultType: 'NORMAL', games: [] }).expect(403);
+    expect(noGames.body.error.code).toBe('MATCH_NOT_ASSIGNED');
+    await kit.write('post', `${API}/matches/${tm.matchA}/start`, cookie, { expectedVersion: 0 }).expect(200);
+    const checkIn = await kit.write('post', `${API}/events/${sf.fx.eventId}/players/${sf.sharedPlayer.id}/check-in`, cookie, { present: true }).expect(403);
+    expect(checkIn.body.error.code).toBe('CHECK_IN_NOT_ALLOWED');
   });
 
   it('effectiveUmpires: table umpire, per-match override, OFFICIAL freeze, moved match', async () => {

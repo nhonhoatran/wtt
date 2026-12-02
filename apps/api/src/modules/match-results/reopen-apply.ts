@@ -19,6 +19,10 @@ const RESET_DATA = {
   startedAt: null,
   officialAt: null,
   officialById: null,
+  amendedAt: null,
+  amendedById: null,
+  // The frozen umpire goes with the result: the match follows its table again.
+  umpireUserId: null,
 } as const;
 
 /**

@@ -7,6 +7,7 @@ import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { SaveProgressBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
+import { assertMayWrite, type MatchActor } from './match-write-scope.js';
 import { assertReady, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
@@ -20,9 +21,10 @@ export class MatchProgressService {
   ) {}
 
   /** Undo of a mistaken start: back to SCHEDULED; the saved games are dropped but kept in the audit row. */
-  unStart(matchId: string, expectedVersion: number) {
+  unStart(matchId: string, expectedVersion: number, actor: MatchActor) {
     return this.runner.run('match.unStart', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, expectedVersion);
+      await assertMayWrite(tx, m, actor);
       if (m.status !== 'LIVE') throw matchStateInvalid('Chỉ hủy bắt đầu được trận đang đấu');
       await tx.game.deleteMany({ where: { matchId } });
       await tx.match.update({ where: { id: m.id }, data: { status: 'SCHEDULED', startedAt: null, version: { increment: 1 } } });
@@ -34,9 +36,10 @@ export class MatchProgressService {
     });
   }
 
-  saveProgress(matchId: string, body: SaveProgressBody) {
+  saveProgress(matchId: string, body: SaveProgressBody, actor: MatchActor) {
     return this.runner.run('match.saveProgress', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, body.expectedVersion);
+      await assertMayWrite(tx, m, actor);
       // The first saved game starts a scheduled match; an empty save never does.
       const autoStart = m.status === 'SCHEDULED' && body.games.length > 0;
       if (m.status !== 'LIVE' && !autoStart) throw matchStateInvalid('Chỉ lưu tạm được trận đang đấu');

@@ -8,6 +8,7 @@ import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { ConfirmMatchBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
+import { assertMayWrite, assertResultTypeAllowed, assertRetirementPlayed, umpireToFreeze, type MatchActor } from './match-write-scope.js';
 import { assertReady, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
@@ -20,9 +21,10 @@ export class MatchResultService {
     private readonly standings: GroupStandingsService,
   ) {}
 
-  start(matchId: string, expectedVersion: number) {
+  start(matchId: string, expectedVersion: number, actor: MatchActor) {
     return this.runner.run('match.start', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, expectedVersion);
+      await assertMayWrite(tx, m, actor);
       if (m.status !== 'SCHEDULED') throw matchStateInvalid('Chỉ bắt đầu được trận chưa đấu');
       assertReady(m);
       const warnings = await busyMatchWarnings(tx, m);
@@ -32,15 +34,19 @@ export class MatchResultService {
     });
   }
 
-  confirm(matchId: string, body: ConfirmMatchBody, actorUserId: string) {
+  confirm(matchId: string, body: ConfirmMatchBody, actor: MatchActor) {
     return this.runner.run('match.confirm', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, body.expectedVersion);
+      await assertMayWrite(tx, m, actor);
+      assertResultTypeAllowed(actor.role, body.resultType);
       if (m.status === 'OFFICIAL') throw matchStateInvalid('Trận đã chốt kết quả');
       assertReady(m);
+      if (body.resultType === 'RETIRED') assertRetirementPlayed(actor.role, m, body.games);
       const outcome = validateMatchScore({ games: body.games, format: resolveMatchFormat(m), resultType: body.resultType, winnerSide: body.winnerSide ?? null });
       if (!outcome.valid || !outcome.winnerSide) throw scoreInvalid(outcome.issues);
 
       const now = new Date();
+      const frozenUmpire = await umpireToFreeze(tx, m, actor, body.resultType);
       await tx.game.deleteMany({ where: { matchId } });
       if (body.games.length) {
         await tx.game.createMany({ data: body.games.map((g, i) => ({ matchId, number: i + 1, score1: g.score1, score2: g.score2 })) });
@@ -48,7 +54,7 @@ export class MatchResultService {
       const result = { resultType: body.resultType, winnerSide: outcome.winnerSide, games1: outcome.games1, games2: outcome.games2 };
       await tx.match.update({
         where: { id: matchId },
-        data: { ...result, status: 'OFFICIAL', startedAt: m.startedAt ?? now, officialAt: now, officialById: actorUserId, version: { increment: 1 } },
+        data: { ...result, status: 'OFFICIAL', startedAt: m.startedAt ?? now, officialAt: now, officialById: actor.id, ...(frozenUmpire === undefined ? {} : { umpireUserId: frozenUmpire }), version: { increment: 1 } },
       });
 
       const winnerEntryId = (outcome.winnerSide === 1 ? m.side1EntryId : m.side2EntryId) as string;

@@ -45,11 +45,11 @@ export const PERMISSION_MATRIX: Record<UserRoleName, Partial<Record<PermissionRe
     matches: ['list', 'read', 'update', 'confirm', 'amend'],
     officials: READ_ONLY,
   },
-  // Read-only until 30c: entering and confirming need the per-match scope (assigned matches only) to exist first,
-  // then matches.update and matches.confirm are granted here together with it.
+  // update / confirm are limited to the umpire's own matches by the API (assertMayWrite, MATCH_SCOPE 'assigned'),
+  // and check-in (also matches.update) is refused for this role.
   UMPIRE: {
     tournaments: READ_ONLY,
-    matches: READ_ONLY,
+    matches: ['list', 'read', 'update', 'confirm'],
   },
   CHIEF_REFEREE: {
     tournaments: READ_ONLY,

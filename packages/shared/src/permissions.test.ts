@@ -53,9 +53,9 @@ describe('permission matrix', () => {
 });
 
 describe('officials roles (W6)', () => {
-  it('keeps UMPIRE read-only until the per-match scope exists (30c grants update/confirm)', () => {
-    for (const action of ['list', 'read'] as const) expect(can('UMPIRE', 'matches', action)).toBe(true);
-    for (const action of ['update', 'confirm', 'amend', 'reopen', 'delete'] as const) {
+  it('lets UMPIRE read, update and confirm matches (the API limits it to own matches) but not amend or reopen', () => {
+    for (const action of ['list', 'read', 'update', 'confirm'] as const) expect(can('UMPIRE', 'matches', action)).toBe(true);
+    for (const action of ['amend', 'reopen', 'delete'] as const) {
       expect(can('UMPIRE', 'matches', action)).toBe(false);
     }
     expect(can('UMPIRE', 'tournaments', 'read')).toBe(true);
