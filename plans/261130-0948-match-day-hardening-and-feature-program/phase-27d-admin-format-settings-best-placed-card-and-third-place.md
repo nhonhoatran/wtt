@@ -1,6 +1,6 @@
 # Phase 27d — Admin UI: format fields, third-place switch, best-placed card, labels (Group T)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (6c76b62) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-27d-admin-format-settings-best-placed-card-and-third-place.md`
 Blocked by: P27c (R), P28b, P29b (S). Parallel with: P27e (client only). Sole owner of `apps/admin/**` in T.

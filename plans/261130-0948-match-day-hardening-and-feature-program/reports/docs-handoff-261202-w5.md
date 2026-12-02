@@ -58,6 +58,10 @@ Notes for the docs pass after each group. The lead keeps it; claims are checked 
 - **27d (from the P28b and P29b reviews):**
   - Add an admin `WARNING_LABELS` entry for `FIRST_ROUND_REMATCH` in `apps/admin/src/api/write-warnings.ts`.
   - Add the `ReopenCellView.via` `'LOSER'` value, with wording, to the admin match types and the reopen preview.
+- **Known limits from the P28b fix round (W8):**
+  - An amend in a withdrawn group winner's own group can rewrite that row's calculator `qualified` flag.
+  - A refill after a reopen, followed by a new withdrawal, can hit STRUCTURE_LOCKED.
+  - The tie-refusal text has no e2e test.
 - **W8 (from the P28b review M6):** placement locks MAIN then the groups, while reopen locks GROUP, then the groups, then MAIN. They can deadlock; this predates W5. Align the order.
 - **W8 (from the P27c review M2):** give `DrawParamsError` structured details (`groups`) instead of parsing its English message.
 - **28b (from P28a):**
