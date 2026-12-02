@@ -1,6 +1,6 @@
 # Phase 30e — Admin: umpire score entry, match umpire field, amended line, desk filter (Group W)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (21814a5) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-30e-admin-umpire-score-entry-and-match-umpire-field.md`
 Blocked by: 30b, 30c (V). Parallel with: 30d, 30f (file-disjoint). Run ui-consistency (implementing → verifying) against `ui-consistency-checklist-w6.md`.

@@ -149,7 +149,7 @@ Groups P → Q → R → S → T, at most 3 at once (Q). 27a runs alone (one add
 | 30b | [API: officials lookup, assignment, match views](phase-30b-officials-api-assignment-and-match-views.md) | V | completed (9e64590) |
 | 30c | [API: umpire write scope, chief referee, amend tracking](phase-30c-umpire-write-scope-chief-referee-rights-and-amend-tracking.md) | V | completed (be52076) |
 | 30d | [Admin: accounts, "Bàn" assignment, sheets](phase-30d-admin-officials-accounts-table-assignment-and-sheets.md) | W | completed (e96788c) |
-| 30e | [Admin: umpire score entry, match umpire field](phase-30e-admin-umpire-score-entry-and-match-umpire-field.md) | W | pending |
+| 30e | [Admin: umpire score entry, match umpire field](phase-30e-admin-umpire-score-entry-and-match-umpire-field.md) | W | completed (21814a5) |
 | 30f | [Public: chief referee in event facts](phase-30f-public-chief-referee-in-event-facts.md) (Q5 A/C only) | W | completed (1fe17e9) |
 
 Groups U → V → W, at most 3 at once (W). 30a runs alone: one additive migration (2 `UserRole` values, umpire on session tables and matches, `amendedAt/amendedById`, `Event.chiefRefereeName`) + shared roles/scope/contracts + compile-through. The outline's 30 is split by owner (schema, API read, API write, admin hub, admin results, client); W7 starts at 31. Defaults follow the planner's recommended answers (Q1–Q7); each phase lists what changes under the alternatives. Absorbs W8 items P22 M4/M10. UI rules: [W6 checklist](ui-consistency-checklist-w6.md). Ownership: [matrix § W6](file-ownership-matrix.md#w6--officials-groups-u--w). Planner notes: [report](reports/planner-261202-w6-detailing.md).
