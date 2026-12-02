@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { isStructureLocked } from '@kamito/db';
+import { loadBestPlaced, toAdminBestPlaced } from '../groups/best-placed-loader.js';
 import { GroupViewService } from '../groups/group-view.service.js';
 import { MatchQueryService } from '../matches/match-query.service.js';
 import { ENTRY_BRIEF_SELECT, toEntryBrief } from '../matches/match-view.js';
@@ -64,7 +65,8 @@ export class DrawReadService {
 
   async groups(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    return { data: { ...toDrawSummary(draw, locked, includeSeed), groups: await this.groupViews.forDraw(drawId, draw) } };
+    const [groups, table] = await Promise.all([this.groupViews.forDraw(drawId, draw), loadBestPlaced(this.prisma, drawId)]);
+    return { data: { ...toDrawSummary(draw, locked, includeSeed), groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
   }
 
   /** Side menu of the Draw tab: every sub-event of the event with the status of its draws. */

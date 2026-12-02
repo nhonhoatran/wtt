@@ -19,9 +19,9 @@ export class GroupWithdrawalService {
     if (!member) throw invalid('ENTRY_NOT_IN_DRAW', 'VĐV không nằm trong nhánh này');
     const { group } = member;
 
-    await assertGroupNotPlaced(tx, draw.subEventId, group.id, 'Các bảng đã xếp vào nhánh chính, hãy rút VĐV ở nhánh chính');
-
+    // Checked under the group locks, so a placement running at the same time cannot slip between check and write.
     await lockGroups(tx, draw.id);
+    await assertGroupNotPlaced(tx, draw.subEventId, group.id, 'Các bảng đã xếp vào nhánh chính, hãy rút VĐV ở nhánh chính');
     const subEvent = await tx.subEvent.findUniqueOrThrow({ where: { id: draw.subEventId }, select: { groupScoringRule: true } });
     const rule = subEvent.groupScoringRule ?? (await tx.groupScoringRule.findFirst({ where: { isDefault: true, isActive: true } }));
     const matches = await tx.match.findMany({

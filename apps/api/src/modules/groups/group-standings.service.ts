@@ -5,6 +5,7 @@ import { tiebreakersSchema } from '@kamito/shared';
 import { conflict } from '../draws/draw-errors.js';
 import { loadDrawLocked } from '../draws/draw-lock.js';
 import { pickMatchFormat } from '../draws/round-format-view.js';
+import { syncBestPlaced } from './best-placed-sync.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -93,6 +94,7 @@ export class GroupStandingsService {
       })),
     });
     const group = await tx.group.update({ where: { id: groupId }, data: { version: { increment: 1 } } });
+    await syncBestPlaced(tx, group.drawId);
     return { result, version: group.version };
   }
 }

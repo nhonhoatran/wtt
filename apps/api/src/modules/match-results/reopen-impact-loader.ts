@@ -59,14 +59,17 @@ async function loadSeats(tx: Tx, root: MatchDetailRow, rows: Row[]): Promise<Imp
     const group = await tx.group.findUniqueOrThrow({ where: { id: root.groupId }, select: { code: true, standings: { select: { entryId: true, rank: true } } } });
     for (const s of group.standings) if (s.rank !== null) refByEntry.set(s.entryId, { type: 'GROUP_PLACE', group: group.code, place: s.rank });
   }
-  if (!refByEntry.size) return [];
+  // A group result can change who is the best of the place: every seated best-placed entry leaves with it.
+  const bestSeats: Prisma.BracketPositionWhereInput[] = root.groupId ? [{ entryId: { not: null }, sourceRef: { path: ['type'], equals: 'BEST_PLACED' } }] : [];
+  if (!refByEntry.size && !bestSeats.length) return [];
 
-  const positions = await tx.bracketPosition.findMany({ where: { drawId: main.id, entryId: { in: [...refByEntry.keys()] } } });
+  const positions = await tx.bracketPosition.findMany({ where: { drawId: main.id, OR: [{ entryId: { in: [...refByEntry.keys()] } }, ...bestSeats] } });
   const seats: ImpactSeat[] = [];
   for (const p of positions) {
     const first = rows.find((r) => r.drawId === main.id && r.section === p.section && r.round.number === 1 && r.orderInRound === Math.ceil(p.position / 2));
     const kept = p.sourceRef as ImpactSeat['ref'] | null;
-    const ref = kept && kept.type === refByEntry.get(p.entryId as string)?.type ? kept : refByEntry.get(p.entryId as string);
+    const own = refByEntry.get(p.entryId as string);
+    const ref = kept && (kept.type === 'BEST_PLACED' || kept.type === own?.type) ? kept : own;
     if (first && ref) seats.push({ entryId: p.entryId as string, matchId: first.id, side: p.position % 2 === 1 ? 1 : 2, positionId: p.id, ref });
   }
   return seats;

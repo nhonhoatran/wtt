@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { validateMatchScore } from '@kamito/competition-engine';
 import { AuditService } from '../../common/audit/audit.service.js';
-import { isGroupPlaced } from '../draws/groups-placed-guard.js';
+import { conflict } from '../draws/draw-errors.js';
+import { isGroupPlaced, seatedBestPlacedEntryIds } from '../draws/groups-placed-guard.js';
+import { loadBestPlaced } from '../groups/best-placed-loader.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { resolveMatchFormat } from '../matches/match-result-view.js';
 import type { Prisma } from '@kamito/db';
@@ -67,7 +69,21 @@ export class MatchAmendService {
       const fresh = await this.standings.compute(tx, groupId);
       const rankOf = new Map(stored.map((s) => [s.entryId, s.rank]));
       if (fresh.rows.some((row) => rankOf.get(row.entryId) !== row.rank)) throw amendChangesPlacedRanks();
+      await this.assertBestPlacedKept(tx, groupId, subEventId, fresh);
     }
     await this.standings.recompute(tx, groupId);
+  }
+
+  /** A seated best-placed list is frozen: the amended group may not change who is selected. */
+  private async assertBestPlacedKept(tx: Tx, groupId: string, subEventId: string, fresh: Awaited<ReturnType<GroupStandingsService['compute']>>): Promise<void> {
+    const seated = await seatedBestPlacedEntryIds(tx, subEventId);
+    if (!seated.length) return;
+    const group = await tx.group.findUniqueOrThrow({ where: { id: groupId }, select: { drawId: true } });
+    const table = await loadBestPlaced(tx, group.drawId, new Map([[groupId, { rows: fresh.rows, complete: fresh.complete }]]));
+    if (!table) return;
+    const selected = new Set(table.result.rows.filter((r) => r.selected).map((r) => r.entryId));
+    if (selected.size !== seated.length || seated.some((id) => !selected.has(id))) {
+      throw conflict('AMEND_CHANGES_PLACED_RANKS', `Tỷ số mới làm đổi danh sách hạng ${table.place} tốt nhất đã vào nhánh. Dùng "Mở lại" để sửa`);
+    }
   }
 }

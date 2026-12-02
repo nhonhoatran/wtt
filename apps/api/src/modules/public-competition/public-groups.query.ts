@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { PublicGroups } from '@kamito/shared';
+import type { PublicBestPlaced, PublicGroups } from '@kamito/shared';
+import { loadBestPlaced, visibleBestPlacedRows } from '../groups/best-placed-loader.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { publicScope } from '../public-scope/public-scope.js';
 import { PUBLIC_SIDE_SELECT } from './public-bracket.query.js';
@@ -12,7 +13,7 @@ const NAMED = { select: { name: true, nameEn: true } } as const;
 export class PublicGroupsQuery {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Two queries: the sub-event with its published group draw (groups + standings), then the group matches. */
+  /** The sub-event with its published group draw (groups + standings), the group matches, and the best-placed table when the draw has one. */
   async groups(slug: string, subEventCode: string): Promise<PublicGroups | null> {
     const subEvent = await this.prisma.subEvent.findFirst({
       where: { code: subEventCode, event: publicScope.event(slug) },
@@ -81,7 +82,27 @@ export class PublicGroupsQuery {
           .sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER)),
         matches: cards.filter((m) => m.groupCode === group.code),
       })),
-      bestPlaced: null,
+      bestPlaced: await this.bestPlaced(draw.id),
+    };
+  }
+
+  /** The place-(N+1) table (`null` without best-placed slots); rows stay hidden until every group has a candidate. */
+  private async bestPlaced(groupDrawId: string): Promise<PublicBestPlaced | null> {
+    const table = await loadBestPlaced(this.prisma, groupDrawId);
+    if (!table) return null;
+    const rows = visibleBestPlacedRows(table);
+    const entries = await this.prisma.entry.findMany({ where: { id: { in: rows.map((r) => r.entryId) } }, select: { id: true, ...PUBLIC_SIDE_SELECT.select } });
+    const sideOf = new Map(entries.map((e) => [e.id, toSide(e)]));
+    return {
+      place: table.place,
+      slots: table.slots,
+      final: table.result.final,
+      rows: rows.flatMap((r) => {
+        const side = sideOf.get(r.entryId);
+        if (!side) return [];
+        const { rank, group, played, won, lost, matchPoints, gamesFor, gamesAgainst, byLot } = r;
+        return [{ rank, group, side, played, won, lost, matchPoints, gamesFor, gamesAgainst, qualified: r.selected && table.result.final, byLot }];
+      }),
     };
   }
 }
