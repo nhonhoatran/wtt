@@ -94,7 +94,10 @@ test('with no candidates create goes straight; a cleared name is refused in the 
     await expect(modal.getByText('Họ tên chứa ký tự không hợp lệ')).toBeVisible();
     assert.deepEqual(state.partnerPosts, [{ id: 'rp2', body: { partner: { create: MIXED } } }]);
     state.onApprove = undefined;
-    await modal.getByRole('button', CREATE).click();
+    // antd leaves "loading" in the button's name while its icon leaves after the refused save: match the trailing text once it settles.
+    const retry = modal.getByRole('button', { name: new RegExp(`${CREATE.name}$`) });
+    await expect(retry).not.toHaveClass(/ant-btn-loading/);
+    await retry.click();
     await expect(modal).toHaveCount(0);
     assert.equal(state.partnerPosts.length, 2);
   } finally { await context.close(); }
