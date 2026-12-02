@@ -1,5 +1,10 @@
 export interface AutoPlayer { id: string; name: string }
-export interface AutoSide { players: AutoPlayer[]; feederNo: number | null }
+export interface AutoSide {
+  players: AutoPlayer[];
+  feederNo: number | null;
+  /** Which result of the feeder fills this side; absent means the winner. */
+  takes?: 'WINNER' | 'LOSER';
+}
 
 export interface AutoMatch {
   id: string;
@@ -11,6 +16,8 @@ export interface AutoMatch {
   published: boolean;
   winnerSide: number | null;
   nextMatchId: string | null;
+  /** Where the loser goes (third-place match); absent when the draw has none. */
+  loserNextMatchId?: string | null;
   sessionId: string | null;
   tableId: string | null;
   orderInSession: number | null;

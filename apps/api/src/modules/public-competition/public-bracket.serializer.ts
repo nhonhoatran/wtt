@@ -1,5 +1,5 @@
 import type { Prisma } from '@kamito/db';
-import { PUBLIC_DRAW_KINDS, publicPlayerSlug } from '@kamito/shared';
+import { PUBLIC_DRAW_KINDS, publicPlayerSlug, THIRD_PLACE_ROUND_CODE } from '@kamito/shared';
 import type { PublicBracket, PublicBracketMatch, PublicBracketSection, PublicDrawKind, PublicPlayerName, PublicSide, PublicSideSource, PublicTable } from '@kamito/shared';
 import type { ScoreFormat } from '@kamito/competition-engine';
 import { pickMatchFormat } from '../draws/round-format-view.js';
@@ -107,7 +107,10 @@ export function toPublicBracket(subEvent: SubEventRow, draw: DrawRow, rounds: Ro
   for (const round of rounds) {
     const section = sections.get(round.section) ?? { section: round.section, rounds: [], thirdPlace: null };
     const format = pickMatchFormat(round, draw, subEvent);
-    section.rounds.push({ code: round.code, number: round.number, matches: round.matches.map((m) => toMatch(m, format)) });
+    const view = { code: round.code, number: round.number, matches: round.matches.map((m) => toMatch(m, format)) };
+    // The client takes the last entry of `rounds` as the final, so the third-place round travels separately.
+    if (round.code === THIRD_PLACE_ROUND_CODE) section.thirdPlace = view;
+    else section.rounds.push(view);
     sections.set(round.section, section);
   }
   return {

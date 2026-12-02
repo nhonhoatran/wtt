@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import { resolveAppSetting, tournamentSettings } from '@kamito/shared';
+import { resolveAppSetting, THIRD_PLACE_ROUND_CODE, tournamentSettings } from '@kamito/shared';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { DURATION_SELECT, matchDurationMinutes } from './match-duration.js';
 import type { AutoMatch, AutoSession } from './auto-schedule-types.js';
@@ -12,21 +12,28 @@ const ENTRY = { select: { id: true, status: true, competitor: { select: { id: tr
 const SELECT = {
   id: true, matchNo: true, scheduleVersion: true, status: true, resultType: true,
   winnerSide: true, isVoided: true, sessionId: true, tableId: true, orderInSession: true,
-  scheduledAt: true, startedAt: true, officialAt: true, nextMatchId: true, nextMatchSide: true,
+  scheduledAt: true, startedAt: true, officialAt: true, nextMatchId: true, nextMatchSide: true, loserNextMatchId: true,
   side1Source: true, side2Source: true, side1Entry: ENTRY, side2Entry: ENTRY,
   ...DURATION_SELECT,
-  round: { select: { number: true, matchFormat: { select: { estimatedMinutes: true } } } },
+  round: { select: { number: true, code: true, matchFormat: { select: { estimatedMinutes: true } } } },
   draw: { select: { id: true, status: true, version: true, matchFormat: { select: { estimatedMinutes: true } } } },
 } satisfies Prisma.MatchSelect;
 type Row = Prisma.MatchGetPayload<{ select: typeof SELECT }>;
 
-function side(entry: Row['side1Entry'], source: Prisma.JsonValue): AutoMatch['sides'][number] {
+/** The third-place round sorts between the semifinals and the final; only used as a sort key. */
+export const autoRound = (code: string, number: number) => (code === THIRD_PLACE_ROUND_CODE ? number - 1.5 : number);
+
+export function toAutoSide(entry: Row['side1Entry'], source: Prisma.JsonValue): AutoMatch['sides'][number] {
   const c = entry?.status === 'CONFIRMED' ? entry.competitor : null;
   const players = c?.player ? [c.player] : c?.pair ? [c.pair.playerA, c.pair.playerB] : [];
   const ref = source && typeof source === 'object' && !Array.isArray(source) ? source : null;
+  const loser = ref?.type === 'LOSER_OF';
+  const feederNo = entry && entry.status !== 'CONFIRMED' ? null
+    : (ref?.type === 'WINNER_OF' || loser) && typeof ref.matchNo === 'number' ? ref.matchNo : null;
   return {
     players: players.map((p) => ({ id: p.id, name: p.fullName })),
-    feederNo: entry && entry.status !== 'CONFIRMED' ? null : ref?.type === 'WINNER_OF' && typeof ref.matchNo === 'number' ? ref.matchNo : null,
+    feederNo,
+    takes: loser ? 'LOSER' : 'WINNER',
   };
 }
 
@@ -55,15 +62,15 @@ export async function loadAutoSchedule(db: Db, eventId: string, sessionIds: stri
   const minRest = resolveAppSetting(tournamentSettings.scheduleMinRestMinutes, settings.find((s) => s.key === tournamentSettings.scheduleMinRestMinutes.key)?.value);
   const cap = resolveAppSetting(tournamentSettings.scheduleSessionMatchCap, settings.find((s) => s.key === tournamentSettings.scheduleSessionMatchCap.key)?.value);
   const matches: AutoMatch[] = rows.map((m) => ({
-    id: m.id, matchNo: m.matchNo, round: m.round.number, status: m.status, resultType: m.resultType,
+    id: m.id, matchNo: m.matchNo, round: autoRound(m.round.code, m.round.number), loserNextMatchId: m.loserNextMatchId, status: m.status, resultType: m.resultType,
     isVoided: m.isVoided, published: m.draw.status === 'PUBLISHED', winnerSide: m.winnerSide, nextMatchId: m.nextMatchId,
     sessionId: m.sessionId, tableId: m.tableId, orderInSession: m.orderInSession,
     scheduledAt: m.scheduledAt?.getTime() ?? null, startedAt: m.startedAt?.getTime() ?? null, officialAt: m.officialAt?.getTime() ?? null,
-    durationMinutes: matchDurationMinutes(m), sides: [side(m.side1Entry, m.side1Source), side(m.side2Entry, m.side2Source)],
+    durationMinutes: matchDurationMinutes(m), sides: [toAutoSide(m.side1Entry, m.side1Source), toAutoSide(m.side2Entry, m.side2Source)],
   }));
   const selected: AutoSession[] = sessions.map((s) => ({ id: s.id, code: s.code, start: s.startTime.getTime(), end: s.endTime!.getTime(), tables: s.tables.map((t) => ({ id: t.tableId, code: t.table.code, order: t.order })) }));
   // Hash plan-relevant source data: schedule version, status, timing, participants/sources, config and duration changes.
   // The match result `version` is not selected: saving progress on a live match must not invalidate a proposal.
-  const fingerprint = createHash('sha256').update(JSON.stringify(canonical({ algorithm: 2, event, selection, sessions, rows, minRest, cap }))).digest('hex');
+  const fingerprint = createHash('sha256').update(JSON.stringify(canonical({ algorithm: 3, event, selection, sessions, rows, minRest, cap }))).digest('hex');
   return { matches, sessions: selected, minRest, cap, timeZone: event.timezone, fingerprint };
 }

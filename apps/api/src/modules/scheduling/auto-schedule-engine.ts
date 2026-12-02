@@ -64,9 +64,13 @@ export function planAutoSchedule(matches: AutoMatch[], sessions: AutoSession[], 
       const feeders = dependencies.get(m.id);
       if (!feeders || feeders.some((f) => endOf(f) === null)) { reasons.set(m.id, 'DEPENDENCY_NOT_SCHEDULED'); i++; continue; }
       const ready = Math.max(0, ...feeders.map((f) => endOf(f)! + minRest * MINUTE));
+      // Soft rule: the final starts after the third-place match of its semifinals ends, but only when that match is already placed in this plan.
+      const thirdPlaceEnds = feeders.flatMap((f) => f.loserNextMatchId && f.loserNextMatchId !== m.id ? [f.loserNextMatchId] : [])
+        .flatMap((id) => { const r = reservations.get(id); return r ? [r.startsAt.getTime() + r.durationMinutes * MINUTE] : []; });
+      const notBefore = Math.max(ready, ...thirdPlaceEnds);
       const relevant = new Set(possible.flatMap((p) => [...(byPlayer.get(p.id) ?? [])]));
       const target = [...slots].sort((a, b) => a.cursor - b.cursor || a.session.id.localeCompare(b.session.id) || a.table.order - b.table.order || a.table.id.localeCompare(b.table.id)).find((slot) => {
-        if (slot.cursor < ready || slot.cursor + m.durationMinutes * MINUTE > slot.session.end || slot.order > cap || counts.get(slot.session.id)! >= cap) return false;
+        if (slot.cursor < notBefore || slot.cursor + m.durationMinutes * MINUTE > slot.session.end || slot.order > cap || counts.get(slot.session.id)! >= cap) return false;
         const ids = new Set([...relevant, ...(byTable.get(slot.table.id) ?? [])]);
         const input = { matchId: m.id, matchNo: m.matchNo, tableId: slot.table.id, startsAt: new Date(slot.cursor), durationMinutes: m.durationMinutes, players: possible };
         return !computeScheduleConflicts([input, ...[...ids].map((id) => reservations.get(id)!)], minRest).has(m.id);
