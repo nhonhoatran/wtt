@@ -83,6 +83,8 @@ describe('chief referee rights, amend tracking and the frozen umpire on reopen (
   it('refuses a chief referee forced reopen, lets ADMIN force it and clears amend tracking of reset matches', async () => {
     await confirm(cookies.operator, tm.matchA).then((r) => expect(r.status).toBe(200));
     await confirm(cookies.operator, tm.matchB).then((r) => expect(r.status).toBe(200));
+    const ready = await row(semi);
+    expect([ready.side1EntryId, ready.side2EntryId].every(Boolean)).toBe(true);
     await confirm(cookies.operator, semi).then((r) => expect(r.status).toBe(200));
     await amend(cookies.operator, semi).then((r) => expect(r.status).toBe(200));
     expect((await row(semi)).amendedById).toBe(operator.id);

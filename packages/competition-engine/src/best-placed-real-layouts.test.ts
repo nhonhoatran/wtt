@@ -10,7 +10,8 @@ import type { BracketPositionData } from './types.js';
 
 const SEEDS = ['a', 'b', 'c'];
 const MAX_COMBOS = 8;
-const MAX_ASSIGN_MS = 50;
+/** Loose per-assignment wall-clock guard: the regression it catches took 3.8 s to 108 s, so 1 s tolerates parallel turbo load but still trips on it. */
+const MAX_ASSIGN_MS = 1000;
 /** M = 1 shapes (`N-G`) with an unfixable rematch: one slot over a power of two (1-16, 2-16 included), 2-3, 3-3; 3-6 and 3-11 are seed-dependent. */
 const UNFIXABLE_M1 = new Set(['1-2', '1-4', '1-8', '1-16', '2-2', '2-3', '2-4', '2-8', '2-16', '3-2', '3-3', '3-6', '3-11']);
 

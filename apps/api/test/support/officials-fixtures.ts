@@ -22,7 +22,7 @@ export interface TableMatches {
   matchB: string;
 }
 
-/** Session with two tables; the first two singles matches of the fixture are scheduled one per table. */
+/** Session with two tables; the first singles match and its round-one sibling (both feed one semi) are scheduled one per table. */
 export async function scheduledMatchOnTable(kit: AuthTestKit, sf: SchedulingFixture): Promise<TableMatches> {
   const [tableA, tableB] = sf.tableIds as [string, string];
   const session = await kit.prisma.eventSession.create({
@@ -36,7 +36,11 @@ export async function scheduledMatchOnTable(kit: AuthTestKit, sf: SchedulingFixt
     },
   });
   const a = sf.singles[0]!;
-  const b = sf.singles[1]!;
+  // Draws seed randomly, so singles[1] need not feed the same semi as singles[0]; take its true round-one sibling.
+  const { nextMatchId } = await kit.prisma.match.findUniqueOrThrow({ where: { id: a.id }, select: { nextMatchId: true } });
+  const feeders = await kit.prisma.match.findMany({ where: { nextMatchId, id: { not: a.id } }, select: { id: true, matchNo: true } });
+  const b = feeders.find((m) => sf.singles.some((s) => s.id === m.id));
+  if (!nextMatchId || !b) throw new Error('first singles match has no round-one sibling feeding the same next match');
   await kit.prisma.match.update({ where: { id: a.id }, data: { sessionId: session.id, tableId: tableA } });
   await kit.prisma.match.update({ where: { id: b.id }, data: { sessionId: session.id, tableId: tableB } });
   return { sessionId: session.id, tableA, tableB, matchA: a.id, matchB: b.id };

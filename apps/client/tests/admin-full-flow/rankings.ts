@@ -1,4 +1,5 @@
 import { expect, type Page, type Response } from '@playwright/test';
+import { todayInTimezone } from '@kamito/shared';
 import { dateInput, pickOption, uiResponse } from './ui';
 import { saveEvidence, type EventFixture, type FullUiWorld, type ListFixture, type RunEvidence } from './world';
 
@@ -141,7 +142,8 @@ export async function editWinnerRule(page: Page, world: FullUiWorld): Promise<vo
   await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
   const modal = page.getByRole('dialog', { name: 'Lưu phiên bản quy tắc', exact: true });
   const date = modal.getByLabel('Áp dụng từ ngày', { exact: true });
-  const [year, month, day] = world.today.split('-');
+  // The UI defaults to the business-timezone date at open time (same zone as the seed), not the date frozen at setup: a run can cross midnight.
+  const [year, month, day] = todayInTimezone('Asia/Ho_Chi_Minh').split('-');
   await expect(date).toHaveValue(`${day}/${month}/${year}`);
   await modal.getByLabel('Ghi chú', { exact: true }).fill('Sample rule effective today for the full UI regression; no acceptance decision.');
   await uiResponse(page, 'PUT', '/admin/ranking-rules/matrix', () => modal.getByRole('button', { name: 'Lưu phiên bản', exact: true }).click());
