@@ -1,6 +1,6 @@
 # Phase 30f — Public: chief referee in the event quick facts (Group W)
 
-**Status: pending** · **Schema migration: no** (`Event.chiefRefereeName` from 30a) · **Only if Q5 = A or C** (Q5 = B: phase dropped)
+**Status: completed** (1fe17e9) · **Schema migration: no** (`Event.chiefRefereeName` from 30a) · **Only if Q5 = A or C** (Q5 = B: phase dropped)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-30f-public-chief-referee-in-event-facts.md`
 Blocked by: 30a (U; field in the API + contract). Runs in W with 30d, 30e (file-disjoint). Run ui-consistency (implementing → verifying) against `ui-consistency-checklist-w6.md` (I).
