@@ -145,7 +145,7 @@ Groups P → Q → R → S → T, at most 3 at once (Q). 27a runs alone (one add
 ## Phases (W6 officials, detailed 2026-12-02 on dc4ce15; validated Session 5)
 | # | Phase | Group | Status |
 |---|---|---|---|
-| 30a | [Officials schema, roles, scope, contracts](phase-30a-officials-schema-roles-and-contracts.md) (**migration**) | U | pending |
+| 30a | [Officials schema, roles, scope, contracts](phase-30a-officials-schema-roles-and-contracts.md) (**migration**) | U | completed (296828f) |
 | 30b | [API: officials lookup, assignment, match views](phase-30b-officials-api-assignment-and-match-views.md) | V | pending |
 | 30c | [API: umpire write scope, chief referee, amend tracking](phase-30c-umpire-write-scope-chief-referee-rights-and-amend-tracking.md) | V | pending |
 | 30d | [Admin: accounts, "Bàn" assignment, sheets](phase-30d-admin-officials-accounts-table-assignment-and-sheets.md) | W | pending |

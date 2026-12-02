@@ -1,6 +1,6 @@
 # Phase 30a — Officials schema, roles, permission scope and contracts (Group U)
 
-**Status: pending** · **Schema migration: YES** (additive: enum values `UserRole.UMPIRE`, `UserRole.CHIEF_REFEREE`; `EventSessionTable.umpireUserId`; `Match.umpireUserId`, `Match.amendedAt`, `Match.amendedById`; `Event.chiefRefereeName`)
+**Status: completed** (296828f) · **Schema migration: YES** (additive: enum values `UserRole.UMPIRE`, `UserRole.CHIEF_REFEREE`; `EventSessionTable.umpireUserId`; `Match.umpireUserId`, `Match.amendedAt`, `Match.amendedById`; `Event.chiefRefereeName`)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-30a-officials-schema-roles-and-contracts.md`
 Blocked by: W5 gate (done). Runs alone in U: one migration + every shared type and helper the later W6 phases compile against.
