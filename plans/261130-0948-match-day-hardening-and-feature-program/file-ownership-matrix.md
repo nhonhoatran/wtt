@@ -1,4 +1,4 @@
-# File ownership matrix — W1-W5 (one owner per path per group)
+# File ownership matrix — W1-W6 (one owner per path per group)
 
 Source of truth for exact paths: each phase's "Related Code Files". A path not listed for a phase is not editable by it; ask the lead. Groups run in order A → F, so a path may change owner between groups (hand-offs below). Paths are relative to `f:\wtt`.
 
@@ -182,3 +182,36 @@ Groups run in order P → Q → R → S → T, at most 3 at once (Q). One owner 
 - Builds: `@kamito/db` and `@kamito/shared` only in P; `@kamito/competition-engine` in Q by each engine phase after its tests (never two `build` steps at once); `@kamito/ranking-engine` by P29a.
 - The single W5 migration deploys after the W5 gate, outside match hours (CHECK/FK/index take short locks on Draw and Match).
 - Docs: no W5 phase edits `docs/**`; a docs-manager pass runs after each group.
+
+# W6 — officials (groups U → W)
+
+Groups run in order U → V → W, at most 3 at once (W). One owner per path per group. Paths below are under `apps/api/src/modules/` (API), `apps/admin/src/` (admin), `apps/client/src/` (client) unless written in full; `(+test)` = the sibling test file. P30f exists only if Q5 = A or C.
+
+## Group U (runs alone: schema + roles + contracts + compile-through)
+| Owner | Paths |
+|---|---|
+| P30a | `packages/db/prisma/schema/{auth,sessions,draws-and-matches,tournament-event}.prisma` + migration `<ts>_add_match_officials`; `packages/shared/src/{user-role,permissions,permissions.test,public-event-contract,index}.ts` + new `officials-contract(+test).ts`; `apps/api/src/common/audit/request-context.ts`; API `auth/auth-guards.ts`, `events/{event-dtos,event-view}.ts` (+ `event-write-data.ts` if needed), `public-events/public-event-detail.query.ts` + new `officials/{effective-umpire,match-viewer}.ts`; new `apps/api/test/officials-roles.e2e-spec.ts`, `apps/api/test/support/officials-fixtures.ts`; admin `layout/menu-groups.ts`, `pages/results/match-types.ts`, `pages/event-hub/schedule-types.ts`, `resources/events/event-labels.ts` + new `pages/results/use-official-options.ts`; `apps/client/tests/offline/bracket-print.test.ts`, `apps/client/tests/unit/{json-ld,page-metadata}.test.ts` |
+
+## Group V (API)
+| Owner | Paths |
+|---|---|
+| P30b | `apps/api/src/app.module.ts`; API new `officials/{officials.module,admin-officials.controller,officials.service,umpire-assignment.service}.ts`; `matches/{admin-matches.controller,match-query.service,match-result-view}.ts` + new `matches/match-people(+test).ts`; `sessions/{sessions.service,session-view}.ts` + new `sessions/replace-session-tables.ts`; `scheduling/{scheduling.service,match-sheets.service}.ts`; `apps/api/test/permission-coverage.e2e-spec.ts`, new `apps/api/test/officials-assignment.e2e-spec.ts` |
+| P30c | API `match-results/{admin-match-results.controller,match-result.service,match-progress.service,match-amend.service,match-reopen.service,reopen-apply,match-result-errors}.ts` + new `match-results/match-write-scope(+test).ts`; `event-players/admin-event-players.controller.ts`; new `apps/api/test/{umpire-score-entry,chief-referee-rights}.e2e-spec.ts` |
+
+## Group W (UI)
+| Owner | Paths |
+|---|---|
+| P30d | admin `layout/menu-groups.ts`; `resources/users/{user-labels.ts,user-list.tsx,user-create.tsx}`; `resources/events/{event-form-sections.tsx,event-form-values.ts}`; `resources/audit-logs/audit-log-labels.ts`; `pages/event-hub/{table-board-card.tsx,table-board-tab.tsx,table-board-model.ts,match-sheets-print-page.tsx,event-hub-actions.tsx}` + new `pages/event-hub/table-umpire-modal.tsx`; `apps/admin/test/table-board-model.test.mjs`, new `apps/admin/test/browser/officials-assignment.browser.mjs` |
+| P30e | admin `pages/results/{match-drawer-header.tsx,match-when-text.ts,match-drawer-body.tsx,match-official-result.tsx,match-conflict-text.ts,match-abandon-modal.tsx,reopen-preview-modal.tsx,match-start-button.tsx,results-workspace.tsx,results-filters.tsx,results-filters-phone.tsx,use-results-list.ts}` + new `pages/results/match-umpire-field.tsx`; `apps/admin/test/match-conflict-text.test.mjs`, new `apps/admin/test/browser/umpire-score-entry.browser.mjs` |
+| P30f | client `components/events/event-quick-info.tsx`, `i18n/{vi,en}.json`; `apps/client/tests/e2e/event-pages.spec.ts` (Q5 C: + `components/matches/match-meta-row.tsx`) |
+
+## W6 hand-offs
+- Admin `layout/menu-groups.ts`: P30a (U, `ROLE_LABELS` + `homeKind`) → P30d (W, `ROLE_COLORS`).
+- Read-only imports: `officials/{effective-umpire,match-viewer}.ts` and `test/support/officials-fixtures.ts` (P30b, P30c); `pages/results/{match-types,use-official-options}.ts` (P30d, P30e); `pages/event-hub/schedule-types.ts` (P30d); `apps/admin/test/browser/{request-foundation-support,phone-score-entry-support}.mjs` (P30d, P30e); `match-results/match-write-runner.ts` (P30c, unchanged: the viewer comes from the request context).
+- Q5 C only: `PublicMatchDetail.umpire` joins P30a's shared files; the public match serializer + cache tag join P30b (owner checks the file names before starting).
+
+## W6 coordination
+- Shared `_test` DB: P30a applies the migration first (U runs alone). In V, P30b and P30c take turns on API e2e unless the lead gives each its own `_test` DB (`PHASE_TEST_ENV`). In W only P30f runs Playwright against the real API; P30d/P30e browser specs mock routes (run in turns if they share the harness port).
+- Builds: `@kamito/db` and `@kamito/shared` only in U.
+- The single W6 migration deploys after the W6 gate, outside match hours (plan owner action 10).
+- Docs: no W6 phase edits `docs/**`; a docs-manager pass runs after each group (`auth-and-rbac.md`, `match-results.md`, `scheduling.md`, `matchday-runbook.md`, `public-site.md:164`, `architecture-data-and-media.md` migration list + rollback SQL, `development-roadmap.md:159,164`).
