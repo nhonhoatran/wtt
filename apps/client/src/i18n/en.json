@@ -245,6 +245,7 @@
       "dates": "Dates",
       "days": "{n} days",
       "venue": "Venue",
+      "chiefReferee": "Referee",
       "tier": "Tournament tier"
     },
     "days": {

@@ -30,6 +30,13 @@ export function EventQuickInfo({ event, locale, t }: { event: PublicEventDetail;
             </dd>
           </div>
         )}
+        {/* Free text typed by BTC, plain (escaped by React); the field may be missing in a payload cached before it existed. */}
+        {event.chiefRefereeName && (
+          <div>
+            <dt>{q.chiefReferee}</dt>
+            <dd>{event.chiefRefereeName}</dd>
+          </div>
+        )}
         <div>
           <dt>{q.tier}</dt>
           <dd className={styles.tier}>{pickLocalized(locale, event.tier.name, event.tier.nameEn)}</dd>

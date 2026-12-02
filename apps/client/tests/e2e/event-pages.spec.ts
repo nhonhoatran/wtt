@@ -1,4 +1,6 @@
-import { expect, test } from './support/fixtures';
+import { REVALIDATE_SECRET_HEADER, publicCacheTags } from '@kamito/shared';
+import { withContentAdmin } from './support/content-admin';
+import { expect, test } from './support/content-fixture';
 
 const base = (slug: string) => `/vi/events/${slug}`;
 
@@ -42,6 +44,45 @@ test.describe('event overview', () => {
     await page.goto(`${base(world.world.slug)}/matches`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(world.eventName);
     await expect(page.locator('[data-event-hero] dl')).toHaveCount(0);
+  });
+});
+
+test.describe('event quick facts: chief referee', () => {
+  test('shows the chief referee only while BTC has set one, in both languages', async ({ page, request, cms, world }) => {
+    const slug = world.world.slug;
+    const name = `Trọng tài ${world.world.tag}`;
+    const fact = (label: string) => page.locator('dl dt', { hasText: new RegExp(`^${label}$`) });
+    const eventId = (await cms.db.event.findUniqueOrThrow({ where: { slug }, select: { id: true } })).id;
+    const origin = new URL(process.env.ADMIN_PUBLIC_URL!).origin;
+    const api = process.env.API_INTERNAL_URL!.replace(/\/+$/, '');
+
+    await withContentAdmin(cms, request, async (cookie) => {
+      const setChiefReferee = async (chiefRefereeName: string) => {
+        const patched = await fetch(`${api}/api/v1/admin/events/${eventId}`, {
+          method: 'PATCH', headers: { Cookie: cookie, Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ chiefRefereeName }),
+        });
+        expect(patched.status).toBe(200);
+        const refreshed = await fetch(`${process.env.E2E_SITE_URL}/api/revalidate`, {
+          method: 'POST', headers: { [REVALIDATE_SECRET_HEADER]: process.env.REVALIDATE_SECRET!, 'content-type': 'application/json' },
+          body: JSON.stringify({ tags: [publicCacheTags.event(slug)] }),
+        });
+        expect(refreshed.status).toBe(200);
+      };
+      try {
+        await page.goto(base(slug));
+        await expect(fact('Tổng trọng tài')).toHaveCount(0);
+
+        await setChiefReferee(name);
+        await page.goto(base(slug));
+        await expect(fact('Tổng trọng tài').locator('xpath=following-sibling::dd[1]')).toHaveText(name);
+        await page.goto(`/en/events/${slug}`);
+        await expect(fact('Referee').locator('xpath=following-sibling::dd[1]')).toHaveText(name);
+      } finally {
+        await setChiefReferee('');
+      }
+      await page.goto(base(slug));
+      await expect(fact('Tổng trọng tài')).toHaveCount(0);
+    });
   });
 });
 
