@@ -1,3 +1,4 @@
+import { ANSWER_ERROR_CODES, REGISTRATION_QUESTION_ID, REGISTRATION_QUESTIONS_MAX, type AnswerErrorCode } from '@kamito/shared';
 import type { Locale } from '../../i18n/locales';
 import type { FormSchema } from '../public-auth/auth-form-fields';
 import { formText } from '../public-auth/auth-form-fields';
@@ -39,14 +40,48 @@ const typedPartnerRaw = (data: FormData) =>
       }
     : undefined;
 
+const idsOf = (data: FormData, name: string): string[] => [...new Set(formText(data, name).split(/\s+/).filter((id) => REGISTRATION_QUESTION_ID.test(id)))].slice(0, REGISTRATION_QUESTIONS_MAX);
+
+/**
+ * Answers exist only for the question ids the form listed in `answerIds` (the API drops any other id anyway); `answerYesNo` marks the ones
+ * that are a tick, where an absent box means "no". An empty text answer is left out.
+ */
+function answersRaw(data: FormData): Record<string, string | boolean> | undefined {
+  const ids = idsOf(data, 'answerIds');
+  if (ids.length === 0) return undefined;
+  const ticks = new Set(idsOf(data, 'answerYesNo'));
+  const answers: Record<string, string | boolean> = {};
+  for (const id of ids) {
+    // A form post carries CRLF for every line break of a paragraph; the API counts and stores LF.
+    const value = formText(data, `answer.${id}`).replace(/\r\n?/g, '\n');
+    if (ticks.has(id)) answers[id] = value === 'on';
+    else if (value.trim()) answers[id] = value;
+  }
+  return answers;
+}
+
+/** Question id -> code from an API 422 body (`answers.<id>` keys of the `fields` map); anything else is ignored. */
+export function answerErrorsOf(body: unknown): Record<string, AnswerErrorCode> {
+  const fields = (body as { error?: { fields?: unknown } } | null)?.error?.fields;
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return {};
+  const errors: Record<string, AnswerErrorCode> = {};
+  for (const [key, code] of Object.entries(fields)) {
+    const known = ANSWER_ERROR_CODES.find((candidate) => candidate === code);
+    if (key.startsWith('answers.') && known) errors[key.slice('answers.'.length)] = known;
+  }
+  return errors;
+}
+
 /** `playerIds` is assembled here from the single-value fields; a posted array is never trusted. A typed partner replaces the second player. */
 export const registrationRaw = (data: FormData, locale: Locale) => {
   const partner = typedPartnerRaw(data);
   const partnerId = partner ? '' : formText(data, 'partnerId');
+  const answers = answersRaw(data);
   return {
     subEventId: formText(data, 'subEventId'),
     playerIds: [formText(data, 'playerId'), ...(partnerId ? [partnerId] : [])],
     ...(partner ? { partner } : {}),
+    ...(answers ? { answers } : {}),
     locale,
   };
 };

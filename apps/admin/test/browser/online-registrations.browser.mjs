@@ -27,7 +27,7 @@ const player = (id, fullName, birthYear) => ({ id, code: `P${id}`, fullName, clu
 const registration = (id, drawLocked, names) => ({
   id, status: 'PENDING', createdAt: '2026-11-28T03:00:00Z', reviewedAt: null, note: null, drawLocked, entryId: null,
   flags: [{ code: 'AGE_ABOVE' }, { code: 'CAPACITY' }],
-  registrant: { id: 'u1', email: 'khach@example.test', name: 'Khách Một' }, registrantOwns: [],
+  registrant: { id: 'u1', email: 'khach@example.test', name: 'Khách Một' }, registrantOwns: [], answers: [],
   subEvent: { id: 'sub-1', code: 'MD', name: 'Đôi nam' },
   players: names.map((name, index) => player(`${id}-${index}`, name, 1980 + index)),
 });

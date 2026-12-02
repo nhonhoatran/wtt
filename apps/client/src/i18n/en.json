@@ -689,6 +689,9 @@
       "title": "Event registrations",
       "empty": "You have no registrations yet.",
       "byOther": "Registered by someone else",
+      "answers": "Answers",
+      "answerYes": "Yes",
+      "answerNo": "No",
       "partnerPending": "{name} (profile pending)",
       "cancel": "Cancel registration",
       "cancelConfirm": "Are you sure you want to cancel this registration?",
@@ -762,7 +765,14 @@
       "drawLocked": "The draw for this competition is done; no more registrations.",
       "backToEvent": "Back to event",
       "feeSingles": "Fee: {amount} / player · transfer within {hours} hours",
-      "feeDoubles": "Fee: {amount} / pair · transfer within {hours} hours"
+      "feeDoubles": "Fee: {amount} / pair · transfer within {hours} hours",
+      "optional": "(optional)",
+      "answerErrors": {
+        "required": "Please answer this question.",
+        "too_long": "This answer is too long.",
+        "invalid": "This answer is not valid.",
+        "phone": "Enter a valid phone number, for example 0912345678."
+      }
     },
     "errors": {
       "PLAYER_NOT_FOUND": "Player not found.",

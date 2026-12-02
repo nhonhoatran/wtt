@@ -1,6 +1,7 @@
 import { PAYMENT_DEADLINE_HOURS } from '@kamito/shared';
 import dayjs, { type Dayjs } from 'dayjs';
 import { DATE_ONLY_FORMAT, toWindowBody, toWindowFormValues, WINDOW_CLOSES_ERROR_SLOT, type EventRecord, type RegistrationWindowFormValues } from './event-labels';
+import { questionsChanged, toQuestionDrafts, toQuestionsBody, type RegistrationQuestionDraft } from './registration-question-drafts';
 
 export interface EventFormValues extends RegistrationWindowFormValues {
   name: string;
@@ -23,14 +24,18 @@ export interface EventFormValues extends RegistrationWindowFormValues {
   infoBody?: string | null;
   infoBodyEn?: string | null;
   showInfoTab?: boolean;
+  registrationQuestions?: RegistrationQuestionDraft[];
 }
 
 const blankToNull = (value: string | null | undefined) => value?.trim() || null;
 
-/** Form -> request body. Cleared inputs become null so the API clears the stored value. */
-export function toEventPayload(values: EventFormValues): Record<string, unknown> {
+/**
+ * Form -> request body. Cleared inputs become null so the API clears the stored value. `loadedQuestions` is the list the form opened with:
+ * questions travel only when they differ from it (and, for a new event, when there are any), so a plain save never overwrites them.
+ */
+export function toEventPayload(values: EventFormValues, loadedQuestions?: readonly RegistrationQuestionDraft[]): Record<string, unknown> {
   // Window pickers are form-only; the API takes one `registrationWindow` object.
-  const { startDate, endDate, registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime, ...rest } = values;
+  const { startDate, endDate, registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime, registrationQuestions, ...rest } = values;
   const payload: Record<string, unknown> = {
     ...rest,
     startDate: startDate?.format(DATE_ONLY_FORMAT),
@@ -41,6 +46,7 @@ export function toEventPayload(values: EventFormValues): Record<string, unknown>
     // Cleared means "leave unchanged": the API rejects null and defaults a new event to 48.
     paymentDeadlineHours: values.paymentDeadlineHours ?? undefined,
     registrationWindow: toWindowBody({ registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime }),
+    ...(questionsChanged(registrationQuestions, loadedQuestions) && registrationQuestions ? { registrationQuestions: toQuestionsBody(registrationQuestions) } : {}),
   };
   for (const key of ['city', 'nameEn', 'shortName', 'presentedBy', 'summary', 'summaryEn'] as const) {
     if (key in values) payload[key] = blankToNull(values[key]);
@@ -74,6 +80,7 @@ export function toEventFormValues(event: EventRecord): EventFormValues {
     infoBodyEn: event.infoBodyEn,
     showInfoTab: event.showInfoTab,
     paymentDeadlineHours: event.paymentDeadlineHours ?? PAYMENT_DEADLINE_HOURS.default,
+    registrationQuestions: toQuestionDrafts(event.registrationQuestions),
     ...toWindowFormValues(event.registrationWindow),
   };
 }

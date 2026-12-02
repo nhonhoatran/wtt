@@ -1,4 +1,14 @@
-import { type PublicEventDetail, type PublicRegistrationSubEvent, isSafeText, registrationWindowState, subEventRegistrationOpen } from '@kamito/shared';
+import {
+  type AnswerErrorCode,
+  type PublicEventDetail,
+  type PublicRegistrationSubEvent,
+  type RegistrationQuestion,
+  VN_PHONE,
+  answerLimits,
+  isSafeText,
+  registrationWindowState,
+  subEventRegistrationOpen,
+} from '@kamito/shared';
 import type { NewProfileFieldValues } from './new-profile-fields';
 import { isNewProfileValid, todayIso } from './new-profile-form-state';
 
@@ -15,6 +25,31 @@ export interface RegistrationFormValues {
   playerId: string;
   partnerId: string;
   proposed?: ProposedPartnerValues | null;
+  /** The event's questions and what the visitor has answered so far; omitted while the event asks nothing. */
+  questions?: readonly RegistrationQuestion[];
+  answers?: AnswerValues;
+}
+
+/** Question id -> typed text, or the tick of a yes/no question. */
+export type AnswerValues = Record<string, string | boolean | undefined>;
+
+const LINE_BREAKS_OR_TABS = /[\n\t]/g;
+
+/** The API's verdict on one answer (registration-answers.ts), so the form can say it before sending. */
+export function answerError(question: RegistrationQuestion, value: string | boolean | undefined): AnswerErrorCode | undefined {
+  if (question.type === 'YES_NO') return question.required && value !== true ? 'required' : undefined;
+  const multiline = question.type === 'PARAGRAPH';
+  const composed = (typeof value === 'string' ? value : '').normalize('NFC');
+  const text = (multiline ? composed.replace(/\r\n?/g, '\n') : composed).trim();
+  if (!text) return question.required ? 'required' : undefined;
+  if (!isSafeText(multiline ? text.replace(LINE_BREAKS_OR_TABS, '') : text)) return 'invalid';
+  if (question.type === 'CHOICE') return question.options?.includes(text) ? undefined : 'invalid';
+  if (question.type === 'PHONE') {
+    const phone = text.replace(/[ .]/g, '');
+    if (phone.length > answerLimits.PHONE) return 'too_long';
+    return VN_PHONE.test(phone) ? undefined : 'invalid';
+  }
+  return text.length > answerLimits[question.type] ? 'too_long' : undefined;
 }
 
 /** Only sub-events the server marked open are offered. */
@@ -43,6 +78,7 @@ export function isProposedPartnerValid(partner: ProposedPartnerValues, today: st
 export function isRegistrationValid(values: RegistrationFormValues, subEvents: readonly PublicRegistrationSubEvent[], today: string = todayIso()): boolean {
   const subEvent = subEvents.find((s) => s.id === values.subEventId && s.open);
   if (!subEvent || !values.playerId) return false;
+  if (values.questions?.some((question) => answerError(question, values.answers?.[question.id]) !== undefined)) return false;
   if (!needsPartner(subEvent)) return true;
   if (values.proposed) return !values.partnerId && isProposedPartnerValid(values.proposed, today);
   return Boolean(values.partnerId) && values.partnerId !== values.playerId;

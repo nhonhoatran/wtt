@@ -4,6 +4,7 @@ import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { EventFormSections } from '../../resources/events/event-form-sections';
 import { toEventFormValues, toEventPayload, type EventFormValues } from '../../resources/events/event-form-values';
+import { toFieldErrors, toQuestionDrafts } from '../../resources/events/registration-question-drafts';
 import { EVENT_FORM_MAX_WIDTH } from '../../resources/events/event-labels';
 import { EventIntroSection } from '../../resources/events/event-intro-section';
 import type { HubTabContext } from './hub-tab-context';
@@ -17,13 +18,13 @@ export function EventInfoTab({ event, canUpdate, onChanged }: HubTabContext) {
   const save = async (values: EventFormValues) => {
     setSaving(true);
     try {
-      const response = await apiFetch(`/admin/events/${event.id}`, { method: 'PATCH', body: toEventPayload(values) });
+      const response = await apiFetch(`/admin/events/${event.id}`, { method: 'PATCH', body: toEventPayload(values, toQuestionDrafts(event.registrationQuestions)) });
       await onChanged();
       message.success('Đã lưu thông tin giải');
       showWarnings(message, warningsOf(response));
     } catch (error) {
       if (error instanceof ApiError && error.errors) {
-        form.setFields(Object.entries(error.errors).map(([name, text]) => ({ name: name as keyof EventFormValues, errors: [text] })));
+        form.setFields(toFieldErrors(error.errors).map(({ name, errors }) => ({ name: name as keyof EventFormValues, errors })));
       } else {
         message.error(error instanceof Error ? error.message : 'Không lưu được');
       }

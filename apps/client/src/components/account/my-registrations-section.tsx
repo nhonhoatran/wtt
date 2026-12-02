@@ -58,6 +58,19 @@ export function MyRegistrationsSection({ locale, copy, authCopy, registrations, 
                 {r.note && <p className={styles.meta}>{t.btcNote}: {r.note}</p>}
                 <p className={styles.meta}>{formatInstantDate(r.createdAt, locale, ACCOUNT_TIME_ZONE)}</p>
                 <RegistrationPaymentPanel locale={locale} copy={copy} authCopy={authCopy} registration={r} receiptAction={receiptAction} />
+                {r.answers.length > 0 && (
+                  <>
+                    <p className={styles.meta}>{t.answers}</p>
+                    <dl className={styles.values}>
+                      {r.answers.map((answer) => (
+                        <div key={answer.questionId}>
+                          <dt>{pickLocalized(locale, answer.label, answer.labelEn)}</dt>
+                          <dd className={styles.answerValue}>{typeof answer.value === 'boolean' ? (answer.value ? t.answerYes : t.answerNo) : answer.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                )}
                 {r.canCancel && (
                   <CancelRegistrationForm locale={locale} copy={copy} authCopy={authCopy} registrationId={r.id} confirm={cancelConfirmKind(r)} action={cancelAction} />
                 )}

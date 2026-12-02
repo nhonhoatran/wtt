@@ -13,7 +13,7 @@ const FEE_ERROR = 'Nhập tài khoản nhận tiền ở Cài đặt → Thanh t
 const sub = (id, code, fee) => ({ id, code, name: `Nội dung ${code}`, format: 'KNOCKOUT', hasQualifying: false, maxEntries: null, matchFormatId: 'mf', groupScoringRuleId: null, rankingListId: null, entryFeeVnd: fee, discipline: { id: `d-${id}`, code, name: `Nội dung ${code}`, competitorKind: 'SINGLES', genderRule: 'OPEN' }, category: null, matchFormat: { id: 'mf', name: 'BO3', bestOf: 3, pointsPerGame: 21, winBy: 2 }, groupScoringRule: null, rankingList: null });
 export const pay = (state, code, extra = {}) => ({ feeVnd: 150000, code, dueAt: new Date(Date.now() + 86_400_000).toISOString(), state, paidAt: state === 'PAID' || state === 'REFUND_NEEDED' ? '2026-11-30T03:00:00Z' : null, paidBy: null, receipt: null, refundedAt: null, refundedBy: null, ...extra });
 const LATE = '2026-11-29T00:00:00Z';
-export const reg = (id, name, subId, status, payment, flags = []) => ({ id, status, createdAt: '2026-11-28T03:00:00Z', reviewedAt: null, note: null, flags, drawLocked: false, entryId: null, registrant: { id: 'u1', email: 'khach@example.test', name: 'Khách' }, registrantOwns: [], subEvent: { id: subId, code: subId === 'sub-1' ? 'MS' : 'WS', name: 'x' }, players: [{ id: `p-${id}`, code: `P${id}`, fullName: name, club: null, gender: 'MALE', birthYear: 1990 }], payment, cancelReason: null });
+export const reg = (id, name, subId, status, payment, flags = []) => ({ id, status, createdAt: '2026-11-28T03:00:00Z', reviewedAt: null, note: null, flags, drawLocked: false, entryId: null, registrant: { id: 'u1', email: 'khach@example.test', name: 'Khách' }, registrantOwns: [], answers: [], subEvent: { id: subId, code: subId === 'sub-1' ? 'MS' : 'WS', name: 'x' }, players: [{ id: `p-${id}`, code: `P${id}`, fullName: name, club: null, gender: 'MALE', birthYear: 1990 }], payment, cancelReason: null });
 const paidRows = () => [
   reg('r1', 'An Một', 'sub-1', 'PENDING', pay('AWAITING', 'KMT7F3K9Q')),
   reg('r2', 'Bình Hai', 'sub-1', 'PENDING', pay('AWAITING', 'KMT2B4C6D', { dueAt: LATE, receipt: { uploadedAt: LATE } })),
@@ -29,13 +29,13 @@ const SETTINGS = [['payment.bank.bin', 'Ngân hàng nhận tiền', { kind: 'cho
 /**
  * Options: `free` (no fee, no payment block), `filler` (extra free pending rows, for paging), `extraRows`, `event` (overrides of the event
  * record). `state.rows` is the server side: change it to make the screen stale. `state.lookupDelay` (ms) slows the event-wide code lookup;
- * `state.lookupLost` answers it with an idle-session 401 until the next sign-in.
+ * `state.lookupLost` answers it with an idle-session 401 until the next sign-in; `state.patchFields` (a map) makes the event PATCH answer 422 with those field errors.
  */
 export async function open(harness, width, url, { free = false, filler = 0, extraRows = [], event = {} } = {}) {
   const context = await harness.browser.newContext({ viewport: { width, height: 900 }, isMobile: width < 600, hasTouch: width < 600 });
   const page = await context.newPage();
   const fillers = Array.from({ length: filler }, (_, index) => reg(`f${index}`, `Lọc ${index}`, 'sub-1', 'PENDING', null));
-  const state = { errors: [], lists: [], posts: [], patches: [], receipts: [], signIns: 0, postStatus: null, lookupDelay: 0, lookupLost: false, rows: (free ? [reg('r4', 'Dũng Bốn', 'sub-1', 'PENDING', null)] : paidRows()).concat(fillers, extraRows) };
+  const state = { errors: [], lists: [], posts: [], patches: [], receipts: [], signIns: 0, postStatus: null, lookupDelay: 0, lookupLost: false, patchFields: null, rows: (free ? [reg('r4', 'Dũng Bốn', 'sub-1', 'PENDING', null)] : paidRows()).concat(fillers, extraRows) };
   page.on('pageerror', (error) => state.errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) state.errors.push(message.text()); });
   await page.route('**/config.json', (route) => route.fulfill({ json: { API_BASE_PATH: '/api/v1' } }));
@@ -45,7 +45,11 @@ export async function open(harness, width, url, { free = false, filler = 0, extr
     const endpoint = target.pathname.replace('/api/v1', '');
     if (endpoint === '/auth/me') return state.lookupLost ? route.fulfill({ status: 401, json: { error: { code: 'SESSION_IDLE_TIMEOUT', message: 'Session idle' } } }) : route.fulfill({ json: { data: ME } });
     if (endpoint === '/auth/sign-in/email') { state.signIns += 1; state.lookupLost = false; return route.fulfill({ json: {} }); }
-    if (endpoint === '/admin/events/e1' && request.method() === 'PATCH') { state.patches.push(request.postDataJSON()); return route.fulfill({ json: { data: EVENT } }); }
+    if (endpoint === '/admin/events/e1' && request.method() === 'PATCH') {
+      state.patches.push(request.postDataJSON());
+      if (state.patchFields) return route.fulfill({ status: 422, json: { error: { code: 'VALIDATION_FAILED', message: 'Dữ liệu không hợp lệ', fields: state.patchFields } } });
+      return route.fulfill({ json: { data: EVENT } });
+    }
     if (endpoint === '/admin/events/e1') return route.fulfill({ json: { data: { ...EVENT, ...event } } });
     if (endpoint === '/admin/events/e1/progress') return route.fulfill({ json: { data: PROGRESS } });
     if (endpoint === '/admin/media/config') return route.fulfill({ json: { data: { allowedTypes: ['image/png'], maxBytes: 1048576 } } });

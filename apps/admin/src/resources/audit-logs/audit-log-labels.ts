@@ -87,6 +87,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'registration.payment.unconfirm': 'Hủy xác nhận lệ phí',
   'registration.payment.refund': 'Ghi nhận đã hoàn lệ phí',
   'registration.expire': 'Hủy đăng ký vì hết hạn chuyển khoản',
+  'registration.export': 'Xuất Excel đăng ký trực tuyến',
   'setting.update': 'Đổi cài đặt',
   'setting.reset': 'Khôi phục cài đặt mặc định',
 };

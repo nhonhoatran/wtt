@@ -1,7 +1,7 @@
-import { createRegistrationBody, type PublicRegistrationSubEvent } from '@kamito/shared';
+import { createRegistrationBody, type PublicRegistrationSubEvent, type RegistrationQuestion } from '@kamito/shared';
 import { describe, expect, it } from 'vitest';
-import { isRegistrationValid, lockedPartnerGender, needsPartner, openSubEvents } from '../../src/components/account/registration-form-state';
-import { isPartnerKey, mentionsPartner, registrationRaw } from '../../src/lib/public-account/account-form-fields';
+import { answerError, isRegistrationValid, lockedPartnerGender, needsPartner, openSubEvents } from '../../src/components/account/registration-form-state';
+import { answerErrorsOf, isPartnerKey, mentionsPartner, registrationRaw } from '../../src/lib/public-account/account-form-fields';
 
 const sub = (id: string, competitorKind: 'SINGLES' | 'DOUBLES', open = true): PublicRegistrationSubEvent => ({ id, code: id, name: id, nameEn: null, competitorKind, genderRule: 'OPEN', open, feeVnd: 0 });
 const subs = [sub('s1', 'SINGLES'), sub('d1', 'DOUBLES'), sub('s2', 'SINGLES', false)];
@@ -114,5 +114,74 @@ describe('partner errors of the registration action', () => {
     expect(mentionsPartner({ error: { fields: ['subEventId'] } })).toBe(false);
     expect(mentionsPartner({ error: { code: 'REGISTRATION_EXISTS' } })).toBe(false);
     expect(mentionsPartner(null)).toBe(false);
+  });
+});
+
+const q = (id: string, type: RegistrationQuestion['type'], extra: Partial<RegistrationQuestion> = {}): RegistrationQuestion => ({ id, label: id, type, required: false, ...extra });
+const SIZE = q('size0001', 'CHOICE', { required: true, options: ['S', 'M'] });
+const PHONE = q('phone001', 'PHONE');
+const AGREE = q('agree001', 'YES_NO', { required: true });
+
+describe('answers in the submit gate', () => {
+  const base = { subEventId: 's1', playerId: 'p1', partnerId: '' };
+  it('blocks a missing required answer and passes once it is given; optional ones never block', () => {
+    expect(isRegistrationValid({ ...base, questions: [SIZE, PHONE], answers: {} }, subs)).toBe(false);
+    expect(isRegistrationValid({ ...base, questions: [SIZE, PHONE], answers: { size0001: 'M' } }, subs)).toBe(true);
+    expect(isRegistrationValid({ ...base, questions: [AGREE], answers: { agree001: false } }, subs)).toBe(false);
+    expect(isRegistrationValid({ ...base, questions: [AGREE], answers: { agree001: true } }, subs)).toBe(true);
+    expect(isRegistrationValid({ ...base }, subs)).toBe(true);
+  });
+
+  it('judges each type the way the API does', () => {
+    expect(answerError(SIZE, 'XL')).toBe('invalid');
+    expect(answerError(SIZE, '   ')).toBe('required');
+    expect(answerError(PHONE, '')).toBeUndefined();
+    expect(answerError(PHONE, '0912 345.678')).toBeUndefined();
+    expect(answerError(PHONE, '+84912345678')).toBeUndefined();
+    expect(answerError(PHONE, '12345')).toBe('invalid');
+    expect(answerError(q('text0001', 'TEXT'), 'a'.repeat(201))).toBe('too_long');
+    expect(answerError(q('para0001', 'PARAGRAPH'), 'dòng một\ndòng hai\ttab')).toBeUndefined();
+    expect(answerError(q('text0001', 'TEXT'), 'x\u202ey')).toBe('invalid');
+  });
+});
+
+describe('registrationRaw answers', () => {
+  const S1 = '33333333-3333-4333-8333-333333333333';
+  const A = '11111111-1111-4111-8111-111111111111';
+  const form = (values: Record<string, string>) => {
+    const data = new FormData();
+    for (const [key, value] of Object.entries(values)) data.append(key, value);
+    return data;
+  };
+  const posted = { subEventId: S1, playerId: A, answerIds: 'size0001 agree001 phone001', answerYesNo: 'agree001', 'answer.size0001': 'M', 'answer.agree001': 'on', 'answer.phone001': '', 'answer.forged01': 'x' };
+
+  it('builds answers only for the ids the form listed; yes/no is a boolean, an empty answer is left out', () => {
+    const raw = registrationRaw(form(posted), 'vi');
+    expect(raw.answers).toEqual({ size0001: 'M', agree001: true });
+    expect(createRegistrationBody.safeParse(raw).success).toBe(true);
+  });
+
+  it('turns the CRLF line breaks of a posted paragraph into LF, so a long one keeps its length', () => {
+    const lines = Array.from({ length: 10 }, () => 'x'.repeat(99));
+    const raw = registrationRaw(form({ ...posted, answerIds: 'note0001', answerYesNo: '', 'answer.note0001': lines.join('\r\n') }), 'vi');
+    expect(raw.answers).toEqual({ note0001: lines.join('\n') });
+    expect(answerError(q('note0001', 'PARAGRAPH'), lines.join('\r\n'))).toBeUndefined();
+    expect(createRegistrationBody.safeParse(raw).success).toBe(true);
+  });
+
+  it('an unticked yes/no is false; no listed ids means no answers key; malformed ids are dropped', () => {
+    const { 'answer.agree001': _ticked, ...unticked } = posted;
+    expect(registrationRaw(form(unticked), 'vi').answers).toMatchObject({ agree001: false });
+    expect('answers' in registrationRaw(form({ subEventId: S1, playerId: A, 'answer.size0001': 'M' }), 'vi')).toBe(false);
+    expect(registrationRaw(form({ ...posted, answerIds: 'size0001 ../../x __proto__', 'answer.__proto__': 'x' }), 'vi').answers).toEqual({ size0001: 'M' });
+  });
+});
+
+describe('answer errors of an API 422', () => {
+  it('reads only known codes under answers.<id>', () => {
+    const body = { error: { fields: { 'answers.size0001': 'required', 'answers.phone001': 'invalid', 'answers.text0001': 'weird', 'partner.fullName': 'x' } } };
+    expect(answerErrorsOf(body)).toEqual({ size0001: 'required', phone001: 'invalid' });
+    expect(answerErrorsOf({ error: { fields: ['answers.size0001'] } })).toEqual({});
+    expect(answerErrorsOf(null)).toEqual({});
   });
 });

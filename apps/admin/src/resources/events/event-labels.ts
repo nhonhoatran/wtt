@@ -33,6 +33,8 @@ export interface EventRecord {
   registrationWindow?: AdminRegistrationWindowView | null;
   /** Hours an unpaid registration may wait before the automatic cancel. */
   paymentDeadlineHours?: number;
+  /** Stored JSON of the organizer's questions; read through toQuestionDrafts. */
+  registrationQuestions?: unknown;
   updatedAt: string;
   lifecycle: EventLifecycle;
   eventType: { id: string; name: string; colorHex: string | null; tier: { colorHex: string } };

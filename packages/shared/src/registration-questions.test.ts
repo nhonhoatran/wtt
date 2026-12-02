@@ -35,6 +35,20 @@ describe('registrationQuestionsSchema', () => {
   });
 });
 
+describe('NFC normalisation', () => {
+  const nfc = 'Th\u1ebf';
+  const nfd = nfc.normalize('NFD');
+  it('stores labels and options composed', () => {
+    expect(nfd).not.toBe(nfc);
+    const parsed = registrationQuestionSchema.safeParse({ label: nfd, labelEn: nfd, type: 'CHOICE', required: false, options: [nfd, 'M'] });
+    expect(parsed.success && [parsed.data.label, parsed.data.labelEn, parsed.data.options?.[0]]).toEqual([nfc, nfc, nfc]);
+  });
+
+  it('judges duplicate options on the composed form', () => {
+    expect(registrationQuestionSchema.safeParse({ label: 'Q', type: 'CHOICE', required: false, options: [nfc, nfd] }).success).toBe(false);
+  });
+});
+
 describe('VN_PHONE', () => {
   it.each([
     ['0912345678', true],

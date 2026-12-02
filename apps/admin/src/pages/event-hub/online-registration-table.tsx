@@ -1,8 +1,10 @@
 import { useTable } from '@refinedev/antd';
 import type { CrudFilters } from '@refinedev/core';
 import type { AdminRegistrationRow } from '@kamito/shared';
-import { Card, Flex, Table } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
+import { Button, Card, Flex, Table } from 'antd';
 import { useState } from 'react';
+import { apiUrl } from '../../api/api-url';
 import { ListFilterBar, type FilterFieldDef } from '../../components/list-filter-bar';
 import { useTableScroll } from '../../components/use-table-scroll';
 import { useListPageSize } from '../../providers/use-list-page-size';
@@ -74,6 +76,9 @@ export function OnlineRegistrationTable({ eventId, subEventId, canOverride, code
     <Flex vertical gap="middle">
       <Flex justify="space-between" align="start" wrap gap="small">
         <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={applyFilters} fields={showPayment ? [STATUS_FIELD, PAYMENT_FIELD] : [STATUS_FIELD]} />
+        <Button icon={<DownloadOutlined />} href={apiUrl(`/admin/exports/registrations?${new URLSearchParams({ eventId, subEventId })}`)}>
+          Xuất Excel
+        </Button>
       </Flex>
       <Card title={`Đăng ký trực tuyến · ${total} lượt`} styles={{ body: { padding: 0 } }}>
         <Table<AdminRegistrationRow> {...tableProps} rowKey="id" scroll={tableScroll} size="small" columns={columns} />

@@ -689,6 +689,9 @@
       "title": "Đăng ký thi đấu",
       "empty": "Bạn chưa có đăng ký nào.",
       "byOther": "Do người khác đăng ký",
+      "answers": "Câu trả lời",
+      "answerYes": "Có",
+      "answerNo": "Không",
       "partnerPending": "{name} (chờ BTC tạo hồ sơ)",
       "cancel": "Hủy đăng ký",
       "cancelConfirm": "Bạn chắc chắn muốn hủy đăng ký này?",
@@ -762,7 +765,14 @@
       "drawLocked": "Nội dung này đã bốc thăm, không nhận đăng ký thêm.",
       "backToEvent": "Quay lại giải đấu",
       "feeSingles": "Lệ phí: {amount} / VĐV · chuyển khoản trong {hours} giờ",
-      "feeDoubles": "Lệ phí: {amount} / cặp · chuyển khoản trong {hours} giờ"
+      "feeDoubles": "Lệ phí: {amount} / cặp · chuyển khoản trong {hours} giờ",
+      "optional": "(không bắt buộc)",
+      "answerErrors": {
+        "required": "Hãy trả lời câu hỏi này.",
+        "too_long": "Câu trả lời quá dài.",
+        "invalid": "Câu trả lời chưa hợp lệ.",
+        "phone": "Nhập số điện thoại hợp lệ, ví dụ 0912345678."
+      }
     },
     "errors": {
       "PLAYER_NOT_FOUND": "Không tìm thấy VĐV.",

@@ -18,6 +18,7 @@ import { NewPartnerFields } from './new-partner-fields';
 import { useFormResetKey } from './new-profile-fields';
 import { todayIso } from './new-profile-form-state';
 import { PlayerLookupForm } from './player-lookup-form';
+import { RegistrationQuestionFields, useAnswers } from './registration-question-fields';
 import { type ProposedPartnerValues, isRegistrationValid, lockedPartnerGender, needsPartner, openSubEvents } from './registration-form-state';
 
 const EMPTY_TYPED_PARTNER: ProposedPartnerValues = { fullName: '', gender: '', birthDate: '', club: '', consent: false };
@@ -43,9 +44,13 @@ export function RegistrationForm({ locale, copy, authCopy, context, lookupAction
   const [typedOpen, setTypedOpen] = useState(false);
   const [today] = useState(() => todayIso());
   const resetKey = useFormResetKey(state);
+  const answers = useAnswers(state);
 
   /** The action answers a refused typed partner with this one message, shown under the disclosure. */
   const partnerError = state.status === 'error' && state.message === t.partnerInvalid;
+
+  /** Every refused answer has its slot under a question of this form: the field messages say it, no form-level text on top. */
+  const answersShown = Object.keys(state.answerErrors ?? {}).length > 0 && Object.keys(state.answerErrors ?? {}).every((id) => context.questions.some((question) => question.id === id));
 
   const { event, windowState } = context;
   const accountHref = `/${locale}/account`;
@@ -68,7 +73,7 @@ export function RegistrationForm({ locale, copy, authCopy, context, lookupAction
   const doubles = needsPartner(chosen);
   const lockedGender = lockedPartnerGender(chosen);
   const proposed = doubles && typedOpen ? { ...typed, gender: lockedGender ?? typed.gender } : null;
-  const valid = isRegistrationValid({ subEventId, playerId, partnerId: partner?.id ?? '', proposed }, context.subEvents, today);
+  const valid = isRegistrationValid({ subEventId, playerId, partnerId: partner?.id ?? '', proposed, questions: context.questions, answers: answers.values }, context.subEvents, today);
   /** A picked partner and the typed one exclude each other. */
   const openTyped = (open: boolean) => {
     setTypedOpen(open);
@@ -80,7 +85,7 @@ export function RegistrationForm({ locale, copy, authCopy, context, lookupAction
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="eventSlug" value={event.slug} />
       {doubles && partner && <input type="hidden" name="partnerId" value={partner.id} />}
-      <AuthFormMessages state={partnerError ? IDLE_AUTH_STATE : state} successFallback="" errorFallback={copy.errors.generic} />
+      <AuthFormMessages state={partnerError || answersShown ? IDLE_AUTH_STATE : state} successFallback="" errorFallback={copy.errors.generic} />
       <AccountSelectField name="subEventId" label={t.subEventLabel} required value={subEventId} onChange={(e) => { setSubEventId(e.target.value); setPartner(null); }}>
         <option value="" disabled />
         {open.map((s) => <option key={s.id} value={s.id}>{pickLocalized(locale, s.name, s.nameEn)}</option>)}
@@ -110,6 +115,7 @@ export function RegistrationForm({ locale, copy, authCopy, context, lookupAction
           <NewPartnerFields copy={copy} values={typed} onChange={(patch) => setTyped((current) => ({ ...current, ...patch }))} open={typedOpen} onOpenChange={openTyped} today={today} lockedGender={lockedGender} resetKey={resetKey} error={partnerError ? t.partnerInvalid : undefined} />
         </>
       )}
+      <RegistrationQuestionFields locale={locale} copy={copy} questions={context.questions} values={answers.values} errors={answers.errors} onChange={answers.setValue} resetKey={resetKey} />
       <button type="submit" className={`btn-primary ${styles.button}`} disabled={pending || !valid}>{pending ? authCopy.common.sending : t.submit}</button>
     </form>
   );

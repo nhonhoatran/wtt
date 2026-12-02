@@ -8,6 +8,7 @@ import { apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { toEventPayload, type EventFormValues } from './event-form-values';
 import { EventFormSections } from './event-form-sections';
+import { toFieldErrors } from './registration-question-drafts';
 import { EVENT_FORM_MAX_WIDTH, type EventRecord } from './event-labels';
 
 interface EventDefaults {
@@ -28,6 +29,11 @@ export function EventCreate() {
     resource: 'events',
     action: 'create',
     redirect: false,
+    // The default mapping files errors under their raw keys; the ones for the questions list are put on the questions field.
+    onMutationError: (error) => {
+      const { errors } = error as { errors?: Record<string, string> };
+      if (errors) form.setFields(toFieldErrors(errors).filter(({ name }) => name === 'registrationQuestions').map(({ name, errors: messages }) => ({ name: name as keyof EventFormValues, errors: messages })));
+    },
     onMutationSuccess: (result) => {
       showWarnings(message, warningsOf(result));
       navigate(`/events/${result.data.id}/sub-events`);

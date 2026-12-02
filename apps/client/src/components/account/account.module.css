@@ -66,6 +66,8 @@
 .values dt, .values dd { display: inline; margin: 0; }
 .values dt::after { content: ': '; }
 .values .copy { margin-left: 8px; }
+/* A paragraph answer keeps its line breaks. */
+.values .answerValue { white-space: pre-line; }
 .copyStatus { composes: meta; margin-left: 8px; }
 .copyError { composes: error; margin-left: 8px; }
 

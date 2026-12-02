@@ -1,6 +1,6 @@
-import { DECISION_NOTE_MAX, formatVnd, type AdminPlayerCandidate, type AdminRegistrationRow, type PartnerDecisionBody } from '@kamito/shared';
+import { DECISION_NOTE_MAX, formatVnd, type AdminPlayerCandidate, type AdminRegistrationRow, type PartnerDecisionBody, type RegistrationAnswer } from '@kamito/shared';
 import { useCan } from '@refinedev/core';
-import { Alert, Flex, Form, Input, Modal, Typography } from 'antd';
+import { Alert, Descriptions, Flex, Form, Input, Modal, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { createPlayerBody, type NewProfileFormValues } from '../../resources/player-claims/new-profile-form-values';
@@ -25,6 +25,26 @@ interface FormValues extends Partial<Omit<NewProfileFormValues, 'note'>> {
 const partnerCreateOf = (values: FormValues): PartnerDecisionBody => ({
   create: createPlayerBody({ fullName: values.fullName ?? '', gender: values.gender, birthDate: values.birthDate, club: values.club ?? '', note: '' }),
 });
+
+/** Keeps a long answer from squeezing its label. */
+const ANSWER_LABEL_WIDTH = '40%';
+
+const answerText = (answer: RegistrationAnswer): string => (typeof answer.value === 'boolean' ? (answer.value ? 'Có' : 'Không') : answer.value.trim() || '—');
+
+/** What the registrant answered to the event's questions, under the label they were asked with. */
+function AnswersSummary({ answers }: { answers: readonly RegistrationAnswer[] }) {
+  if (answers.length === 0) return null;
+  return (
+    <Descriptions
+      size="small"
+      bordered
+      column={1}
+      title="Câu trả lời"
+      styles={{ label: { width: ANSWER_LABEL_WIDTH } }}
+      items={answers.map((answer) => ({ key: answer.questionId, label: answer.label, children: <span style={{ whiteSpace: 'pre-wrap' }}>{answerText(answer)}</span> }))}
+    />
+  );
+}
 
 interface DecisionModalProps {
   registration: AdminRegistrationRow;
@@ -116,6 +136,7 @@ export function OnlineRegistrationDecisionModal({ registration, decision, canOve
           <Flex vertical gap="small">
             <Typography.Text strong>{names}</Typography.Text>
             <RegistrationPaymentSummary row={registration} />
+            <AnswersSummary answers={registration.answers} />
             {!approving && registration.payment?.state === 'PAID' && (
               <Alert type="warning" showIcon message={`Đăng ký này đã thanh toán ${formatVnd(registration.payment.feeVnd, 'vi')}. Từ chối sẽ chuyển sang Cần hoàn tiền.`} />
             )}

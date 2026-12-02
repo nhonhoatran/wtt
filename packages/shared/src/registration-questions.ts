@@ -13,16 +13,23 @@ export const answerLimits = { TEXT: 200, PARAGRAPH: 1000, PHONE: 15 } as const;
 /** Applied after spaces and dots are removed. */
 export const VN_PHONE = /^(0|\+84)\d{9,10}$/;
 
-const safeText = (max: number) => z.string().trim().max(max).refine(isSafeText, UNSAFE_TEXT_MESSAGE);
+/** Limits of a question's own texts, shared with the organizer's editor. */
+export const questionTextLimits = { label: 200, option: 100 } as const;
+
+/** Shape of an id the API issued; the client uses it to pick ids out of a posted list. */
+export const REGISTRATION_QUESTION_ID = /^[a-z0-9]{8}$/;
+
+/** NFC first: an option typed decomposed must equal the composed answer a browser sends, and duplicates are judged on the stored form. */
+const safeText = (max: number) => z.string().normalize('NFC').trim().max(max).refine(isSafeText, UNSAFE_TEXT_MESSAGE);
 
 export const registrationQuestionSchema = z
   .object({
-    id: z.string().regex(/^[a-z0-9]{8}$/).optional(),
-    label: safeText(200).min(1),
-    labelEn: safeText(200).nullable().optional(),
+    id: z.string().regex(REGISTRATION_QUESTION_ID).optional(),
+    label: safeText(questionTextLimits.label).min(1),
+    labelEn: safeText(questionTextLimits.label).nullable().optional(),
     type: z.enum(REGISTRATION_QUESTION_TYPES),
     required: z.boolean(),
-    options: z.array(safeText(100).min(1)).min(REGISTRATION_QUESTION_OPTIONS.min).max(REGISTRATION_QUESTION_OPTIONS.max).optional(),
+    options: z.array(safeText(questionTextLimits.option).min(1)).min(REGISTRATION_QUESTION_OPTIONS.min).max(REGISTRATION_QUESTION_OPTIONS.max).optional(),
   })
   .refine((question) => (question.type === 'CHOICE') === (question.options !== undefined), { path: ['options'], message: 'Options belong to CHOICE questions only' })
   .refine((question) => !question.options || new Set(question.options).size === question.options.length, { path: ['options'], message: 'Options must be distinct' });
