@@ -1,4 +1,4 @@
-# File ownership matrix — W1-W4 (one owner per path per group)
+# File ownership matrix — W1-W5 (one owner per path per group)
 
 Source of truth for exact paths: each phase's "Related Code Files". A path not listed for a phase is not editable by it; ask the lead. Groups run in order A → F, so a path may change owner between groups (hand-offs below). Paths are relative to `f:\wtt`.
 
@@ -137,3 +137,48 @@ Groups run in order K → L → M → N → O. One owner per path per group. Pat
 - `@kamito/shared` builds: K (P23a), M (P25a only), N (P26a only); never two at once. P24a/P24b only read shared.
 - Client receipt e2e needs private storage for the API web server (`STORAGE_DRIVER=local`, temp `UPLOAD_LOCAL_DIR`, printed first); never edit `test.env`.
 - Docs: no W4 phase edits `docs/**`; a docs-manager pass runs after each group.
+
+# W5 — formats (groups P → T)
+
+Groups run in order P → Q → R → S → T, at most 3 at once (Q). One owner per path per group. Paths below are under `packages/competition-engine/src/` (engine), `apps/api/src/modules/` (API), `apps/admin/src/pages/event-hub/` (admin), `apps/client/src/` (client) unless written in full; `(+test)` = the sibling test file. Client dictionaries: P27a (P) → P27e (T).
+
+## Group P (runs alone: schema + contracts + compile-through)
+| Owner | Paths |
+|---|---|
+| P27a | `packages/db/prisma/schema/{draws-and-matches,tournament-event}.prisma` + migration `<ts>_add_knockout_formats`; engine `types.ts`, `round-codes.ts(+test)`, `reopen-impact.ts` (type only), `index.ts`, new `bracket-regions.ts(+test)`; `packages/shared/src/{public-bracket-contract,public-competition-contract,tournament-settings,index}.ts` + new `knockout-round-codes.ts`; API `draws/{draw-source-json,draw-persistence.service}.ts`, `match-results/reopen-impact-loader.ts`, `public-competition/{public-bracket.serializer(+test),public-groups.query}.ts`; admin `draw-labels.ts`, `draw-types.ts`, `apps/admin/test/draw-labels.test.mjs`; client `i18n/{render-bracket-labels.ts,vi.json,en.json}`, `apps/client/tests/unit/render-bracket-labels.test.ts`, `apps/client/tests/offline/bracket-print.test.ts` |
+
+## Group Q (engine only, no DB)
+| Owner | Paths |
+|---|---|
+| P27b | engine `group-to-knockout-placement.ts(+test)`, `bye-allocation.ts(+test)`, `draw-preview.ts(+test)` + new `group-place-search.ts(+test)`, `group-placement-golden.test.ts`, `group-placement-properties.test.ts` |
+| P28a | engine new `best-placed-ranking.ts(+test)`, `best-placed-assignment.ts(+test)`; `index.ts` |
+| P29a | engine `derive-matches.ts(+test)`, `reopen-impact.ts(+test)`; `packages/ranking-engine/src/{stage-reached.ts,stage-reached.test.ts}` (Q2 B: + `stage-code-rows.ts`, `points-for-entry.ts`, `rule-and-points.test.ts`) |
+
+## Group R
+| Owner | Paths |
+|---|---|
+| P27c | API `draws/{draw-dtos,draw-params.service,draw-planner,draw-generation.service,draw-view}.ts` + new `draws/{draw-format-rules(+test),draw-main-from-groups-params}.ts`; `sub-events/{sub-event-dtos,sub-event-rules-lock,sub-events.service,sub-event-items}.ts`; `apps/api/test/draw-formats.e2e-spec.ts` |
+| P29c | API `scheduling/{auto-schedule-types,auto-schedule-data,auto-schedule-dependencies}.ts` + new `scheduling/auto-schedule-third-place.test.ts`; `public-competition/public-bracket.serializer(+test).ts` |
+
+## Group S
+| Owner | Paths |
+|---|---|
+| P28b | API `groups/group-standings.service.ts` + new `groups/{best-placed-loader,best-placed-sync}.ts`; `draws/{group-qualifier.service,groups-placed-guard,draw-read.service}.ts` + new `draws/best-placed-fill.ts`; `match-results/{match-amend.service,reopen-impact-loader}.ts`; `public-competition/public-groups.query.ts`; `apps/api/test/best-placed-qualifiers.e2e-spec.ts` (Q5 B: + `draws/{admin-draws.controller,draw-dtos}.ts`, `revalidation/route-tag-coverage.ts`) |
+| P29b | API `match-results/{bracket-advance,match-result.service,reopen-apply}.ts`, `draws/knockout-walkover.ts`; `apps/api/test/third-place-match.e2e-spec.ts`, `apps/api/test/support/third-place-fixtures.ts` |
+
+## Group T
+| Owner | Paths |
+|---|---|
+| P27d | admin `{draw-labels,draw-summary-text,draw-types,use-draw-preview,sub-event-labels}.ts`, `{draw-params-step,draw-wizard,group-tables-view,group-card,sub-event-edit-modal,sub-event-columns}.tsx` + new `{best-placed-card,group-standings-columns}.tsx`; conditional `apps/admin/src/pages/results/{match-action-bar,match-drawer-body}.tsx` (P1), `apps/admin/src/pages/ranking/ranking-stage-labels.ts` (Q2 B), `apps/admin/src/resources/audit-logs/audit-log-labels.ts` (Q5 B); `apps/admin/test/{draw-labels,sub-event-labels}.test.mjs`, new `apps/admin/test/browser/knockout-formats.browser.mjs` (+ fixture/html) |
+| P27e | client `components/groups/group-standings.tsx` + new `components/groups/{best-placed-standings,standings-row-cells}.tsx`; `app/[locale]/events/[slug]/groups/[subEventCode]/page.tsx`; `components/bracket/{bracket-board,bracket-round-column,bracket-round-chips,bracket-print-sheets}.tsx` + new `components/bracket/bracket-third-place.module.css`; `lib/bracket-derivations.ts`; `i18n/{vi,en}.json` (Q2 B: + `i18n/ranking-stage-label.ts`); `apps/client/tests/unit/bracket-derivations.test.ts`, `apps/client/tests/offline/bracket-print.test.ts`, new `apps/client/tests/e2e/knockout-formats.spec.ts`, `apps/client/tests/e2e/support/knockout-formats-world.ts` |
+
+## W5 hand-offs
+- Engine `reopen-impact.ts`: P27a (type) → P29a (logic). Engine `index.ts`: P27a → P28a. `public-bracket.serializer(+test).ts`: P27a → P29c. `public-groups.query.ts`, `reopen-impact-loader.ts`: P27a → P28b.
+- Admin `draw-labels.ts`, `draw-types.ts`: P27a → P27d. Client `i18n/{vi,en}.json` and `bracket-print.test.ts`: P27a → P27e.
+- Read-only imports: `bracket-regions.ts` (P27b, P28a); `apps/api/test/support/{draw-fixtures,draw-play-helpers,match-flow-helpers,group-test-helpers,ranking-worker-kit}.ts` (P27c, P28b, P29b); `scheduling/auto-schedule-engine.ts` (P29c); `manual-tiebreak-modal.tsx` (P27d, pattern only).
+
+## W5 coordination
+- Shared `_test` DB: P27a applies the migration first (P runs alone). In R only P27c runs DB suites; in S, P28b and P29b take turns (never two API e2e suites at once); in T only P27e runs Playwright against the real API.
+- Builds: `@kamito/db` and `@kamito/shared` only in P; `@kamito/competition-engine` in Q by each engine phase after its tests (never two `build` steps at once); `@kamito/ranking-engine` by P29a.
+- The single W5 migration deploys after the W5 gate, outside match hours (CHECK/FK/index take short locks on Draw and Match).
+- Docs: no W5 phase edits `docs/**`; a docs-manager pass runs after each group.

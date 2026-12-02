@@ -3,7 +3,7 @@ title: "Match-day hardening and feature program"
 description: "Harden match-day writes and score entry, add match-day visibility, registration payment, format extensions, umpires and team events from the 2026-11-30 audit."
 status: in-progress
 priority: P1
-effort: "W1-W2 ~20d (done); W3 ~15d (done); W4 ~17d agent work, ~10d critical path; full program ~80d (estimate)"
+effort: "W1-W2 ~20d (done); W3 ~15d (done); W4 ~17d (done); W5 ~15.5d agent work, ~9d critical path; full program ~80d (estimate)"
 branch: main
 tags: [refactor, bugfix, feature, backend, frontend, infra, parallel]
 blockedBy: []
@@ -104,12 +104,28 @@ Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: sche
   - The full-flow artifact check compares paths case-insensitively on Windows, after the runner refused to start from a Git Bash `/f/wtt` path.
 - **Known limit #13 (accepted in P25b):** a typed partner who later registers the same pair from their own account on a fee sub-event can pay twice; BTC refunds one.
 
+## Phases (W5 formats, detailed 2026-12-02 on 6b95b4d; validated Session 4)
+| # | Phase | Group | Status |
+|---|---|---|---|
+| 27a | [Knockout format schema, contracts](phase-27a-knockout-format-schema-and-contracts.md) (**migration**) | P | pending |
+| 27b | [Engine: placement of places 1–4, best slots](phase-27b-group-place-knockout-placement-engine.md) | Q | pending |
+| 28a | [Engine: best-placed ranking, slot assignment](phase-28a-best-placed-ranking-and-slot-assignment-engine.md) | Q | pending |
+| 29a | [Engine: 3P structure, reopen cascade, ranking stage](phase-29a-third-place-structure-reopen-cascade-and-ranking-engine.md) | Q | pending |
+| 27c | [API: format preview/generation, 3P switch](phase-27c-format-draw-generation-and-preview-api.md) | R | pending |
+| 29c | [API: 3P in auto-schedule and public bracket](phase-29c-third-place-auto-schedule-and-public-bracket-api.md) | R | pending |
+| 28b | [API: best-placed standings, placement, guards](phase-28b-best-placed-standings-placement-and-guards-api.md) | S | pending |
+| 29b | [API: 3P advance, walkovers, reopen](phase-29b-third-place-match-advance-walkover-and-reopen-api.md) | S | pending |
+| 27d | [Admin: format fields, 3P switch, best card](phase-27d-admin-format-settings-best-placed-card-and-third-place.md) | T | pending |
+| 27e | [Public: best-placed table, 3P in bracket](phase-27e-public-best-placed-table-and-third-place-bracket.md) | T | pending |
+
+Groups P → Q → R → S → T, at most 3 at once (Q). 27a runs alone (one additive migration + every shared type + compile-through). The outline's 27–29 are split by owner (engine, API generation, API runtime, admin, client); numbering kept, W6 starts at 30; the two UI phases carry all three features. Validation Session 4 chose every recommended option, so the phases' default branches stand. UI rules: [W5 checklist](ui-consistency-checklist-w5.md). Ownership: [matrix § W5](file-ownership-matrix.md#w5--formats-groups-p--t). Planner notes: [report](reports/planner-261202-w5-detailing.md).
+
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
 |---|---|
 | W3 match-day visibility | detailed above (phases 16–22) |
 | W4 registration | detailed above (phases 23a–26b) |
-| W5 formats | 27 advance 3-4 per group · 28 best-placed thirds · 29 optional third-place match |
+| W5 formats | detailed above (phases 27a–29c) |
 | W6 officials | 30 umpire + chief-referee roles with match assignment |
 | W7 team events | 31 domain + schema · 32 ties engine + API · 33 admin UI · 34 public pages |
 | W8 cleanup | 35 admin F14 rest, F16-F19; auto-schedule modal treats CONCURRENT_UPDATE_RETRY as a generic 409 (P08 re-review); snapshot loader statement count (P08); pg<9 pin (P07 M7); bull-board wait when Redis down at boot (P06); client ranking-stage qualifying numbering (P05 m2); withdrawal-walkover stored totals (P09); backend B-F7, B-F10..F13, remaining post-commit tails; client F20; error-tracking.spec.ts: move the browser-DSN guard into the browser test (describe-level skip hides the server-hook test, P15 concern 1); `next start` warning with `output: standalone` (resolve or document); P10 M4: session grid recomputes conflicts every 15 s; 57014 statement timeouts only warn-log: add a throttled error-tracking report (P16 M10); shared helper escaping %/_ in name searches (P21 M4); remaining "entry" wording in API messages entry-bulk-actions.service.ts:38, entry-dtos.ts:37 (P21 UI verify); officialBy should reflect the amender after an amend (P22 M4); scheduling.service detail returns officialBy null (P22 M10); docs: three 2026-11-29 migrations missing from the list in architecture-data-and-media.md, hub tab wording "Lịch & kết quả" vs code "Lịch thi đấu", consider a dedicated event-hub admin doc (W3 docs pass); broken link to missing `plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md` in deployment-guide, project-changelog, development-roadmap (+ public-site.md, found by P01); W3 gate: k6 mix lacks board/auto-refresh/profile/account traffic, Lighthouse runner lacks `/account` auth and an indexable player fixture, note in test docs that `NODE_ENV=test` antd dialogs share `aria-labelledby` (locate by text); P23a review I1: import workbooks at `private/imports/` stay in `S3_BUCKET` (public-read risk per deployment guide) — route them to the private bucket with a move runbook for pending imports; P23b review M3: orphan receipt objects (crash between storage write and DB, cascade deletes) escape DB-driven retention — prefix delete per registration id; P23b review M6: throttle error-tracking for 503 RECEIPT_UPLOAD_UNAVAILABLE and client aborts (http-exception.filter.ts); P25a review I1: close never-decided PENDING registrations and NEW_PROFILE claims some days after the event ends (new cancel reason, erases partner/claimant birth date and gender) — until then a known limit; P24a review: zod v4 JIT `Function("")` probe triggers `script-src eval` CSP reports on auth/account pages — set `z.config({ jitless: true })` on the client; receipt upload must fit `API_FETCH_TIMEOUT_MS` (5 s) on slow S3; P24b review I3 root cause: `ListFilterBar` calls `setFilters` without resetting the page (Refine antd 6.0.3), so every admin list can show an empty page after a filter change on page ≥ 2 — reset to page 1 centrally and fix the wrong comment in list-filter-bar.tsx (now near :80); P24b UI check: API refusal text for PAYMENT_NOT_CONFIRMED says "lệ phí" while the admin tooltip says "tiền" — align; W4 lead check: add a CI guard against literal bidi/invisible code points in source (Trojan Source); admin content-labels.ts and content-lists.tsx still carry U+FEFF; W4 gate F1: receipt specs need private receipt storage — give the local gate env `STORAGE_DRIVER=local` or an `S3_INCOMING_BUCKET` ≠ `S3_BUCKET`, and add a fail-fast guard (the missing form hangs 90 s; spec and world file are at the 200-line limit, split first); W4 limit #13 option: refuse a second registration of the same pair while a typed-partner registration of it is pending; docs: stale "Cập nhật: 2026-11-29" header in online-registration.md |
@@ -123,6 +139,7 @@ Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: sche
 6. Local test secrets printed in transcripts (localhost only): the test-DB password (W1-W2 and W3 gates) and the test env PUBLIC_ACCOUNT_INBOX_KEY (W4, a lead setup trace); rotate if desired.
 7. Payments (W4), before the first paid event: scan a real VietQR with 3 bank apps (amount, content code), check the BIN list against the current SBV/NAPAS list, set a private `S3_INCOMING_BUCKET` in production (receipts are refused without it).
 8. W4 deploy: apply the 3 W4 migrations together outside match hours (their CHECKs take a short ACCESS EXCLUSIVE lock); the rollback SQL in `docs/registration-payments.md` was rehearsed on a test DB (P26a → P25a → P23a). Front proxy body limit at least 1 MiB for receipt uploads. Optionally give the local test containers `restart: unless-stopped` (WSL idle shutdown took them down twice in W4).
+9. W5 deploy: apply the one W5 migration outside match hours; code rollback is safe only before any sub-event uses a 3P match or best-placed slots (old code reads `3P` as a last round; rollback SQL in `docs/draws-and-groups.md` after the docs pass).
 
 ## Validation Log
 
@@ -163,3 +180,21 @@ Lead decisions:
 - migrations deploy together after the W4 gate, outside match hours;
 - from reviews: only `private/payment-receipts/` goes to the private bucket, imports unchanged (P23a I1); the expiry sweep stops once the event has ended, receipts keep the 30-day bound for every status, the expiry mail adds "Nếu bạn đã chuyển khoản, hãy liên hệ ban tổ chức." (P23d I1); payment filters AND with status and mirror the derived states, unconfirm also undoes a mistaken confirm on REFUND_NEEDED rows, a sub-event with paid registrations cannot be deleted, waivers = "Đã nhận tiền" (P23c review); on fee sub-events a PENDING row naming a player the caller owns blocks a second submit (a pair pays once), and receipts/transfer details stop at `paymentDueAt` (BTC confirm stays lenient until the sweep) (P23b review I1, M1).
 Execution/git rules from Session 1 carry over.
+
+### Session 4 — 2026-12-02 (W5, red team skipped)
+User answers (8 questions, all recommended options; details in the [planner report](reports/planner-261202-w5-detailing.md)):
+- Q1: a "Có trận tranh hạng Ba" switch in each sub-event, under "Có vòng loại", off by default; it can be changed until a main (knockout) draw exists.
+- Q2: both semifinal losers keep SF ranking points; the 3P match only decides 3rd/4th on the bracket.
+- Q3: best-placed = the next place after those who advance (best runners-up with 1 per group, thirds with 2, fourths with 3); BTC types the count, max groups − 1.
+- Q4: groups of different sizes compare per match played: points per match, game ratio, point ratio, games won per match, then lots.
+- Q5: a tie at the qualifying cut is broken by an automatic lot from the draw's stored seed, marked "bốc thăm".
+- Q6: 1st and 4th of a group in one half, 2nd and 3rd in the other; different quarters when possible; never a first-match meeting within a group; one recorded swap if a best-placed entry would meet its own group first.
+- Q7: new UI files allowed: admin best-placed card and shared standings columns; client best-placed table, shared row cells, separate CSS module for the 3P match.
+- Q8: UI defaults accepted ("Tranh hạng Ba"; "Nhất đến hạng 3 (3)" / "Nhất đến hạng 4 (4)"; same "Đi tiếp" tag; best card under the group cards; 3P match under the final; no extra lines on SF cells, champion card or event overview; the drawer's "winner moves on" line only when the match feeds a later one).
+Lead decisions:
+- the planner's departures from the W5 checklist are accepted:
+  - the API returns the 3P match as `section.thirdPlace`, out of the client's round list, so the champion and next-match logic stay as they are;
+  - the best-placed count is capped at groups − 1;
+  - the switch locks once a main draw exists;
+  - best-placed is the generic next place.
+- the technical defaults in the planner report are taken: the groups P–T; 3P numbered just before the final and scheduled before it; best-placed `qualified` stored with the group standings; every group of the draw frozen once a best-placed slot is seated; spare slots become BYE; nobody is 3rd when both semifinal losers withdrew; exports keep the raw code `3P`; no new settings.
