@@ -1,6 +1,6 @@
 # Phase 27a — Knockout format schema, contracts and compile-through (Group P)
 
-**Status: pending** · **Schema migration: YES** (additive: `SubEvent.hasThirdPlaceMatch`, `Draw.bestPlacedCount`, `Match.loserNextMatchId/Side`, enum value `PositionSource.BEST_PLACED`, 3 CHECKs)
+**Status: completed** (6b141bf) · **Schema migration: YES** (additive: `SubEvent.hasThirdPlaceMatch`, `Draw.bestPlacedCount`, `Match.loserNextMatchId/Side`, enum value `PositionSource.BEST_PLACED`, 3 CHECKs)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-27a-knockout-format-schema-and-contracts.md`
 Blocked by: W4 gate (done). Runs alone in P: schema + engine/shared types every later W5 phase compiles against.
