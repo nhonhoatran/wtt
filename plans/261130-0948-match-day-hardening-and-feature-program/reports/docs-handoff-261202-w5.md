@@ -33,6 +33,10 @@ Notes for the docs pass after each group. The lead keeps it; claims are checked 
   - `components/matches/match-path.tsx:19` labels every source that is not GROUP_PLACE "Vòng loại". Map BEST_PLACED to the group stage, decide what LOSER_OF shows, and re-check the expected "Thua trận #n" line on the 3P page (P29c keeps 3P out of `rounds`; filled sides lose their source).
   - Read `thirdPlace` / `bestPlaced` as `?? null`, because the public Redis cache can serve pre-deploy payloads for one TTL.
 
+- **27c (from the P27b review M1):**
+  - Map the engine's CANNOT_PLACE (English; names the failing groups) to a Vietnamese refusal with a "bốc thăm lại" hint.
+  - If P27b reports placement too slow for high best-placed counts, cap the count in the DTO and preview.
+- **28b (from the P27b review):** a best slot can face a BYE in proven forced shapes, so the spare-slot path must never produce BYE vs BYE.
 - **27c (from the P29a review M3):**
   - Check the 3P shape before calling `addThirdPlaceMatch`: size ≥ 4, no BYE semifinal.
   - Refuse with `THIRD_PLACE_TOO_SMALL` in Vietnamese, rather than mapping the engine's shared `CANNOT_PLACE`.
@@ -40,6 +44,13 @@ Notes for the docs pass after each group. The lead keeps it; claims are checked 
 - **29b (from the P29a review):**
   - `sourceAfterClear` (`reopen-apply.ts:63-70`) must restore `LOSER_OF {matchNo}` for `viaLoser` cells, not `WINNER_OF`.
   - `ReopenCellView.via` shows loser cells as `'ADVANCE'`; add a value or wording for them.
+- **29b (from the P29c review):**
+  - Keep the `LOSER_OF` source when `advanceLoser` fills the 3P side, if possible.
+  - The e2e checks the auto-schedule preview after an SF reopen.
+  - Cover the auto-schedule data mapping with a real 3P draw.
+- **Docs (P29c):**
+  - `docs/scheduling.md:214` fingerprint is now v3; previews made before deploy get 409 `AUTO_SCHEDULE_STALE` once, and BTC re-runs the preview.
+  - The 3P is ordered before the final; once the SFs are official, the final starts no earlier than the 3P's end (soft rule; an unresolvable 3P never blocks the final).
 - **28b (from P28a):**
   - Pass `allowExchange` only on a first placement, while no group slot is filled.
   - Surface any leftover `firstRoundClashes` (M = 1 can be unfixable).

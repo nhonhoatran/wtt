@@ -1,6 +1,6 @@
 # Phase 29c — API: third-place match in auto-schedule and in the public bracket (Group R)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (d77c5ae) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-29c-third-place-auto-schedule-and-public-bracket-api.md`
 Blocked by: P27a (P), P29a (Q). Parallel with: P27c. Unit tests only in R (P27c owns the shared `_test` DB in R); the end-to-end proof runs in P29b (S).
