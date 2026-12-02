@@ -40,6 +40,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'group.manualRanks': 'Xếp hạng bảng thủ công',
   'round.matchFormat': 'Đổi thể thức vòng đấu',
   'match.schedule': 'Xếp lịch trận',
+  'match.schedule.release': 'Gỡ lịch trận',
   'match.start': 'Bắt đầu trận',
   'match.unStart': 'Hủy bắt đầu trận',
   'match.saveProgress': 'Lưu tỷ số tạm',
