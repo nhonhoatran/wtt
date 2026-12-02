@@ -138,3 +138,39 @@ describe('stageReached walkover', () => {
     expect(stageReached(ME, matches, null, OPTS)?.stageCode).toBe('R32');
   });
 });
+
+describe('stageReached third-place match', () => {
+  const third = (winnerSide: number, over: Partial<EngineMatch> = {}) => match({ roundCode: '3P', roundNumber: 4, winnerSide, ...over });
+
+  it('keeps SF for a semifinal loser who won the third-place match', () => {
+    expect(stageReached(ME, [win('QF', 2), lose('SF', 3), third(1)], null, OPTS)).toEqual({ drawKind: 'MAIN', stageCode: 'SF' });
+  });
+
+  it('keeps SF for a semifinal loser who lost the third-place match', () => {
+    expect(stageReached(ME, [win('QF', 2), lose('SF', 3), third(2)], null, OPTS)?.stageCode).toBe('SF');
+  });
+
+  it('keeps SF when the third-place match was lost by walkover', () => {
+    expect(stageReached(ME, [win('QF', 2), lose('SF', 3), third(2, { resultType: 'WALKOVER' })], null, OPTS)?.stageCode).toBe('SF');
+  });
+
+  it('leaves the finalist and the winner unchanged', () => {
+    expect(stageReached(ME, [win('SF', 3), lose('F', 5)], null, OPTS)?.stageCode).toBe('F');
+    expect(stageReached(ME, [win('SF', 3), win('F', 5)], null, OPTS)?.stageCode).toBe('W');
+  });
+
+  it('is undetermined for an entry whose only official match is a third-place match', () => {
+    expect(stageReached(ME, [third(1)], null, OPTS)).toBeNull();
+  });
+
+  it('still treats a walkover loss in the only real match as a no-show', () => {
+    expect(stageReached(ME, [lose('SF', 3, { resultType: 'WALKOVER' })], null, OPTS)).toBeNull();
+  });
+
+  it('is a no-show for a withdrawn semifinalist whatever happens in the third-place match', () => {
+    const bye = match({ roundCode: 'QF', roundNumber: 2, resultType: 'BYE', winnerSide: 1, side2EntryId: null });
+    const sfLoss = lose('SF', 3, { resultType: 'WALKOVER' });
+    expect(stageReached(ME, [bye, sfLoss, third(2, { resultType: 'WALKOVER' })], null, OPTS)).toBeNull();
+    expect(stageReached(ME, [bye, sfLoss, third(1)], null, OPTS)).toBeNull();
+  });
+});

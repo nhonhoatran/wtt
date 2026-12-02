@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { advancementTarget, deriveMatches, swapPositions } from './derive-matches.js';
-import { DrawParamsError, type BracketPositionData } from './types.js';
+import { addThirdPlaceMatch, advancementTarget, deriveMatches, swapPositions } from './derive-matches.js';
+import { DrawParamsError, type BracketPositionData, type KnockoutDraw } from './types.js';
 
 const entry = (position: number, id = `E${position}`): BracketPositionData => ({
   section: 1,
@@ -138,5 +138,60 @@ describe('swapPositions + deriveMatches (draft swap)', () => {
 
   it('rejects unknown positions', () => {
     expect(() => swapPositions(positions, 1, 99)).toThrow(DrawParamsError);
+  });
+});
+
+describe('addThirdPlaceMatch', () => {
+  const draw = (size: number, byes: number[] = []): KnockoutDraw => {
+    const positions = Array.from({ length: size }, (_, i) => (byes.includes(i + 1) ? bye(i + 1) : entry(i + 1)));
+    return { ...deriveMatches({ ...base, size, positions }), size, byeCount: byes.length, positions };
+  };
+  const at = (d: KnockoutDraw, round: number, order: number) => d.matches.find((m) => m.roundNumber === round && m.orderInRound === order);
+
+  it('appends round 3P after the final and feeds it with the semifinal losers (size 8)', () => {
+    const result = addThirdPlaceMatch(draw(8));
+    expect(result.rounds.map((r) => [r.number, r.code])).toEqual([[1, 'QF'], [2, 'SF'], [3, 'F'], [4, '3P']]);
+    expect(at(result, 4, 1)).toMatchObject({
+      scopeKey: 'S1',
+      section: 1,
+      status: 'SCHEDULED',
+      side1Source: { type: 'LOSER_OF', scopeKey: 'S1', roundNumber: 2, orderInRound: 1 },
+      side2Source: { type: 'LOSER_OF', scopeKey: 'S1', roundNumber: 2, orderInRound: 2 },
+    });
+    expect(at(result, 2, 1)?.loserNext).toEqual({ roundNumber: 4, orderInRound: 1, side: 1 });
+    expect(at(result, 2, 2)?.loserNext).toEqual({ roundNumber: 4, orderInRound: 1, side: 2 });
+    expect(at(result, 2, 1)?.next).toEqual({ roundNumber: 3, orderInRound: 1, side: 1 });
+    expect(at(result, 1, 1)?.loserNext).toBeUndefined();
+  });
+
+  it('puts the third-place match right before the final so the final keeps the last number', () => {
+    const result = addThirdPlaceMatch(draw(8));
+    expect(result.matches).toHaveLength(8);
+    expect(result.matches.slice(-2).map((m) => m.roundNumber)).toEqual([4, 3]);
+  });
+
+  it('works for sizes 4 and 16 and does not mutate the input', () => {
+    const four = draw(4);
+    const before = JSON.stringify(four);
+    expect(addThirdPlaceMatch(four).rounds.map((r) => r.code)).toEqual(['SF', 'F', '3P']);
+    expect(JSON.stringify(four)).toBe(before);
+    expect(addThirdPlaceMatch(draw(16)).rounds.map((r) => r.number)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('refuses a size 4 draw with a BYE semifinal and a size 2 draw', () => {
+    expect(() => addThirdPlaceMatch(draw(4, [4]))).toThrow(expect.objectContaining({ code: 'CANNOT_PLACE' }));
+    expect(() => addThirdPlaceMatch(draw(2))).toThrow(expect.objectContaining({ code: 'CANNOT_PLACE' }));
+  });
+
+  it('refuses a draw that already has a third-place match, with its own message', () => {
+    const once = addThirdPlaceMatch(draw(8));
+    expect(() => addThirdPlaceMatch(once)).toThrow(expect.objectContaining({ code: 'CANNOT_PLACE', message: expect.stringContaining('already') }));
+  });
+
+  it('accepts a size 8 draw with first-round BYEs and keeps the final last', () => {
+    const result = addThirdPlaceMatch(draw(8, [2, 7]));
+    expect(result.rounds.at(-1)).toMatchObject({ number: 4, code: '3P' });
+    expect(result.matches.map((m) => m.roundNumber)).toEqual([1, 1, 1, 1, 2, 2, 4, 3]);
+    expect(result.matches.filter((m) => m.bye)).toHaveLength(2);
   });
 });

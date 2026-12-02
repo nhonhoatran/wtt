@@ -1,4 +1,4 @@
-import { isPlayedMatch, isRealMatch } from '@kamito/shared';
+import { isPlayedMatch, isRealMatch, THIRD_PLACE_ROUND_CODE } from '@kamito/shared';
 import type { EngineGroupStanding, EngineMatch, StageOptions, StageReached } from './types.js';
 
 const FINAL_CODE = 'F';
@@ -16,6 +16,8 @@ function lastOfficial(matches: EngineMatch[], entryId: string): EngineMatch | nu
   let last: EngineMatch | null = null;
   for (const match of matches) {
     if (!involves(match, entryId) || match.status !== 'OFFICIAL' || match.isVoided) continue;
+    // The third-place match only decides 3rd/4th on the bracket; both semifinal losers keep their SF stage.
+    if (match.roundCode === THIRD_PLACE_ROUND_CODE) continue;
     if (!last || match.roundNumber > last.roundNumber) last = match;
   }
   return last;
@@ -38,7 +40,8 @@ function groupStage(standing: EngineGroupStanding | null, options: StageOptions)
 /** A walkover loss in the entry's only real match is a no-show, not a result worth points unless configured. */
 function isNoShow(matches: EngineMatch[], entryId: string, drawKind: StageReached['drawKind']): boolean {
   if (drawKind === 'GROUP') return false;
-  const played = matches.filter((m) => involves(m, entryId) && isPlayedMatch(m));
+  // The third-place match never affects ranking, so it cannot turn a no-show into a result either.
+  const played = matches.filter((m) => involves(m, entryId) && isPlayedMatch(m) && m.roundCode !== THIRD_PLACE_ROUND_CODE);
   const only = played.length === 1 ? played[0] : undefined;
   return only?.resultType === 'WALKOVER' && only.winnerSide !== sideOf(only, entryId);
 }

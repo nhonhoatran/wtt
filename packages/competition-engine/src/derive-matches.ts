@@ -1,8 +1,10 @@
+import { THIRD_PLACE_ROUND_CODE } from '@kamito/shared';
 import { roundCountForSize } from './bracket-size.js';
 import { roundCode } from './round-codes.js';
 import {
   DrawParamsError,
   type BracketPositionData,
+  type KnockoutDraw,
   type KnockoutStructure,
   type MatchData,
   type MatchTarget,
@@ -108,6 +110,46 @@ export function deriveMatches(params: DeriveMatchesParams): KnockoutStructure {
     }
   }
   return { rounds, matches };
+}
+
+/**
+ * Returns a shallow copy of `draw` (the input is not mutated) with round `3P` (number = last round + 1) appended and
+ * one match fed by the two semifinal losers. The match sits right before the final in `matches` so the final keeps
+ * the highest match number. Throws CANNOT_PLACE when the draw already has a 3P round, when there is no semifinal
+ * pair (size < 4) or when a semifinal is a BYE match.
+ */
+export function addThirdPlaceMatch<T extends KnockoutDraw>(draw: T): T {
+  if (draw.rounds.some((r) => r.code === THIRD_PLACE_ROUND_CODE)) {
+    throw new DrawParamsError('CANNOT_PLACE', 'The draw already has a third-place match');
+  }
+  const last = draw.rounds.reduce((max, r) => Math.max(max, r.number), 0);
+  const semis = draw.matches.filter((m) => m.roundNumber === last - 1).sort((a, b) => a.orderInRound - b.orderInRound);
+  const first = draw.rounds[0];
+  if (draw.size < 4 || last < 2 || semis.length !== 2 || !first) {
+    throw new DrawParamsError('CANNOT_PLACE', 'A third-place match needs a bracket of at least 4 with two semifinals');
+  }
+  if (semis.some((m) => m.bye || m.status !== 'SCHEDULED')) {
+    throw new DrawParamsError('CANNOT_PLACE', 'A semifinal is a BYE match, so it has no loser for the third-place match');
+  }
+  const roundNumber = last + 1;
+  const sources = semis.map((m) => ({ type: 'LOSER_OF', scopeKey: m.scopeKey, roundNumber: m.roundNumber, orderInRound: m.orderInRound }) as const);
+  const thirdPlace: MatchData = {
+    scopeKey: first.scopeKey,
+    roundNumber,
+    orderInRound: 1,
+    section: first.section,
+    side1Source: sources[0] as SideSource,
+    side2Source: sources[1] as SideSource,
+    status: 'SCHEDULED',
+  };
+  const matches = draw.matches.map((m) => {
+    if (m.roundNumber !== last - 1) return { ...m };
+    return { ...m, loserNext: { roundNumber, orderInRound: 1, side: (m.orderInRound === 1 ? 1 : 2) as 1 | 2 } };
+  });
+  const finalAt = matches.findIndex((m) => m.roundNumber === last);
+  matches.splice(finalAt < 0 ? matches.length : finalAt, 0, thirdPlace);
+  const rounds = [...draw.rounds.map((r) => ({ ...r })), { scopeKey: first.scopeKey, section: first.section, number: roundNumber, code: THIRD_PLACE_ROUND_CODE }];
+  return { ...draw, rounds, matches };
 }
 
 /** Draft edit: exchange what two slots hold. Refuses results the generator itself would never produce. */
