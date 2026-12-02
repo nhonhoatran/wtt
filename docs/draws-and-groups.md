@@ -289,7 +289,7 @@ Engine `rankBestPlaced` (trên `main` chưa gọi từ API):
 
 1. Đã đấu xếp trước; chưa đấu xếp sau.
 2. Điểm trung bình mỗi trận đã đấu (so sánh trên mỗi trận, nên bảng khác số VĐV vẫn công bằng).
-3. Tiêu chí tỷ lệ của luật bảng, bỏ đối đầu trực tiếp và bốc thăm. Luật không có tiêu chí nào thì dùng tỷ lệ ván, rồi tỷ lệ điểm.
+3. Tỷ lệ ván, rồi tỷ lệ điểm, rồi số ván thắng trên mỗi trận. Thứ tự này cố định (Session 4, Q4), không theo luật của bảng, vì các VĐV ở các bảng khác nhau chưa gặp nhau.
 4. Còn hòa: bốc thăm tự động (Q5). Mỗi VĐV có khóa riêng sinh từ `lotSeed` và id của VĐV, cùng đầu vào cho cùng thứ tự. Theo quyết định Q5, `lotSeed` là seed đã lưu của nhánh. Nối tới nhánh là việc của P28b.
 5. Cột “bốc thăm” (`byLot`) chỉ đánh dấu khi mọi bảng đã đấu xong và quyết định xong (`final`). Khi chưa xong, thứ tự chỉ là tạm.
 
