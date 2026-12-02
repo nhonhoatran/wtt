@@ -1,4 +1,3 @@
-import type { TiebreakCriterion } from '@kamito/shared';
 import { describe, expect, it } from 'vitest';
 import { bestPlacedCandidate, rankBestPlaced, type BestPlacedGroupInput, type StandingLike } from './best-placed-ranking.js';
 
@@ -9,8 +8,8 @@ const row = (entryId: string, rank: number | null, over: Partial<StandingLike> =
 const group = (code: string, over: Partial<typeof totals>, entryId = `${code}3`, extra: Partial<BestPlacedGroupInput> = {}): BestPlacedGroupInput => ({
   group: code, complete: true, decided: true, candidate: { entryId, ...totals, ...over }, ...extra,
 });
-const rank = (groups: BestPlacedGroupInput[], over: { slots?: number; criteria?: TiebreakCriterion[]; lotSeed?: string } = {}) =>
-  rankBestPlaced({ groups, slots: 2, criteria: ['GAME_RATIO', 'POINT_RATIO'], lotSeed: 'seed', ...over });
+const rank = (groups: BestPlacedGroupInput[], over: { slots?: number; lotSeed?: string } = {}) =>
+  rankBestPlaced({ groups, slots: 2, lotSeed: 'seed', ...over });
 
 describe('bestPlacedCandidate', () => {
   const rows = [row('A', 1), row('B', 2), row('C', 3), row('D', 4)];
@@ -57,17 +56,16 @@ describe('rankBestPlaced', () => {
     const some = group('B', { matchPoints: 1 }, 'some');
     expect(rank([none, some]).rows.map((r) => r.entryId)).toEqual(['some', 'none']);
   });
-  it('orders by the rule criteria, skipping head-to-head and lots', () => {
+  it('ranks game ratio before point ratio (Q4 order)', () => {
     const byPoints = group('A', { gamesFor: 5, gamesAgainst: 6, pointsFor: 120, pointsAgainst: 100 }, 'pts');
     const byGames = group('B', { gamesFor: 7, gamesAgainst: 5, pointsFor: 100, pointsAgainst: 120 }, 'gms');
-    const criteria: TiebreakCriterion[] = ['HEAD_TO_HEAD_POINTS', 'POINT_RATIO', 'GAME_RATIO', 'DRAW_OF_LOTS'];
-    expect(rank([byGames, byPoints], { criteria }).rows.map((r) => r.entryId)).toEqual(['pts', 'gms']);
     expect(rank([byPoints, byGames]).rows.map((r) => r.entryId)).toEqual(['gms', 'pts']);
+    expect(rank([byGames, byPoints]).rows.map((r) => r.entryId)).toEqual(['gms', 'pts']);
   });
-  it('falls back to game ratio then point ratio when the rule has no usable criterion', () => {
+  it('uses point ratio when game ratios tie', () => {
     const a = group('A', { pointsFor: 90 }, 'a');
     const b = group('B', { pointsFor: 105 }, 'b');
-    expect(rank([a, b], { criteria: ['DRAW_OF_LOTS'] }).rows.map((r) => r.entryId)).toEqual(['b', 'a']);
+    expect(rank([a, b]).rows.map((r) => r.entryId)).toEqual(['b', 'a']);
   });
   it('breaks a full tie by a seeded lot, reproducibly, and marks it', () => {
     const groups = ['A', 'B', 'C', 'D', 'E'].map((g) => group(g, {}, `e-${g}`));
@@ -94,12 +92,13 @@ describe('rankBestPlaced', () => {
     expect(rank([none, lost]).rows.map((r) => r.entryId)).toEqual(['lost', 'none']);
     expect(rank([lost, none]).rows.map((r) => r.entryId)).toEqual(['lost', 'none']);
   });
-  it('compares GAMES_WON per match played', () => {
-    const fewer = group('A', { played: 2, matchPoints: 2, gamesFor: 5, gamesAgainst: 4 }, 'fewer');
-    const more = group('B', { played: 3, matchPoints: 3, gamesFor: 9, gamesAgainst: 9 }, 'more');
-    expect(rank([fewer, more], { criteria: ['GAMES_WON'] }).rows.map((r) => r.entryId)).toEqual(['more', 'fewer']); // 3.0 vs 2.5 per match
-    const higher = group('C', { played: 2, matchPoints: 2, gamesFor: 7, gamesAgainst: 7 }, 'higher');
-    expect(rank([more, higher], { criteria: ['GAMES_WON'] }).rows.map((r) => r.entryId)).toEqual(['higher', 'more']); // 3.5 vs 3.0
+  it('compares games won per match played last, when points, game and point ratios tie (Q4 order)', () => {
+    // Same points per match (1), game ratio (1.5) and point ratio; games won per match 3.0 vs 4.0.
+    const fewer = group('A', { played: 2, matchPoints: 2, gamesFor: 6, gamesAgainst: 4 }, 'fewer');
+    const more = group('B', { played: 3, matchPoints: 3, gamesFor: 12, gamesAgainst: 8 }, 'more');
+    expect(rank([fewer, more]).rows.map((r) => r.entryId)).toEqual(['more', 'fewer']);
+    expect(rank([more, fewer]).rows.map((r) => r.entryId)).toEqual(['more', 'fewer']);
+    expect(rank([fewer, more]).rows.some((r) => r.byLot)).toBe(false);
   });
   it('keeps two tied entries in the same order when another group candidate changes', () => {
     for (let i = 0; i < 20; i++) {

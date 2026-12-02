@@ -1,4 +1,3 @@
-import type { TiebreakCriterion } from '@kamito/shared';
 import { compareRatio, type Ratio } from './ratio-compare.js';
 import { createRng } from './seeded-random.js';
 
@@ -48,7 +47,6 @@ export interface BestPlacedGroupInput {
 export interface BestPlacedInput {
   groups: readonly BestPlacedGroupInput[];
   slots: number;
-  criteria: readonly TiebreakCriterion[];
   lotSeed: string;
 }
 export interface BestPlacedRow extends BestPlacedTotals {
@@ -76,26 +74,20 @@ const MATCH_POINTS: Comparator = (a, b) => compareRatio(perMatch(a.matchPoints, 
 /** A candidate with no match played ranks after everyone who played (0/0 ratios must never win). */
 const PLAYED_FIRST: Comparator = (a, b) => Number(a.played > 0) - Number(b.played > 0);
 
-/** HEAD_TO_HEAD_* needs same-group matches and DRAW_OF_LOTS is the seeded lot below: both are skipped (explicit null, so a new criterion must be decided here). */
-const COMPARATORS: Record<TiebreakCriterion, Comparator | null> = {
-  HEAD_TO_HEAD_POINTS: null,
-  HEAD_TO_HEAD_GAME_RATIO: null,
-  HEAD_TO_HEAD_POINT_RATIO: null,
-  GAME_RATIO,
-  POINT_RATIO,
-  GAMES_WON,
-  DRAW_OF_LOTS: null,
-};
+/**
+ * Fixed order decided by the organizer (Validation Session 4, Q4), independent of the group rule: entries
+ * from different groups never met, so head-to-head criteria cannot apply.
+ */
+const COMPARATORS: readonly Comparator[] = [PLAYED_FIRST, MATCH_POINTS, GAME_RATIO, POINT_RATIO, GAMES_WON];
 
 /**
- * Ranks the place-(N+1) candidates across groups: points per match, then the rule's ratio criteria
- * (GAME_RATIO then POINT_RATIO when none remain), then a lot: every entry draws its own key from
- * `lotSeed` and its id (same input -> same order). Rows are ranked even while provisional (no lot marks then); `final` needs every group complete and decided.
+ * Ranks the place-(N+1) candidates across groups: points per match, game ratio, point ratio, games won
+ * per match, then a lot: every entry draws its own key from `lotSeed` and its id (same input -> same order).
+ * Rows are ranked even while provisional (no lot marks then); `final` needs every group complete and decided.
  */
 export function rankBestPlaced(input: BestPlacedInput): BestPlacedResult {
   const entries = input.groups.flatMap((g) => (g.candidate ? [{ ...g.candidate, group: g.group }] : []));
-  const fromRule = input.criteria.flatMap((c) => COMPARATORS[c] ?? []);
-  const comparators = [PLAYED_FIRST, MATCH_POINTS, ...(fromRule.length > 0 ? fromRule : [GAME_RATIO, POINT_RATIO])];
+  const comparators = COMPARATORS;
   const compare: Comparator = (a, b) => {
     for (const c of comparators) {
       const d = c(a, b);
