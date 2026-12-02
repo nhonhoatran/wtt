@@ -34,6 +34,19 @@ Saved by the lead from the reviewer's hand-back. Worktree F:\wtt-wt\p27b, base 3
   - M = 1: 34 clashes left after exchange, which matches P28a I3.
 - **Checks:** engine 277 tests, typecheck, build and API typecheck clean; files < 200 lines; ASCII only.
 
+## Re-review after the rework: approve
+- **C1:** a winner lacks a BYE only in 2-3-0 and 2-3-1, both proven forced (40 seeds × G 1..8 × N 1..4 × M 0..G−1).
+- **I1:** 21-3-x shows 0 failures in 40 seeds. A sweep of G 9..26 (1,224 shapes × 12 seeds) shows 0 throws.
+- **I2:** `relaxed` = quarters > 0. Clashes stay at the forced minimum, except 21-3-0 on 2 of 40 seeds, which keeps one extra clash so seed 1 keeps its BYE (accepted).
+- **I3:** worst 1.33 s (25-3-24, 12 seeds; it was 10.4 s). 21-4-20 takes 97 ms.
+- **I4:** allowlists are replaced by an "always compliant or always forced" assertion.
+- **Hard rules and compatibility:**
+  - hard rules are 0 everywhere;
+  - draws are deterministic;
+  - golden hashes pass;
+  - P28a on real layouts: M ≥ 2 has 0 clashes, M = 1 keeps 34 (the P28b warning).
+- **Checks:** engine 351 tests; typecheck, build and API typecheck clean.
+
 ## Lead decisions
 - **C1:** winner-first BYEs is a rule, broken only when the hard rules force it:
   - BYEs go to the top seeds first;

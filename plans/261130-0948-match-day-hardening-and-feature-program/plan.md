@@ -108,7 +108,7 @@ Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: sche
 | # | Phase | Group | Status |
 |---|---|---|---|
 | 27a | [Knockout format schema, contracts](phase-27a-knockout-format-schema-and-contracts.md) (**migration**) | P | completed (6b141bf) |
-| 27b | [Engine: placement of places 1–4, best slots](phase-27b-group-place-knockout-placement-engine.md) | Q | pending |
+| 27b | [Engine: placement of places 1–4, best slots](phase-27b-group-place-knockout-placement-engine.md) | Q | completed (1105e7d) |
 | 28a | [Engine: best-placed ranking, slot assignment](phase-28a-best-placed-ranking-and-slot-assignment-engine.md) | Q | completed (655f7e8) |
 | 29a | [Engine: 3P structure, reopen cascade, ranking stage](phase-29a-third-place-structure-reopen-cascade-and-ranking-engine.md) | Q | completed (9d4e612) |
 | 27c | [API: format preview/generation, 3P switch](phase-27c-format-draw-generation-and-preview-api.md) | R | pending |

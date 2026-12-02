@@ -1,6 +1,6 @@
 # Phase 27b — Engine: knockout placement for places 1–4 and best-placed slots (Group Q)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (1105e7d) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-27b-group-place-knockout-placement-engine.md`
 Blocked by: P27a (P). Parallel with: P28a, P29a (other engine files). Sole owner of the files below in Q; P28a owns `competition-engine/src/index.ts`.
