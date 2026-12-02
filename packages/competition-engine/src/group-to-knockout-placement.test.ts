@@ -64,10 +64,43 @@ describe('placement across group counts', () => {
   });
 });
 
+describe('3 and 4 advancing places, best-placed slots', () => {
+  const sources = (draw: KnockoutDraw) => draw.positions.map((p) => p.sourceRef).filter((r) => r?.type === 'GROUP_PLACE');
+
+  it.each([3, 4])('places %i places per group without throwing', (advancePerGroup) => {
+    const draw = placeGroupsInKnockout({ groupCodes: groupCodes(4), advancePerGroup, rng: createRng('n') });
+    expect(draw.size).toBe(16);
+    expect(draw.relaxed).toBe(false);
+    expect(sources(draw)).toHaveLength(4 * advancePerGroup);
+    expect(draw.positions.filter((p) => p.source === 'BYE')).toHaveLength(16 - 4 * advancePerGroup);
+  });
+
+  it('reserves best-placed slots labelled with the next place', () => {
+    const draw = placeGroupsInKnockout({ groupCodes: groupCodes(4), advancePerGroup: 2, bestPlacedCount: 2, rng: createRng('b') });
+    expect(draw.size).toBe(16);
+    expect(draw.positions.filter((p) => p.source === 'BEST_PLACED').map((p) => p.sourceRef)).toEqual([
+      { type: 'BEST_PLACED', place: 3, index: 1 },
+      { type: 'BEST_PLACED', place: 3, index: 2 },
+    ]);
+    expect(draw.matches.filter((m) => m.roundNumber === 1 && (m.side1Source?.type === 'BEST_PLACED' || m.side2Source?.type === 'BEST_PLACED'))).toHaveLength(2);
+  });
+
+  it('is deterministic per seed with the new places too', () => {
+    const run = (key: string) => placeGroupsInKnockout({ groupCodes: groupCodes(5), advancePerGroup: 3, bestPlacedCount: 2, rng: createRng(key) });
+    expect(run('x')).toEqual(run('x'));
+  });
+});
+
 describe('validation', () => {
-  it('accepts only advancePerGroup 1 or 2', () => {
-    for (const bad of [0, 3, 1.5]) {
+  it('accepts only advancePerGroup 1 to 4', () => {
+    for (const bad of [0, 5, 1.5]) {
       expect(() => placeGroupsInKnockout({ groupCodes: groupCodes(4), advancePerGroup: bad, rng: createRng('v') })).toThrow(DrawParamsError);
+    }
+  });
+
+  it('accepts bestPlacedCount 0 to groups - 1 only', () => {
+    for (const bad of [-1, 4, 0.5]) {
+      expect(() => placeGroupsInKnockout({ groupCodes: groupCodes(4), advancePerGroup: 2, bestPlacedCount: bad, rng: createRng('v') })).toThrow(DrawParamsError);
     }
   });
 

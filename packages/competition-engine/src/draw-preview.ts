@@ -16,8 +16,10 @@ export interface DrawPreviewParams {
   groupCount?: number;
   /** GROUP: AppSetting draw.defaultGroupSize. */
   groupSize?: number;
-  /** GROUP: 1 or 2. */
+  /** GROUP: places per group that advance, 1..4 (default 2). */
   advancePerGroup?: number;
+  /** GROUP: slots for the best next-place finishers, 0..groups - 1 (default 0). */
+  bestPlacedCount?: number;
 }
 
 export interface DrawPreview {
@@ -29,6 +31,11 @@ export interface DrawPreview {
   groupCount: number;
   /** QUALIFYING: bracket size of each section. */
   sectionSizes: number[];
+}
+
+/** The group count previewDraw uses: explicit, else ceil(entries / max(MIN_GROUP_SIZE, groupSize)). Exported so callers check the same numbers. */
+export function resolveGroupCount(entryCount: number, groupCount?: number, groupSize?: number): number {
+  return groupCount ?? Math.ceil(entryCount / Math.max(MIN_GROUP_SIZE, groupSize ?? MIN_GROUP_SIZE));
 }
 
 const EMPTY: DrawPreview = { size: null, byeCount: 0, seedCount: 0, qualifierSlots: 0, groupCount: 0, sectionSizes: [] };
@@ -54,13 +61,23 @@ export function previewDraw(params: DrawPreviewParams): DrawPreview {
   }
 
   const advance = params.advancePerGroup ?? 2;
-  if (advance !== 1 && advance !== 2) throw new DrawParamsError('INVALID_PARAMS', `advancePerGroup must be 1 or 2, got ${advance}`);
-  const groupCount = params.groupCount ?? Math.ceil(entryCount / Math.max(MIN_GROUP_SIZE, params.groupSize ?? MIN_GROUP_SIZE));
+  if (!Number.isInteger(advance) || advance < 1 || advance > 4) {
+    throw new DrawParamsError('INVALID_PARAMS', `advancePerGroup must be 1 to 4, got ${advance}`);
+  }
+  const groupCount = resolveGroupCount(entryCount, params.groupCount, params.groupSize);
   if (groupCount < 1) throw new DrawParamsError('INVALID_PARAMS', 'Group count must be at least 1');
-  if (Math.floor(entryCount / groupCount) < MIN_GROUP_SIZE) {
+  const smallestGroup = Math.floor(entryCount / groupCount);
+  if (smallestGroup < MIN_GROUP_SIZE) {
     throw new DrawParamsError('NOT_ENOUGH_ENTRIES', `${entryCount} entries make groups smaller than ${MIN_GROUP_SIZE}`);
   }
-  const qualifiers = groupCount * advance;
+  if (advance >= smallestGroup) {
+    throw new DrawParamsError('INVALID_PARAMS', `${advance} advancing places need groups of more than ${advance} entries, got ${smallestGroup}`);
+  }
+  const best = params.bestPlacedCount ?? 0;
+  if (!Number.isInteger(best) || best < 0 || best >= groupCount) {
+    throw new DrawParamsError('INVALID_PARAMS', `bestPlacedCount must be 0 to ${groupCount - 1}, got ${best}`);
+  }
+  const qualifiers = groupCount * advance + best;
   const size = bracketSize(qualifiers);
   return { ...EMPTY, size, byeCount: size - qualifiers, seedCount: groupCount, groupCount };
 }

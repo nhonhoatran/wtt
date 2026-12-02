@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewDraw } from './draw-preview.js';
+import { previewDraw, resolveGroupCount } from './draw-preview.js';
 import { DrawParamsError } from './types.js';
 
 describe('previewDraw MAIN', () => {
@@ -37,8 +37,28 @@ describe('previewDraw GROUP', () => {
     expect(previewDraw({ kind: 'GROUP', entryCount: 12, groupCount: 3, advancePerGroup: 1 })).toMatchObject({ groupCount: 3, size: 4, byeCount: 1 });
   });
 
+  it('sizes 3 and 4 advancing places and reserved best-placed slots', () => {
+    expect(previewDraw({ kind: 'GROUP', entryCount: 20, groupCount: 5, advancePerGroup: 3 })).toMatchObject({ groupCount: 5, size: 16, byeCount: 1 });
+    expect(previewDraw({ kind: 'GROUP', entryCount: 16, groupCount: 4, advancePerGroup: 3 })).toMatchObject({ size: 16, byeCount: 4 });
+    expect(previewDraw({ kind: 'GROUP', entryCount: 25, groupCount: 5, advancePerGroup: 4 })).toMatchObject({ size: 32, byeCount: 12 });
+    expect(previewDraw({ kind: 'GROUP', entryCount: 16, groupSize: 4, advancePerGroup: 2, bestPlacedCount: 2 })).toMatchObject({ groupCount: 4, size: 16, byeCount: 6 });
+  });
+
+  it('refuses advance places that need the whole group, and too many best-placed slots', () => {
+    expect(() => previewDraw({ kind: 'GROUP', entryCount: 9, groupCount: 3, advancePerGroup: 3 })).toThrow(DrawParamsError);
+    expect(() => previewDraw({ kind: 'GROUP', entryCount: 16, groupCount: 4, advancePerGroup: 4 })).toThrow(DrawParamsError);
+    expect(() => previewDraw({ kind: 'GROUP', entryCount: 16, groupCount: 4, advancePerGroup: 2, bestPlacedCount: 4 })).toThrow(DrawParamsError);
+    expect(() => previewDraw({ kind: 'GROUP', entryCount: 16, groupCount: 4, advancePerGroup: 2, bestPlacedCount: -1 })).toThrow(DrawParamsError);
+  });
+
+  it('resolveGroupCount matches the count previewDraw uses', () => {
+    expect(resolveGroupCount(18, undefined, 4)).toBe(5);
+    expect(resolveGroupCount(10)).toBe(4);
+    expect(resolveGroupCount(12, 3, 4)).toBe(3);
+  });
+
   it('rejects unsupported advance counts, tiny groups and bad entry counts', () => {
-    expect(() => previewDraw({ kind: 'GROUP', entryCount: 12, groupSize: 4, advancePerGroup: 3 })).toThrow(DrawParamsError);
+    expect(() => previewDraw({ kind: 'GROUP', entryCount: 12, groupSize: 4, advancePerGroup: 5 })).toThrow(DrawParamsError);
     expect(() => previewDraw({ kind: 'GROUP', entryCount: 8, groupCount: 4 })).toThrow(DrawParamsError);
     expect(() => previewDraw({ kind: 'GROUP', entryCount: 8, groupCount: 0 })).toThrow(DrawParamsError);
     expect(() => previewDraw({ kind: 'MAIN', entryCount: -1 })).toThrow(DrawParamsError);
