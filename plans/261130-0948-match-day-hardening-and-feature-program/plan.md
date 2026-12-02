@@ -114,7 +114,7 @@ Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: sche
 | 27c | [API: format preview/generation, 3P switch](phase-27c-format-draw-generation-and-preview-api.md) | R | completed (64c106c) |
 | 29c | [API: 3P in auto-schedule and public bracket](phase-29c-third-place-auto-schedule-and-public-bracket-api.md) | R | completed (d77c5ae) |
 | 28b | [API: best-placed standings, placement, guards](phase-28b-best-placed-standings-placement-and-guards-api.md) | S | pending |
-| 29b | [API: 3P advance, walkovers, reopen](phase-29b-third-place-match-advance-walkover-and-reopen-api.md) | S | pending |
+| 29b | [API: 3P advance, walkovers, reopen](phase-29b-third-place-match-advance-walkover-and-reopen-api.md) | S | completed (e604a0f) |
 | 27d | [Admin: format fields, 3P switch, best card](phase-27d-admin-format-settings-best-placed-card-and-third-place.md) | T | pending |
 | 27e | [Public: best-placed table, 3P in bracket](phase-27e-public-best-placed-table-and-third-place-bracket.md) | T | pending |
 

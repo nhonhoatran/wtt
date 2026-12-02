@@ -1,6 +1,6 @@
 # Phase 29b — API: third-place match runtime (loser advance, walkovers, reopen) and end-to-end proof (Group S)
 
-**Status: pending** · **Schema migration: no** (columns from P27a)
+**Status: completed** (e604a0f) · **Schema migration: no** (columns from P27a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-29b-third-place-match-advance-walkover-and-reopen-api.md`
 Blocked by: P27c (R; generation creates the 3P match), P29a (Q), P29c (R). Parallel with: P28b (file-disjoint). Never run two API e2e suites at once (shared `_test` DB): coordinate with P28b.
