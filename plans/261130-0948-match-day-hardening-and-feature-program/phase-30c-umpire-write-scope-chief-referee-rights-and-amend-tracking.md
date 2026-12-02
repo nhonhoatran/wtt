@@ -41,7 +41,7 @@ checkInNotAllowed = () => ForbiddenException({ code: 'CHECK_IN_NOT_ALLOWED', mes
 - start / unStart / saveProgress / confirm: `assertMayWrite` after the lock; confirm also `assertResultTypeAllowed`.
 - confirm data: `+ umpireUserId: frozen`.
 - amend data: `+ amendedAt: now, amendedById: actor.id`; audit unchanged (actor from context).
-- reopen: `if (forced && !canForceReopen(actor.role)) throw forceReopenAdminOnly()`; reopened row and `reopen-apply.ts` reset data `+ amendedAt: null, amendedById: null` (keep `umpireUserId`).
+- reopen: `if (forced && !canForceReopen(actor.role)) throw forceReopenAdminOnly()`; reopened row and `reopen-apply.ts` reset data `+ amendedAt: null, amendedById: null` and `umpireUserId: null` (lead decision after review: reopen always clears the frozen umpire so the match follows its table again; the desk re-sets a per-match override with the 30b PUT). As built: RETIRED by an umpire needs a LIVE match with points (RETIRED_NEEDS_PLAY); confirm freezes only NORMAL and RETIRED.
 - check-in POST: `matchScopeOf(role) === 'assigned'` → `checkInNotAllowed()` (GET routes unchanged).
 Non-functional: files < 200 lines; no route, no migration; error texts in Vietnamese.
 
