@@ -3,7 +3,7 @@
 > Cập nhật quyết định: 2026-11-27 · Code phase 06 đã commit, chưa deploy staging. Người dùng đã duyệt G1a/G1b trong phiên: giữ mẫu seed/pot hiện tại, không tránh CLB, `KEEP_PLAYED_RESULTS`; default seed mới được triển khai/kiểm riêng, không ghi đè rule cũ. [Bản quyết định](../plans/261127-debt-closure/btc-consent-decisions.md).
 > Nguồn đối chiếu: `packages/competition-engine/src/`, `apps/api/src/modules/{draws,groups,matches}/`, `packages/db/prisma/schema/{draws-and-matches,groups-and-standings}.prisma`, `packages/db/src/domain/draw-locks.ts`, `packages/shared/src/tournament-settings.ts`.
 > Bổ sung 2026-11-30: khóa luật thi đấu sau bốc thăm (phase 02, commit `fce65bb`). Xem [Khóa luật sau bốc thăm](#khóa-luật-sau-bốc-thăm-phase-02).
-> Bổ sung 2026-12-02 (W5 thể thức, plan 261130, nhóm P–T, đã commit trên `main`): đi tiếp 1–4 mỗi bảng, suất tốt nhất (API, xếp hạng, gán vào nhánh), xếp hạng 3–4 vào nhánh, trận tranh hạng Ba (API, mở lại, admin). Xem [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5). Phase 27e (site công khai) đang làm. Gate W5 chưa chạy, chưa có kết quả xanh.
+> Bổ sung 2026-12-02 (W5 thể thức, plan 261130, nhóm P–T, đã commit trên `main`): đi tiếp 1–4 mỗi bảng, suất tốt nhất (API, xếp hạng, gán vào nhánh), xếp hạng 3–4 vào nhánh, trận tranh hạng Ba (API, mở lại, admin). Xem [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5). Site công khai (27e, `0289ca3`) đã có trên `main`: bảng suất tốt nhất, trận 3P trên nhánh và đường đi, xem [public-site](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e). Gate W5 đang chạy, chưa có kết quả xanh.
 > Tổng quan kiến trúc: [system-architecture](./system-architecture.md). Quy ước code: [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
 
 ## Contents
@@ -253,7 +253,7 @@ Trong code: `sub-event-rules-lock.ts` (`resolveRuleUpdate`) và `common/crud/rul
 
 ## Thể thức đi tiếp và trận tranh hạng Ba (W5)
 
-Phạm vi trên `main` (plan 261130, nhóm P–T: phase 27a–29c, 27d, 28b, 29b). Chưa có: site công khai đọc và hiển thị trận 3P và suất tốt nhất (27e, đang làm). Mục đó ghi ở [Chưa làm](#chưa-làm).
+Phạm vi trên `main` (plan 261130, nhóm P–T: đủ 10 phase 27a–29c, 27d, 27e, 28b, 29b). Phần site công khai (27e) ghi ở [public-site](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
 
 ### Đi tiếp và suất tốt nhất
 
@@ -453,4 +453,4 @@ Lỗi 409 mang thêm khóa chi tiết (whitelist trong `common/filters/http-exce
 | Chia bảng, phá hòa, rút lui giữa bảng | G1b đã duyệt trong phiên 2026-11-27 | Giữ pot, điểm/tiêu chí hiện tại, hạng tay tuyệt đối; KEEP cho rút giữa bảng, không tránh CLB; đối chiếu rule cũ khi rollout, không tự ghi đè |
 | Gợi ý hạt giống từ bảng xếp hạng | 09 | `suggest-seeds` trả rỗng |
 | Revalidate sau xếp suất vòng loại và nhất/nhì bảng vào nhánh MAIN đã công bố | Đã làm (2026-11-14) | Hai route gửi `draw.placeQualifiers` khi nhánh đã công bố. Xem [cache-revalidation](./cache-revalidation.md#mutation-và-tag) |
-| Hiển thị trận 3P và suất tốt nhất trên site công khai (giao diện, đọc `thirdPlace` và `bestPlaced` với `?? null`) | 27e | Đang làm. API công khai đã trả `sections[].thirdPlace` (nhánh) và `bestPlaced` (bảng); admin đã có (27d); client chưa đọc. Chưa ghi hành vi giao diện site ở đây |
+| Giao diện công khai của W5 còn lại: trang trận 3P khi cả hai người thua đã vào không có khối đường đi; điện thoại không có `?round=` thì vòng mặc định bỏ qua trận 3P; nhánh 16 trận sau sửa vị trí 3P chưa đo | 27e | Chấp nhận, không làm trong 27e. Hành vi và giới hạn: [public-site, mục W5](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e) |

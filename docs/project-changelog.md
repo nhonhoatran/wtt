@@ -3,6 +3,29 @@
 > Cập nhật: 2026-12-02. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-02 — W5 thể thức nhóm T: bảng suất tốt nhất và trận 3P trên site (27e); đủ 10 phase W5 trên `main` (đã commit, cổng hồi quy đang chạy)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `0289ca3` (27e), `7fb5a7c` (nhãn audit), kế hoạch `566d769`. Mười phase W5 đã có trên `main`: 27a `6b141bf`, 27b `1105e7d`, 28a `655f7e8` và `0c56896`, 29a `9d4e612`, 27c `64c106c`, 29c `d77c5ae`, 28b `c917632`, 29b `e604a0f`, 27d `6c76b62`, 27e `0289ca3`. **Cổng hồi quy W5 đang chạy, chưa có kết quả xanh.**
+
+### Thêm
+- **Bảng suất tốt nhất trên trang bảng đấu** (27e): thẻ “Nhì bảng tốt nhất” hoặc “Hạng {n} tốt nhất” ở cuối lưới bảng đấu. Dấu “Đi tiếp” và chú thích “Bằng chỉ số, xếp bằng bốc thăm.” chỉ hiện khi đã chốt; chú thích chưa chốt hiện trước thẻ. Cột “Bảng” ẩn trên điện thoại. Chi tiết: [public-site](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
+- **Trận tranh hạng Ba trên nhánh** (27e): dưới chung kết trên màn hình rộng; chip riêng trên điện thoại, không có “n/total”; nằm trên tờ có chung kết khi in.
+- **Đường đi của trận** (27e): nguồn `BEST_PLACED` hiện “Vòng bảng”; nguồn `LOSER_OF` hiện tên vòng của trận đã thua.
+
+### Sửa
+- `pnpm --filter @kamito/client test:print` chạy lại được (27e, `0289ca3`): bài kiểm in thiếu mock `next/navigation` và `vi.stubEnv`. Lỗi có từ W3 (`c6ca751` thêm tự làm mới trang dùng `useRouter`). Lệnh này không nằm trong CI, chưa được đưa vào CI.
+- Nhãn audit `match.schedule.release` hiện “Gỡ lịch trận” (`7fb5a7c`, admin).
+
+### Breaking và lưu ý
+- Không có migration mới trong 27e. Thứ tự deploy và rollback như W5 chung: [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02).
+- Trang bảng đấu đọc `bestPlaced` và nhánh đọc `thirdPlace` bằng `?? null`, nên bản cache cũ vẫn hiển thị được.
+- Giới hạn đã biết của giao diện (27e): trang trận 3P không có khối đường đi khi cả hai người thua đã vào; điện thoại không có `?round=` thì vòng mặc định bỏ qua trận 3P. Chi tiết: [public-site, mục W5](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main` (HEAD `566d769`, code `0289ca3`): đọc các component, bản dịch vi/en, khóa điều kiện hiện và tên test. Lần cập nhật này không chạy test, không chạy repomix, không chạy `validate-docs.cjs`.
+- Báo cáo review và kiểm UI trong `plans/261130-0948-match-day-hardening-and-feature-program/reports/`: `code-reviewer-261202-p27e-public-formats-ui.md` (merge sau khi sửa I1–I3; lead chọn phương án vị trí 3P dưới chung kết), `ui-consistency-verifying-261202-p27e-public-formats-ui.md` (lead quyết định các mục bắt buộc sửa).
+- Chưa kiểm: nhánh 16 trận sau sửa vị trí 3P, nhánh nhiều phần có 3P, bàn phím, tương phản, giấy thật, nhánh điện thoại bằng tiếng Anh.
+
 ## 2026-12-02 — W5 thể thức nhóm S–T: suất tốt nhất vào nhánh, trận 3P khi thi đấu, admin (28b, 29b, 27d) (đã commit, cổng chưa chạy)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `c917632` (28b), `e604a0f` (29b), `6c76b62` (27d). Không có migration mới trong ba commit này. Phase 27e (site công khai) đang làm, chưa có trên `main`. **Cổng W5 chưa chạy, chưa có kết quả xanh.**

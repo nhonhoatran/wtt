@@ -1,5 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
+> Bổ sung 2026-12-02 (W5, P27e): bảng suất tốt nhất ở cuối trang bảng đấu, trận tranh hạng Ba dưới chung kết trên nhánh (điện thoại: chip riêng; khi in: cùng tờ chung kết), nhãn đường đi của trận và copy vi/en. Xem [mục Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
 > Bổ sung 2026-12-01 (W3, P19–P20): trận kế tiếp và theo dõi VĐV trên hồ sơ và `/players`; lịch thi đấu của tôi và báo đổi giờ/bàn trên `/account`; giờ tiếng Việt in `dd/MM HH:mm`. Xem [mục Trận kế tiếp và theo dõi](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) và [mục Tài khoản: trận của tôi](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
 > Bổ sung 2026-12-01 (W3, P18): tự làm mới trang giải đang diễn ra, bảng TV `/events/:slug/board`, Refresh khi bị giới hạn tốc độ; xem [mục Tự làm mới và bảng TV](#tự-làm-mới-và-bảng-tv-w3-p18). Dải kết quả làm mới khi bắt đầu/lưu/hủy trận (W3, P16).
 > Bổ sung 2026-11-28 (phase 09): tài khoản người xem và sáu trang tài khoản, xem [mục Tài khoản người xem](#tài-khoản-người-xem). Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
@@ -21,6 +22,7 @@
 - [Tự làm mới và bảng TV (W3, P18)](#tự-làm-mới-và-bảng-tv-w3-p18)
 - [Trận kế tiếp và theo dõi VĐV (W3, P19)](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19)
 - [Tài khoản: trận của tôi và báo đổi lịch (W3, P20)](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20)
+- [Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -65,6 +67,7 @@ Nguyên tắc:
 | UI công khai Phase 11 với API mẫu | 2026-11-19 | 7 route × 2 viewport (1440/390): 14/14 lượt trang và các tương tác đạt, không có `pageerror`; đã mở ảnh kiểm trực quan ([báo cáo](../plans/reports/tester-261119-phase-11-cms-mock-ui.md)) |
 | UI admin Phase 11 với API/media mẫu | 2026-11-19 | 8/8 ca browser đạt; kiểm thêm payload lưu/nạp form 4/4 đạt, không có `pageerror` ([báo cáo](../plans/reports/tester-261119-phase-11-admin-mock-ui.md)) |
 | Redesign theo Figma (C1–C11) | 2026-11-25 | Build production đạt; full public 119/15 trước sửa metadata, focused sau sửa 56/12, cả hai 0 lỗi/0 flaky. Axe 72 lượt 0 vi phạm; Lighthouse cuối bốn route bắt buộc 100/100/100. Admin-full-flow đạt 2026-11-26; C11 còn kiểm ảnh/PDF đầy đủ. Xem mục [Giao diện theo Figma](#giao-diện-theo-figma-2026-11-25) |
+| Bảng suất tốt nhất trên trang bảng đấu, trận tranh hạng Ba trên nhánh, đường đi của trận (W5, P27e) | 2026-12-02 | Đã commit (`0289ca3`), có trên `main`. Cổng W5 chưa chạy, chưa có kết quả xanh. Xem [mục W5](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e) |
 | Mốc M1 (deploy staging, Playwright trên staging) | — | Chưa làm |
 
 Bằng chứng mới: [API thật](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261120-real-api.md), [public E2E/axe](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261120-real-public-and-axe.md), [lát cắt 5 giây](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261120-local-vertical-slice.md), [review độc lập](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/code-reviewer-261120-real-services.md). Browser dùng API/DB/Redis thật; chỉ tài liệu iframe YouTube sau click được fixture để không phụ thuộc bên thứ ba. Không suy kết quả này thành toàn site/admin hoặc nghiệm thu staging.
@@ -106,7 +109,7 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | Dải kết quả (header, mọi trang) | — | `getResultsStrip` | `GET /results/strip` |
 | `/events/:slug/draws/:subEventCode` | `draw` (`main`, `qualifying`), `round` (một nhánh) hoặc `round<nhánh>` (nhiều nhánh) | `getBracket` | Gọi API với `kind=`. `round` chỉ chọn vòng hiện trên điện thoại (≤ 640 px: chip vòng, thẻ "Vòng sau"); desktop và bản in luôn đủ vòng; giá trị sai thì về vòng mặc định (vòng đầu còn trận chưa xong). Không vào canonical hay khóa cache |
 | `/events/:slug/draws` | — | — | Chỉ chuyển hướng tới nội dung đầu tiên có nhánh |
-| `/events/:slug/groups/:subEventCode` | — | `getGroups` | Bảng đấu |
+| `/events/:slug/groups/:subEventCode` | — | `getGroups` | Bảng đấu; bảng suất tốt nhất ở cuối lưới khi có dòng (W5) |
 | `/events/:slug/groups` | — | — | Chỉ chuyển hướng |
 | `/events/:slug/players/:subEventCode` | `stage`, `page` | `getEntries` | Danh sách VĐV |
 | `/events/:slug/players` | — | — | Chỉ chuyển hướng |
@@ -230,8 +233,8 @@ Tiền tố `/api/v1/public`. Các API đọc nội dung dùng `GET`, `@Public()
 - `home`: `heroEventSlug` theo thứ tự giải ghim (`home.featuredEventId`, phải là giải công khai) rồi giải nổi bật còn diễn ra đầu tiên rồi giải còn diễn ra đầu tiên; `null` khi khối hero tắt hoặc không có giải phù hợp.
 - `players/:slug`: `record` (`wins`, `losses`) tính trên đúng tập trận của danh sách kết quả.
 - Nhánh đấu `events/:slug/draws/:subEventCode` (W5, P27a/P29c): `sections[].thirdPlace` là vòng 3P hoặc `null` khi không có trận tranh hạng Ba. Vòng này không nằm trong `sections[].rounds`, nên chung kết vẫn là phần tử cuối của `rounds`. Cấu trúc: [draws-and-groups](./draws-and-groups.md#trận-tranh-hạng-ba).
-- Bảng đấu `events/:slug/groups/:subEventCode` (W5): trường `bestPlaced` là `null` khi không có suất tốt nhất. Khi có, `rows` chỉ hiện khi mọi bảng đã có ứng viên (không có mã VĐV, chỉ có `side`); `qualified` và `byLot` chỉ bật khi đã chốt. Giao diện site đọc trường này là P27e, đang làm. Quy tắc: [draws-and-groups](./draws-and-groups.md#xếp-hạng-suất-tốt-nhất-q4-q5).
-- Cả hai trường là khóa luôn có mặt trong payload. Client chưa đọc (P27e). Mục này cập nhật khi giao diện dùng trường.
+- Bảng đấu `events/:slug/groups/:subEventCode` (W5): trường `bestPlaced` là `null` khi không có suất tốt nhất. Khi có, `rows` chỉ hiện khi mọi bảng đã có ứng viên (không có mã VĐV, chỉ có `side`); `qualified` và `byLot` chỉ bật khi đã chốt. Giao diện đọc trường này từ P27e, xem [mục W5](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e). Quy tắc: [draws-and-groups](./draws-and-groups.md#xếp-hạng-suất-tốt-nhất-q4-q5).
+- Cả hai trường luôn có mặt trong payload. Client đọc bằng `?? null` (`groups/[subEventCode]/page.tsx`, `bracket-board.tsx`) vì bản cache cũ có thể chưa có trường.
 
 Setting hiển thị (nhóm `display` trên `/settings`, trả qua `site.display`): `site.nav.items` (key menu không trùng, nhãn tuỳ chọn), `site.socialLinks` (nền tảng trong danh sách cố định, URL https), `site.tagline` (hai ngôn ngữ, `null` thì ẩn), `site.registrationUrl` (https, rỗng thì ẩn nút). Ngưỡng nhãn "sắp hết hạn" là `ranking.expiringSoonDays` (nhóm `ranking`, 0 đến 365, 0 là tắt). `site.display` còn trả `rankingPointsGuideSlug` (từ `ranking.pointsGuidePageSlug`; `null` thì ẩn link "Cách tính điểm" ở trang xếp hạng, có slug nhưng trang chưa công bố thì cũng ẩn), `matchRelatedLimit` (từ `public.matchRelatedLimit`, 1 đến 12, số trận liên quan ở cột bên trang trận) và `timezone` (dùng lại `event.defaultTimezone`; site công khai tính "hôm nay" theo múi giờ này, ví dụ nhãn "sắp hết hạn"). Mọi giá trị mặc định chỉ là ví dụ; các setting này đi qua `settings.update` nên có audit và làm mới tag `settings`.
 
@@ -509,6 +512,80 @@ Trên `/account`, liên kết hồ sơ VĐV đã liên kết dùng `profileSlug`
 
 Tiếng Việt in `dd/MM HH:mm` (trước đây `HH:mm dd-MM`). Tiếng Anh giữ kiểu của locale. Giờ theo múi giờ của giải, không theo máy chủ. Áp dụng cho thẻ trận, bảng trận, sidebar và dòng meta, ô nhánh (chỉ khi khác ngày đang xem), lịch theo session và bảng TV. Ô trong cùng ngày chỉ in giờ (`formatClock`).
 
+## Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)
+
+Trạng thái: đã commit `0289ca3`, có trên `main`. Cổng W5 chưa chạy, chưa có kết quả xanh. Quy tắc xếp hạng, gán suất và công tắc 3P: [draws-and-groups](./draws-and-groups.md#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5).
+
+Nguồn: `apps/client/src/components/groups/{best-placed-standings,standings-row-cells,group-standings}.tsx`, `apps/client/src/components/bracket/{bracket-board,bracket-round-column,bracket-round-chips,bracket-next-round-card,bracket-print-sheets,bracket-third-place.module.css}`, `apps/client/src/components/matches/match-path.tsx`, `apps/client/src/lib/load-match-context.ts`.
+
+### Bảng suất tốt nhất trên trang bảng đấu
+
+Bảng nằm sau các thẻ bảng, trong cùng lưới `/events/:slug/groups/:subEventCode`. Không hiện khi `bestPlaced` là `null` hoặc không có dòng nào.
+
+| Điều kiện | Hiển thị |
+|---|---|
+| Chưa chốt (`final` là `false`) | Chú thích “Xếp hạng chốt khi tất cả các bảng đấu xong.” đặt trên thẻ bảng. Không có dấu “Đi tiếp” |
+| Đã chốt | Dòng được chọn có dấu “Đi tiếp” (cùng kiểu với bảng từng bảng). Chú thích “Bằng chỉ số, xếp bằng bốc thăm.” chỉ hiện khi đã chốt và có dòng xếp bằng bốc thăm |
+| Bảng có số VĐV khác nhau | Chú thích “Bảng có số VĐV khác nhau được so theo điểm và tỷ lệ trên mỗi trận.”, hiện cả khi chưa chốt |
+
+- Tiêu đề: “Nhì bảng tốt nhất” khi suất là nhì bảng, “Hạng {n} tốt nhất” với các hạng khác. Đầu thẻ ghi “{n} suất đi tiếp”.
+- Cột “Bảng” đứng sau tên VĐV, hiện từ 641 px. Trên điện thoại (≤ 640 px) cột này ẩn, còn mã bảng (“Bảng A”) nằm dưới tên VĐV trong ô tên. Các cột thống kê theo quy tắc `.wide`/`.narrow` của bảng từng bảng.
+- Chú thích “Xếp hạng chốt…” nằm trên thẻ, các chú thích còn lại nằm dưới thẻ.
+- Chú thích “Đi tiếp” trong chú giải chung của trang hiện khi có dòng đã chốt đi tiếp (bảng từng bảng hoặc bảng suất tốt nhất đã chốt).
+
+### Trận tranh hạng Ba trên nhánh
+
+Vòng 3P không nằm trong `sections[].rounds`, nên chung kết vẫn là vòng cuối của dãy vòng (xem [API công khai](#api-công-khai)). Giao diện đặt vòng này như một `li` riêng sau cột vô địch.
+
+| Màn hình | Cách hiện |
+|---|---|
+| Rộng (> 640 px) | Nằm trong cột của chung kết, ngay dưới thẻ chung kết (đặt tuyệt đối, căn giữa cột, không có đường nối). Tiêu đề vòng theo `roundLabel`: “Tranh hạng Ba” (vi) hoặc “Third-place match” (en) |
+| Điện thoại (≤ 640 px) | Chip riêng sau “Chung kết”, chọn bằng `?round=<số vòng 3P>`. Chip không có “n/total”: tóm tắt “Vòng n/total” chỉ đếm vòng thật. Thẻ “Vòng sau” không hiện ở chung kết và ở vòng 3P |
+| Khi in | Trận 3P luôn nằm trên tờ cuối, tờ có chung kết. Trên khổ giấy hẹp, `@media print` vẫn hiện trận 3P |
+
+- Chip và `?round=` của vòng 3P được `pickRound` chấp nhận, chỉ khi nhánh có vòng 3P.
+- Vòng mặc định (`defaultRound`) không tính trận 3P. Trang không có `?round=` mở vòng đầu còn trận chưa xong trong dãy vòng thật, kể cả khi trận 3P còn mở (giới hạn M4 bên dưới).
+- Đường nối ra (`.round:has(~ .round)`) chỉ vẽ cho vòng có vòng sau. Chung kết không có đường nối ra, còn `li` của vòng 3P không mang class `.round`, nên không có đường nối nào.
+- Thẻ vô địch không đổi: không hiện người hạng Ba.
+
+### Đường đi của trận (trang trận)
+
+Khối “Đường đi” (`match.path.title`) đọc nguồn của từng bên trong `MatchPath`:
+
+| Nguồn của bên | Nhãn giai đoạn | Nội dung |
+|---|---|---|
+| `BEST_PLACED` | “Vòng bảng” (`match.path.groupStage`) | “Nhì bảng tốt nhất #{index}” hoặc “Hạng {place} tốt nhất #{index}” |
+| `LOSER_OF` | Tên vòng của trận đã thua (ví dụ “Bán kết”) | “Thua trận #{matchNo}” |
+
+- `loadMatchContext` thêm vòng 3P vào danh sách vòng chỉ khi chính trận đang xem nằm trong vòng 3P. Nhờ đó đường đi tìm được hai bán kết.
+- Khi một người thua đã vào trận 3P, ô nguồn của bên đó bị xóa (`draw-derived-sync.ts`), nên khối đường đi của bên đó không còn. Khi cả hai đã vào, trang trận 3P không hiện khối “Đường đi”.
+- Dòng đấu chưa có người (`match-scoreboard.tsx`, `match-table.tsx`) hiện “Thua trận #{matchNo}”. Dòng đã có người hiện tên, không hiện nguồn.
+- Trang trận bán kết không thêm dòng “Thua → Tranh hạng Ba”.
+
+### Copy vi/en
+
+| Khóa | Tiếng Việt | Tiếng Anh |
+|---|---|---|
+| `groups.bestPlaced.titleSecond` | Nhì bảng tốt nhất | Best runners-up |
+| `groups.bestPlaced.titleN` | Hạng {place} tốt nhất | Best place-{place} finishers |
+| `groups.bestPlaced.slots` | {n} suất đi tiếp | {n} qualifying spots |
+| `groups.bestPlaced.group` | Bảng | Group |
+| `groups.bestPlaced.provisional` | Xếp hạng chốt khi tất cả các bảng đấu xong. | Final once every group has finished. |
+| `groups.bestPlaced.mixedSizes` | Bảng có số VĐV khác nhau được so theo điểm và tỷ lệ trên mỗi trận. | Groups with a different number of players are compared by points and ratio per match. |
+| `groups.bestPlaced.byLot` | Bằng chỉ số, xếp bằng bốc thăm. | Equal on every figure, ranked by lot. |
+| `bracket.rounds.THIRD` | Tranh hạng Ba | Third-place match |
+| `bracket.source.LOSER_OF` | Thua trận #{matchNo} | Loser of match {matchNo} |
+| `match.path.groupStage` | Vòng bảng | Group stage |
+
+Các khóa khác đang dùng: `groups.group` (“Bảng {code}”), `groups.qualified` (“Đi tiếp”), `bracket.source.BEST_PLACED_2`, `bracket.source.BEST_PLACED_N`.
+
+### Giới hạn đã biết (P27e)
+
+- Trang trận 3P, khi cả hai người thua đã vào, không có khối “Đường đi”. Chấp nhận theo quyết định của lead (M1 trong báo cáo review).
+- Điện thoại không có `?round=` thì vòng mặc định không tính trận 3P (M4). Người dùng vẫn chọn được chip 3P.
+- Chú thích “Bằng chỉ số, xếp bằng bốc thăm.” hiện khi có bất kỳ hòa nào được bốc (M9).
+- Chưa kiểm: nhánh 16 trận sau sửa vị trí 3P, nhánh nhiều phần có 3P, bàn phím, tương phản, giấy thật, nhánh điện thoại bằng tiếng Anh. Chi tiết ở [Việc còn mở](#việc-còn-mở).
+
 ## Dữ liệu và cache
 
 Luồng:
@@ -621,7 +698,7 @@ Metadata bảng có tên và ngày kỳ chốt. Hồ sơ lấy ảnh công khai 
 | Phạm vi | Vị trí | Nội dung |
 |---|---|---|
 | Toàn site | `app/[locale]/global.css`, `@media print` | Ẩn header, footer, nav, form. Giữ màu nền (`print-color-adjust: exact`) để bảng navy và điểm vẫn đọc được. `@page` lề 10 mm |
-| Nhánh đấu | `components/bracket/bracket.module.css`, `print-bracket-pages.ts`, `@page bracket` | Khổ ngang; nhánh lớn chia phần in riêng, giữ nguyên grid màn hình. Tên đầy đủ xuống dòng; mỗi tờ nhắc lại giải/nội dung/loại/phần nhánh và giữ số trận gốc |
+| Nhánh đấu | `components/bracket/bracket.module.css`, `print-bracket-pages.ts`, `@page bracket` | Khổ ngang; nhánh lớn chia phần in riêng, giữ nguyên grid màn hình. Tên đầy đủ xuống dòng; mỗi tờ nhắc lại giải/nội dung/loại/phần nhánh và giữ số trận gốc; trận 3P nằm trên tờ có chung kết |
 | Lịch theo session/bàn | `components/schedule/session-table-schedule.module.css`, `@page schedule` | Khổ dọc; mỗi session/bàn bắt đầu trang mới. `thead` lặp tên giải, session, bàn, múi giờ khi bảng dài; tên VĐV xuống dòng. In lịch đang lọc, ẩn rich text và hero khi có lịch |
 
 Nút `PrintScheduleButton` chỉ gọi `window.print()`; lịch và bộ lọc hoạt động bằng HTML server khi tắt JavaScript. Có thể dùng lệnh In của trình duyệt. Tên session/địa điểm có fallback vi/en; giờ hiển thị theo múi giờ của giải.
@@ -658,6 +735,7 @@ Nguồn hiện tại sau rà ngày 2026-11-15: [đối chiếu nợ review](../p
 | CSP enforce, nguồn iframe/media động | Phase 12 | Nonce và opt-in enforce đã kiểm local; còn nghiệm thu asset/CDN/video/proxy và báo cáo vi phạm staging |
 | Lighthouse, axe, tải nhẹ và E2E toàn luồng trên staging | Phase 12 | Chưa nghiệm thu. Mục tiêu mobile: Performance ≥ 85, Accessibility ≥ 90, SEO ≥ 95; axe không có critical; tải 5 req/s trong 2 phút không có 5xx và ghi p95 |
 | Tài khoản người xem: SMTP thật, SPF/DKIM/DMARC, CAPTCHA, dọn tài khoản chưa xác minh, Playwright trên CI | Phase 09 | [Giới hạn tài khoản người xem](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem). Chưa kiểm trên staging |
+| Bảng suất tốt nhất và trận 3P trên site: chưa kiểm | Phase 27e | Sau sửa vị trí 3P, chưa đo nhánh 16 trận (kiểm tự động chỉ đo nhánh 64 ở 1440 px); chưa kiểm bàn phím, tương phản, giấy thật, nhánh nhiều phần có 3P, giao diện tiếng Anh trên điện thoại. Xem [mục W5](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e) |
 
 Đã sửa/đối chiếu: nav có `aria-current`; `LiveBadge` dùng chung ở 5 vị trí; 404 theo locale; canonical năm lịch chuẩn hóa; query `stage=main` dùng chung cache mặc định; nội dung không có draw bị chặn trước fetch. Nút vé hiện 20px/700, màu trắng/primary có tỷ lệ 4,3954:1, đạt ngưỡng chữ lớn 3:1.
 
