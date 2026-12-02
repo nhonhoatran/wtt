@@ -1,6 +1,6 @@
 # Phase 27e — Public pages: best-placed table, third-place match in the bracket (Group T)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (0289ca3) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-27e-public-best-placed-table-and-third-place-bracket.md`
 Blocked by: P28b, P29b (S), P29c (R). Parallel with: P27d (admin only). Sole owner of `apps/client/**` and the client dictionaries in T.
