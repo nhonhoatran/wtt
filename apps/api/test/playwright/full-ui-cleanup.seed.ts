@@ -76,9 +76,11 @@ it('removes only this full UI world after its isolated workers have stopped', as
     await kit.prisma.user.deleteMany({ where: { id: { in: world.owned.userIds } } });
     let cursor = '0', deletedKeys = 0;
     do { const page = await redis.scan(cursor, 'MATCH', `${guard.prefix}:*`, 'COUNT', 200); cursor = page[0]; if (page[1].some((key) => !key.startsWith(`${guard.prefix}:`))) throw new Error('Redis ownership mismatch'); if (page[1].length) deletedKeys += await redis.del(...page[1]); } while (cursor !== '0');
+    // Windows paths are case-insensitive: a runner started from Git Bash (/f/wtt) sees the drive as f:, realpath returns F:.
+    const fold = (value: string) => (process.platform === 'win32' ? value.toLowerCase() : value);
     const uploadDir = path.resolve(process.env.UPLOAD_LOCAL_DIR ?? '');
-    if (uploadDir !== path.join(base, 'uploads')) throw new Error('Refusing to remove storage outside the exact owned uploads directory');
-    if (existsSync(uploadDir)) { if (await realpath(uploadDir) !== uploadDir) throw new Error('Owned upload directory must not be a symlink'); await rm(uploadDir, { recursive: true }); }
+    if (fold(uploadDir) !== fold(path.join(base, 'uploads'))) throw new Error('Refusing to remove storage outside the exact owned uploads directory');
+    if (existsSync(uploadDir)) { if (fold(await realpath(uploadDir)) !== fold(uploadDir)) throw new Error('Owned upload directory must not be a symlink'); await rm(uploadDir, { recursive: true }); }
     const byTag = { name: { contains: world.tag } };
     const left = {
       events: await kit.prisma.event.count({ where: { OR: [{ id: { in: eventIds } }, byTag] } }),
