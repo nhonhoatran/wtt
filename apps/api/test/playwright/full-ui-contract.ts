@@ -33,7 +33,9 @@ export function fullUiGuard(): { tag: string; prefix: string; worldFile: string;
   const project = process.env.E2E_FULL_UI_PROJECT;
   if (!['desktop', 'mobile'].includes(project ?? '')) throw new Error('Select one full UI viewport per fresh world');
   const resultDir = path.resolve(import.meta.dirname, '../../../../test-results');
-  const scoped = (value: string | undefined) => { const file = path.resolve(value ?? ''); if (!file.startsWith(resultDir + path.sep) || !file.endsWith('.json')) throw new Error('Full UI artifacts must be JSON under root test-results'); return file; };
+  // Windows paths are case-insensitive: a runner started from Git Bash (/f/wtt) sees the drive as f:, vitest as F:.
+  const fold = (value: string) => (process.platform === 'win32' ? value.toLowerCase() : value);
+  const scoped = (value: string | undefined) => { const file = path.resolve(value ?? ''); if (!fold(file).startsWith(fold(resultDir + path.sep)) || !file.endsWith('.json')) throw new Error('Full UI artifacts must be JSON under root test-results'); return file; };
   const worldFile = scoped(process.env.E2E_FULL_UI_WORLD_FILE), runFile = scoped(process.env.E2E_FULL_UI_RUN_FILE);
   if (path.dirname(worldFile) !== path.dirname(runFile) || !path.dirname(worldFile).includes(match[1]!)) throw new Error('World/journal must share a fresh UUID-owned directory');
   return { tag: match[1]!, prefix, worldFile, runFile, project: project! };
