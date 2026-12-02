@@ -111,7 +111,7 @@ Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: sche
 | 27b | [Engine: placement of places 1–4, best slots](phase-27b-group-place-knockout-placement-engine.md) | Q | completed (1105e7d) |
 | 28a | [Engine: best-placed ranking, slot assignment](phase-28a-best-placed-ranking-and-slot-assignment-engine.md) | Q | completed (655f7e8) |
 | 29a | [Engine: 3P structure, reopen cascade, ranking stage](phase-29a-third-place-structure-reopen-cascade-and-ranking-engine.md) | Q | completed (9d4e612) |
-| 27c | [API: format preview/generation, 3P switch](phase-27c-format-draw-generation-and-preview-api.md) | R | pending |
+| 27c | [API: format preview/generation, 3P switch](phase-27c-format-draw-generation-and-preview-api.md) | R | completed (64c106c) |
 | 29c | [API: 3P in auto-schedule and public bracket](phase-29c-third-place-auto-schedule-and-public-bracket-api.md) | R | completed (d77c5ae) |
 | 28b | [API: best-placed standings, placement, guards](phase-28b-best-placed-standings-placement-and-guards-api.md) | S | pending |
 | 29b | [API: 3P advance, walkovers, reopen](phase-29b-third-place-match-advance-walkover-and-reopen-api.md) | S | pending |

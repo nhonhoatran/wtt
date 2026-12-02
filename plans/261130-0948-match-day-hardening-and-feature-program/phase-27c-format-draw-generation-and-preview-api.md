@@ -1,6 +1,6 @@
 # Phase 27c — API: draw preview and generation for the new formats, third-place switch (Group R)
 
-**Status: pending** · **Schema migration: no** (columns from P27a)
+**Status: completed** (64c106c) · **Schema migration: no** (columns from P27a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-27c-format-draw-generation-and-preview-api.md`
 Blocked by: P27b, P28a, P29a (Q). Parallel with: P29c (scheduling + public serializer; unit tests only). Sole owner of the API e2e slot in R.
