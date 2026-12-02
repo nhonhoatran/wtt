@@ -423,6 +423,7 @@ Số liệu production còn mở (pooler, `max_connections`, số replica API) g
 - Ba migration W4 (P23a, P25a, P26a) đã có trên `main` và deploy cùng lúc sau cổng W4, không tách.
 - Thứ tự deploy: migration, rồi api và worker, rồi client và admin. Client và admin đã có giao diện thanh toán (P24a, P24b) và chỉ gọi route API mới.
 - Trước sự kiện có phí đầu tiên, làm các bước của chủ sở hữu ở [vận hành thanh toán](./registration-payments.md#trước-sự-kiện-có-lệ-phí-đầu-tiên-chủ-sở-hữu): cấu hình tài khoản nhận, quét QR bằng ba ứng dụng ngân hàng, đối chiếu 12 BIN.
+- Migration W5 `20261202150000_add_knockout_formats` (một migration, chỉ thêm, ngoài giờ thi đấu): cột, enum và CHECK của thể thức đi tiếp 1–4 và trận tranh hạng Ba. Kiểm trước và rollback SQL: [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02). Chỉ rollback code khi chưa có nội dung nào bật công tắc 3P.
 - Proxy phía trước API: route `PUT …/registrations/:id/receipt` nhận body tối đa 1 MiB (1 048 576 byte). Mọi lớp proxy phải cho phép tối thiểu mức này cho route đó. Repo không có cấu hình proxy cho `/api/v1/public/`, nên giá trị thật nằm ở Traefik của Dokploy và chưa kiểm trên staging.
 
 ## Tạo admin đầu tiên

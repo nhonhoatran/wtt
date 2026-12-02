@@ -138,6 +138,15 @@ Lịch công khai: `PublicScheduleQuery` trong `public-competition` đọc lịc
 `public-players` lọc và sắp xếp tên/hạng tại PostgreSQL trước phân trang. Hồ sơ chuẩn dùng `p-<UUID>` (`publicPlayerSlug` trong shared), không lộ slug sinh từ tên thật. Query đệ quy giải chuỗi gộp có chống vòng lặp; slug cũ hoặc hồ sơ đã gộp trả `{redirectTo}` khi đích công khai. Proxy Next chuyển 301; đích ẩn/ngừng hoạt động trả null và trang Next 404. Hồ sơ chuẩn có 3 truy vấn SQL: thông tin + setting, hạng, giải đã đăng ký; lịch sử kết quả phân trang ở endpoint riêng, chỉ trận `OFFICIAL` không BYE/void trong giải và draw công khai.
 Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ảnh, vẫn có tên trong kết quả; không SĐT/email/ngày-năm sinh. Consent 2026-11-27: BTC giữ bằng chứng ngoài ứng dụng, chỉ bật hồ sơ mới sau xác nhận; giữ `player.showAge=false`, `noindex=true`, không Person/sitemap, không model consent/backfill. [Quyết định](../plans/261127-debt-closure/btc-consent-decisions.md). Cache gắn tag hồ sơ + `players/rankings/events/settings`; mutation gửi slug cũ và ID chuẩn. Điểm tab Thông tin lấy phiên bản tại `endDate`; `rankingRules.write` refresh sau lưu ma trận. Hợp đồng: `packages/shared/src/public-ranking-contract.ts`.
 
+### Trận tranh hạng Ba và giai đoạn đạt được (W5)
+
+`packages/ranking-engine/src/stage-reached.ts` (phase 29a, trên `main`):
+
+- Trận 3P (`roundCode = 3P`) không tính vào giai đoạn đạt được và không tính là trận đã đấu. Hai người thua bán kết giữ giai đoạn bán kết và điểm bán kết; trận 3P chỉ quyết định hạng 3/4 trên nhánh.
+- Người rút ở bán kết vẫn là không đấu (no-show), kể cả khi trận 3P có kết quả hoặc walkover.
+- Trận 3P không đổi điểm xếp hạng. Không có điểm riêng cho hạng Ba và hạng Tư (quyết định Q2, phương án A trong plan 261130).
+- Test: `stage-reached.test.ts` (các ca “giữ SF khi thua trận tranh hạng Ba”, “no-show khi rút ở bán kết”).
+
 ### Tính lại xếp hạng và queue (phase 06)
 
 Thao tác đã commit đánh dấu `rankingDirtyAt` trên sub-event (trong cùng transaction, qua runner ở trên), rồi gọi `RankingEnqueueService.enqueueRecompute` (`apps/api/src/modules/ranking-jobs/ranking-enqueue.service.ts`). Hàm này không ném lỗi. Enqueue lỗi hoặc quá 2 giây thì response đã commit mang cảnh báo `RANKING_RECOMPUTE_DELAYED`, và dirty mark vẫn còn.

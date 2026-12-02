@@ -247,6 +247,11 @@ Giữ dạng env (chốt trong plan phase 04):
   - trên `SubEvent` và `Event`: `SubEvent_entry_fee_check`, `Event_payment_deadline_check`.
   - Index: `Registration_paymentCode_key` (unique) và `Registration_status_paymentDueAt_idx`. Chi tiết: [registration-payments](./registration-payments.md#mô-hình-dữ-liệu).
 - **Đối tác tự nhập và câu hỏi (W4, P25a, P26a):** CHECK `Registration_partner_shape_check` (migration `20261201130000_add_registration_proposed_partner`); `Registration_answers_array_check` và `Event_registrationQuestions_array_check` (migration `20261201140000_add_registration_questions`). Chi tiết: [online-registration](./online-registration.md#đối-tác-đôi-tự-nhập-p25a).
+- **Thể thức đi tiếp và tranh hạng Ba (W5, P27a):** migration `20261202150000_add_knockout_formats` thêm ba CHECK viết tay, không có trong `*.prisma`:
+  - `Draw_bestPlacedCount_check`: `"bestPlacedCount" IS NULL OR "bestPlacedCount" > 0` (không có suất tốt nhất là `NULL`, không ghi `0`);
+  - `Draw_advancePerGroup_check`: `"advancePerGroup" IS NULL OR "advancePerGroup" BETWEEN 1 AND 4`;
+  - `Match_loserNextMatchSide_check`: `"loserNextMatchSide" IS NULL OR "loserNextMatchSide" IN (1, 2)`.
+  - Chi tiết và rollback: [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02).
 - Không sửa migration đã áp dụng ở bất kỳ môi trường nào. Sai thì tạo migration mới.
 - Migration được track trong git. Danh sách migration đi kèm image: `packages/db/src/migration-state.ts` (`listBundledMigrations`).
 - Kiểm tra migration chờ áp dụng: `findPendingMigrations(prisma)` trong `@kamito/db`. API dùng hàm này lúc boot và ở `/api/v1/health/ready`.

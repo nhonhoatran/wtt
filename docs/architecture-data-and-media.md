@@ -36,6 +36,7 @@ Migration theo thứ tự:
 27. `packages/db/prisma/migrations/20261201120000_add_registration_payments` (W4, P23a: 11 cột trên `Registration`, `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, 8 CHECK; chỉ thêm. Chi tiết và rollback ở [registration-payments](./registration-payments.md#vận-hành))
 28. `packages/db/prisma/migrations/20261201130000_add_registration_proposed_partner` (W4, P25a: bốn cột nullable `partnerFullName`, `partnerGender`, `partnerBirthDate`, `partnerClub` trên `Registration`, và CHECK `Registration_partner_shape_check`; không đổi dữ liệu cũ. Rollback: [vận hành thanh toán](./registration-payments.md#rollback))
 29. `packages/db/prisma/migrations/20261201140000_add_registration_questions` (W4, P26a: `Event.registrationQuestions` JSONB `NOT NULL` mặc định `[]`, `Registration.answers` JSONB nullable, và hai CHECK mảng tối đa 10 phần tử. CHECK quét bảng dưới khóa `ACCESS EXCLUSIVE` trên `Event` và `Registration`: chạy ngoài giờ thi đấu. Rollback: [vận hành thanh toán](./registration-payments.md#rollback), mất mọi đáp án đã lưu)
+30. `packages/db/prisma/migrations/20261202150000_add_knockout_formats` (W5, P27a: cột, enum và CHECK của thể thức đi tiếp và tranh hạng Ba; chi tiết và rollback ở [Migration W5](#migration-w5-2026-12-02))
 
 Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `online-registration.prisma` (`Registration`, `PlayerClaim`, cột thanh toán, cột đối tác tự nhập và `answers`; `Event.registrationQuestions` nằm trong `tournament-event.prisma`).
 
@@ -226,3 +227,50 @@ Dữ liệu: `Event.registrationQuestions` (JSONB, tối đa 10 phần tử) và
 | Consumer | `event-dtos` là nơi duy nhất dùng schema này, qua `.partial()` và `.refine()` của đối tượng ngoài. Editor admin và form người đăng ký dùng cùng quy tắc |
 | Export của gói | `REGISTRATION_QUESTION_ID` (`/^[a-z0-9]{8}$/`, id API cấp) và `questionTextLimits` (`label` 200, `option` 100), để editor và form dùng cùng giới hạn |
 | Đáp án | Mỗi đáp án lưu `questionId`, `label`, `labelEn`, `type`, `value`. Sửa câu hỏi sau đó không đổi đáp án cũ |
+
+## Migration W5 (2026-12-02)
+
+Một migration, chỉ thêm (không đổi dữ liệu cũ): `20261202150000_add_knockout_formats` (phase 27a). Nội dung thể thức đi tiếp và trận tranh hạng Ba: [draws-and-groups](./draws-and-groups.md#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5).
+
+| Thay đổi | Chi tiết |
+|---|---|
+| Enum | `ALTER TYPE "PositionSource" ADD VALUE 'BEST_PLACED'`. Không dùng giá trị này trong cùng migration (PostgreSQL không cho dùng giá trị enum vừa thêm trong cùng transaction) |
+| `Draw` | cột `bestPlacedCount INTEGER` (nullable). CHECK `Draw_bestPlacedCount_check`: `NULL` hoặc `> 0`. `NULL` là “không có suất tốt nhất”, không ghi `0` |
+| `Draw` | CHECK `Draw_advancePerGroup_check`: `NULL` hoặc `BETWEEN 1 AND 4` |
+| `SubEvent` | cột `hasThirdPlaceMatch BOOLEAN NOT NULL DEFAULT false` |
+| `Match` | cột `loserNextMatchId TEXT` (FK tới `Match.id`, `ON DELETE SET NULL`, index `Match_loserNextMatchId_idx`), `loserNextMatchSide INTEGER`, CHECK `Match_loserNextMatchSide_check`: `NULL` hoặc `IN (1, 2)` |
+
+- **Thời điểm:** chạy ngoài giờ thi đấu. FK và CHECK lấy khóa ngắn trên `Match` và `Draw`. Nên đặt `lock_timeout` ngắn trước khi chạy (khuyến nghị của review, không nằm trong file migration), để lệnh không xếp hàng sau các truy vấn đọc dài.
+- **Kiểm tra trước khi deploy** (phải trả về 0):
+
+```sql
+SELECT count(*) FROM "Draw" WHERE "advancePerGroup" NOT BETWEEN 1 AND 4;
+```
+
+  API không ghi giá trị ngoài 1–4. Sửa tay có thể làm migration lỗi và chặn các lần deploy sau.
+- **Thứ tự deploy:** migration, rồi api và worker, rồi client và admin. Code cũ đọc vòng `3P` như vòng cuối cùng, nên chỉ rollback code khi chưa có nội dung nào bật công tắc 3P và chưa có ô suất tốt nhất.
+- **Rollback SQL** (phác thảo trong phase 27a, đã chạy thử trên DB `_test` qua `createPrismaClient`, vì máy kiểm không có `psql`). Chạy theo thứ tự:
+
+```sql
+ALTER TABLE "Match" DROP COLUMN "loserNextMatchSide", DROP COLUMN "loserNextMatchId";
+ALTER TABLE "Draw" DROP CONSTRAINT "Draw_advancePerGroup_check", DROP CONSTRAINT "Draw_bestPlacedCount_check", DROP COLUMN "bestPlacedCount";
+ALTER TABLE "SubEvent" DROP COLUMN "hasThirdPlaceMatch";
+```
+
+  Đổi enum chỉ khi không còn ô nào dùng `BEST_PLACED`. Kiểm tra trước:
+
+```sql
+SELECT count(*) FROM "BracketPosition" WHERE "source" = 'BEST_PLACED';
+```
+
+  Nếu kết quả là 0:
+
+```sql
+ALTER TYPE "PositionSource" RENAME TO "PositionSource_old";
+CREATE TYPE "PositionSource" AS ENUM ('ENTRY', 'BYE', 'QUALIFIER', 'GROUP_PLACE');
+ALTER TABLE "BracketPosition" ALTER COLUMN "source" TYPE "PositionSource" USING "source"::text::"PositionSource";
+DROP TYPE "PositionSource_old";
+```
+
+  Cuối cùng xóa dòng `20261202150000_add_knockout_formats` trong `_prisma_migrations`.
+- **Lưu ý:** trận vòng `3P` đã sinh vẫn còn sau khi bỏ cột `loserNextMatchId`, và code cũ đọc chúng sai. Chỉ rollback khi chưa có nhánh nào sinh trận 3P hoặc ô suất tốt nhất.

@@ -211,7 +211,9 @@ Sau commit gửi tag `schedule.update`. Các gán ghi `scheduleVersion + 1` và 
 
 **Mức cô lập: READ COMMITTED, khóa trước.** Không dùng SERIALIZABLE: snapshot của SERIALIZABLE được chụp trước khi chờ khóa, nên một thay đổi đã commit trong lúc chờ sẽ không được thấy. Sau khi đã khóa, mọi thay đổi đã commit của các thao tác cùng giữ khóa (xếp lịch, bắt đầu, chốt, mở nhánh) được snapshot thấy. Thay đổi nào chưa commit thì phải chờ, và apply chỉ đọc sau khi chúng xong.
 
-**Fingerprint v2** (`algorithm: 2`) băm dữ liệu quyết định kế hoạch: trạng thái, `startedAt`, `officialAt`, người thắng, các bên và nguồn, lịch hiện tại (`scheduleVersion`, session, bàn, thứ tự, giờ), trạng thái và `version` của nhánh, thời lượng thể thức, cài đặt nghỉ và sức chứa session, múi giờ. Không băm `Match.version` (kết quả từng ván). Vì vậy lưu ván không làm bản gợi ý thành cũ.
+**Fingerprint v3** (`algorithm: 3`, từ W5 P29c) băm dữ liệu quyết định kế hoạch: trạng thái, `startedAt`, `officialAt`, người thắng, các bên và nguồn (kể cả nguồn `LOSER_OF` và `loserNextMatchId`), lịch hiện tại (`scheduleVersion`, session, bàn, thứ tự, giờ), trạng thái và `version` của nhánh, thời lượng thể thức, cài đặt nghỉ và sức chứa session, múi giờ. Không băm `Match.version` (kết quả từng ván). Vì vậy lưu ván không làm bản gợi ý thành cũ.
+
+Bản gợi ý tạo trước khi deploy v3 (`algorithm: 2`) nên bị 409 `AUTO_SCHEDULE_STALE` đúng một lần. BTC chạy lại preview rồi apply. Không có ghi dở dang.
 
 Trường hợp trả 409 `AUTO_SCHEDULE_STALE`. Không ghi gì, transaction rollback:
 
@@ -225,6 +227,13 @@ Trường hợp trả 409 `AUTO_SCHEDULE_STALE`. Không ghi gì, transaction rol
 Một cuộc đua hiếm trả 409 `CONCURRENT_UPDATE_RETRY`, không phải STALE: sub-event mới vào session đích lúc đang chờ khóa. Lúc đó `lockScheduleScope` thấy tập sub-event đã đổi. Admin xem lại gợi ý và áp dụng lại.
 
 Số lệnh SQL không tăng theo số gán: 30 trận giảm từ 93 xuống 34 lệnh (commit `239bfa7`). Test: `apps/api/test/auto-schedule-apply-batch.e2e-spec.ts` (số lệnh, fingerprint) và `apps/api/test/auto-schedule-apply-race.e2e-spec.ts` (writer đổi dữ liệu lúc chờ khóa phải ra 409).
+
+### Trận tranh hạng Ba trong xếp tự động (W5)
+
+Nguồn: `scheduling/auto-schedule-data.ts` (`autoRound`), `auto-schedule-engine.ts`.
+
+- Trận 3P (vòng mã `3P`) được sắp sau hai bán kết và trước chung kết khi xếp thứ tự. Vòng 3P có số sắp xếp bằng số vòng − 1,5. Số này chỉ là khóa sắp xếp, không hiện ra.
+- Chung kết không bắt đầu sớm hơn lúc kết thúc trận 3P khi trận 3P đã được xếp trong cùng kế hoạch. Đây là quy tắc mềm. Nếu 3P chưa xếp được (ví dụ cả hai người thua bán kết đã rút), 3P không chặn chung kết.
 
 ## Giải phóng ô lịch
 

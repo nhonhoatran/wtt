@@ -243,7 +243,7 @@ Hai API:
 | `public.rateLimit.maxTrackedIps` | publicAccess | 100 000 | 1 000–1 000 000 | IP được theo dõi trong bộ nhớ |
 | `draw.defaultSeedPercent` | draw | 25 | 5–50 | % VĐV được gieo hạt khi sinh nhánh |
 | `draw.defaultGroupSize` | draw | 4 | 3–16 | VĐV mỗi bảng |
-| `draw.defaultAdvancePerGroup` | draw | 2 | 1–2 | VĐV đi tiếp mỗi bảng |
+| `draw.defaultAdvancePerGroup` | draw | 2 | 1–4 | VĐV đi tiếp mỗi bảng (1 = nhất bảng, 4 = nhất đến hạng 4). Chỉ là giá trị khởi đầu, server kẹp theo bảng nhỏ nhất ([draws-and-groups](./draws-and-groups.md#đi-tiếp-và-suất-tốt-nhất)) |
 | `draw.defaultQualifierCount` | draw | 4 | 1–64 | suất vòng loại |
 | `ranking.defaultValidityDays` | ranking | 365 | 1–3650 | ngày. Điểm hết hạn sau số ngày này kể từ ngày kết thúc giải (phase 09) |
 | `ranking.pointsGuidePageSlug` | ranking | trống (ẩn link) | trống hoặc slug trang tĩnh (`[A-Za-z0-9_-]`, tối đa 128) | trang tồn tại và đã công bố thì trang xếp hạng hiện link "Cách tính điểm"; `/public/site` trả `null` khi trống |

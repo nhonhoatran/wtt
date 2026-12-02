@@ -3,6 +3,36 @@
 > Cập nhật: 2026-12-02. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-02 — W5 thể thức nhóm P–R: đi tiếp 1–4, suất tốt nhất, trận tranh hạng Ba (đã commit, cổng chưa chạy)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `6b141bf` (27a), `1105e7d` (27b), `655f7e8` và `0c56896` (28a), `9d4e612` (29a), `64c106c` (27c), `d77c5ae` (29c). Nhóm S–T (28b, 29b, 27d, 27e) đang làm, chưa có trên `main`. **Cổng W5 chưa chạy, chưa có kết quả xanh.**
+
+### Thêm
+- **Migration `20261202150000_add_knockout_formats`** (27a): `Draw.bestPlacedCount`, `SubEvent.hasThirdPlaceMatch`, `Match.loserNextMatchId/Side`, enum `BEST_PLACED`, ba CHECK. Chỉ thêm. Chi tiết và rollback: [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02).
+- **Engine xếp bảng 1–4 vào nhánh chính** (27b): nhất và hạng 4 cùng nửa nhánh, nhì và hạng 3 nửa còn lại, tách quý khi được, không gặp nhau ở vòng đầu trong cùng bảng (trừ nhánh một bảng). Suất tốt nhất được đặt trước.
+- **Engine xếp hạng và gán suất tốt nhất** (28a): so trên mỗi trận đã đấu, bốc thăm tự động từ seed nhánh (đánh dấu “bốc thăm” chỉ khi đã chốt), gán nghiệm chi phí nhỏ nhất, tối đa một lần đổi chỗ ghi audit. Chưa gọi từ API.
+- **Trận tranh hạng Ba** (29a, 27c, 29c): vòng `3P` từ hai bán kết (`LOSER_OF`), công tắc `SubEvent.hasThirdPlaceMatch` qua `PATCH` nội dung, khóa khi đã có nhánh chính. Xếp trước chung kết trong xếp tự động; chung kết chờ trận 3P khi trận 3P đã xếp. Trận 3P không tính điểm xếp hạng.
+- **API sinh nhánh** (27c): xem trước và sinh nhánh từ bảng 1–4 kèm `bestPlacedCount`. Mã lỗi mới: `ADVANCE_TOO_LARGE`, `BEST_PLACED_TOO_MANY`, `THIRD_PLACE_TOO_SMALL`, `CANNOT_PLACE_GROUPS` (422, tiếng Việt).
+- **Site công khai** (27a, 29c): `sections[].thirdPlace` trên nhánh đấu; `bestPlaced` trên bảng đấu. Hai trường luôn có mặt, `null` khi không có dữ liệu. Trên `main` `bestPlaced` luôn `null`.
+
+### Đổi
+- `draw.defaultAdvancePerGroup`: khoảng 1–2 → 1–4 ([auth-and-rbac](./auth-and-rbac.md)). Giá trị mặc định khi không gửi `advancePerGroup` được kẹp theo bảng nhỏ nhất (tối thiểu 1).
+- Fingerprint xếp tự động v2 → v3 (29c). Bản gợi ý tạo trước deploy nhận 409 `AUTO_SCHEDULE_STALE` một lần ([scheduling](./scheduling.md#xếp-tự-động-và-áp-dụng)).
+- Xếp hạng giai đoạn: trận 3P không thay đổi giai đoạn; người thua bán kết giữ điểm bán kết (29a).
+- Tài liệu: [draws-and-groups](./draws-and-groups.md#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5), [code-standards](./code-standards.md#database-và-migration), [public-site](./public-site.md), [architecture-competition-and-public](./architecture-competition-and-public.md#trận-tranh-hạng-ba-và-giai-đoạn-đạt-được-w5), [development-roadmap](./development-roadmap.md).
+
+### Sửa
+- Sinh nhánh từ 129 VĐV trở lên (27a): trước đây lỗi 500 vì các dòng trận ghi theo chunk từ đầu ra trong khi liên kết trận không hoãn được FK. Nay ghi các chunk từ sau ra trước.
+
+### Breaking và lưu ý
+- **Migration W5:** một migration, chỉ thêm, chạy ngoài giờ thi đấu. Kiểm trước `"advancePerGroup"` ngoài 1–4 phải bằng 0. Code cũ đọc `3P` như vòng cuối, nên chỉ rollback code khi chưa có nội dung nào bật công tắc 3P hoặc có ô suất tốt nhất.
+- **Chưa có trên `main`:** nối suất tốt nhất vào API (P28b) nên ô `BEST_PLACED` còn trống; giao diện công tắc 3P và số suất tốt nhất (P27d); hiển thị 3P và suất tốt nhất trên admin và site (P27e); mở lại bán kết kéo theo 3P qua API (P29b).
+- Cảnh báo cho hình suất tốt nhất không khắc phục được gặp lại vòng đầu (`FIRST_ROUND_REMATCH`) chưa có: engine chỉ đếm, API chưa báo.
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main` (HEAD `d4eef56`). Lần cập nhật này không chạy test, không chạy repomix, không chạy `validate-docs.cjs`. Báo cáo review trong `plans/261130-0948-match-day-hardening-and-feature-program/reports/`: `code-reviewer-261202-p27a-knockout-format-schema.md`, `code-reviewer-261202-p27b-group-place-placement-engine.md`, `code-reviewer-261202-p28a-best-placed-engine.md`, `code-reviewer-261202-p29a-third-place-engine.md`, `code-reviewer-261202-p27c-format-draw-generation-api.md`, `code-reviewer-261202-p29c-third-place-schedule-and-bracket.md`.
+- Các báo cáo đó ghi kiểm tra theo phase (typecheck, lint, unit, e2e trên DB test). Không có cổng W5 tổng hợp.
+
 ## 2026-12-02 — W4 nhóm N và O: giao diện đối tác đôi tự nhập (P25b) và giao diện câu hỏi đăng ký (P26b) (đã commit)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `ca0ab15` (P25b), `6e328dc` (P26b), `a4a1077` và `90f657e` (chỉ sửa test), `912c96d` và `2bcfaf0` (plan). Mười phase W4 (P23a–P26b) đã có trên `main`. **Cổng hồi quy W4 đang chạy, chưa có kết quả xanh.** Chi tiết: [online-registration](./online-registration.md), [registration-payments](./registration-payments.md).
