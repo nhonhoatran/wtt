@@ -10,6 +10,7 @@ import {
   entryUnit,
   matchFormatSummary,
   SUB_EVENT_FORMAT_LABELS,
+  subEventFormatNotes,
   subEventTitle,
   type SubEventRecord,
 } from './sub-event-labels';
@@ -63,7 +64,9 @@ export function subEventColumns(options: ColumnOptions): ColumnsType<SubEventRec
       render: (_, row) => (
         <>
           {SUB_EVENT_FORMAT_LABELS[row.format]}
-          {row.hasQualifying && <Secondary>Có vòng loại</Secondary>}
+          {subEventFormatNotes(row).map((note) => (
+            <Secondary key={note}>{note}</Secondary>
+          ))}
         </>
       ),
     },

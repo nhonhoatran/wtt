@@ -1,6 +1,7 @@
 import { useCan } from '@refinedev/core';
 import { Button, Flex, theme, Typography } from 'antd';
 import type { GameScore } from '@kamito/competition-engine';
+import { resultNoticeText } from './match-result-copy';
 import type { MatchDetail } from './match-types';
 import type { MatchActions } from './use-match-actions';
 
@@ -35,7 +36,7 @@ export function MatchActionBar({ detail, actions, canEnter, blockReason, entered
       style={{ position: 'sticky', bottom: 0, zIndex: 1, padding: `${token.paddingSM}px ${token.paddingLG}px`, background: token.colorBgElevated, borderTop: `1px solid ${token.colorBorderSecondary}` }}
     >
       <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-        Sau khi xác nhận, kết quả hiện trên trang giải và người thắng được đưa vào vòng sau.
+        {resultNoticeText(detail)}
       </Typography.Text>
       <Flex wrap gap="small" justify="space-between" align="start">
         <Flex wrap gap="small">

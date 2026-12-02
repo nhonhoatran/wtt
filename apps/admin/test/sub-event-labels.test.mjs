@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { entryUnit, matchFormatSummary, SUB_EVENT_RULES_LOCKED_TEXT, subEventRulesLockedText } from '../src/pages/event-hub/sub-event-labels.ts';
+import { entryUnit, matchFormatSummary, SUB_EVENT_RULES_LOCKED_TEXT, subEventFormatNotes, subEventRulesLockedText } from '../src/pages/event-hub/sub-event-labels.ts';
 
 test('matchFormatSummary builds the text from the numbers', () => {
   assert.equal(matchFormatSummary({ bestOf: 5, pointsPerGame: 11, winBy: 2 }), '5 ván, ván 11 điểm, cách biệt 2');
@@ -10,6 +10,13 @@ test('matchFormatSummary builds the text from the numbers', () => {
 test('entryUnit follows the competitor kind', () => {
   assert.equal(entryUnit('SINGLES'), 'VĐV');
   assert.equal(entryUnit('DOUBLES'), 'cặp');
+});
+
+test('the format notes list the optional rounds in the order of the edit form', () => {
+  assert.deepEqual(subEventFormatNotes({ hasQualifying: false, hasThirdPlaceMatch: false }), []);
+  assert.deepEqual(subEventFormatNotes({ hasQualifying: true, hasThirdPlaceMatch: true }), ['Có vòng loại', 'Có tranh hạng Ba']);
+  assert.deepEqual(subEventFormatNotes({ hasQualifying: false }), []);
+  assert.deepEqual(subEventFormatNotes({ hasQualifying: false, hasThirdPlaceMatch: true }), ['Có tranh hạng Ba']);
 });
 
 test('subEventRulesLockedText adds the delete-the-draft hint only for draft-only sub-events', () => {

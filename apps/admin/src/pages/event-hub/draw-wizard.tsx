@@ -5,10 +5,10 @@ import { useConfirmAction } from '../../components/confirm-action-button';
 import { DrawParamsStep, paramFieldsFor } from './draw-params-step';
 import { DrawSeedsStep } from './draw-seeds-step';
 import { drawSummaryText } from './draw-summary-text';
-import { DRAW_KIND_LABELS } from './draw-labels';
+import { DRAW_KIND_LABELS, mainEntryCount, THIRD_PLACE_MIN_ENTRIES, thirdPlaceTooSmall } from './draw-labels';
 import type { DrawKind, DrawParams } from './draw-types';
 import type { EntrySubEvent } from './entry-labels';
-import { toPreviewBody, useDrawPreview, type DrawParamValues } from './use-draw-preview';
+import { toPreviewBody, useDrawPreview, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
 
 type StepKey = 'params' | 'seeds' | 'draw';
 const STEP_TITLES: Record<StepKey, string> = { params: 'Thông số', seeds: 'Hạt giống', draw: 'Bốc thăm' };
@@ -19,9 +19,11 @@ interface DrawWizardProps {
   open: boolean;
   onClose: () => void;
   onDrawn: () => Promise<unknown>;
+  /** Redrawing a group draft: its advance, best-placed seats and group count are the starting point. */
+  initial?: DrawPreviewInitial;
 }
 
-export function DrawWizard({ subEvent, kind, open, onClose, onDrawn }: DrawWizardProps) {
+export function DrawWizard({ subEvent, kind, initial, open, onClose, onDrawn }: DrawWizardProps) {
   const [saving, setSaving] = useState(false);
   return (
     <Modal
@@ -35,7 +37,7 @@ export function DrawWizard({ subEvent, kind, open, onClose, onDrawn }: DrawWizar
       width={640}
       destroyOnHidden
     >
-      <WizardBody subEvent={subEvent} kind={kind} onClose={onClose} onDrawn={onDrawn} saving={saving} setSaving={setSaving} />
+      <WizardBody subEvent={subEvent} kind={kind} initial={initial} onClose={onClose} onDrawn={onDrawn} saving={saving} setSaving={setSaving} />
     </Modal>
   );
 }
@@ -51,18 +53,19 @@ const formValuesOf = (params: DrawParams): DrawParamValues => ({
   groupCount: params.groupCount,
   groupSize: params.groupSize,
   advancePerGroup: params.advancePerGroup,
+  bestPlacedCount: params.bestPlacedCount ?? 0,
 });
 
 /** Mounted only while the modal is open, so closing it resets every step. */
-function WizardBody({ subEvent, kind, onClose, onDrawn, saving, setSaving }: WizardBodyProps) {
+function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSaving }: WizardBodyProps) {
   const { token } = theme.useToken();
   const { message } = App.useApp();
   const confirm = useConfirmAction();
   const [form] = Form.useForm<DrawParamValues>();
-  const groupField = useRef<'groupCount' | 'groupSize'>('groupSize');
+  const groupField = useRef<'groupCount' | 'groupSize'>(initial?.groupCount ? 'groupCount' : 'groupSize');
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const { defaults, preview, loading, calculating, error: previewError, body, schedule, refetch } = useDrawPreview(subEvent.id, kind);
+  const { defaults, preview, loading, calculating, error: previewError, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial);
 
   const steps: StepKey[] = paramFieldsFor(kind, subEvent).length === 0 ? ['params', 'draw'] : ['params', 'seeds', 'draw'];
   const current = steps[step]!;
@@ -111,6 +114,11 @@ function WizardBody({ subEvent, kind, onClose, onDrawn, saving, setSaving }: Wiz
   };
 
   const summary = preview ? drawSummaryText(kind, preview) : null;
+  const feed = preview && { ...preview.params, groupCount: preview.groupCount ?? preview.params.groupCount };
+  const thirdPlaceHint =
+    !previewError && kind === 'GROUP' && subEvent.hasThirdPlaceMatch && feed && thirdPlaceTooSmall(feed)
+      ? `Nội dung có trận tranh hạng Ba, nhưng với thông số này nhánh chính chỉ có ${mainEntryCount(feed)} người đi tiếp. Cần ít nhất ${THIRD_PLACE_MIN_ENTRIES} người.`
+      : null;
   const published = existing?.status === 'PUBLISHED';
   const blocked = loading || calculating || Boolean(previewError) || !preview;
 
@@ -124,7 +132,15 @@ function WizardBody({ subEvent, kind, onClose, onDrawn, saving, setSaving }: Wiz
           {paramFieldsFor(kind, subEvent).length === 0 && (
             <Typography.Text>Nhánh chính lấy người đi tiếp từ vòng bảng nên không cần thông số. Xem tóm tắt rồi bốc thăm.</Typography.Text>
           )}
-          <DrawParamsStep form={form} kind={kind} subEvent={subEvent} initialValues={formValuesOf(defaults.params)} onChange={onParamsChange} />
+          <DrawParamsStep
+            form={form}
+            kind={kind}
+            subEvent={subEvent}
+            initialValues={formValuesOf(defaults.params)}
+            groupCount={preview?.groupCount ?? preview?.params.groupCount}
+            onChange={onParamsChange}
+          />
+          {thirdPlaceHint && <Alert type="warning" showIcon message={thirdPlaceHint} />}
         </>
       )}
       {current === 'seeds' && <DrawSeedsStep subEvent={subEvent} kind={kind} />}

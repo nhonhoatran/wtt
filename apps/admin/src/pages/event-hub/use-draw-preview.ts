@@ -6,15 +6,18 @@ import type { DrawKind, DrawPreview, DrawPreviewBody } from './draw-types';
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
 export const DRAW_PREVIEW_DEBOUNCE_MS = 400;
 
-export type DrawParamValues = Partial<Record<'seedCount' | 'qualifierCount' | 'groupCount' | 'groupSize' | 'advancePerGroup', number | null>>;
+export type DrawParamValues = Partial<Record<'seedCount' | 'qualifierCount' | 'groupCount' | 'groupSize' | 'advancePerGroup' | 'bestPlacedCount', number | null>>;
+
+/** What a redraw of a group draft starts from. */
+export type DrawPreviewInitial = Pick<DrawPreviewBody, 'advancePerGroup' | 'bestPlacedCount' | 'groupCount'>;
 
 const postPreview = async (subEventId: string, body: DrawPreviewBody) =>
   (await apiFetch<{ data: DrawPreview }>(`/admin/sub-events/${subEventId}/draws/preview`, { method: 'POST', body })).data;
 
-/** groupCount and groupSize both derive the other, so only the one the user edited last is sent. */
+/** groupCount and groupSize both derive the other, so only the one the user edited last is sent. Best-placed seats belong to the group draw only. */
 export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupField: 'groupCount' | 'groupSize'): DrawPreviewBody {
   const body: DrawPreviewBody = { kind };
-  const keep: (keyof DrawParamValues)[] = ['seedCount', 'qualifierCount', 'advancePerGroup', groupField];
+  const keep: (keyof DrawParamValues)[] = ['seedCount', 'qualifierCount', 'advancePerGroup', groupField, ...(kind === 'GROUP' ? (['bestPlacedCount'] as const) : [])];
   for (const key of keep) {
     const value = values[key];
     if (typeof value === 'number') body[key] = value;
@@ -23,19 +26,21 @@ export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupFiel
 }
 
 /**
- * First call sends only `kind` and the API answers with the defaults (from AppSetting draw.*);
+ * First call sends only `kind` (or the draft's numbers on a redraw) and the API answers with the defaults (from AppSetting draw.*);
  * later calls follow the form after a debounce. `body` is what a commit should send.
  */
-export function useDrawPreview(subEventId: string, kind: DrawKind) {
+export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: DrawPreviewInitial) {
+  // A redraw starts from the draft's own numbers, so an untouched commit reproduces it.
+  const [seed] = useState<DrawPreviewBody>(() => ({ kind, ...initial }));
   const [body, setBody] = useState<DrawPreviewBody | null>(null);
   const [debouncing, setDebouncing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const defaults = useQuery({
-    queryKey: ['admin-draw-preview', subEventId, kind, 'defaults'],
+    queryKey: ['admin-draw-preview', subEventId, kind, 'defaults', seed],
     gcTime: 0,
     retry: false,
-    queryFn: () => postPreview(subEventId, { kind }),
+    queryFn: () => postPreview(subEventId, seed),
   });
   const live = useQuery({
     queryKey: ['admin-draw-preview', subEventId, kind, body],
@@ -64,7 +69,7 @@ export function useDrawPreview(subEventId: string, kind: DrawKind) {
     loading: defaults.isLoading,
     calculating: debouncing || live.isFetching,
     error: failure ? (failure instanceof ApiError ? failure.message : 'Không tính được xem trước') : null,
-    body: body ?? ({ kind } as DrawPreviewBody),
+    body: body ?? seed,
     schedule,
     refetch: () => (body !== null ? live.refetch() : defaults.refetch()),
   };

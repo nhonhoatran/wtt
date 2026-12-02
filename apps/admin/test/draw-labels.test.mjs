@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { roundTitle, sideSourceLabel } from '../src/pages/event-hub/draw-labels.ts';
+import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, bestPlacedTitle, mainEntryCount, roundTitle, sideSourceLabel, thirdPlaceTooSmall } from '../src/pages/event-hub/draw-labels.ts';
+import { drawSummaryText, drawViewSummaryText } from '../src/pages/event-hub/draw-summary-text.ts';
 
 test('qualifying decider is named, other qualifying rounds use the round number', () => {
   assert.equal(roundTitle('QF-1'), 'Vòng loại · Lượt quyết định');
@@ -35,4 +36,43 @@ test('third-place round and the new side sources', () => {
   assert.equal(sideSourceLabel({ type: 'LOSER_OF', matchNo: 12 }), 'Thua #12');
   assert.equal(sideSourceLabel({ type: 'BEST_PLACED', place: 3, index: 1 }), 'Hạng 3 tốt nhất #1');
   assert.equal(sideSourceLabel({ type: 'BEST_PLACED', place: 2, index: 2 }), 'Nhì bảng tốt nhất #2');
+});
+
+test('advance options run from 1 to 4 and read like the first two', () => {
+  assert.deepEqual(ADVANCE_PER_GROUP_OPTIONS.map((option) => option.value), [1, 2, 3, 4]);
+  assert.equal(ADVANCE_PER_GROUP_OPTIONS[2].label, 'Nhất đến hạng 3 (3)');
+  assert.equal(ADVANCE_PER_GROUP_OPTIONS[3].label, 'Nhất đến hạng 4 (4)');
+});
+
+test('best-placed labels follow the place right after those who advance', () => {
+  assert.equal(bestPlacedFieldLabel(1), 'Số suất nhì bảng tốt nhất');
+  assert.equal(bestPlacedFieldLabel(2), 'Số suất hạng 3 tốt nhất');
+  assert.equal(bestPlacedFieldLabel(3), 'Số suất hạng 4 tốt nhất');
+  assert.equal(bestPlacedTitle(2), 'Nhì bảng tốt nhất');
+  assert.equal(bestPlacedTitle(3), 'Hạng 3 tốt nhất');
+});
+
+test('the third-place hint fires only when the knockout would have fewer than 4 players', () => {
+  assert.equal(mainEntryCount({ groupCount: 2, advancePerGroup: 1, bestPlacedCount: 1 }), 3);
+  assert.equal(thirdPlaceTooSmall({ groupCount: 2, advancePerGroup: 1, bestPlacedCount: 1 }), true);
+  assert.equal(thirdPlaceTooSmall({ groupCount: 2, advancePerGroup: 2, bestPlacedCount: null }), false);
+  assert.equal(thirdPlaceTooSmall({ groupCount: null, advancePerGroup: 2, bestPlacedCount: 0 }), false);
+});
+
+const groupPreview = (params) => ({ sectionSizes: [], seedCount: 0, groupCount: 4, params: { entryCount: 16, ...params } });
+
+test('summaries add the best-placed count and the third-place match', () => {
+  assert.equal(drawSummaryText('GROUP', groupPreview({ advancePerGroup: 2, bestPlacedCount: 2 })), '16 VĐV → 4 bảng · 2 đi tiếp mỗi bảng · 2 hạng 3 tốt nhất · 0 hạt giống');
+  assert.equal(drawSummaryText('GROUP', groupPreview({ advancePerGroup: 1, bestPlacedCount: 1 })), '16 VĐV → 4 bảng · 1 đi tiếp mỗi bảng · 1 nhì bảng tốt nhất · 0 hạt giống');
+  assert.equal(drawSummaryText('GROUP', groupPreview({ advancePerGroup: 2, bestPlacedCount: null })), '16 VĐV → 4 bảng · 2 đi tiếp mỗi bảng · 0 hạt giống');
+  const main = { size: 8, byeCount: 0, seedCount: 2, qualifierSlots: 0, params: { entryCount: 8, thirdPlaceMatch: true } };
+  assert.equal(drawSummaryText('MAIN', main), '8 VĐV → nhánh 8 · 0 BYE · 2 hạt giống · có tranh hạng Ba');
+  assert.equal(drawSummaryText('MAIN', { ...main, params: { entryCount: 8 } }), '8 VĐV → nhánh 8 · 0 BYE · 2 hạt giống');
+});
+
+test('the summary of an existing draw reads the stored best-placed count and the 3P round', () => {
+  const groups = [{ members: [1, 2, 3, 4] }, { members: [1, 2, 3, 4] }];
+  assert.match(drawViewSummaryText('GROUP', { groups, advancePerGroup: 2, bestPlacedCount: 1 }), /2 đi tiếp mỗi bảng · 1 hạng 3 tốt nhất$/);
+  assert.doesNotMatch(drawViewSummaryText('GROUP', { groups, advancePerGroup: 2, bestPlacedCount: null }), /tốt nhất/);
+  assert.match(drawViewSummaryText('MAIN', { size: 8, positions: [], rounds: [{ code: '3P' }] }), /nhánh 8 · có tranh hạng Ba$/);
 });

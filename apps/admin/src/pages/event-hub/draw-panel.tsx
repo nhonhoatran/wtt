@@ -40,7 +40,11 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
   });
   const conflicts = useMemo(() => (kind === 'GROUP' && view.data ? findSameClubGroups(view.data.groups) : []), [kind, view.data]);
 
-  const wizard = <DrawWizard subEvent={subEvent} kind={kind} open={wizardOpen} onClose={() => setWizardOpen(false)} onDrawn={refresh} />;
+  const draftData = kind === 'GROUP' && ref?.status === 'DRAFT' ? view.data : undefined;
+  const initial = draftData?.advancePerGroup
+    ? { advancePerGroup: draftData.advancePerGroup, bestPlacedCount: draftData.bestPlacedCount ?? 0, ...(draftData.groupCount ? { groupCount: draftData.groupCount } : {}) }
+    : undefined;
+  const wizard = <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open={wizardOpen} onClose={() => setWizardOpen(false)} onDrawn={refresh} />;
   const heading = (extra?: string, tags?: ReactNode) => (
     <Flex gap="small" align="center" wrap>
       <Typography.Title level={4} style={{ margin: 0 }}>

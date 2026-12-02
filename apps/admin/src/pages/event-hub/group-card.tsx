@@ -1,6 +1,8 @@
 import { Alert, App, Button, Card, Flex, Table, Tag, theme, Typography } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { standingsColumns } from './group-standings-columns';
 import { GroupMemberList, type MemberSwapControl } from './group-member-list';
 import { GroupSchedule } from './group-schedule';
 import type { EntryBrief, GroupRecord, GroupStanding } from './draw-types';
@@ -30,6 +32,24 @@ export function GroupCard({ group, canUpdate, canWithdraw, draft, flaggedIds, sw
   const standings = [...group.standings].sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER));
   const needsTiebreak = standings.some((row) => row.needsManualTiebreak);
   const flagged = flaggedIds.size > 0;
+  const columns: ColumnsType<GroupStanding> = [
+    ...standingsColumns<GroupStanding>((row) => entries.get(row.entryId)?.displayName ?? '—'),
+    ...(canWithdraw
+      ? [
+          {
+            title: 'Thao tác',
+            render: (_: unknown, row: GroupStanding) => {
+              const entry = entries.get(row.entryId);
+              return entry && entry.status !== 'WITHDRAWN' ? (
+                <Button size="small" danger aria-label={`Rút ${entry.displayName} khỏi bảng ${group.code}`} onClick={() => onWithdraw(entry)}>
+                  Rút khỏi bảng
+                </Button>
+              ) : null;
+            },
+          },
+        ]
+      : []),
+  ];
 
   const recompute = async () => {
     setRecomputing(true);
@@ -84,34 +104,7 @@ export function GroupCard({ group, canUpdate, canWithdraw, draft, flaggedIds, sw
               }
             />
           )}
-          <Table<GroupStanding> dataSource={standings} rowKey="entryId" size="small" pagination={false} scroll={{ x: 'max-content' }}>
-            <Table.Column<GroupStanding> title="Hạng" width={56} render={(_, row) => row.rank ?? '—'} />
-            <Table.Column<GroupStanding>
-              title="VĐV"
-              render={(_, row) => (
-                <>
-                  {entries.get(row.entryId)?.displayName ?? '—'} {row.qualified && <Tag color="green">Đi tiếp</Tag>}
-                </>
-              )}
-            />
-            <Table.Column<GroupStanding> title="Trận" align="right" dataIndex="played" />
-            <Table.Column<GroupStanding> title="Thắng-Thua" align="right" render={(_, row) => `${row.won}-${row.lost}`} />
-            <Table.Column<GroupStanding> title="Ván" align="right" render={(_, row) => `${row.gamesFor}-${row.gamesAgainst}`} />
-            <Table.Column<GroupStanding> title="Điểm" align="right" dataIndex="matchPoints" />
-            {canWithdraw && (
-              <Table.Column<GroupStanding>
-                title="Thao tác"
-                render={(_, row) => {
-                  const entry = entries.get(row.entryId);
-                  return entry && entry.status !== 'WITHDRAWN' ? (
-                    <Button size="small" danger aria-label={`Rút ${entry.displayName} khỏi bảng ${group.code}`} onClick={() => onWithdraw(entry)}>
-                      Rút khỏi bảng
-                    </Button>
-                  ) : null;
-                }}
-              />
-            )}
-          </Table>
+          <Table<GroupStanding> dataSource={standings} rowKey="entryId" size="small" pagination={false} scroll={{ x: 'max-content' }} columns={columns} />
           <GroupSchedule group={group} />
         </Flex>
       )}

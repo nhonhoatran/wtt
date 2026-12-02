@@ -11,6 +11,7 @@ export const WARNING_LABELS: Record<string, string> = {
   RANKING_SNAPSHOT_REBUILD_SUGGESTED: 'Nên tạo lại bản chụp xếp hạng mới vì VĐV đã được gộp',
   PLAYER_BUSY: 'Có VĐV đang đấu ở bàn khác',
   TABLE_BUSY: 'Bàn này đang có trận đang đấu',
+  FIRST_ROUND_REMATCH: 'Có VĐV cùng bảng gặp lại nhau ngay ở vòng đầu nhánh chính, thể thức này không tránh được',
 };
 
 export const warningLabel = (code: string) => WARNING_LABELS[code] ?? code;

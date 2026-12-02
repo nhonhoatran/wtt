@@ -2,6 +2,7 @@ import { Alert, App, Empty, Grid, theme } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import type { EntryBrief, GroupRecord, GroupsData } from './draw-types';
+import { BestPlacedCard } from './best-placed-card';
 import { GroupCard } from './group-card';
 import type { MemberSwapControl } from './group-member-list';
 import { ManualTiebreakModal } from './manual-tiebreak-modal';
@@ -103,6 +104,11 @@ export function GroupTablesView({ data, canUpdate, call, report, onChanged, onWi
           />
         ))}
       </div>
+      {!draft && data.bestPlaced && (
+        <div style={{ marginTop: token.margin }}>
+          <BestPlacedCard data={data.bestPlaced} groups={data.groups} />
+        </div>
+      )}
       <ManualTiebreakModal group={tiebreak} call={call} onClose={() => setTiebreak(null)} onSaved={onChanged} />
     </>
   );

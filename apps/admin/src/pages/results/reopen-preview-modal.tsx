@@ -6,14 +6,9 @@ import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { MatchProblemAlert } from './match-problem-alert';
-import type { MatchDetail, MatchWriteResponse, ReopenCell, ReopenPreview } from './match-types';
+import type { MatchDetail, MatchWriteResponse, ReopenPreview } from './match-types';
+import { affectedText, blockingText } from './reopen-cell-text';
 import type { MatchActions } from './use-match-actions';
-
-const affectedText = (cell: ReopenCell): string =>
-  cell.effect === 'REVERT_AUTO'
-    ? `Sẽ gỡ ${cell.entryName} khỏi trận #${cell.matchNo} (tự động xử thắng, sẽ được hoàn lại)`
-    : `Sẽ gỡ ${cell.entryName} khỏi trận #${cell.matchNo} (chưa đấu)`;
-const blockingText = (cell: ReopenCell): string => `Trận #${cell.matchNo} (${cell.entryName}) đã đấu — sẽ bị xóa kết quả`;
 
 interface ReopenPreviewModalProps {
   detail: MatchDetail;

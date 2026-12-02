@@ -8,6 +8,7 @@ import { MatchDrawerNotices } from './match-conflict-panel';
 import { GameScoreInputs } from './game-score-inputs';
 import { MatchAbandonModal } from './match-abandon-modal';
 import { MatchActionBar } from './match-action-bar';
+import { confirmResultText } from './match-result-copy';
 import { MatchDrawerHeader } from './match-drawer-header';
 import { MatchOfficialResult } from './match-official-result';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
@@ -95,7 +96,7 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
     const expectedVersion = detail.version;
     confirmAction({
       title: 'Xác nhận kết quả?',
-      content: `${confirmSummary(names[outcome.winnerSide], outcome, games)}. Kết quả sẽ hiện trên trang giải và người thắng vào vòng sau.`,
+      content: `${confirmSummary(names[outcome.winnerSide], outcome, games)}. ${confirmResultText(detail)}`,
       okText: 'Xác nhận',
       onConfirm: async () => {
         if (busyRef.current) return void message.info('Đang lưu tỷ số, thử lại sau giây lát');

@@ -8,6 +8,8 @@ export interface SubEventRecord {
   name: string | null;
   format: SubEventFormat;
   hasQualifying: boolean;
+  /** Plays a match between the semifinal losers; locked once a main draw exists. */
+  hasThirdPlaceMatch: boolean;
   maxEntries: number | null;
   /** Whole VND per player (singles) or per pair (doubles); 0 = free. */
   entryFeeVnd: number;
@@ -31,6 +33,12 @@ export const SUB_EVENT_FORMAT_OPTIONS = (Object.keys(SUB_EVENT_FORMAT_LABELS) as
 }));
 /** Pre-selected when the form opens; the user can change it. */
 export const DEFAULT_SUB_EVENT_FORMAT: SubEventFormat = 'KNOCKOUT';
+
+/** Lines under "Thể thức" in the list, in the order the edit form asks for them. */
+export const subEventFormatNotes = (row: Pick<SubEventRecord, 'hasQualifying'> & Partial<Pick<SubEventRecord, 'hasThirdPlaceMatch'>>): string[] => [
+  ...(row.hasQualifying ? ['Có vòng loại'] : []),
+  ...(row.hasThirdPlaceMatch ? ['Có tranh hạng Ba'] : []),
+];
 
 export const subEventTitle = (row: Pick<SubEventRecord, 'name' | 'discipline' | 'category'>) =>
   row.name ?? (row.category ? `${row.discipline.name} – ${row.category.name}` : row.discipline.name);

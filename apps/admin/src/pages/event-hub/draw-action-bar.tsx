@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Dropdown, Flex, Tooltip } from 'antd';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
 import { blockedText } from './draw-impact-text';
 import { drawSectionTitle } from './draw-labels';
@@ -51,8 +52,9 @@ export function DrawActionBar({ subEvent, kind, draws, draw, call, report, onCha
   const place = async (action: 'place-qualifiers' | 'place-group-qualifiers', done: string) => {
     setPlacing(action);
     try {
-      await call(() => apiFetch(`/admin/draws/${draw.id}/${action}`, { method: 'POST', body: { expectedVersion: draw.version } }));
+      const response = await call(() => apiFetch(`/admin/draws/${draw.id}/${action}`, { method: 'POST', body: { expectedVersion: draw.version } }));
       message.success(done);
+      showWarnings(message, warningsOf(response));
       await onChanged();
     } catch (error) {
       report(error);

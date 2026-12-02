@@ -1,3 +1,5 @@
+import type { BestPlacedData } from './best-placed-types';
+
 export type DrawKind = 'MAIN' | 'QUALIFYING' | 'GROUP';
 export type DrawStatus = 'DRAFT' | 'PUBLISHED';
 
@@ -26,6 +28,8 @@ export interface DrawSummary extends DrawRef {
   qualifierCount: number | null;
   groupCount: number | null;
   advancePerGroup: number | null;
+  /** Null (or missing in a cached payload) means none; read it as `?? 0`. */
+  bestPlacedCount?: number | null;
   /** Only returned to roles that may edit draws. */
   randomSeed?: string | number | null;
   publishedAt: string | null;
@@ -121,6 +125,8 @@ export interface GroupRecord {
 
 export interface GroupsData extends DrawSummary {
   groups: GroupRecord[];
+  /** Null without best-placed seats; missing in payloads cached before the deploy. */
+  bestPlaced?: BestPlacedData | null;
 }
 
 export interface DrawParams {
@@ -131,6 +137,9 @@ export interface DrawParams {
   groupCount: number | null;
   groupSize: number | null;
   advancePerGroup: number | null;
+  bestPlacedCount?: number | null;
+  /** The MAIN draw reads it from the sub-event; set on MAIN previews only. */
+  thirdPlaceMatch?: boolean;
 }
 
 export interface DrawPreview {
@@ -141,7 +150,7 @@ export interface DrawPreview {
   groupCount: number | null;
   sectionSizes: number[];
   params: DrawParams;
-  defaults: { seedPercent: number; groupSize: number; advancePerGroup: number };
+  defaults: { seedPercent: number; groupSize: number; advancePerGroup: number; bestPlacedCount?: number };
   existingDraw: { id: string; status: DrawStatus; version: number } | null;
 }
 

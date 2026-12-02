@@ -8,14 +8,39 @@ export const DRAW_STATUS_LABELS: Record<DrawStatus, string> = { DRAFT: 'Nháp', 
 export const DRAW_STATUS_COLORS: Record<DrawStatus, string | undefined> = { DRAFT: undefined, PUBLISHED: 'green' };
 export const DRAW_LOCKED_LABEL = 'Đã khóa';
 
-/** The engine only supports the winner alone or winner + runner-up per group (phase 06 spec). */
 // Mirrors MIN_GROUP_SIZE in @kamito/competition-engine (structural, not a business value).
 export const MIN_GROUP_SIZE = 3;
 
+/** From the winner alone up to the first four of a group (the API refuses a number the smallest group cannot give). */
 export const ADVANCE_PER_GROUP_OPTIONS = [
   { value: 1, label: 'Nhất bảng (1)' },
   { value: 2, label: 'Nhất và nhì bảng (2)' },
+  { value: 3, label: 'Nhất đến hạng 3 (3)' },
+  { value: 4, label: 'Nhất đến hạng 4 (4)' },
 ];
+
+/** The place right after those who advance is the one the best-placed seats are filled from. */
+export const bestPlacedPlaceWords = (place: number) => (place === 2 ? 'nhì bảng' : `hạng ${place}`);
+/** Without a known advance number the place part is left out. */
+export const bestPlacedFieldLabel = (advancePerGroup: number | null | undefined) =>
+  advancePerGroup ? `Số suất ${bestPlacedPlaceWords(advancePerGroup + 1)} tốt nhất` : 'Số suất tốt nhất';
+export const bestPlacedTitle = (place: number) => {
+  const words = `${bestPlacedPlaceWords(place)} tốt nhất`;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+interface GroupFeed {
+  groupCount: number | null;
+  advancePerGroup: number | null;
+  bestPlacedCount?: number | null;
+}
+
+/** Players the main draw gets from the groups: every group sends N, plus the M best-placed seats. */
+export const mainEntryCount = ({ groupCount, advancePerGroup, bestPlacedCount }: GroupFeed) => (groupCount ?? 0) * (advancePerGroup ?? 0) + (bestPlacedCount ?? 0);
+
+/** A third-place match needs two real semifinals, so a bracket under 4 players cannot have one. */
+export const THIRD_PLACE_MIN_ENTRIES = 4;
+export const thirdPlaceTooSmall = (feed: GroupFeed) => feed.groupCount != null && feed.advancePerGroup != null && mainEntryCount(feed) < THIRD_PLACE_MIN_ENTRIES;
 
 export const drawsOverviewKey = (eventId: string) => ['admin-event-draws', eventId];
 export const DRAW_VIEW_KEY = 'admin-draw-view';
@@ -72,7 +97,7 @@ export function sideSourceLabel(source: SideSource | null): string {
   if (source.type === 'WINNER_OF') return `Thắng #${source.matchNo}`;
   if (source.type === 'LOSER_OF') return `Thua #${source.matchNo}`;
   if (source.type === 'QUALIFIER') return `Suất vòng loại ${source.index}`;
-  if (source.type === 'BEST_PLACED') return `${source.place === 2 ? 'Nhì bảng' : `Hạng ${source.place}`} tốt nhất #${source.index}`;
+  if (source.type === 'BEST_PLACED') return `${bestPlacedTitle(source.place)} #${source.index}`;
   const place = source.place === 1 ? 'Nhất' : source.place === 2 ? 'Nhì' : `Hạng ${source.place}`;
   return `${place} bảng ${source.group}`;
 }

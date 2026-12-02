@@ -1,10 +1,11 @@
 import { ENTRY_FEE_MAX_VND } from '@kamito/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { App, Form, Input, InputNumber, Modal, Switch } from 'antd';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { RulesLockedAlert } from '../../components/rules-locked-alert';
-import { overallDrawState } from './draw-labels';
+import { drawsOverviewKey, overallDrawState } from './draw-labels';
 import type { DrawRef } from './draw-types';
 import { SubEventFormatFields } from './sub-event-format-fields';
 import { SubEventRankingField } from './sub-event-ranking-field';
@@ -27,6 +28,7 @@ interface EditValues {
   matchFormatId?: string;
   groupScoringRuleId?: string | null;
   hasQualifying: boolean;
+  hasThirdPlaceMatch: boolean;
   maxEntries?: number | null;
   entryFeeVnd?: number | null;
   rankingListId?: string | null;
@@ -35,7 +37,10 @@ interface EditValues {
 export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onClose, onSaved }: SubEventEditModalProps) {
   const locked = overallDrawState(draws) !== 'NONE';
   const readOnly = Boolean(drawsLoading) || locked;
+  // The 3P switch is read when the main draw is generated, so only a main draw freezes it (a group draw does not).
+  const mainDrawExists = draws?.some((draw) => draw.kind === 'MAIN') ?? false;
   const { message } = App.useApp();
+  const queryClient = useQueryClient();
   const [form] = Form.useForm<EditValues>();
   const [saving, setSaving] = useState(false);
 
@@ -43,6 +48,9 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
   useEffect(() => {
     if (locked) form.resetFields(['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying']);
   }, [form, locked]);
+  useEffect(() => {
+    if (mainDrawExists) form.resetFields(['hasThirdPlaceMatch']);
+  }, [form, mainDrawExists]);
 
   const save = async (values: EditValues) => {
     if (!subEvent) return;
@@ -66,6 +74,11 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
     } catch (error) {
       if (error instanceof ApiError && error.errors) {
         form.setFields(Object.entries(error.errors).map(([name, text]) => ({ name: name as keyof EditValues, errors: [text] })));
+        // A lock conflict means a draw appeared meanwhile: say why, and reload the overview so the switch locks.
+        if (error.statusCode === 409) {
+          message.error(error.message);
+          void queryClient.invalidateQueries({ queryKey: drawsOverviewKey(eventId) });
+        }
       } else {
         message.error(error instanceof Error ? error.message : 'Không lưu được');
       }
@@ -105,6 +118,9 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
           </Form.Item>
           <Form.Item name="hasQualifying" label="Có vòng loại" valuePropName="checked">
             <Switch disabled={readOnly} />
+          </Form.Item>
+          <Form.Item name="hasThirdPlaceMatch" label="Có trận tranh hạng Ba" valuePropName="checked" extra={mainDrawExists ? 'Đã khóa vì nội dung đã có nhánh chính.' : 'Khóa khi nội dung đã có nhánh chính.'}>
+            <Switch disabled={Boolean(drawsLoading) || mainDrawExists} />
           </Form.Item>
         </Form>
       )}

@@ -68,7 +68,8 @@ export interface ReopenCell {
   entryName: string;
   status: MatchStatus;
   effect: ReopenEffect;
-  via: 'ADVANCE' | 'SEAT';
+  /** LOSER: a semifinal loser sitting in the third-place match. */
+  via: 'ADVANCE' | 'SEAT' | 'LOSER';
 }
 
 export interface ReopenPreview {
