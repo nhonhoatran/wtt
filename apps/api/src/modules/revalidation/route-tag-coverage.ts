@@ -19,6 +19,7 @@ const FORMAT = 'match formats are not exposed by the public API or rendered by t
 const DRAFT_DRAW = 'draft draws are not public';
 const IMPORT = 'writes the import tables only; the worker enqueues the refresh when it commits entries';
 const RANKING_DRAFT = 'feeds drafts and the ledger; public rankings change only on snapshot publish';
+const UMPIRE = 'umpires are staff assignments; public pages do not show them';
 const USERS = 'staff accounts are not public';
 const PAYMENT_STATE = 'payment state is never public';
 const ACCOUNT_LINK = 'links a public account to a player; no public page shows account links';
@@ -141,7 +142,9 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/sponsors': tags('content.write'),
   'POST /admin/sponsors/reorder': tags('content.write'),
   'PATCH /admin/contact-messages/:id': none('contact inbox status is private to administrators'),
+  'PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/umpire': none(UMPIRE),
   'PUT /admin/imports/:id/file': none(IMPORT),
+  'PUT /admin/matches/:id/umpire': none(UMPIRE),
   'PUT /admin/media/:id/content': none('upload body, nothing public until referenced'),
   'PUT /admin/ranking-rules/matrix': tags('rankingRules.write'),
   'PUT /admin/settings/:key': tags('settings.update'),

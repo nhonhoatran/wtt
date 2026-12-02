@@ -1,4 +1,6 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
+import { requireAuthContext } from '../auth/auth-context.js';
 import { listRules } from '../../common/crud/prisma-list-query.js';
 import { PaginationLimitsService } from '../../common/pagination/pagination-limits.js';
 import { parsePaginationQuery } from '../../common/pagination/pagination-query.js';
@@ -14,9 +16,9 @@ export class AdminMatchesController {
 
   @Get('events/:eventId/matches')
   @RequirePermission('matches', 'list')
-  async list(@Param('eventId') eventId: string, @Query() raw: Record<string, unknown>) {
+  async list(@Param('eventId') eventId: string, @Query() raw: Record<string, unknown>, @Req() req: Request) {
     const query = parsePaginationQuery(raw, listRules(EVENT_MATCH_LIST_SPEC), await this.pagination.limits());
-    return this.matches.listForEvent(eventId, query, { includeConflicts: raw.include === 'conflicts', skipConflicts: raw.include === 'none' });
+    return this.matches.listForEvent(eventId, query, { includeConflicts: raw.include === 'conflicts', skipConflicts: raw.include === 'none', viewer: requireAuthContext(req).user });
   }
 
   @Get('matches/:id')

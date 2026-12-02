@@ -15,8 +15,10 @@ export interface UmpireMatchRow {
 const inheritsTable = (row: UmpireMatchRow): row is UmpireMatchRow & { sessionId: string; tableId: string } =>
   row.umpireUserId === null && row.status !== 'OFFICIAL' && row.sessionId !== null && row.tableId !== null;
 
-/** Effective umpire per match id: the per-match choice, else the umpire of its table in its session (2 queries at most). */
-export async function effectiveUmpires(client: Client, rows: UmpireMatchRow[]): Promise<Map<string, MatchUmpireView | null>> {
+export type UmpireSource = { id: string; source: MatchUmpireView['source'] } | null;
+
+/** Who umpires each match id, without names (1 query at most): the per-match choice, else the umpire of its table in its session. */
+export async function umpireSources(client: Pick<Client, 'eventSessionTable'>, rows: UmpireMatchRow[]): Promise<Map<string, UmpireSource>> {
   const inheriting = rows.filter(inheritsTable);
   const tableUmpire = new Map<string, string>();
   if (inheriting.length > 0) {
@@ -31,13 +33,17 @@ export async function effectiveUmpires(client: Client, rows: UmpireMatchRow[]): 
     for (const table of tables) tableUmpire.set(`${table.sessionId}:${table.tableId}`, table.umpireUserId!);
   }
 
-  const sourceOf = (row: UmpireMatchRow): { id: string; source: MatchUmpireView['source'] } | null => {
+  const sourceOf = (row: UmpireMatchRow): UmpireSource => {
     if (row.umpireUserId) return { id: row.umpireUserId, source: 'MATCH' };
     const id = inheritsTable(row) ? tableUmpire.get(`${row.sessionId}:${row.tableId}`) : undefined;
     return id ? { id, source: 'TABLE' } : null;
   };
+  return new Map(rows.map((row) => [row.id, sourceOf(row)]));
+}
 
-  const resolved = rows.map((row) => [row.id, sourceOf(row)] as const);
+/** Effective umpire per match id with the display name (2 queries at most). */
+export async function effectiveUmpires(client: Client, rows: UmpireMatchRow[]): Promise<Map<string, MatchUmpireView | null>> {
+  const resolved = [...(await umpireSources(client, rows))];
   const ids = [...new Set(resolved.flatMap(([, source]) => (source ? [source.id] : [])))];
   const names = new Map<string, string>();
   if (ids.length > 0) {
@@ -58,8 +64,12 @@ export async function effectiveUmpireId(client: Client, row: UmpireMatchRow): Pr
  * Matches an umpire may enter: chosen for them, or inherited from their table while the match is not OFFICIAL.
  * The result has a top-level OR: combine it with AND, never spread it into a where that may have its own OR.
  */
-export async function umpireMatchWhere(client: Pick<Client, 'eventSessionTable'>, userId: string): Promise<Prisma.MatchWhereInput> {
-  const pairs = await client.eventSessionTable.findMany({ where: { umpireUserId: userId }, select: { sessionId: true, tableId: true } });
+export async function umpireMatchWhere(client: Pick<Client, 'eventSessionTable'>, userId: string, eventId?: string): Promise<Prisma.MatchWhereInput> {
+  // With an event, only that event's sessions: an umpire of many events would otherwise grow the OR list.
+  const pairs = await client.eventSessionTable.findMany({
+    where: { umpireUserId: userId, ...(eventId && { session: { eventId } }) },
+    select: { sessionId: true, tableId: true },
+  });
   const chosen: Prisma.MatchWhereInput = { umpireUserId: userId };
   if (pairs.length === 0) return chosen;
   return { OR: [chosen, { umpireUserId: null, status: { not: 'OFFICIAL' }, OR: pairs }] };

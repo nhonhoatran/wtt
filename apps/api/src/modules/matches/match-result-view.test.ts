@@ -16,7 +16,7 @@ function row(code: string, number: number): MatchResultRow {
 
 describe('toMatchResultItem', () => {
   it('carries the round number so clients print the same qualifying ordinal', () => {
-    const item = toMatchResultItem(row('QF-3', 1));
+    const item = toMatchResultItem(row('QF-3', 1), { umpire: null, canEnter: false });
     expect(item.roundCode).toBe('QF-3');
     expect(item.roundNumber).toBe(1);
   });

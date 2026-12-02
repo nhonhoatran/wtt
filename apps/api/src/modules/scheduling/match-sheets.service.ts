@@ -3,6 +3,7 @@ import { tournamentSettings } from '@kamito/shared';
 import { formatDateOnly } from '../events/date-only.js';
 import { MATCH_RESULT_INCLUDE, resolveMatchFormat } from '../matches/match-result-view.js';
 import { toEntryBrief } from '../matches/match-view.js';
+import { effectiveUmpires } from '../officials/effective-umpire.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 
@@ -41,6 +42,7 @@ export class MatchSheetsService {
     for (const m of rows) if (m.sessionId && !rank.has(m.sessionId)) rank.set(m.sessionId, rank.size);
     // Print order follows the grid: sessions by date and start, then the session's own table order, not the venue's.
     rows.sort((a, b) => (rank.get(a.sessionId ?? '') ?? 0) - (rank.get(b.sessionId ?? '') ?? 0) || colOf(a) - colOf(b) || (a.orderInSession ?? 0) - (b.orderInSession ?? 0));
+    const umpires = await effectiveUmpires(this.prisma, rows);
     const sheets = rows.map((m) => {
       const format = resolveMatchFormat(m);
       return {
@@ -51,6 +53,7 @@ export class MatchSheetsService {
         tableCode: m.table?.code ?? null,
         tableName: m.table ? (m.table.displayName ?? m.table.code) : null,
         orderInSession: m.orderInSession,
+        umpireName: umpires.get(m.id)?.name ?? null,
         scheduledAt: m.scheduledAt?.toISOString() ?? null,
         subEventCode: m.subEvent.code,
         subEventName: m.subEvent.name ?? m.subEvent.code,

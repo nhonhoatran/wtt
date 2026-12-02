@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import { normalizePersonName, tournamentSettings, type PaginationQueryShape } from '@kamito/shared';
+import { matchScopeOf, normalizePersonName, tournamentSettings, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
 import { buildListWhere, idFilter, invalidQuery, prismaListQuery, type ListDelegate, type ListSpec } from '../../common/crud/prisma-list-query.js';
+import { umpireMatchWhere } from '../officials/effective-umpire.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ScheduleConflictService } from '../scheduling/schedule-conflict.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { matchNotFound } from '../match-results/match-result-errors.js';
 import { MATCH_DETAIL_INCLUDE, MATCH_RESULT_INCLUDE, toMatchDetail, toMatchResultItem, type MatchResultRow } from './match-result-view.js';
+import { resolveMatchPeople } from './match-people.js';
 import { MATCH_VIEW_INCLUDE, toMatchView } from './match-view.js';
 
 const STATUSES = ['SCHEDULED', 'LIVE', 'OFFICIAL'];
@@ -24,6 +26,11 @@ export const EVENT_MATCH_LIST_SPEC = {
     roundId: idFilter('roundId'),
     sessionId: idFilter('sessionId'),
     tableId: idFilter('tableId'),
+    // Only validates (and lets the query parser accept the key): there is no umpireId column; the service applies it through umpireMatchWhere.
+    umpireId: (value: string) => {
+      idFilter('umpireId')(value);
+      return {};
+    },
     unscheduled: (value: string) => {
       if (value !== 'true' && value !== 'false') throw invalidQuery('unscheduled must be true or false');
       return { sessionId: value === 'true' ? null : { not: null } };
@@ -76,13 +83,31 @@ export class MatchQueryService {
    * Filtered by session it returns the whole session unpaged (capped by a setting) with `conflicts[]` per match, as the
    * schedule grid needs; other lists carry conflicts only with `include=conflicts`; `include=none` drops them from a session list too (the results list never shows them). The computation spans the whole event.
    */
-  async listForEvent(eventId: string, query: PaginationQueryShape, options: { includeConflicts?: boolean; skipConflicts?: boolean } = {}) {
-    const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(query.q)] };
+  async listForEvent(
+    eventId: string,
+    rawQuery: PaginationQueryShape,
+    options: { includeConflicts?: boolean; skipConflicts?: boolean; viewer?: { id: string; role: UserRoleName } } = {},
+  ) {
+    const { umpireId, ...filter } = rawQuery.filter;
+    const query = { ...rawQuery, filter };
+    const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(query.q), ...(await this.umpireScope(eventId, options.viewer, umpireId))] };
     const page = query.filter.sessionId ? await this.listSession(query, base) : await prismaListQuery<MatchResultRow>(this.prisma, this.prisma.match as unknown as ListDelegate<MatchResultRow>, { ...query, q: undefined }, EVENT_MATCH_LIST_SPEC, { baseWhere: base, include: MATCH_RESULT_INCLUDE });
-    const items = page.data.map(toMatchResultItem);
+    const people = await resolveMatchPeople(this.prisma, page.data);
+    const items = page.data.map((m) => toMatchResultItem(m, people.get(m.id)!));
     if (options.skipConflicts || (!query.filter.sessionId && !options.includeConflicts)) return { ...page, data: items };
     const conflicts = await this.conflicts.forEvent(eventId);
     return { ...page, data: items.map((m) => ({ ...m, conflicts: conflicts.get(m.id) ?? [] })) };
+  }
+
+  /** An umpire sees only the matches they umpire (always ANDed in); any caller may narrow to one umpire with filter[umpireId]. */
+  private async umpireScope(eventId: string, viewer: { id: string; role: UserRoleName } | undefined, umpireIds: string | undefined): Promise<Prisma.MatchWhereInput[]> {
+    const scope: Prisma.MatchWhereInput[] = [];
+    if (viewer && matchScopeOf(viewer.role) === 'assigned') scope.push(await umpireMatchWhere(this.prisma, viewer.id, eventId));
+    if (umpireIds) {
+      EVENT_MATCH_LIST_SPEC.filters.umpireId(umpireIds); // throws 400 on a malformed id
+      scope.push({ OR: await Promise.all(umpireIds.split(',').map((id) => umpireMatchWhere(this.prisma, id, eventId))) });
+    }
+    return scope;
   }
 
   private async listSession(query: PaginationQueryShape, base: Prisma.MatchWhereInput) {
@@ -98,10 +123,10 @@ export class MatchQueryService {
     return { data, total, page: 1, pageSize: Math.max(data.length, 1), truncated: total > data.length };
   }
 
-  async detail(id: string, client: Pick<Prisma.TransactionClient, 'match' | 'user'> = this.prisma) {
+  async detail(id: string, client: Pick<Prisma.TransactionClient, 'match' | 'user' | 'eventSessionTable'> = this.prisma) {
     const row = await client.match.findUnique({ where: { id }, include: MATCH_DETAIL_INCLUDE });
     if (!row) throw matchNotFound();
-    const official = row.status === 'OFFICIAL' && row.officialById ? await client.user.findUnique({ where: { id: row.officialById }, select: { name: true } }) : null;
-    return toMatchDetail(row, official);
+    const people = await resolveMatchPeople(client, [row], { names: true });
+    return toMatchDetail(row, people.get(row.id)!);
   }
 }

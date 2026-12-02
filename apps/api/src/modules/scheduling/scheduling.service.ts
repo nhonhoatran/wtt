@@ -3,6 +3,7 @@ import type { Prisma } from '@kamito/db';
 import { tournamentSettings } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
+import { resolveMatchPeople } from '../matches/match-people.js';
 import { MATCH_DETAIL_INCLUDE, toMatchDetail } from '../matches/match-result-view.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
@@ -61,7 +62,8 @@ export class SchedulingService {
     const row = await this.prisma.match.findUniqueOrThrow({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
     const conflicts = (await this.conflicts.forEvent(outcome.eventId)).get(matchId) ?? [];
     const warnings = await this.revalidation.enqueue(async () => CACHE_TAGS['schedule.update'](await loadScheduleTagContext(this.prisma, outcome.eventId, outcome.matchNos)));
-    return { data: { ...toMatchDetail(row), conflicts }, swappedMatchId: outcome.swappedMatchId, ...(warnings.length > 0 && { warnings }) };
+    const people = await resolveMatchPeople(this.prisma, [row], { names: true });
+    return { data: { ...toMatchDetail(row, people.get(matchId)!), conflicts }, swappedMatchId: outcome.swappedMatchId, ...(warnings.length > 0 && { warnings }) };
   }
 
   private async apply(tx: Tx, matchId: string, body: ScheduleMatchBody): Promise<Outcome> {

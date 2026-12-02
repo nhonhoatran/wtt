@@ -10,6 +10,7 @@ import { lockScheduleScope, lockSessionsInOrder } from '../scheduling/schedule-l
 import { loadScheduleTagContext } from '../scheduling/schedule-tag-context.js';
 import { SCHEDULE_TX_TIMEOUT_MS } from '../scheduling/schedule-tx.js';
 import { recomputeSessionTimes } from '../scheduling/session-timeline.js';
+import { replaceSessionTables } from './replace-session-tables.js';
 import { sessionMatchNosToRefresh, sessionRelabeled } from './session-affected-matches.js';
 import type { CreateSessionBody, UpdateSessionBody } from './session-dtos.js';
 import { instantToHhmm, zonedTimeToInstant } from './session-time.js';
@@ -112,8 +113,7 @@ export class SessionsService {
           },
         });
         if (body.tableIds) {
-          await tx.eventSessionTable.deleteMany({ where: { sessionId: id } });
-          await tx.eventSessionTable.createMany({ data: effective.tableIds.map((tableId, order) => ({ sessionId: id, tableId, order })) });
+          await replaceSessionTables(tx, id, effective.tableIds);
         }
         const retimed = await recomputeSessionTimes(tx, id);
         const affected = await sessionMatchNosToRefresh(tx, id, sessionRelabeled(current, row), retimed);

@@ -1,5 +1,6 @@
 import type { Prisma } from '@kamito/db';
 import { pickMatchFormat } from '../draws/round-format-view.js';
+import type { MatchPeople } from './match-people.js';
 import { ENTRY_BRIEF_SELECT, toEntryBrief } from './match-view.js';
 
 const FORMAT_SELECT = { select: { name: true, bestOf: true, pointsPerGame: true, winBy: true } } as const;
@@ -39,7 +40,7 @@ export const isPendingWalkover = (m: Pick<MatchResultRow, 'resultType' | 'status
 export const isReadyForResult = (m: Pick<MatchResultRow, 'side1EntryId' | 'side2EntryId' | 'resultType' | 'status' | 'isVoided'>) =>
   Boolean(m.side1EntryId && m.side2EntryId) && m.resultType !== 'BYE' && !m.isVoided && !isPendingWalkover(m);
 
-export function toMatchResultItem(m: MatchResultRow) {
+export function toMatchResultItem(m: MatchResultRow, people: Pick<MatchPeople, 'umpire' | 'canEnter'>) {
   return {
     id: m.id,
     matchNo: m.matchNo,
@@ -71,10 +72,19 @@ export function toMatchResultItem(m: MatchResultRow) {
     startedAt: m.startedAt?.toISOString() ?? null,
     officialAt: m.officialAt?.toISOString() ?? null,
     scheduleVersion: m.scheduleVersion,
+    umpire: people.umpire,
+    canEnter: people.canEnter,
   };
 }
 
-/** `officialBy` is the staff display name behind `officialById` (a plain column, so the caller looks it up); null when unknown or gone. */
-export function toMatchDetail(m: MatchDetailRow, officialBy: { name: string } | null = null) {
-  return { ...toMatchResultItem(m), games: m.games, format: resolveMatchFormat(m), officialBy };
+/** `officialBy` / `amendedBy` are staff display names behind plain id columns (so `resolveMatchPeople` looks them up); null when unknown or gone. */
+export function toMatchDetail(m: MatchDetailRow, people: MatchPeople) {
+  return {
+    ...toMatchResultItem(m, people),
+    games: m.games,
+    format: resolveMatchFormat(m),
+    officialBy: people.officialBy,
+    amendedAt: m.amendedAt?.toISOString() ?? null,
+    amendedBy: people.amendedBy,
+  };
 }

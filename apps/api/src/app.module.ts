@@ -31,6 +31,7 @@ import { ExportsModule } from './modules/exports/exports.module.js';
 import { DrawsModule } from './modules/draws/draws.module.js';
 import { GroupsModule } from './modules/groups/groups.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
+import { OfficialsModule } from './modules/officials/officials.module.js';
 import { MatchResultsModule } from './modules/match-results/match-results.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
@@ -86,6 +87,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     ImportsModule,
     ExportsModule,
     MatchesModule,
+    OfficialsModule,
     SessionsModule,
     SchedulingModule,
     DrawsModule,

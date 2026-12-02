@@ -114,6 +114,15 @@ describe('permission coverage', () => {
     await kit.write('put', '/api/v1/admin/settings/auth.stepUp.ttlMinutes', cookie, { value: 30 }).expect(403);
   });
 
+  it('officials routes: lookup needs officials.list, both umpire assignments need officials.update', async () => {
+    const routes = collectRoutes(kit.app.get(ModulesContainer)).filter((route) => route.route.startsWith('AdminOfficialsController.'));
+    expect(routes.map((route) => route.rule)).toEqual(['permission', 'permission', 'permission']);
+    const cookie = await kit.signIn(await kit.createUser({ role: 'RESULTS_OPERATOR' }));
+    await kit.get('/api/v1/admin/officials', cookie).expect(200);
+    await kit.write('put', '/api/v1/admin/matches/00000000-0000-4000-8000-000000000000/umpire', cookie, { userId: null }).expect(403);
+    await kit.write('put', '/api/v1/admin/events/e/sessions/s/tables/t/umpire', cookie, { userId: null }).expect(403);
+  });
+
   it('every /admin route is gated by a permission, not only by a session', () => {
     const adminRoutes = collectRoutes(kit.app.get(ModulesContainer)).filter((route) => route.route.includes('(admin/'));
     expect(adminRoutes.length).toBeGreaterThanOrEqual(10);
