@@ -1,6 +1,6 @@
 # Phase 30c — API: umpire write scope, chief-referee rights, amend tracking (Group V)
 
-**Status: pending** · **Schema migration: no** (columns and roles from 30a)
+**Status: completed** (be52076) · **Schema migration: no** (columns and roles from 30a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-30c-umpire-write-scope-chief-referee-rights-and-amend-tracking.md`
 Blocked by: 30a (U). Parallel with: 30b (file-disjoint). API e2e on a shared `_test` DB: take turns with 30b.
