@@ -180,5 +180,27 @@ Collected by the lead from implementer and reviewer reports, for the docs-manage
   - The flag "Đồng đội chưa có hồ sơ" shows only while the registration is pending.
 - Final wording comes after the P25b fix round.
 
+## P26b registration questions UI (group O, 6e328dc)
+- **Admin editor** (`registration-questions-field.tsx`, in the event form's "Đăng ký trực tuyến" card):
+  - It shows only while the registration window switch is on. Stored questions are kept while it is off.
+  - Each row has a number, a type Select (Trả lời ngắn / Đoạn văn / Chọn một / Có / Không / Số điện thoại), the question text (placeholder "Nội dung câu hỏi"), "Bắt buộc", ↑/↓/Xóa, and for "Chọn một" an options box ("Mỗi dòng một lựa chọn").
+  - "Thêm câu hỏi" is limited to 10 ("Đã đủ 10 câu hỏi.").
+  - There is no English-label input. `labelEn` is kept through a save but dropped when the vi label changes.
+  - The list is sent only when it differs from the loaded one, so saving other fields never overwrites a list another admin changed.
+  - API errors on `registrationQuestions.N.*` show as one list "Câu hỏi {n}: …", on both edit and create.
+- **Shared:** labels, `labelEn` and options are normalised to NFC before trim. A decomposed (Unikey "Unicode tổ hợp") option equals the composed answer, and NFC/NFD duplicates are refused. Also exported: `REGISTRATION_QUESTION_ID` and `questionTextLimits`.
+- **Admin inbox:**
+  - The decision modal shows a "Câu trả lời" table: label column 40%, "Có"/"Không", "—" when empty, line breaks kept. Removed questions keep the label they were answered under.
+  - "Xuất Excel" downloads the export (current sub-event filter) at the end of the filter row.
+  - Audit label: `registration.export` = "Xuất Excel đăng ký trực tuyến".
+- **Client form:**
+  - Question fields come after player/partner. Short text and phone are AuthFields (`type="tel"`); a paragraph is a textarea; a choice is a select; yes/no is a tick.
+  - Optional questions are marked "(không bắt buộc)" / "(optional)". A required empty question only disables submit.
+  - Field errors: "Hãy trả lời câu hỏi này.", "Câu trả lời quá dài.", "Câu trả lời chưa hợp lệ.", "Nhập số điện thoại hợp lệ, ví dụ 0912345678." (en: "Please answer this question.", "This answer is too long.", "This answer is not valid.", "Enter a valid phone number, for example 0912345678.").
+  - Any answer the API refuses triggers one page refresh, so changed questions show.
+  - Line breaks are sent as LF.
+  - The form posts hidden `answerIds` / `answerYesNo`. They are visitor-editable; the API is the authority (unknown ids dropped, every current question checked).
+- **Account card:** "Câu trả lời" with a `<dl>` of the answers ("Có"/"Không", line breaks kept), shown only to the registrant. A partner whose account did not register sees none.
+
 ## Ops note (lead, 2026-12-01 23:00)
 The WSL VM began shutting down whenever no WSL process was running, and the wtt-debt-261127 containers (postgres, redis, s3, mailpit) went down with it. Those containers have no restart policy. The lead restarted them under a keep-alive (`wsl -e sh -c "exec sleep infinity"` in the background) for the rest of W4. Gate runs must check that 5433 and 6380 are open before starting. Optional owner action: give these containers `restart: unless-stopped`, or keep WSL alive during long test runs.

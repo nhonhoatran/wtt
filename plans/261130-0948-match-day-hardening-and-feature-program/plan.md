@@ -86,7 +86,7 @@ Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 eac
 | 25a | [Doubles partner without profile: API](phase-25a-proposed-doubles-partner-backend.md) (**migration**) | M | completed (ac05528) |
 | 25b | [Doubles partner without profile: UI](phase-25b-proposed-doubles-partner-ui.md) | N | completed (ca0ab15) |
 | 26a | [Registration questions: API, export](phase-26a-registration-questions-backend.md) (**migration**) | N | completed (61bae2c) |
-| 26b | [Registration questions: UI](phase-26b-registration-questions-ui.md) | O | pending |
+| 26b | [Registration questions: UI](phase-26b-registration-questions-ui.md) | O | completed (6e328dc) |
 
 Groups K → L → M → N → O, at most 3 at once (L, M). 23a runs alone: schema + shared contracts every later phase compiles against. The outline's 23–26 are split by owner (schema/contracts, visitor API, organizer API, worker; client vs admin; API then UI); numbering kept, W5 starts at 27. Client dictionaries: one owner per group (24a, 25b, 26b). All phases follow Validation Session 3. Three additive migrations deploy together, outside match hours. UI rules: [W4 checklist](ui-consistency-checklist-w4.md). Ownership: [matrix § W4](file-ownership-matrix.md#w4--registration-groups-k--o). Planner notes: [report](reports/planner-261201-w4-detailing.md).
 

@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 3 (2026-12-01) - user: Q5/Q6 A; Q7 A (editor and client fields in their own files) and Q8 A (Excel export, options one per line, P7 <dl>) - conditional steps below are required -->
 
-**Status: pending** · **Schema migration: no** (columns from P26a)
+**Status: completed** (6e328dc) · **Schema migration: no** (columns from P26a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-26b-registration-questions-ui.md`
 Blocked by: P26a (N), P25b (N; same UI files). Runs alone in O. Sole owner of the client app, the client dictionaries and `apps/admin/**` in O.
