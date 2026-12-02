@@ -11,6 +11,7 @@
 - [Chuỗi guard](#chuỗi-guard)
 - [Decorator](#decorator)
 - [Ma trận quyền](#ma-trận-quyền)
+- [Trọng tài và tổng trọng tài (W6)](#trọng-tài-và-tổng-trọng-tài-w6)
 - [Chống dò mật khẩu](#chống-dò-mật-khẩu)
 - [Mật khẩu tạm, đổi mật khẩu, step-up](#mật-khẩu-tạm-đổi-mật-khẩu-step-up)
 - [Cài đặt vận hành (/settings)](#cài-đặt-vận-hành-settings)
@@ -23,7 +24,7 @@
 ## Tổng quan
 
 - Đăng nhập bằng email và mật khẩu qua **Better Auth 1.7.21**. Không dùng plugin admin. Đăng ký tự do bị tắt (`disableSignUp: true`).
-- Hai vai trò: `ADMIN`, `RESULTS_OPERATOR` (enum `UserRole` trong `packages/db/prisma/schema/auth.prisma`).
+- Bốn vai trò: `ADMIN`, `RESULTS_OPERATOR`, `UMPIRE` ("Trọng tài"), `CHIEF_REFEREE` ("Tổng trọng tài") (enum `UserRole` trong `packages/db/prisma/schema/auth.prisma`; hai vai trò sau thêm ở W6, xem [Trọng tài và tổng trọng tài](#trọng-tài-và-tổng-trọng-tài-w6)).
 - Phân quyền **deny-by-default** ở NestJS. Admin UI chỉ ẩn những gì API sẽ từ chối.
 - Mọi ngưỡng đăng nhập, khóa, phiên, và mật khẩu nằm trong bảng `AppSetting`, sửa được ở `/settings`.
 
@@ -132,27 +133,119 @@ Route Nest không có decorator nào → bị từ chối (deny-by-default).
 
 Nguồn duy nhất: `packages/shared/src/permissions.ts` (`PERMISSION_MATRIX`). API guard và admin UI dùng chung hàm `can(role, resource, action)`.
 
-**Resource:** `tournaments`, `matches`, `players`, `rankings`, `content`, `sponsors`, `media`, `settings`, `users`, `audit-logs`, `queues`.
+**Resource:** `tournaments`, `matches`, `players`, `rankings`, `content`, `sponsors`, `media`, `settings`, `users`, `audit-logs`, `queues`, `officials` (W6).
 
 **Action:** `list`, `read`, `create`, `update`, `delete`, `confirm`, `amend`, `reopen`, `publish`, `manage`.
 
-| Resource | ADMIN | RESULTS_OPERATOR |
-|---|---|---|
-| `tournaments` | tất cả | `list`, `read` |
-| `players` | tất cả | `list`, `read` |
-| `matches` | tất cả | `list`, `read`, `update`, `confirm`, `amend` |
-| `settings`, `users`, `audit-logs`, `queues` | tất cả | không |
-| `rankings`, `content`, `sponsors`, `media` | tất cả | không |
+| Resource | ADMIN | RESULTS_OPERATOR | UMPIRE | CHIEF_REFEREE |
+|---|---|---|---|---|
+| `tournaments` | tất cả | `list`, `read` | `list`, `read` | `list`, `read` |
+| `players` | tất cả | `list`, `read` | không | `list`, `read` |
+| `matches` | tất cả | `list`, `read`, `update`, `confirm`, `amend` | `list`, `read`, `update`, `confirm`, chỉ trận được phân | `list`, `read`, `update`, `confirm`, `amend`, `reopen` |
+| `officials` | tất cả | `list`, `read` | không | `list`, `read`, `update` |
+| `settings`, `users`, `audit-logs`, `queues` | tất cả | không | không | không |
+| `rankings`, `content`, `sponsors`, `media` | tất cả | không | không | không |
 
-- `reopen` và `publish` chỉ có ở ADMIN (ghi chú trong ma trận: thao tác mở lại kết quả là đặc quyền ADMIN).
+- `reopen` có ở ADMIN và CHIEF_REFEREE. `publish` chỉ có ở ADMIN. Cưỡng chế mở lại (`force`) không nằm trong ma trận: `canForceReopen` chỉ trả true cho ADMIN.
 - Phase 05: VĐV, cặp đôi và gộp VĐV dùng `players` (gộp cần `manage` và step-up). Đăng ký, import và export dùng `tournaments`. `RESULTS_OPERATOR` xem được đăng ký và lịch sử import, nhưng không tạo lượt import, không đăng ký, không gộp.
 - `players.update` quyết định có thấy SĐT, email và ngày sinh của VĐV không (xem [system-architecture](./architecture-players-and-imports.md#quyền-xem-dữ-liệu-cá-nhân)).
-- Phase 07, nhập và sửa tỷ số: `matches.list`, `read`, `update`, `confirm`, `amend`. `RESULTS_OPERATOR` có đủ, trừ `reopen`.
+- Phase 07, nhập và sửa tỷ số: `matches.list`, `read`, `update`, `confirm`, `amend`. `RESULTS_OPERATOR` có đủ, trừ `reopen`. `UMPIRE` và `CHIEF_REFEREE`: xem [Trọng tài và tổng trọng tài](#trọng-tài-và-tổng-trọng-tài-w6).
 - Phase 07, lịch: session và xếp lịch dùng `tournaments.*`. `RESULTS_OPERATOR` không xếp được lịch (`PATCH /admin/matches/:id/schedule` yêu cầu `tournaments.update`). Xuất lịch và kết quả cần `tournaments.list`. Phiếu trận cần `matches.list`.
 - Phase 07, làm mới trang công khai (`POST /admin/events/:id/revalidate`): `tournaments.update`.
-- Thêm resource ở phase sau: thêm vào `PERMISSION_RESOURCES`, không thêm vai trò mới.
+- Thêm resource: thêm vào `PERMISSION_RESOURCES`. Thêm vai trò chỉ khi quyền thật sự khác (W6 làm vậy với `UMPIRE` và `CHIEF_REFEREE`).
 
 **Ánh xạ action của Refine** (`apps/admin/src/providers/access-control-provider.ts`): `list`→`list`, `show`→`read`, `create`→`create`, `edit`→`update`, `delete`→`delete`.
+
+## Trọng tài và tổng trọng tài (W6)
+
+**Vì sao có vai trò riêng.** Ghi chú cũ trong `permissions.ts` nói không thêm vai trò khi chỉ khác quyền. W6 cố ý đi ngược lại: trọng tài chỉ được ghi trận mình được phân, và không có xử thắng, truất quyền, sửa tỷ số, mở lại hay điểm danh. Một ma trận theo vai trò không diễn tả được phạm vi theo từng trận, nên cần vai trò riêng. Ghi chú trong `permissions.ts` đã được sửa theo lý do này.
+
+### Phạm vi ghi theo trận
+
+`MATCH_SCOPE` (`packages/shared/src/permissions.ts`): `UMPIRE` là `assigned`, các vai trò còn lại là `all`.
+
+Trận thuộc về trọng tài nào (gọi là trọng tài hiệu lực, `effective-umpire.ts`):
+1. Trọng tài riêng của trận (`Match.umpireUserId`), nếu có.
+2. Nếu không: trọng tài của bàn trong buổi (`EventSessionTable.umpireUserId`), khi trận chưa `OFFICIAL`.
+3. Trận đã chốt chỉ giữ trọng tài đã đóng băng lúc chốt, không kế thừa bàn.
+
+Kiểm phạm vi chạy **trong khóa ghi** (`assertMayWrite`). Trận vừa được đổi người khác thì thao tác bị 403 `MATCH_NOT_ASSIGNED`, không ghi gì.
+
+- `GET /admin/matches/:id` không lọc theo phạm vi. Trả thêm `canEnter`, nên giao diện biết trận nào không nhập được.
+- Danh sách trận của giải (`GET /admin/events/:eventId/matches`): với trọng tài, điều kiện "trận của tôi" luôn được AND thêm, kể cả khi có `filter[umpireId]`. Vai trò khác có thể lọc theo `filter[umpireId]`.
+
+### Trọng tài được làm gì
+
+| Thao tác | Trọng tài | Ghi chú |
+|---|---|---|
+| Bắt đầu trận (`start`) | Có, trận của mình | `SCHEDULED` → `LIVE` |
+| Hủy bắt đầu (`un-start`) | Có, trận của mình | Xóa ván đã lưu |
+| Lưu tạm ván (`save-progress`) | Có, trận của mình | Ván đầu tiên cũng tự bắt đầu trận |
+| Chốt `NORMAL` (`confirm`) | Có, trận của mình | Cần tỷ số hợp lệ và trận đủ hai bên. Code không đòi trận `LIVE` |
+| Chốt `RETIRED` (`confirm`) | Có, trận của mình | Chỉ khi trận `LIVE` và đã có ít nhất một điểm (`RETIRED_NEEDS_PLAY`) |
+| Chốt `WALKOVER`, `DISQUALIFIED` | Không | `RESULT_TYPE_NOT_ALLOWED` |
+| Sửa tỷ số (`amend-scores`) | Không | Thiếu `matches.amend`: 403 `FORBIDDEN` từ guard |
+| Mở lại, xem trước mở lại | Không | Thiếu `matches.reopen`: 403 `FORBIDDEN` từ guard |
+| Điểm danh (`check-in`) | Không | 403 `CHECK_IN_NOT_ALLOWED` |
+| Phân trọng tài (bàn, trận) | Không | Thiếu `officials.update` |
+| Xem danh sách người được chọn | Không | Thiếu `officials.list` |
+
+Trọng tài chỉ được `start`, `un-start` và `save-progress` trận của mình. Mọi thao tác ghi trên trận khác đều bị từ chối.
+
+### Quyền của tổng trọng tài
+
+- Làm được mọi thứ của Nhập kết quả (`RESULTS_OPERATOR`), kể cả xử thắng và truất quyền.
+- Mở lại **không cưỡng chế** (`matches.reopen`, có step-up). Chặn bởi trận phía sau thì vẫn 409 `REOPEN_BLOCKED` như mọi vai trò.
+- Phân trọng tài theo bàn và theo trận (`officials.update`).
+- **Không** cưỡng chế mở lại: `force` từ vai trò khác ADMIN trả 403 `FORCE_REOPEN_ADMIN_ONLY`. Quyết định này dùng chung `canForceReopen`.
+- Không quản lý tài khoản, cài đặt hay giải.
+
+### Danh sách người được chọn
+
+`GET /api/v1/admin/officials` (quyền `officials.list`): trả `{data: [{id, name, role}]}`. Chỉ người đang hoạt động, không có e-mail, tối đa 500. Thứ tự: `UMPIRE`, `CHIEF_REFEREE`, `RESULTS_OPERATOR`, `ADMIN`, trong mỗi nhóm theo tên. `RESULTS_OPERATOR` chỉ đọc được danh sách này. `UMPIRE` không có `officials.list`.
+
+### Phân trọng tài
+
+| Method và đường dẫn | Quyền | Body | Ghi chú |
+|---|---|---|---|
+| `PUT /api/v1/admin/events/:eventId/sessions/:sessionId/tables/:tableId/umpire` | `officials.update` | `{userId}` hoặc `{userId: null}` | Trọng tài của bàn trong buổi. Chi tiết: [scheduling](./scheduling.md#trọng-tài-theo-bàn) |
+| `PUT /api/v1/admin/matches/:id/umpire` | `officials.update` | `{userId}` hoặc `{userId: null}` | Trọng tài riêng của trận. `null` trả về trọng tài của bàn. Chi tiết: [match-results](./match-results.md#trọng-tài-w6) |
+
+### Mã lỗi W6
+
+| Code | HTTP | Khi nào | Thông điệp hiển thị |
+|---|---|---|---|
+| `MATCH_NOT_ASSIGNED` | 403 | Trọng tài ghi trận không được phân cho mình | Trận này không được phân cho bạn |
+| `RESULT_TYPE_NOT_ALLOWED` | 403 | Trọng tài chốt `WALKOVER` hoặc `DISQUALIFIED` | Xử thắng và truất quyền do tổng trọng tài hoặc bàn điều hành quyết định |
+| `RETIRED_NEEDS_PLAY` | 422 | Trọng tài chốt `RETIRED` khi trận chưa `LIVE` hoặc chưa có điểm | Chỉ ghi bỏ cuộc khi trận đã đấu. Trận chưa đấu do tổng trọng tài hoặc bàn điều hành xử. |
+| `CHECK_IN_NOT_ALLOWED` | 403 | Trọng tài điểm danh VĐV | Trọng tài không điểm danh được. Liên hệ bàn điều hành |
+| `FORCE_REOPEN_ADMIN_ONLY` | 403 | Cưỡng chế mở lại từ vai trò không phải ADMIN | Chỉ quản trị viên được cưỡng chế mở lại |
+| `OFFICIAL_INACTIVE` | 422 | Chọn người không tồn tại, đã khóa, hoặc `userId` sai định dạng | Người dùng không tồn tại hoặc đã bị khóa |
+| `UMPIRE_ALREADY_AT_TABLE` | 409 | Người này đã làm trọng tài bàn khác trong cùng buổi | `{Tên}` đang làm trọng tài `{bàn}` trong buổi này |
+
+`MATCH_NOT_ASSIGNED`, `RESULT_TYPE_NOT_ALLOWED` và `RETIRED_NEEDS_PLAY` nằm trong `match-result-errors.ts`. `CHECK_IN_NOT_ALLOWED` nằm trong `match-result-errors.ts` nhưng được gọi từ `admin-event-players.controller.ts`. `OFFICIAL_INACTIVE` và `UMPIRE_ALREADY_AT_TABLE` nằm trong `umpire-assignment.service.ts`.
+
+### Nhật ký thao tác (W6)
+
+| Action | Entity | Nhãn trong admin | Ghi khi |
+|---|---|---|---|
+| `session.umpire.set` | `EventSession` (nhãn "Buổi thi đấu") | Phân trọng tài theo bàn | Đổi trọng tài của một bàn trong buổi. `before` và `after` có `tableId`, `umpireUserId` |
+| `match.umpire.set` | `Match` | Phân trọng tài trận | Đổi trọng tài riêng của trận. `null` là trả về bàn |
+
+Đổi trọng tài không đổi `Match.version`, nên không làm người đang nhập tỷ số bị báo xung đột.
+
+### Tài khoản trọng tài
+
+- Tạo tài khoản ở `/users` như các vai trò khác. Mật khẩu tạm có hạn 24 giờ (`auth.tempPassword.ttlHours`). Quá hạn thì phải cấp lại.
+- Vai trò trong danh sách là tag màu (`ROLE_COLORS`): `ADMIN` red, `RESULTS_OPERATOR` blue, `UMPIRE` cyan, `CHIEF_REFEREE` geekblue.
+- Form tạo tài khoản hiện một câu trợ giúp cho vai trò đang chọn (`ROLE_DESCRIPTIONS`):
+  - `UMPIRE`: "Trọng tài: nhập và chốt tỷ số các trận được phân; xem giải."
+  - `CHIEF_REFEREE`: "Tổng trọng tài: như Nhập kết quả, thêm mở lại tỷ số và phân trọng tài."
+- Đổi vai trò hay khóa tài khoản thu hồi mọi phiên của tài khoản đó, như trước W6.
+
+### Vì sao không tách thêm quyền
+
+Vai trò `UMPIRE` không có quyền `players`, `officials` và `reopen`. Không cần quyền mới cho trọng tài: phạm vi theo trận nằm ở code (`assertMayWrite`), không ở ma trận.
 
 ## Chống dò mật khẩu
 
@@ -291,7 +384,7 @@ Tất cả trả lỗi theo dạng `{ error: { code, message, fields? } }`. Mọ
 |---|---|---|---|
 | GET | `/` | `users.list` | Query: `page`, `pageSize`, `sort` (`createdAt`, `name`, `email`, `role`, `lastLoginAt`; `:asc` hoặc `:desc`), `q` (tìm theo tên và email, không phân biệt hoa thường), `filter[role]` (nhiều giá trị ngăn bởi dấu phẩy), `filter[isActive]` (`true`/`false`). Mặc định sắp `createdAt` giảm dần |
 | GET | `/:id` | `users.read` | 404 `USER_NOT_FOUND` |
-| POST | `/` | `users.create` | Body `{ email, name, role? }` (`role` mặc định `RESULTS_OPERATOR`). Trả `{ user, tempPassword, tempPasswordExpiresAt }`. Email trùng → 422 |
+| POST | `/` | `users.create` | Body `{ email, name, role? }` (`role` là một trong `ADMIN`, `RESULTS_OPERATOR`, `UMPIRE`, `CHIEF_REFEREE`; mặc định `RESULTS_OPERATOR`). Trả `{ user, tempPassword, tempPasswordExpiresAt }`. Email trùng → 422 |
 | PATCH | `/:id` | `users.update` | Body một phần `{ name, role, isActive }`. Không đổi trường không thay đổi. Đổi vai trò hoặc khóa → thu hồi mọi phiên của user đó |
 | POST | `/:id/reset-password` | `users.update` | Sinh mật khẩu tạm mới, thu hồi phiên, xóa khóa. Trả `{ tempPassword, tempPasswordExpiresAt }` |
 | POST | `/:id/revoke-sessions` | `users.update` | Trả `{ revoked }` (số phiên đã xóa) |
@@ -566,6 +659,10 @@ Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase
 | — | CLI `create-admin` chết ở câu hỏi thứ hai khi stdin là pipe | Đã sửa (một line reader dùng chung, có test) |
 | — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên. Danh sách nhập tỷ số và lưới session hôm nay đã gắn (nhóm D, 2026-11-30) | **Còn mở** (W8) |
 | — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Còn mở** (W8) |
+| W6 | Dashboard "trận chờ xử lý" (`GET /admin/dashboard/pending-matches`, quyền `matches.list`) không lọc theo trọng tài: trọng tài thấy mọi trận chờ | **Còn mở** (W8) |
+| W6 | Chưa có gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ) và chưa có cột trọng tài trong xuất lịch và kết quả | **Còn mở** (W8, theo plan W6) |
+| W6 | Chi tiết trận không lọc theo phạm vi: trọng tài đọc được trận của người khác, với `canEnter` = false | Cố ý |
+| W6 | Trọng tài chốt `NORMAL` không đòi trận đang `LIVE`, chỉ đòi tỷ số hợp lệ. Yêu cầu ban đầu của phase 30c chỉ đòi `LIVE` cho `RETIRED` | Ghi nhận, theo code |
 
 Ghi chú rủi ro vận hành:
 - Khi `auth.lockout.maxSeconds` nhỏ hơn `auth.lockout.baseSeconds`, code dùng `max(maxSeconds, baseSeconds)` làm trần (`account-lockout.service.ts`). Cửa sổ đếm lỗi cũng lấy giá trị này (mục L3).

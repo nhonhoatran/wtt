@@ -9,6 +9,7 @@
 - [Khái niệm](#khái-niệm)
 - [Mô hình dữ liệu](#mô-hình-dữ-liệu)
 - [API](#api)
+- [Trọng tài theo bàn](#trọng-tài-theo-bàn)
 - [Quy tắc xếp lịch](#quy-tắc-xếp-lịch)
 - [Tính giờ trận](#tính-giờ-trận)
 - [Xung đột (cảnh báo)](#xung-đột-cảnh-báo)
@@ -43,7 +44,7 @@ Nguồn: `packages/db/prisma/schema/sessions.prisma`, `draws-and-matches.prisma`
 | Model | Khóa và ràng buộc | Ghi chú |
 |---|---|---|
 | `EventSession` | `(eventId, code)` unique. Index `(eventId, date)`, `venueId` | `date` kiểu DATE. `startTime`, `endTime` là instant UTC, chỉ có ý nghĩa giờ trong múi giờ của giải. `venueId` → Restrict. Xóa giải thì xóa session (Cascade) |
-| `EventSessionTable` | Khóa `(sessionId, tableId)`. Index `tableId` | `order` là thứ tự cột của bàn trong lưới. `tableId` → Restrict |
+| `EventSessionTable` | Khóa `(sessionId, tableId)`. Index `tableId`. W6: unique `(sessionId, umpireUserId)`, index `umpireUserId` | `order` là thứ tự cột của bàn trong lưới. `tableId` → Restrict. W6: `umpireUserId` nullable, FK tới `User` `ON DELETE SET NULL`, là trọng tài của bàn trong buổi (xem [Trọng tài theo bàn](#trọng-tài-theo-bàn)) |
 | `Match` (cột lịch) | Index `(sessionId, tableId, orderInSession)`, `tableId`, `(eventId, scheduledAt)` | `sessionId` → Restrict, `tableId` → Restrict. `orderInSession`, `scheduledAt` nullable. `scheduleVersion` Int, mặc định 0, tách khỏi `version` của kết quả |
 
 Trận chưa xếp: `sessionId`, `tableId`, `orderInSession`, `scheduledAt` đều `NULL`.
@@ -69,7 +70,21 @@ Quy tắc khi lưu session (`sessions.service.ts`, `session-dtos.ts`):
 - Bỏ bàn đang có trận đã xếp → 409 `SESSION_TABLE_IN_USE` (kèm `dependants.matches`).
 - `code` viết hoa, tối đa 16 ký tự, chỉ gồm chữ, số và dấu gạch ngang. Trùng → 409 `SESSION_CODE_EXISTS` kèm `fields.code`.
 
-Session trả về: `{id, eventId, venueId, date, code, name, nameEn, startTime, endTime, startsAt, tables: [{tableId, code, displayName, order}], matchCount}`.
+Session trả về: `{id, eventId, venueId, date, code, name, nameEn, startTime, endTime, startsAt, tables: [{tableId, code, displayName, order, umpire}], matchCount}`. `umpire` (W6) là `{id, name}` hoặc `null`.
+
+Khi `PATCH` đổi `tableIds` (`replaceSessionTables`): bàn còn lại giữ nguyên trọng tài của bàn. Bàn bị bỏ mất trọng tài cùng dòng bàn đó. Đổi giờ hay ngày không xóa trọng tài.
+
+### Trọng tài theo bàn
+
+Mỗi bàn của một buổi có tối đa một trọng tài. Một người chỉ làm trọng tài một bàn trong một buổi (W6, phase 30b, 30c).
+
+| Method và đường dẫn | Quyền | Body | Ghi chú |
+|---|---|---|---|
+| `PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/umpire` | `officials.update` (ADMIN, tổng trọng tài) | `{userId}` hoặc `{userId: null}` | Trả session đã đọc lại. `null` bỏ gán. Ghi audit `session.umpire.set` |
+
+- Khóa lịch theo session (`lockScheduleScope`). Không đổi `Match.version`, không gửi tag cache.
+- Trọng tài riêng của từng trận (`PUT /admin/matches/:id/umpire`) và cách tính trọng tài hiệu lực: [match-results, Trọng tài (W6)](./match-results.md#trọng-tài-w6).
+- Quyền và mã lỗi của trọng tài: [auth-and-rbac](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6).
 
 ### Xếp lịch một trận
 
@@ -255,6 +270,7 @@ Phiếu trận dùng cho in cho trọng tài và bàn. Dữ liệu lấy từ `G
 
 - Mỗi phiếu: `matchId`, `matchNo`, mã session và ngày, mã và tên bàn, `orderInSession`, `scheduledAt`, mã và tên nội dung, mã vòng, mã bảng, thể thức (`bestOf`, `pointsPerGame`, `winBy`), tên và câu lạc bộ hai bên.
 - Thứ tự in: ngày và giờ session, thứ tự cột của session (không phải thứ tự cột của địa điểm), thứ tự trong session.
+- Mỗi phiếu có `umpireName` (W6): tên trọng tài hiệu lực của trận (trận riêng, hoặc của bàn trong buổi). Phiếu in dòng "Trọng tài" chỉ khi có tên. Quy tắc hiệu lực: [match-results, Trọng tài (W6)](./match-results.md#trọng-tài-w6).
 - Trang in ở admin: `/events/:id/print/match-sheets` (quyền `tournaments.read`), CSS riêng `match-sheets-print.module.css`, chỉ áp dụng cho trang này.
 - Mã QR (80 px, góc trên phải) mở trận trong màn nhập tỷ số: `<origin>/results?event=&match=`, lấy từ `window.location.origin` lúc in (W3, P21). In từ URL quản trị công khai. In từ `localhost` hoặc IP LAN thì mã đó không mở được trên máy khác.
 
@@ -295,6 +311,10 @@ Hằng số trong code: `MAX_TABLES` = 200 bàn mỗi session (trần kỹ thu�
 | `SCHEDULE_SLOT_OCCUPIED` | 409 | Ô đích có trận không đổi chỗ được, hoặc `expectedOccupantId` lệch |
 | `SESSION_FULL` | 409 | Session đã đủ `schedule.sessionMatchCap` |
 | `CONCURRENT_UPDATE_RETRY` | 409 | Tranh chấp khóa (deadlock, serialization) hoặc tập `SubEvent` đổi lúc khóa |
+| `SESSION_NOT_FOUND` | 404 | Phân trọng tài: buổi không thuộc giải (W6) |
+| `SESSION_TABLE_NOT_FOUND` | 404 | Phân trọng tài: bàn không thuộc buổi (W6) |
+| `UMPIRE_ALREADY_AT_TABLE` | 409 | Người này đã làm trọng tài bàn khác trong buổi. Thông điệp: "{Tên} đang làm trọng tài {bàn} trong buổi này" (W6) |
+| `OFFICIAL_INACTIVE` | 422 | Người được chọn không tồn tại hoặc đã bị khóa (W6) |
 | `AUTO_SCHEDULE_STALE` | 409 | Áp dụng xếp tự động khi gợi ý không còn khớp dữ liệu. Không ghi gì. Xem [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng) |
 | `TABLE_NOT_IN_SESSION` | 422 | Bàn không thuộc session (`fields.tableId`) |
 | `VALIDATION_FAILED` | 422 | Sai schema hoặc sai quy tắc session (ngày ngoài giải, giờ kết thúc không sau giờ bắt đầu, bàn không thuộc địa điểm, bàn ngừng hoạt động, trùng bàn). Lỗi nằm ở `fields` |
@@ -322,9 +342,11 @@ Tab **Bàn** (`pages/event-hub/table-board-tab.tsx`, mô hình ở `table-board-
 | Kế tiếp, sau đó | Hai trận `SCHEDULED` tiếp theo theo thứ tự lượt |
 | Nhãn | "VĐV X đang đấu ở bàn Y" khi VĐV của trận kế tiếp đang `LIVE` ở bàn khác. "Chậm ~N phút" khi giờ xếp của trận kế đã qua ít nhất 1 phút (chỉ session hôm nay). "Bàn trống" khi không có trận `LIVE` |
 | Đã xong | Bàn có trận trong session nhưng không còn trận chờ |
+| Trọng tài (W6) | "Trọng tài: {tên}" hoặc "Chưa phân trọng tài". Nút "Phân trọng tài" chỉ hiện với `officials.update` (ADMIN, tổng trọng tài) |
 
 - Session mở mặc định là session đang đấu, hoặc session kế tiếp trong ngày.
-- Bảng đọc lại cùng chu kỳ 15 giây với lưới khi session là hôm nay. Số phút "Chậm" tính lại mỗi lần đọc, kể cả khi dữ liệu không đổi.
+- Bảng đọc lại mỗi 15 giây khi hôm nay nằm trong khoảng ngày của giải (`table-board-tab.tsx`), không chỉ khi session là hôm nay. Nhờ vậy trọng tài gán từ máy khác hiện ra. Số phút "Chậm" tính lại mỗi lần đọc, kể cả khi dữ liệu không đổi.
+- Modal "Phân trọng tài" (`table-umpire-modal.tsx`) chọn một người cho bàn. Ghi chú trong modal: áp dụng cho các trận chưa chốt của bàn trong buổi, kể cả trận xếp vào sau; trận đã đổi trọng tài riêng giữ nguyên. Trùng người đang làm bàn khác: hiện lỗi `UMPIRE_ALREADY_AT_TABLE`.
 - Thẻ có liên kết mở trận tại `/results` để nhập tỷ số.
 
 ## Màu theo nội dung

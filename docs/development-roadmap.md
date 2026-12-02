@@ -15,6 +15,8 @@
 > Bổ sung 2026-11-28: tài khoản người xem (public-account MVP) đã có trong working tree, chưa commit và chưa deploy; xem [mục riêng](#tài-khoản-người-xem-public-account-mvp).
 > Bổ sung 2026-11-27: API ngày xếp hạng/đồng hồ nghiệp vụ admin, E2 mobile import, E4 tracker, màu nội dung, `/search`, runner và scheduler H/L5 đã kiểm theo phạm vi; desktop/mobile mới đều đủ 8 bước/60 refresh, cleanup sạch. Debt plan 7/9, redesign 158/160; E/F rộng và C11 ảnh/review cuối còn mở. Default hồ sơ mới ẩn có API61/worker46/browser22; mobile trên default mới, desktop trước đó. G1/G2 cơ chế/consent quy trình đã duyệt, còn bảng điểm thật và bằng chứng từng VĐV; S1/S2/T2/staging vẫn mở. [Plan](../plans/261127-debt-closure/plan.md), [full flow](../plans/reports/tester-261127-admin-full-flow-continuation.md).
 
+> Bổ sung 2026-12-02 (W6 officials, plan 261130, phase 30a–30f): đã commit và có trên `main`: 30a schema, vai trò, phạm vi và contract, migration `20261203090000_add_match_officials` (`296828f`, `8250d27`); 30b API lookup, phân trọng tài, trường trên view trận (`9e64590`); 30c quyền ghi của trọng tài, quyền tổng trọng tài, theo dõi sửa tỷ số (`be52076`, `bc4a679`); 30d admin tài khoản, phân trọng tài theo bàn, phiếu in (`e96788c`); 30e admin nhập tỷ số của trọng tài, trường trọng tài trong drawer (`21814a5`); 30f tổng trọng tài trên site công khai (`1fe17e9`). Sáu phase W6 đã có trên `main`. **Cổng hồi quy W6 đang chạy, chưa có kết quả xanh.** Việc còn mở: mục 12 trong [Việc kế tiếp](#việc-kế-tiếp). Chi tiết: [changelog 2026-12-02](./project-changelog.md).
+
 ## Trạng thái phase
 
 | Phase | Nội dung | Trạng thái (2026-11-20) | Ghi chú |
@@ -146,6 +148,11 @@ Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.
    - W8: `DrawParamsError` trả chi tiết có cấu trúc (`groups`) thay vì đọc thông báo tiếng Anh; thống nhất thứ tự khóa theo mục trên.
    - `pnpm --filter @kamito/client test:print` đã sửa trong `0289ca3` (lỗi từ W3). Lệnh này vẫn không nằm trong CI.
 
+12. **W6 officials (plan 261130, nhóm U–W), việc còn mở:**
+   - Cổng hồi quy W6 đang chạy, chưa có kết quả xanh. Trước deploy: migration ngoài giờ thi đấu, `lock_timeout`, bước 0 rollback chỉ cần khi lùi code ([architecture-data-and-media](./architecture-data-and-media.md#migration-w6-2026-12-02)).
+   - Tạo tài khoản trọng tài trong 24 giờ sau khi cấp mật khẩu tạm (hạn mặc định của `auth.tempPassword.ttlHours`).
+   - Giới hạn đã biết, [auth-and-rbac](./auth-and-rbac.md#giới-hạn-đã-biết): dashboard "trận chờ xử lý" không lọc theo trọng tài; chưa có cột trọng tài trong xuất lịch và kết quả; chưa có gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ).   - Chốt `NORMAL` của trọng tài không đòi trận `LIVE` (theo code). Yêu cầu của phase 30c chỉ đòi `LIVE` cho `RETIRED`. Cần chủ repo xác nhận hành vi này.
+
 ## Hướng mở rộng sau phạm vi hiện tại
 
 > Ghi nhận 2026-11-25. Chưa lập plan, chưa ước lượng công, chưa xếp thứ tự ưu tiên. Nguồn: đối chiếu `docs/Mô tả tính năng QL Thể thao.docx` với code tại ngày ghi nhận. Phép đối chiếu dò theo schema Prisma, danh sách module và grep, chưa đọc từng service.
@@ -156,12 +163,12 @@ Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.
 
 | Nhóm | File mô tả yêu cầu | Code tại 2026-11-25 |
 |---|---|---|
-| Tài khoản người chơi | Một tài khoản nhiều vai trò (VĐV, BTC, trọng tài, host, chủ CLB); hồ sơ, khu vực, bộ môn yêu thích | Chỉ có `ADMIN` và `RESULTS_OPERATOR` (`packages/db/prisma/schema/auth.prisma`) cho quản trị. Từ 2026-11-28 có tài khoản người xem (email, xác minh, đặt lại mật khẩu; không vai trò, không liên kết VĐV, xem [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public)). Hồ sơ VĐV và vai trò VĐV, BTC, trọng tài chưa có |
+| Tài khoản người chơi | Một tài khoản nhiều vai trò (VĐV, BTC, trọng tài, host, chủ CLB); hồ sơ, khu vực, bộ môn yêu thích | Bốn vai trò quản trị: `ADMIN`, `RESULTS_OPERATOR`, `UMPIRE`, `CHIEF_REFEREE` (W6, `packages/db/prisma/schema/auth.prisma`). Vai trò trọng tài không phải một tài khoản đa vai trò của người chơi. Từ 2026-11-28 có tài khoản người xem (email, xác minh, đặt lại mật khẩu; không vai trò, không liên kết VĐV, xem [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public)). Hồ sơ VĐV và vai trò VĐV, BTC, trọng tài chưa có |
 | Đăng ký giải | VĐV tự đăng ký bằng form động, BTC duyệt hoặc từ chối | Đăng ký trực tuyến theo nội dung, cửa sổ theo giờ giải, BTC duyệt hoặc từ chối đã có trong working tree (phase 16, chưa deploy). Chưa có form động. Entry vẫn do admin nhập hoặc import; `EntryStatus` chỉ có `CONFIRMED`, `WITHDRAWN` |
 | Thanh toán | Chuyển khoản thủ công, upload biên lai, BTC xác nhận, tự hủy slot quá hạn, đánh dấu chờ hoàn tiền | Chưa có bảng nào |
 | Check-in | Mỗi VĐV một mã QR cho một giải, quét hợp lệ một lần | Chưa có |
 | Duyệt giải | BTC tạo giải → chờ admin duyệt → active hoặc denied | `PublishStatus` chỉ có `DRAFT`, `PUBLISHED` |
-| Trọng tài | Mời trọng tài, phân trọng tài và sân cho từng trận, trọng tài sân xác nhận điểm, trọng tài trưởng sửa điểm khi khiếu nại | Chưa có vai trò trọng tài; sửa và mở lại tỷ số đã có cho `ADMIN` và `RESULTS_OPERATOR` |
+| Trọng tài | Mời trọng tài, phân trọng tài và sân cho từng trận, trọng tài sân xác nhận điểm, trọng tài trưởng sửa điểm khi khiếu nại | Có từ W6 (2026-12-02, trên `main`, cổng đang chạy): vai trò `UMPIRE` (chỉ ghi trận được phân, không xử thắng hay truất quyền) và `CHIEF_REFEREE` (mở lại không cưỡng chế, phân trọng tài). Phân trọng tài theo bàn và theo trận, trọng tài đóng băng khi chốt. Trọng tài xác nhận điểm có, nhưng chỉ cho trận được phân. Tổng trọng tài sửa tỷ số và mở lại không cưỡng chế. Chưa có: mời trọng tài qua thư (admin tạo tài khoản), gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ). Xem [auth-and-rbac](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6) |
 | Thể thức | Nhất-nhì-ba mỗi bảng hoặc thành tích tốt nhất; tranh hạng Ba; Max Point; đồng đội MLP | Trên `main` từ W5 (2026-12-02): `advancePerGroup` 1–4, suất tốt nhất (`bestPlacedCount`) trong engine, API và admin, trận tranh hạng Ba (engine, API, admin). Site công khai có bảng suất tốt nhất và trận 3P trong nhánh (P27e, `0289ca3`). Max Point: chưa thấy trong code. Đồng đội chưa có (ghi chú "TEAM is added later" trong `players-and-entries.prisma`) |
 | Nhiều bộ môn | Lọc và gợi ý theo bộ môn | Schema không có khái niệm bộ môn thể thao; `Discipline` là nội dung thi đấu (đơn, đôi, giới tính) |
 | Trận giao hữu | Host tạo trận, duyệt VĐV, thu phí, nhập kết quả | Chưa có |

@@ -3,6 +3,33 @@
 > Cập nhật: 2026-12-02. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-02 — W6 officials: trọng tài, tổng trọng tài, phân trọng tài, sửa tỷ số, tổng trọng tài trên site (30a–30f); đủ sáu phase trên `main` (đã commit, cổng W6 đang chạy, chưa xanh)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `296828f` và `8250d27` (30a), `9e64590` (30b), `be52076` và `bc4a679` (30c), `e96788c` (30d), `21814a5` (30e), `1fe17e9` (30f). **Cổng hồi quy W6 đang chạy, chưa có kết quả xanh.**
+
+### Thêm
+- Hai vai trò `UMPIRE` ("Trọng tài") và `CHIEF_REFEREE` ("Tổng trọng tài"), resource `officials` (30a). Lý do có vai trò riêng: [auth-and-rbac](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6).
+- Phân trọng tài theo bàn trong buổi và theo trận, `GET /admin/officials` không trả e-mail (30b).
+- Trọng tài chỉ ghi trận được phân. Chốt `NORMAL` hoặc `RETIRED` đóng băng trọng tài. Ghi `amendedAt` và `amendedById` khi sửa tỷ số. Tổng trọng tài được mở lại không cưỡng chế và phân trọng tài (30c).
+- Admin: nhãn vai trò và trợ giúp ở `/users`; trường "Tổng trọng tài" của giải; nút "Phân trọng tài" trên thẻ Bàn; ô "Trọng tài" và dòng "Sửa lúc … bởi …" trong drawer; trọng tài nhập và chốt tỷ số; dòng "Trọng tài" trên phiếu in (30d, 30e). Chi tiết: [scheduling](./scheduling.md#tab-bàn-của-hub-giải), [match-results](./match-results.md#trọng-tài-w6).
+- Site công khai: tổng trọng tài trong khối thông tin giải, chỉ có tên (30f). Chi tiết: [public-site](./public-site.md#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f).
+
+### Đổi
+- Ghi chú trong `permissions.ts` về vai trò mới được sửa. Vai trò chỉ thêm khi quyền thật sự khác.
+- Mở lại không còn là đặc quyền ADMIN: tổng trọng tài mở lại được khi không cưỡng chế. Cưỡng chế vẫn chỉ ADMIN.
+- Mở lại xóa trọng tài đóng băng và dấu sửa đổi, nên trận theo lại bàn.
+
+### Breaking và lưu ý
+- Một migration: `20261203090000_add_match_officials` (chỉ thêm). Chạy ngoài giờ thi đấu, đặt `lock_timeout`, chạy trước api. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-w6-2026-12-02).
+- Trước khi lùi code, chạy bước 0 của rollback: tài khoản có vai trò mới không đọc được bằng code cũ. Bước 0 trong comment migration rộng hơn mức cần thiết; bản thu hẹp trong tài liệu chưa chạy thử.
+- Trọng tài chốt `WALKOVER` hoặc `DISQUALIFIED` bị từ chối. Trận đã chốt không đổi trọng tài riêng.
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main`. Báo cáo review 30a–30e và kiểm UI 30d–30e nằm trong `plans/261130-0948-match-day-hardening-and-feature-program/reports/`.
+- Review 30e yêu cầu sửa một mục Critical và hai Important (drawer cũ sau khi đổi trọng tài, trận RETIRED khi chưa đấu, nhãn). Các mục đó đã có trên `main` theo code.
+- Chưa kiểm: cổng W6 (test và rehearsal), trình duyệt với API thật ở 1024 px.
+- Giới hạn đã biết: [auth-and-rbac, Giới hạn đã biết](./auth-and-rbac.md#giới-hạn-đã-biết).
+
 ## 2026-12-02 — W5 thể thức nhóm T: bảng suất tốt nhất và trận 3P trên site (27e); đủ 10 phase W5 trên `main` (đã commit, cổng hồi quy đang chạy)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `0289ca3` (27e), `7fb5a7c` (nhãn audit), kế hoạch `566d769`. Mười phase W5 đã có trên `main`: 27a `6b141bf`, 27b `1105e7d`, 28a `655f7e8` và `0c56896`, 29a `9d4e612`, 27c `64c106c`, 29c `d77c5ae`, 28b `c917632`, 29b `e604a0f`, 27d `6c76b62`, 27e `0289ca3`. **Cổng hồi quy W5 đang chạy, chưa có kết quả xanh.**

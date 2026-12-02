@@ -79,7 +79,7 @@ Index: `(entity, entityId)` và `(actorId, createdAt)`.
 
 | Bảng | Cột riêng của dự án | Ghi chú |
 |---|---|---|
-| `User` | `role` (enum `UserRole`: `ADMIN`, `RESULTS_OPERATOR`, mặc định `RESULTS_OPERATOR`), `isActive` (mặc định true), `mustChangePassword`, `tempPasswordExpiresAt`, `lastLoginAt` | Index `(role, isActive)`. Sign-up tắt, không có tài khoản mặc định trong code |
+| `User` | `role` (enum `UserRole`: `ADMIN`, `RESULTS_OPERATOR`, `UMPIRE`, `CHIEF_REFEREE` từ W6; mặc định `RESULTS_OPERATOR`), `isActive` (mặc định true), `mustChangePassword`, `tempPasswordExpiresAt`, `lastLoginAt` | Index `(role, isActive)`. Sign-up tắt, không có tài khoản mặc định trong code |
 | `Session` | `lastSeenAt`, `stepUpAt` | Index `userId`. Hết hạn tuyệt đối và idle do api kiểm, không do Better Auth |
 | `Account` | `password` (scrypt, không bao giờ trả ra API) | Provider `credential`. Index `userId` |
 | `Verification` | — | Shape bắt buộc của Better Auth, dự án chưa dùng |
@@ -274,3 +274,59 @@ DROP TYPE "PositionSource_old";
 
   Cuối cùng xóa dòng `20261202150000_add_knockout_formats` trong `_prisma_migrations`.
 - **Lưu ý:** trận vòng `3P` đã sinh vẫn còn sau khi bỏ cột `loserNextMatchId`, và code cũ đọc chúng sai. Chỉ rollback khi chưa có nhánh nào sinh trận 3P hoặc ô suất tốt nhất.
+
+## Migration W6 (2026-12-02)
+
+Một migration, chỉ thêm (không đổi dữ liệu cũ): `20261203090000_add_match_officials` (phase 30a). Nghiệp vụ: [auth-and-rbac](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6), [match-results](./match-results.md#trọng-tài-w6), [scheduling](./scheduling.md#trọng-tài-theo-bàn).
+
+| Thay đổi | Chi tiết |
+|---|---|
+| Enum `UserRole` | `ADD VALUE 'UMPIRE'`, `ADD VALUE 'CHIEF_REFEREE'`. Migration không dùng hai giá trị này trong cùng transaction (PostgreSQL không cho dùng giá trị enum vừa thêm) |
+| `Event` | cột `chiefRefereeName TEXT` (nullable), tên tổng trọng tài hiển thị công khai |
+| `EventSessionTable` | cột `umpireUserId TEXT` (nullable), FK tới `User.id` `ON DELETE SET NULL`. Unique `(sessionId, umpireUserId)` (nhiều bàn chưa gán vẫn được, vì NULL không trùng nhau). Index `EventSessionTable_umpireUserId_idx` |
+| `Match` | cột `umpireUserId TEXT` (nullable), FK tới `User.id` `ON DELETE SET NULL`, index `Match_umpireUserId_idx`. Cột `amendedAt TIMESTAMP(3)` và `amendedById TEXT`, không có FK (giống `officialById`) |
+
+- **Thời điểm:** chạy ngoài giờ thi đấu, và đặt `lock_timeout` ngắn cho phiên chạy migration. Khuyến nghị của planner, không nằm trong file migration. Migration thêm FK và index trên `Match` và `EventSessionTable`, nên các lệnh này giữ khóa ngắn trên hai bảng.
+- **Thứ tự deploy:** migration trước, rồi api và worker (code mới đọc các cột mới), rồi client và admin.
+- **Tài khoản trọng tài:** tạo trong vòng 24 giờ sau khi đưa mật khẩu tạm. Hạn mặc định `auth.tempPassword.ttlHours` là 24 giờ, quá hạn thì cấp lại.
+- **Kiểm chứng:** reviewer của phase 30a đã kiểm migration và rollback trong sentinel transaction. Bản rollback dưới đây (bước 0 theo phạm vi tài khoản được chuyển) chưa được chạy thử. Gate W6 chạy rehearsal trên DB `_test` riêng.
+
+### Rollback
+
+Chạy trong một transaction. Chỉ chạy khi cần lùi code.
+
+**Bước 0 (bắt buộc trước khi lùi code).** Code cũ không đọc được hai giá trị enum mới. Bước này hạ các tài khoản `UMPIRE` và `CHIEF_REFEREE` xuống `RESULTS_OPERATOR` đã khóa, và thu hồi phiên của đúng các tài khoản đó. Một câu lệnh, nên danh sách người được chuyển được chốt trong cùng lệnh:
+
+```sql
+WITH converted AS (
+  UPDATE "User" SET "role" = 'RESULTS_OPERATOR', "isActive" = false
+  WHERE "role" IN ('UMPIRE', 'CHIEF_REFEREE')
+  RETURNING "id"
+)
+DELETE FROM "Session" WHERE "userId" IN (SELECT "id" FROM converted);
+```
+
+Lưu ý: comment trong file migration ghi bước 0 rộng hơn (`DELETE FROM "Session" WHERE "userId" IN (SELECT "id" FROM "User" WHERE "isActive" = false)`). Bản đó thu hồi phiên của mọi tài khoản đã khóa từ trước W6, không chỉ các tài khoản được chuyển. File migration không được sửa vì sẽ đổi checksum của migration đã áp dụng. Bản thu hẹp trên là bản tài liệu này khuyến nghị. Gate W6 đã chạy rehearsal bằng SQL gốc trong comment, trên `kamito_tt_w1p30r_test`. Bản thu hẹp chưa chạy thử.
+
+Các bước còn lại:
+
+```sql
+ALTER TABLE "Match" DROP CONSTRAINT "Match_umpireUserId_fkey";
+DROP INDEX "Match_umpireUserId_idx";
+ALTER TABLE "Match" DROP COLUMN "umpireUserId", DROP COLUMN "amendedAt", DROP COLUMN "amendedById";
+ALTER TABLE "EventSessionTable" DROP CONSTRAINT "EventSessionTable_umpireUserId_fkey";
+DROP INDEX "EventSessionTable_sessionId_umpireUserId_key";
+DROP INDEX "EventSessionTable_umpireUserId_idx";
+ALTER TABLE "EventSessionTable" DROP COLUMN "umpireUserId";
+ALTER TABLE "Event" DROP COLUMN "chiefRefereeName";
+ALTER TYPE "UserRole" RENAME TO "UserRole_old";
+CREATE TYPE "UserRole" AS ENUM ('ADMIN', 'RESULTS_OPERATOR');
+ALTER TABLE "User" ALTER COLUMN "role" DROP DEFAULT, ALTER COLUMN "role" TYPE "UserRole" USING "role"::text::"UserRole", ALTER COLUMN "role" SET DEFAULT 'RESULTS_OPERATOR';
+DROP TYPE "UserRole_old";
+DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261203090000_add_match_officials';
+```
+
+Sau đó mới triển khai code cũ.
+
+- **Giới hạn khi lùi code:** cột mới bị bỏ kéo theo mất trọng tài theo bàn và theo trận, và mất `amendedAt`/`amendedById`. Nhật ký thao tác (`session.umpire.set`, `match.umpire.set`) vẫn còn.
+- **Trước bước 0 không lùi code:** code cũ không đọc được tài khoản có vai trò mới. Cột mới thì code cũ bỏ qua được, nên chỉ riêng việc thêm cột không chặn lùi code.

@@ -15,6 +15,7 @@
 - [Chốt kết quả](#chốt-kết-quả)
 - [Sửa tỷ số đã chốt](#sửa-tỷ-số-đã-chốt)
 - [Mở lại trận](#mở-lại-trận)
+- [Trọng tài (W6)](#trọng-tài-w6)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Revalidate cache công khai](#revalidate-cache-công-khai)
 - [Màn hình nhập tỷ số](#màn-hình-nhập-tỷ-số)
@@ -83,10 +84,14 @@ Chi tiết body:
 
 Quyền theo `PERMISSION_MATRIX` (`packages/shared/src/permissions.ts`):
 
-| Quyền | ADMIN | RESULTS_OPERATOR |
-|---|---|---|
-| `matches.list`, `read`, `update`, `confirm`, `amend` | có | có |
-| `matches.reopen` (xem trước, mở lại, cưỡng chế) | có | không |
+| Quyền | ADMIN | RESULTS_OPERATOR | UMPIRE | CHIEF_REFEREE |
+|---|---|---|---|---|
+| `matches.list`, `read`, `update`, `confirm` | có | có | có, chỉ trận được phân | có |
+| `matches.amend` (sửa tỷ số) | có | có | không | có |
+| `matches.reopen` (xem trước, mở lại) | có | không | không | có |
+| Cưỡng chế mở lại (`force`) | có | không | không | không |
+
+Trọng tài (`UMPIRE`) chỉ ghi được trận mình được phân, và không xử thắng hay truất quyền. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6) và [Trọng tài (W6)](#trọng-tài-w6).
 
 Route `reopen` có `@RequireStepUp()`: người dùng phải nhập lại mật khẩu trong `auth.stepUp.ttlMinutes` (mặc định 5 phút). Xem [auth-and-rbac](./auth-and-rbac.md#mật-khẩu-tạm-đổi-mật-khẩu-step-up).
 
@@ -119,6 +124,8 @@ Mã trong `issues[].code` (422 `SCORE_INVALID`): `GAME_SCORE_INVALID`, `GAME_NOT
 - **`un-start`** (`match-progress.service.ts`): dùng để hoàn tác khi bấm nhầm. Xóa mọi ván đã lưu, đặt `SCHEDULED`, xóa `startedAt`, tăng `version`, ghi audit `match.unStart` với ván cũ trong `before`.
 - **`save-progress`**: thay toàn bộ ván của trận bằng danh sách gửi lên, tăng `version`, ghi audit `match.saveProgress` (ván cũ và mới). Dùng để không mất tỷ số đang nhập khi tải lại trang. Trận `SCHEDULED` có ít nhất một ván được tự bắt đầu trong cùng transaction: đặt `LIVE`, ghi `startedAt`, ghi audit `match.start` (`via: saveProgress`), rồi `match.saveProgress`; chỉ tăng `version` một lần. Trận thiếu một bên hoặc walkover treo trả `MATCH_NOT_READY` và không lưu gì. Danh sách ván rỗng không bao giờ bắt đầu trận.
 
+Với trọng tài, ba thao tác này (và `un-start`) kiểm trong khóa ghi rằng trận là của mình (`assertMayWrite`). Trận khác trả 403 `MATCH_NOT_ASSIGNED`.
+
 Ba thao tác này không đổi kết quả và không đẩy người thắng. Chúng gửi tag cache của trận và `results-strip`, nên dải kết quả trên site làm mới cùng lúc (W3, P16; trước đó không gửi). Lưu tạm không ghi `games1` và `games2`; trên site, tổng ván của trận `LIVE` được tính từ ván đã lưu ([public-site](./public-site.md#tổng-số-ván-trên-site-nhóm-c)). Tag gửi đi: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
 
 Cảnh báo khi trận bắt đầu (mục sau) không chặn thao tác và không đổi trạng thái.
@@ -141,8 +148,8 @@ Khi trận chuyển sang `LIVE` (`start`, hoặc `save-progress` tự bắt đ�
 
 `POST /matches/:id/confirm`, trong một transaction:
 1. Khóa trận và kiểm `expectedVersion` ([Khóa và đồng thời](#khóa-và-đồng-thời)).
-2. Kiểm trạng thái và điều kiện (`assertReady`), rồi `validateMatchScore` với thể thức đang áp dụng.
-3. Xóa ván cũ, ghi ván mới. Cập nhật trận: `resultType`, `winnerSide`, `games1`, `games2`, `status = OFFICIAL`, `officialAt`, `officialById`, `version + 1`. `startedAt` giữ nguyên. Nếu chưa có thì gán thời điểm chốt.
+2. Kiểm phạm vi trọng tài (`assertMayWrite`) và loại kết quả (`RESULT_TYPE_NOT_ALLOWED`), rồi trạng thái và điều kiện (`assertReady`). `RETIRED` của trọng tài cần trận `LIVE` và có điểm (`RETIRED_NEEDS_PLAY`). Sau đó `validateMatchScore` với thể thức đang áp dụng.
+3. Xóa ván cũ, ghi ván mới. Cập nhật trận: `resultType`, `winnerSide`, `games1`, `games2`, `status = OFFICIAL`, `officialAt`, `officialById`, `version + 1`. `startedAt` giữ nguyên. Nếu chưa có thì gán thời điểm chốt. Với `NORMAL` và `RETIRED`, trọng tài hiệu lực được đóng băng vào `umpireUserId` (xem [Trọng tài (W6)](#trọng-tài-w6)). `WALKOVER` và `DISQUALIFIED` không ghi trường này.
 4. Trận loại trực tiếp: đẩy người thắng vào trận kế (`advanceWinner`, `bracket-advance.ts`). Nếu trận kế đang treo, `settleDeferredWalkover` chạy và có thể lan tiếp. Ô trận kế đã có VĐV khác → 409 `ADVANCEMENT_CONFLICT`.
 5. Trận vòng bảng: tính lại bảng xếp hạng (`GroupStandingsService.recompute`, tăng `Group.version`).
 6. Ghi audit `match.confirm` (trước và sau).
@@ -155,11 +162,12 @@ Khi trận chuyển sang `LIVE` (`start`, hoặc `save-progress` tự bắt đ�
 - Tỷ số mới phải qua `validateMatchScore` với cùng `resultType`.
 - Xóa ván cũ, ghi ván mới, cập nhật `games1`, `games2`, `version + 1`.
 - Trận bảng: tính lại bảng xếp hạng. Nếu thứ hạng của bảng đã được xếp vào nhánh chính đổi thì trả 409 `AMEND_CHANGES_PLACED_RANKS`. Khi đó phải mở lại trận.
+- Ghi `amendedAt` và `amendedById` (người sửa gần nhất). `officialAt` và `officialById` không đổi. Trên màn nhập tỷ số, dòng "Sửa lúc 15:10 bởi Hà" hiện bên cạnh dòng "Chốt lúc … bởi …" (xem [Màn hình nhập tỷ số](#màn-hình-nhập-tỷ-số)).
 - Ghi audit `match.amend` kèm lý do.
 
 ## Mở lại trận
 
-Mở lại là thao tác nặng nhất của phase 07. Nó xóa kết quả của trận và gỡ những chỗ mà người thắng đã được đưa tới. Chỉ ADMIN dùng được.
+Mở lại là thao tác nặng nhất của phase 07. Nó xóa kết quả của trận và gỡ những chỗ mà người thắng đã được đưa tới. Cần `matches.reopen` (ADMIN và tổng trọng tài) cùng step-up. Chỉ ADMIN được cưỡng chế.
 
 ### Ảnh hưởng
 
@@ -185,9 +193,9 @@ Với trận bảng, mở lại gỡ **mọi** suất của bảng đó khỏi n
    - Khóa mọi nhánh của nội dung rồi mới khóa trận (xem [Khóa và đồng thời](#khóa-và-đồng-thời)). Kiểm `expectedVersion`.
    - Tính lại ảnh hưởng dưới khóa. Nếu có ô bị chặn mà không có `force` → 409 `REOPEN_BLOCKED` kèm `preview` mới.
    - Nếu có `force`: danh sách trận bị chặn đã xem trước (`expectedBlockingIds`) phải khớp đúng danh sách hiện tại. Lệch → 409 `REOPEN_IMPACT_CHANGED` kèm `preview` mới. Người xem phải xác nhận lại.
-   - `force` từ người không phải ADMIN → 403 `FORCE_REOPEN_ADMIN_ONLY`. Lớp này dự phòng: `RESULTS_OPERATOR` không có quyền `matches.reopen` nên bị chặn trước đó bởi guard quyền.
+   - `force` từ người không phải ADMIN → 403 `FORCE_REOPEN_ADMIN_ONLY` (`canForceReopen`). Tổng trọng tài có `matches.reopen` nên lớp này là chốt thật cho họ. `RESULTS_OPERATOR` và `UMPIRE` bị guard quyền chặn trước đó.
    - Áp dụng các ô (`reopen-apply.ts`): mọi ô bỏ VĐV khỏi ô và trả ô về nguồn đang chờ (trận nguồn `WINNER_OF`, người thua bán kết `LOSER_OF`, hoặc suất vòng loại, vị trí bảng và suất tốt nhất `BEST_PLACED`). Ô `REVERT_AUTO` của walkover tự động chuyển về `SCHEDULED`. Ô `RESET_RESULT` (chỉ khi `force`) xóa ván và kết quả, xóa cả `startedAt`, và đưa trận về `SCHEDULED`.
-   - Trận được mở lại: `status = LIVE`, xóa `resultType`, `winnerSide`, `games1`, `games2`, `officialAt`, `officialById`, tăng `version`. Trận vẫn giữ `startedAt`.
+   - Trận được mở lại: `status = LIVE`, xóa `resultType`, `winnerSide`, `games1`, `games2`, `officialAt`, `officialById`, `amendedAt`, `amendedById`, và `umpireUserId` (trọng tài đóng băng bị bỏ, trận theo lại bàn), tăng `version`. Trận vẫn giữ `startedAt`.
    - Trận bảng: tính lại bảng xếp hạng.
    - Ghi audit: `match.reopen` (hoặc `match.forceReopen` khi có cưỡng chế) cho trận gốc, kèm `preview` và danh sách ô đã reset. Mỗi trận bị reset ghi thêm `match.resetByReopen`.
    - Sau commit: gửi tag cho trận gốc và các trận bị chạm tới.
@@ -199,6 +207,32 @@ Response: `{data: <chi tiết trận>, impact: <preview đã áp dụng>, warnin
 - Không mở lại được trận walkover do hệ thống tự xử (không có `officialById`). Kết quả đó đi theo việc VĐV rút, xem [draws-and-groups](./draws-and-groups.md#walkover-treo).
 - Sau mở lại, trận ở `LIVE` chứ không ở `SCHEDULED`. Người xếp phải chốt hoặc `un-start` nếu cần.
 - Trận được mở lại giữ nguyên `startedAt` và ô lịch. Trận bị reset do cưỡng chế mất `startedAt` nhưng giữ ô lịch. Lịch chỉ đổi khi người xếp thao tác (xem [scheduling](./scheduling.md)).
+
+## Trọng tài (W6)
+
+Trọng tài (`UMPIRE`) và phạm vi ghi của họ: [auth-and-rbac](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6). Phần này mô tả trọng tài được lưu và tính ra thế nào.
+
+| Lớp | Lưu ở | Ai đặt | Hiệu lực |
+|---|---|---|---|
+| Trọng tài của bàn trong buổi | `EventSessionTable.umpireUserId` | `PUT …/sessions/:sessionId/tables/:tableId/umpire` (`officials.update`) | Mọi trận chưa chốt của bàn đó trong buổi, kể cả trận xếp sau |
+| Trọng tài riêng của trận | `Match.umpireUserId` | `PUT /admin/matches/:id/umpire` (`officials.update`) | Thắng trọng tài của bàn. `{userId: null}` trả trận về bàn |
+| Trọng tài đóng băng | `Match.umpireUserId` | Tự động khi chốt `NORMAL` hoặc `RETIRED` | Giữ đến khi mở lại |
+
+Thứ tự tính trọng tài hiệu lực (`effective-umpire.ts`):
+1. Trọng tài riêng của trận, nếu có.
+2. Nếu không và trận chưa `OFFICIAL`: trọng tài của bàn trong buổi.
+3. Trận `OFFICIAL` không có trọng tài riêng: không có trọng tài. Không kế thừa bàn.
+
+Quy tắc:
+- Một người chỉ làm trọng tài một bàn trong một buổi. Trùng → 409 `UMPIRE_ALREADY_AT_TABLE`. Ràng buộc duy nhất `(sessionId, umpireUserId)` là chốt cuối cho hai thao tác đồng thời.
+- Người không tồn tại, đã khóa hay `userId` sai định dạng → 422 `OFFICIAL_INACTIVE`.
+- Trận đã chốt không đổi trọng tài riêng: 409 `MATCH_STATE_INVALID` ("Trận đã chốt kết quả, không đổi trọng tài"). Trận hủy hoặc BYE không có trọng tài để chỉ định: 422 `MATCH_STATE_INVALID`.
+- Gán trọng tài không đổi `Match.version`, nên người đang nhập tỷ số không bị báo xung đột. Không gửi tag cache công khai, vì trọng tài không hiện ra site công khai.
+- Chốt `NORMAL` hoặc `RETIRED` ghi `umpireUserId` = trọng tài hiệu lực lúc chốt (với trọng tài đang chốt là chính họ). Có thể là `null` nếu chưa phân ai. `WALKOVER` và `DISQUALIFIED` không ghi trường này, nên trọng tài riêng đã đặt (nếu có) vẫn còn trên trận.
+- Mở lại luôn xóa `umpireUserId`. Trận theo lại bàn, và tổng trọng tài đặt lại trọng tài riêng nếu cần.
+- `officialById` không liên quan đến trọng tài. Vẫn là người chốt. `null` nghĩa là walkover do hệ thống tự xử, nên không mở lại được.
+
+Nguồn: `packages/db/prisma/migrations/20261203090000_add_match_officials/`, `apps/api/src/modules/officials/` (`umpire-assignment.service.ts`, `effective-umpire.ts`), `apps/api/src/modules/match-results/match-write-scope.ts`.
 
 ## Khóa và đồng thời
 
@@ -245,8 +279,11 @@ Route `/results` trong admin, cần quyền `matches.list`. Mục menu "Nhập t
 - **Tự làm mới 15 giây**: khi giải đang diễn ra (`ONGOING`), danh sách đọc lại mỗi 15 giây (`RESULTS_REFRESH_MS`, `results-list-order.ts`) và khi quay lại tab. Giải khác không tự làm mới. Yêu cầu nền gửi header `x-kamito-background`, nên không gia hạn phiên ([code-standards](./code-standards.md#theo-dõi-lỗi-và-job-nhóm-d-e)). Khi phiên hết, việc làm mới dừng và yêu cầu đăng nhập lại.
 - **Drawer nhập ván** (`match-score-drawer.tsx`): nút "Bắt đầu" (hành động chính của trận `SCHEDULED`), "Hủy bắt đầu" (`un-start`), "Lưu tạm" (`save-progress`), "Chốt kết quả" (`confirm`, sau hộp xác nhận). Ván đầu được lưu cũng bắt đầu trận. Khi 409 `MATCH_VERSION_CONFLICT`, drawer hiện panel so bản đã lưu với bản đang nhập ([xung đột](#nhập-trên-điện-thoại-và-xung-đột)). Các lỗi khác hiện trong drawer kèm nút "Tải lại". Trên điện thoại, drawer là một dòng mỗi ván ([nhập trên điện thoại](#nhập-trên-điện-thoại-và-xung-đột)).
 - **Sửa tỷ số** (`amend-scores-modal.tsx`): chỉ hiện cho trận đã chốt. Lý do bắt buộc.
-- **Mở lại** (`reopen-preview-modal.tsx`): hiện xem trước các ô bị ảnh hưởng và ô bị chặn. Chỉ ADMIN. Cưỡng chế có thêm bước xác nhận. Step-up hiện trên dialog.
-- **Không đến / Bỏ cuộc** (`match-abandon-modal.tsx`): chọn `WALKOVER`, `RETIRED` hoặc `DISQUALIFIED`. Lỗi hiện ngay trong modal.
+- **Mở lại** (`reopen-preview-modal.tsx`): hiện xem trước các ô bị ảnh hưởng và ô bị chặn. ADMIN và tổng trọng tài; cưỡng chế chỉ ADMIN và có thêm bước xác nhận. Step-up hiện trên dialog. Khi tổng trọng tài bị chặn mà không có cưỡng chế, dialog ẩn ô lý do và chỉ còn "Hủy".
+- **Không đến / Bỏ cuộc** (`match-abandon-modal.tsx`): chọn `WALKOVER`, `RETIRED` hoặc `DISQUALIFIED`. Lỗi hiện ngay trong modal. Trọng tài chỉ thấy "Bỏ cuộc giữa trận" (`RETIRED`), và chỉ khi trận đang `LIVE` có điểm.
+- **Trọng tài** (`match-umpire-field.tsx`): ô "Trọng tài" trong drawer chỉ hiện cho người có `officials.update` (ADMIN, tổng trọng tài) và ẩn khi trận đã chốt. Ô hiện trọng tài riêng của trận. Khi trận theo bàn, placeholder là "Theo bàn: {tên}". Xóa lựa chọn trả trận về bàn, toast "Đã trả về trọng tài của bàn". Chọn người khác, toast "Đã phân trọng tài".
+- **Dòng thông tin trận** (`match-conflict-text.ts`): "Bàn T1 · 14:00 · Trọng tài Lan · Thắng 3/5 ván". Trọng tài đứng sau bàn và giờ. Không có lịch thì "Chưa xếp lịch". Dòng "Chốt lúc 14:05 bởi An" và "Sửa lúc 15:10 bởi Hà" nằm riêng, đều bỏ tên khi chưa có.
+- **Trọng tài đăng nhập**: danh sách chỉ có trận của mình. Ô lọc "Trọng tài" ẩn với `UMPIRE`. Khi trận không phải của mình, drawer chỉ đọc và có cảnh báo, không có nút "Bắt đầu" hay nhập ván. Khi danh sách trống, dòng chữ là "Chưa có trận nào được phân cho bạn" nếu đang ở mặc định (trạng thái "Chưa chốt", không lọc gì), còn lại "Không có trận nào cần bạn nhập". Vai trò khác thấy "Không có trận nào".
 
 Nguồn: `apps/admin/src/pages/results/` (`results-entry-page.tsx`, `match-score-drawer.tsx`, `match-action-bar.tsx`, `use-match-actions.ts`, `use-results-schedule-filter.ts`, `use-stored-status-filter.ts`, `match-draft-storage.ts`, `use-stored-score-draft.ts`, `use-auto-save-progress.ts`, `match-write-reconcile.ts`, `results-list-order.ts`, `use-results-list.ts`). API: `match-progress.service.ts`, `match-snapshot.ts` (`assertReady`).
 
@@ -307,7 +344,10 @@ Khi lưu bị 409 (`MATCH_VERSION_CONFLICT`), panel so hai bản:
 | `AMEND_CHANGES_PLACED_RANKS` | 409 | Sửa tỷ số làm đổi thứ hạng đã đưa vào nhánh. Dùng "Mở lại" |
 | `REOPEN_BLOCKED` | 409 | Có trận phía sau đã đấu, không có `force`. Kèm `preview` |
 | `REOPEN_IMPACT_CHANGED` | 409 | Danh sách ô bị chặn đổi từ lúc xem trước. Kèm `preview` mới |
-| `FORCE_REOPEN_ADMIN_ONLY` | 403 | `force` từ người không phải ADMIN (lớp dự phòng) |
+| `FORCE_REOPEN_ADMIN_ONLY` | 403 | `force` từ người không phải ADMIN. Tổng trọng tài gặp lỗi này khi cố cưỡng chế |
+| `MATCH_NOT_ASSIGNED` | 403 | Trọng tài ghi trận không được phân cho mình (W6) |
+| `RESULT_TYPE_NOT_ALLOWED` | 403 | Trọng tài chốt `WALKOVER` hoặc `DISQUALIFIED` (W6) |
+| `RETIRED_NEEDS_PLAY` | 422 | Trọng tài chốt `RETIRED` khi trận chưa `LIVE` có điểm (W6) |
 | `STEP_UP_REQUIRED` | 403 | `reopen` khi chưa nhập lại mật khẩu trong thời hạn |
 | `FORBIDDEN` | 403 | Thiếu quyền, ví dụ `RESULTS_OPERATOR` gọi `reopen` |
 | `ADVANCEMENT_CONFLICT` | 409 | Ô trận kế đã có VĐV khác |

@@ -23,6 +23,7 @@
 - [Trận kế tiếp và theo dõi VĐV (W3, P19)](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19)
 - [Tài khoản: trận của tôi và báo đổi lịch (W3, P20)](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20)
 - [Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e)
+- [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -585,6 +586,14 @@ Các khóa khác đang dùng: `groups.group` (“Bảng {code}”), `groups.qual
 - Điện thoại không có `?round=` thì vòng mặc định không tính trận 3P (M4). Người dùng vẫn chọn được chip 3P.
 - Chú thích “Bằng chỉ số, xếp bằng bốc thăm.” hiện khi có bất kỳ hòa nào được bốc (M9).
 - Chưa kiểm: nhánh 16 trận sau sửa vị trí 3P, nhánh nhiều phần có 3P, bàn phím, tương phản, giấy thật, nhánh điện thoại bằng tiếng Anh. Chi tiết ở [Việc còn mở](#việc-còn-mở).
+
+## Tổng trọng tài trong thông tin giải (W6, P30f)
+
+- Trường `Event.chiefRefereeName` (chữ tự do, do BTC nhập ở form giải, mục "Tổng trọng tài", không bắt buộc, hiện trên trang công khai).
+- Hiện trong khối thông tin nhanh của trang giải (`event-quick-info.tsx`), nhãn "Tổng trọng tài" (vi) và "Referee" (en). Chỉ hiện khi có tên. Để trống thì ẩn cả dòng.
+- Chỉ có tên. Không có e-mail, không có liên kết tài khoản. Không chọn từ danh sách người dùng.
+- Trọng tài (`UMPIRE`) không bao giờ hiện trên site công khai. Không module công khai nào đọc trường trọng tài của trận hay bàn.
+- Admin nhập ở form giải. Nguồn: `apps/api/src/modules/public-events/public-event-detail.query.ts`, `apps/client/src/components/events/event-quick-info.tsx`.
 
 ## Dữ liệu và cache
 

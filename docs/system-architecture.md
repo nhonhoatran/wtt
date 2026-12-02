@@ -264,6 +264,7 @@ Express (ngoài guard Nest): /api/v1/admin/queues (bull-board, kiểm lại các
 Quy tắc chung:
 - Ma trận quyền ở `@kamito/shared` dùng chung cho api và admin UI. Admin UI chỉ ẩn, api là nơi chặn.
 - Resource phase 04: `tournaments` (danh mục, địa điểm, giải, nội dung thi đấu) và `media`. `RESULTS_OPERATOR` chỉ có `tournaments` ở mức `list`, `read`. `media` chỉ ADMIN.
+- Vai trò W6: `UMPIRE` (trọng tài, chỉ ghi trận được phân) và `CHIEF_REFEREE` (tổng trọng tài, có mở lại không cưỡng chế và phân trọng tài), cùng resource `officials`. Chi tiết và ma trận: [auth-and-rbac, Trọng tài và tổng trọng tài (W6)](./auth-and-rbac.md#trọng-tài-và-tổng-trọng-tài-w6).
 - Vai trò, `isActive`, `mustChangePassword` đọc từ DB mỗi request. Đổi quyền có hiệu lực ngay, và thu hồi phiên khi đổi vai trò hoặc khóa.
 - Ngưỡng đăng nhập, khóa, phiên, mật khẩu, và các setting phase 04 nằm ở `/settings` (`AppSetting`). Env chỉ giữ secret (`AUTH_SECRET`), URL (`ADMIN_PUBLIC_URL` cho Origin), `TRUST_PROXY_HOPS`, và trần kỹ thuật (`UPLOAD_MAX_IMAGE_BYTES`).
 - Ghi audit cho mọi thay đổi user, setting, mật khẩu, phiên, danh mục, giải, nội dung thi đấu, và ảnh.
