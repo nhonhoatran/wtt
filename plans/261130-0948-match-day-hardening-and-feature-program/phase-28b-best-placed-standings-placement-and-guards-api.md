@@ -1,6 +1,6 @@
 # Phase 28b — API: best-placed standings, placement into the knockout, freeze guards, views (Group S)
 
-**Status: pending** · **Schema migration: no** (columns from P27a)
+**Status: completed** (c917632) · **Schema migration: no** (columns from P27a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-28b-best-placed-standings-placement-and-guards-api.md`
 Blocked by: P27c (R; generation writes `bestPlacedCount` and BEST_PLACED slots), P28a (Q). Parallel with: P29b (file-disjoint). Never run two API e2e suites at once (shared `_test` DB): coordinate with P29b.

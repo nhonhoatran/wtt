@@ -55,6 +55,10 @@ Notes for the docs pass after each group. The lead keeps it; claims are checked 
   - The GROUP wizard should hint when the 3P switch is on but the expected MAIN (G × N + M) is too small for a 3P match.
   - Read `bestPlacedCount` as `?? 0`; the summary carries null for none.
   - The wizard must send `bestPlacedCount` on regenerate.
+- **27d (from the P28b and P29b reviews):**
+  - Add an admin `WARNING_LABELS` entry for `FIRST_ROUND_REMATCH` in `apps/admin/src/api/write-warnings.ts`.
+  - Add the `ReopenCellView.via` `'LOSER'` value, with wording, to the admin match types and the reopen preview.
+- **W8 (from the P28b review M6):** placement locks MAIN then the groups, while reopen locks GROUP, then the groups, then MAIN. They can deadlock; this predates W5. Align the order.
 - **W8 (from the P27c review M2):** give `DrawParamsError` structured details (`groups`) instead of parsing its English message.
 - **28b (from P28a):**
   - Pass `allowExchange` only on a first placement, while no group slot is filled.
