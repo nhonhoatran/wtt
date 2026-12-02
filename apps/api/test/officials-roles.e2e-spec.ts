@@ -133,11 +133,11 @@ describe('officials roles, effective umpire and chief referee field (real Postgr
   it('chiefRefereeName: NFC-normalised, over-long, NUL and bidi override are refused or fixed', async () => {
     const eventUrl = `${API}/events/${sf.fx.eventId}`;
     const patch = (chiefRefereeName: string) => kit.write('patch', eventUrl, adminCookie, { chiefRefereeName });
-    const decomposed = await patch('Nguyễn').expect(200);
+    const decomposed = await patch('Nguye\u0302\u0303n').expect(200);
     expect(decomposed.body.data.chiefRefereeName).toBe('Nguyễn');
     const nul = await patch('Tr\u0000ng').expect(422);
     expect(nul.body.error.fields.chiefRefereeName).toBeTruthy();
-    const bidi = await patch('Tr‮ng').expect(422);
+    const bidi = await patch('Tr\u202eng').expect(422);
     expect(bidi.body.error.fields.chiefRefereeName).toBeTruthy();
     await patch('a'.repeat(201)).expect(422);
     expect((await kit.get(eventUrl, adminCookie).expect(200)).body.data.chiefRefereeName).toBe('Nguyễn');
