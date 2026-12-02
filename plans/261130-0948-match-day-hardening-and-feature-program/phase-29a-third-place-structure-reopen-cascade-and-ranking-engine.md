@@ -1,6 +1,6 @@
 # Phase 29a — Engine: third-place match structure, reopen loser cascade, ranking stage (Group Q)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (9d4e612) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-29a-third-place-structure-reopen-cascade-and-ranking-engine.md`
 Blocked by: P27a (P). Parallel with: P27b, P28a. Never edits `competition-engine/src/index.ts` (P28a): new code goes into already-exported files.

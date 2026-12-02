@@ -33,6 +33,18 @@ Notes for the docs pass after each group. The lead keeps it; claims are checked 
   - `components/matches/match-path.tsx:19` labels every source that is not GROUP_PLACE "Vòng loại". Map BEST_PLACED to the group stage, decide what LOSER_OF shows, and re-check the expected "Thua trận #n" line on the 3P page (P29c keeps 3P out of `rounds`; filled sides lose their source).
   - Read `thirdPlace` / `bestPlaced` as `?? null`, because the public Redis cache can serve pre-deploy payloads for one TTL.
 
+- **27c (from the P29a review M3):**
+  - Check the 3P shape before calling `addThirdPlaceMatch`: size ≥ 4, no BYE semifinal.
+  - Refuse with `THIRD_PLACE_TOO_SMALL` in Vietnamese, rather than mapping the engine's shared `CANNOT_PLACE`.
+  - `addThirdPlaceMatch` is generic and keeps `relaxed` for the audit.
+- **29b (from the P29a review):**
+  - `sourceAfterClear` (`reopen-apply.ts:63-70`) must restore `LOSER_OF {matchNo}` for `viaLoser` cells, not `WINNER_OF`.
+  - `ReopenCellView.via` shows loser cells as `'ADVANCE'`; add a value or wording for them.
+- **28b (from P28a):**
+  - Pass `allowExchange` only on a first placement, while no group slot is filled.
+  - Surface any leftover `firstRoundClashes` (M = 1 can be unfixable).
+  - `byLot` marks every row ordered by lot (lead decision), and the UI shows "bốc thăm" on each.
+
 ## Lead notes
 - **P27e must also fix `pnpm --filter @kamito/client test:print`.**
   - It fails on main since W3: `auto-refresh.tsx:55` calls `useRouter`, which needs a mounted app router, but the test renders through plain `react-dom/server`.
