@@ -148,7 +148,7 @@ Groups P → Q → R → S → T, at most 3 at once (Q). 27a runs alone (one add
 | 30a | [Officials schema, roles, scope, contracts](phase-30a-officials-schema-roles-and-contracts.md) (**migration**) | U | completed (296828f) |
 | 30b | [API: officials lookup, assignment, match views](phase-30b-officials-api-assignment-and-match-views.md) | V | completed (9e64590) |
 | 30c | [API: umpire write scope, chief referee, amend tracking](phase-30c-umpire-write-scope-chief-referee-rights-and-amend-tracking.md) | V | completed (be52076) |
-| 30d | [Admin: accounts, "Bàn" assignment, sheets](phase-30d-admin-officials-accounts-table-assignment-and-sheets.md) | W | pending |
+| 30d | [Admin: accounts, "Bàn" assignment, sheets](phase-30d-admin-officials-accounts-table-assignment-and-sheets.md) | W | completed (e96788c) |
 | 30e | [Admin: umpire score entry, match umpire field](phase-30e-admin-umpire-score-entry-and-match-umpire-field.md) | W | pending |
 | 30f | [Public: chief referee in event facts](phase-30f-public-chief-referee-in-event-facts.md) (Q5 A/C only) | W | completed (1fe17e9) |
 

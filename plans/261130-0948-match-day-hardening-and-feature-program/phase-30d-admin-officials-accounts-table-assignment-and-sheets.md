@@ -1,6 +1,6 @@
 # Phase 30d — Admin: officials accounts, table assignment on the "Bàn" board, chief referee field, sheets, audit labels (Group W)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (e96788c) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-30d-admin-officials-accounts-table-assignment-and-sheets.md`
 Blocked by: 30b, 30c (V). Parallel with: 30e, 30f (file-disjoint). Run ui-consistency (implementing → verifying) against `ui-consistency-checklist-w6.md`.
