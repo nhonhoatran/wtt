@@ -510,7 +510,7 @@ Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm t
 
 - Người xem không có vai trò admin. Phân quyền admin dùng lại quyền có sẵn: `players.update` (xem danh sách, duyệt, liên kết), `players.create` (`create-player`), `tournaments.update` (duyệt đăng ký). Duyệt với `partner: { create }` cần thêm `players.create`. Danh sách yêu cầu chỉ ADMIN xem được.
 - Thao tác của người xem ghi audit với `actorType` `PUBLIC_USER` (`AuditService`, `actorPublicUserId`): `playerClaim.create`, `registration.create`, `registration.cancel`, `registration.receipt.upload`.
-- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `registration.payment.confirm`, `registration.payment.unconfirm`, `registration.payment.refund`, `registration.export` (xuất Excel đăng ký, entity `Event`, chỉ ghi số dòng), `player.create` (tạo VĐV từ hồ sơ mới hoặc đối tác tự nhập), `player.merge`, `subEvent.update` (đổi lệ phí ghi `before`/`after`).
+- Thao tác admin: `playerClaim.approve`, `playerClaim.reject`, `playerClaim.revoke`, `registration.approve`, `registration.reject`, `registration.payment.confirm`, `registration.payment.unconfirm`, `registration.payment.refund`, `registration.export` (nhãn nhật ký "Xuất Excel đăng ký trực tuyến", entity `Event`, chỉ ghi số dòng), `player.create` (tạo VĐV từ hồ sơ mới hoặc đối tác tự nhập), `player.merge`, `subEvent.update` (đổi lệ phí ghi `before`/`after`).
 - Quét hết hạn thanh toán ghi audit `registration.expire` với `actorType` `SYSTEM`.
 
 ### Quyền thanh toán đăng ký (W4)
@@ -536,9 +536,8 @@ Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm t
 | GET | `/api/v1/admin/exports/registrations` | `tournaments.update` | Xlsx đăng ký, `no-store`. Ghi `registration.export` |
 
 - Quyền `tournaments.update` là quyền của cả ba route; `RESULTS_OPERATOR` nhận 403 (chỉ có `tournaments.list` và `tournaments.read`).
+- Giao diện admin (P25b, P26b) gọi ba route này. Nút "Tạo hồ sơ & duyệt" tắt khi không có `players.create`. Nút "Xuất Excel" dùng `tournaments.update`.
 - Chi tiết: [online-registration](./online-registration.md#đối-tác-đôi-tự-nhập-p25a) và [câu hỏi đăng ký](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a).
-
-## Giới hạn đã biết
 
 ## Giới hạn đã biết
 

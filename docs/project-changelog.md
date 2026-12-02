@@ -1,7 +1,34 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-01. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-02. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-02 — W4 nhóm N và O: giao diện đối tác đôi tự nhập (P25b) và giao diện câu hỏi đăng ký (P26b) (đã commit)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `ca0ab15` (P25b), `6e328dc` (P26b), `a4a1077` và `90f657e` (chỉ sửa test), `912c96d` và `2bcfaf0` (plan). Mười phase W4 (P23a–P26b) đã có trên `main`. **Cổng hồi quy W4 đang chạy, chưa có kết quả xanh.** Chi tiết: [online-registration](./online-registration.md), [registration-payments](./registration-payments.md).
+
+### Thêm
+- **Đối tác đôi tự nhập trên giao diện** (`ca0ab15`, P25b): mục "Đồng đội chưa có hồ sơ? Gửi thông tin đồng đội" trên form đăng ký đôi, thẻ `/account` ghi "{tên} (chờ BTC tạo hồ sơ)". Admin: khối "Đồng đội đề xuất" trong modal duyệt, với nút "Liên kết hồ sơ này" hoặc "Tạo hồ sơ & duyệt" (cần `players.create`). Cột VĐV và cờ "Đồng đội chưa có hồ sơ" trong bảng đăng ký.
+- **Câu hỏi đăng ký trên giao diện** (`6e328dc`, P26b): editor tối đa 10 câu hỏi trong form giải, chỉ hiện khi bật đăng ký trực tuyến. Form người đăng ký có các loại câu hỏi và lỗi theo ô. Khối "Câu trả lời" trong hộp quyết định (admin) và trên `/account` (người đăng ký). Nút "Xuất Excel" trên tab "Đăng ký trực tuyến". Nhật ký admin có nhãn "Xuất Excel đăng ký trực tuyến" cho `registration.export`.
+
+### Đổi
+- Schema dùng chung của câu hỏi (`6e328dc`): nhãn, `labelEn` và lựa chọn chuẩn hóa NFC trước khi cắt khoảng trắng. Lựa chọn gõ kiểu tổ hợp và lựa chọn trùng dạng chuẩn hóa được xử lý đúng.
+- Editor câu hỏi: đổi nhãn tiếng Việt thì bỏ `labelEn` cũ. Danh sách chỉ gửi khi có thay đổi.
+- [online-registration](./online-registration.md): mục giao diện P25b và P26b; known limit #1 và #12 cập nhật; thêm #13.
+- [registration-payments](./registration-payments.md): giới hạn #1 và #13 (đôi có đối tác tự nhập có thể đóng tiền hai lần), nhãn nhật ký xuất Excel.
+- [public-site](./public-site.md), [auth-and-rbac](./auth-and-rbac.md), [architecture-data-and-media](./architecture-data-and-media.md): giao diện, nhãn nhật ký, và mục schema câu hỏi.
+
+### Sửa
+- Vòng sửa sau review P25b (`ca0ab15`): nút "Duyệt với lý do ghi đè" gửi lại đúng quyết định vừa bị từ chối, không tạo hồ sơ thứ hai. Form giữ ô tick khi gửi thất bại. E2E đăng ký khôi phục bốc thăm mà nó công bố, nên không phụ thuộc thứ tự spec.
+- Test (`90f657e`, `a4a1077`): không đổi hành vi. Chờ nút "Tạo hồ sơ & duyệt" ổn định sau khi lưu đối tác bị từ chối; escape ký tự điều khiển trong test contract của đối tác.
+
+### Breaking và lưu ý
+- Không có migration mới trong P25b và P26b. Ba migration W4 (P23a, P25a, P26a) vẫn deploy cùng nhau sau cổng W4, ngoài giờ thi đấu.
+- Known limit mới #13 (`registration-payments`): đôi có đối tác tự nhập có thể đóng tiền hai lần nếu đối tác đăng ký lại cặp đó từ tài khoản riêng trên nội dung có phí. BTC thấy cả hai và hoàn một.
+- Chưa kiểm trên ứng dụng ngân hàng thật và chưa kiểm trên staging. Các mục này vẫn là việc của chủ sở hữu (xem [registration-payments](./registration-payments.md#giới-hạn-đã-biết)).
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main` (HEAD `2bcfaf0`). Lần cập nhật này không chạy test, không chạy repomix, không chạy `validate-docs.cjs`. Báo cáo review: `plans/261130-0948-match-day-hardening-and-feature-program/reports/code-reviewer-261201-p25b-partner-ui.md`, `code-reviewer-261202-p26b-registration-questions-ui.md`, `ui-consistency-verifying-261202-p26b-registration-questions-ui.md`.
 
 ## 2026-12-01 — W4 nhóm M và P26a: giao diện thanh toán, đối tác đôi tự nhập (API), câu hỏi đăng ký và xuất Excel (API) (đã commit)
 

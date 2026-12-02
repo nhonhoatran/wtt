@@ -214,3 +214,15 @@ Biên lai của đăng ký có lệ phí là ảnh riêng tư của người đ�
 | Lưu giữ | Worker dọn biên lai 30 ngày sau ngày kết thúc giải, chỉ khóa có tiền tố trên. Worker cần cùng `S3_INCOMING_BUCKET` với API |
 
 Cấu hình bucket, lifecycle rule và giới hạn proxy: [deployment-guide](./deployment-guide.md#bucket-công-khai) và [vận hành thanh toán](./registration-payments.md#lưu-trữ-và-proxy).
+
+## Câu hỏi đăng ký và đáp án (W4, P26a, P26b)
+
+Dữ liệu: `Event.registrationQuestions` (JSONB, tối đa 10 phần tử) và `Registration.answers` (JSONB, `NULL` khi không có câu hỏi). Nghiệp vụ và giao diện: [online-registration](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a).
+
+| Mục | Quy tắc |
+|---|---|
+| Schema dùng chung | `packages/shared/src/registration-questions.ts`. Nhãn, `labelEn` và lựa chọn đi qua `normalize('NFC')` trước `trim()`, rồi mới kiểm độ dài và trùng |
+| Lý do NFC | Bộ gõ Unikey ở chế độ "Unicode tổ hợp" và văn bản dán vào thường là NFD. Không chuẩn hóa thì lựa chọn gõ kiểu tổ hợp không khớp với đáp án trình duyệt gửi lại, và hai lựa chọn chỉ khác dạng chuẩn hóa không bị coi là trùng |
+| Consumer | `event-dtos` là nơi duy nhất dùng schema này, qua `.partial()` và `.refine()` của đối tượng ngoài. Editor admin và form người đăng ký dùng cùng quy tắc |
+| Export của gói | `REGISTRATION_QUESTION_ID` (`/^[a-z0-9]{8}$/`, id API cấp) và `questionTextLimits` (`label` 200, `option` 100), để editor và form dùng cùng giới hạn |
+| Đáp án | Mỗi đáp án lưu `questionId`, `label`, `labelEn`, `type`, `value`. Sửa câu hỏi sau đó không đổi đáp án cũ |

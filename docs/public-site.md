@@ -395,6 +395,24 @@ Thẻ thanh toán nằm dưới mỗi đăng ký có lệ phí trong `MyRegistra
 
 **Thẻ yêu cầu nhận hồ sơ** ghi các giá trị đã gửi dưới dạng `<dl>`, giống khối thanh toán.
 
+### Đối tác tự nhập và câu hỏi đăng ký (W4, P25b, P26b)
+
+Quy tắc API và quyết định của BTC: [online-registration](./online-registration.md#giao-diện-đối-tác-và-quyết-định-p25b) và [giao diện câu hỏi](./online-registration.md#giao-diện-câu-hỏi-và-xuất-excel-p26b). Thành phần nằm trong `components/account/` (`new-partner-fields.tsx`, `registration-question-fields.tsx`, `registration-form.tsx`, `my-registrations-section.tsx`).
+
+| Vị trí | Hiển thị |
+|---|---|
+| Form đăng ký, nội dung đôi | Mục "Đồng đội chưa có hồ sơ? Gửi thông tin đồng đội" (`<details>`), mở ra là bốn trường hồ sơ mới, dòng riêng tư và ô tick đồng ý |
+| Form đăng ký, sau đồng đội | Câu hỏi của giải, theo thứ tự BTC đặt. Câu không bắt buộc ghi "(không bắt buộc)" |
+| `/account`, thẻ đăng ký `PENDING` | Tên đối tác tự nhập: "{tên} (chờ BTC tạo hồ sơ)" (chỉ người gửi thấy) |
+| `/account`, thẻ đăng ký | Khối "Câu trả lời" dạng `<dl>`: "Có" / "Không" cho ô tick, xuống dòng giữ nguyên. Chỉ người đăng ký thấy |
+
+Quy tắc:
+- **Đối tác tự nhập không lộ ra ngoài.** Chỉ người gửi và BTC thấy. Không vào trang công khai, tìm VĐV hay thư.
+- **Gửi sai thì giữ dữ liệu đã nhập.** Ô tick và các trường không mất khi API từ chối. Lỗi đối tác hiện một dòng dưới mục; lỗi đáp án hiện đúng ô.
+- **Đáp án bị từ chối làm mới trang đúng một lần**, để lấy câu hỏi hiện hành (BTC có thể vừa đổi câu hỏi). Đây là hành vi có chủ đích.
+- **Câu bắt buộc còn trống** chỉ tắt nút gửi, không hiện lỗi cho tới khi gửi hoặc gõ.
+- **Nội dung chỉ nam hoặc chỉ nữ** khóa giới tính của đối tác theo nội dung.
+
 ## Tự làm mới và bảng TV (W3, P18)
 
 Nguồn: `apps/client/src/components/common/auto-refresh.tsx`, `apps/client/src/components/events/event-shell.tsx`, `apps/client/src/app/[locale]/events/[slug]/board/page.tsx`, `apps/client/src/components/schedule/venue-board.tsx`, `apps/client/src/components/schedule/venue-board-model.ts`, `apps/client/src/app/[locale]/global.css`.

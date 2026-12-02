@@ -1,6 +1,6 @@
 # Thanh toán đăng ký — Kamito
 
-> Cập nhật: 2026-12-01 · W4 nhóm K, L, M đã có trong `main` (HEAD `3672029`): P23a `f035df1`, P23b `252953d`, P23c `255acec`, P23d `268cd8e`, P24a `ba55221`, P24b `f4f9b9e`. Giao diện người xem (P24a) và admin (P24b) đã có. Đối tác đôi tự nhập (P25a, API) và câu hỏi đăng ký (P26a, API) đã có; giao diện của hai phần này là P25b và P26b, chưa làm. Ba migration W4 đã có trên `main`, chưa deploy.
+> Cập nhật: 2026-12-02 · W4 đã có trong `main` (HEAD `2bcfaf0`): P23a `f035df1`, P23b `252953d`, P23c `255acec`, P23d `268cd8e`, P24a `ba55221`, P24b `f4f9b9e`, P25a `ac05528`, P25b `ca0ab15`, P26a `61bae2c`, P26b `6e328dc`. Giao diện người xem (P24a) và admin (P24b) đã có. Đối tác đôi tự nhập và câu hỏi đăng ký có API (P25a, P26a) và giao diện (P25b, P26b). Ba migration W4 đã có trên `main`, chưa deploy. Cổng hồi quy W4 đang chạy, chưa xanh.
 > Nguồn: `packages/db/prisma/schema/{online-registration,tournament-event}.prisma`, migration `20261201120000_add_registration_payments`; `packages/shared/src/{registration-payment,vietqr-payload,payment-settings}.ts`, `media/{media-contract,storage-env}.ts`; `apps/api/src/modules/public-account/registrations/`, `online-registration-admin/registrations/`, `sub-events/`; `apps/worker/src/public-mail/{registration-payment-expiry,account-notice-*}.ts`, `apps/worker/src/processors/payment-receipt-retention.ts`; giao diện: `apps/client/src/components/account/{registration-payment-panel,payment-qr,receipt-upload-form}.tsx`, `apps/admin/src/pages/event-hub/registration-*.tsx` và `online-registration-labels.ts`.
 > Quan hệ: luồng duyệt ở [online-registration](./online-registration.md), route và quyền ở [auth-and-rbac](./auth-and-rbac.md#liên-kết-vđv-của-người-xem-phase-16), kho lưu trữ ở [architecture-data-and-media](./architecture-data-and-media.md#biên-lai-thanh-toán-w4).
 
@@ -79,6 +79,8 @@ Trạng thái **không lưu**. Hàm `registrationPaymentState` (`packages/shared
 4. Nếu người khác đã có dòng `PENDING` chứa VĐV này: vẫn nhận, gắn cờ `DUPLICATE_PENDING`. Điều này đúng cả với nội dung có phí, trừ trường hợp ở bước 3.
 
 Nội dung miễn phí: bước 2 bỏ qua, bước 3 chỉ tính dòng do chính người gửi đứng tên.
+
+**Đôi có đối tác tự nhập** (P25a): cặp chỉ có một VĐV có `playerId` (người gửi), nên bước 3 chặn đúng khi người gửi đăng ký lại cặp đó. Đối tác chưa có hồ sơ không có `playerId`, nên đăng ký của đối tác từ tài khoản riêng sau này không bị bước 3 chặn. Xem [giới hạn #13](#giới-hạn-đã-biết).
 
 ### Trường `payment` trong response người xem
 
@@ -259,10 +261,10 @@ Tab "Đăng ký trực tuyến" trong hub giải. Chỉ có cột, bộ lọc v�
 | Từ chối dòng đã đóng | Hộp cảnh báo dòng sẽ thành "Cần hoàn tiền" |
 | Bộ lọc "Thanh toán" | Chờ chuyển khoản / Đã thanh toán / Cần hoàn tiền. Kết hợp với "Trạng thái" bằng AND. Chọn "Cần hoàn tiền" thì bỏ bộ lọc trạng thái. Đổi bộ lọc về trang 1 |
 | Tìm theo mã | Ô trên hàng nội dung. Tìm toàn giải, không phụ thuộc trạng thái dòng. Dán cả dòng sao kê thì lấy **mã `KMT…` đầu tiên** trong dòng; dòng có nhiều mã chỉ tìm mã đầu. Không tìm thấy: "Không có đăng ký nào có mã {mã}." |
-| Hộp quyết định | Tóm tắt: lệ phí, mã (sao chép được), hạn, ảnh biên lai xem trước hoặc "—" |
+| Hộp quyết định | Tóm tắt: lệ phí, mã (sao chép được), hạn, ảnh biên lai xem trước hoặc "—". Khối đối tác tự nhập và "Câu trả lời" nằm trong cùng hộp, xem [online-registration](./online-registration.md#giao-diện-đối-tác-và-quyết-định-p25b) |
 | Lệ phí và hạn | Ô "Lệ phí" trong sửa nội dung, danh sách ("Lệ phí: …" ở dòng "Nội dung") và tạo hàng loạt ("Lệ phí mặc định", mặc định 0). Nhập có nhóm chữ số; dán "150.000,50" hoặc "150,000.00" đều thành 150000; xóa ô thì gửi 0. "Hạn chuyển khoản" (giờ) trong cửa sổ đăng ký của giải, mặc định 48 khi tạo giải |
 | Cài đặt | Nhóm "Thanh toán": số tài khoản, chủ tài khoản, ngân hàng (xem [bảng cài đặt](#tài-khoản-nhận-nhóm-payments-chỉ-admin)) |
-| Nhật ký | Nhãn: "Gửi ảnh chuyển khoản", "Xác nhận đã nhận lệ phí", "Hủy xác nhận lệ phí", "Ghi nhận đã hoàn lệ phí", "Hủy đăng ký vì hết hạn chuyển khoản". Chưa có nhãn cho `registration.export` |
+| Nhật ký | Nhãn: "Gửi ảnh chuyển khoản", "Xác nhận đã nhận lệ phí", "Hủy xác nhận lệ phí", "Ghi nhận đã hoàn lệ phí", "Hủy đăng ký vì hết hạn chuyển khoản", "Xuất Excel đăng ký trực tuyến" (`registration.export`) |
 
 - File Excel dùng cùng nhãn thanh toán với màn admin; thêm "Chưa thanh toán" cho dòng từ chối hoặc tự hủy khi chưa trả (xem [online-registration](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a)).
 - Không có trạng thái "miễn phí" riêng, như đã nói ở [API admin](#api-admin).
@@ -358,7 +360,7 @@ DROP TYPE "RegistrationCancelReason";
 
 | # | Giới hạn | Trạng thái |
 |---|---|---|
-| 1 | Giao diện thanh toán đã có (P24a, P24b). Phần đối tác tự nhập và câu hỏi đăng ký chưa có giao diện | P25b, P26b |
+| 1 | Giao diện thanh toán (P24a, P24b). Giao diện đối tác tự nhập và câu hỏi đăng ký đã có (P25b, P26b) | Đã có trên `main` |
 | 2 | Không có webhook ngân hàng. Đối soát bằng tay | Chủ đích (quyết định Session 3) |
 | 3 | Crash giữa lúc ghi storage và commit để lại object mồ côi, và không có job dọn object không có dòng DB. Commit không rõ kết quả về lý thuyết cũng có thể để lại object | W8 |
 | 4 | BTC vẫn xác nhận được sau hạn, cho đến khi quét chạy (tối đa khoảng 5 phút) | Chủ đích |
@@ -370,6 +372,7 @@ DROP TYPE "RegistrationCancelReason";
 | 10 | Lỗi xếp hàng thư chỉ được đếm. Redrive gửi bù trong 7 ngày | Chấp nhận |
 | 11 | Biên lai bị xóa sau 30 ngày kể từ khi giải kết thúc, không khôi phục được | Chủ đích |
 | 12 | Giải đã kết thúc mà đăng ký vẫn `PENDING`, chưa đóng: quét không chạm tới, BTC phải từ chối bằng tay | Chủ đích |
+| 13 | Đôi có đối tác tự nhập, sau đó đối tác có tài khoản và đăng ký cùng cặp từ tài khoản của mình trên nội dung có phí. Bước 3 không chặn vì đơn đầu không có `playerId` của đối tác, nên hai đơn cùng đóng tiền. Hai bên không thấy đơn của nhau, BTC thấy cả hai và hoàn một bằng tay | Đã biết, chưa xử lý |
 
 ## Liên quan
 

@@ -2,7 +2,8 @@
 
 > Bổ sung 2026-12-01 (W3, P20): endpoint `GET matches` (lịch thi đấu của tôi) và trường `profileSlug` của yêu cầu. Chi tiết: [mục API người xem](#api-người-xem) và [public-site](./public-site.md#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
 > Bổ sung 2026-12-01 (W4, P23a–P23d): đăng ký có lệ phí (mã `KMT`, trạng thái thanh toán, biên lai, quét hết hạn). Chi tiết: [registration-payments](./registration-payments.md). Thanh toán không còn ngoài phạm vi.
-> Bổ sung 2026-12-01 (W4, P24a–P24b, P25a, P26a): giao diện thanh toán có trên `main`. Đôi có đối tác chưa có hồ sơ (API, [mục đối tác](#đối-tác-đôi-tự-nhập-p25a)). Câu hỏi đăng ký, đáp án và xuất Excel (API, [mục câu hỏi](#câu-hỏi-đăng-ký-và-xuất-excel-p26a)). Giao diện nhập đối tác và câu hỏi là P25b và P26b, chưa làm.
+> Bổ sung 2026-12-01 (W4, P24a–P24b, P25a, P26a): giao diện thanh toán có trên `main`. Đôi có đối tác chưa có hồ sơ (API, [mục đối tác](#đối-tác-đôi-tự-nhập-p25a)). Câu hỏi đăng ký, đáp án và xuất Excel (API, [mục câu hỏi](#câu-hỏi-đăng-ký-và-xuất-excel-p26a)).
+> Bổ sung 2026-12-02 (W4, P25b, P26b): giao diện đối tác (người gửi, duyệt của admin, [mục giao diện](#giao-diện-đối-tác-và-quyết-định-p25b)) và giao diện câu hỏi (admin, form, hộp quyết định, nút Excel, [mục giao diện](#giao-diện-câu-hỏi-và-xuất-excel-p26b)) có trên `main`. Cổng hồi quy W4 đang chạy, chưa xanh.
 > Cập nhật: 2026-11-29 · Phase 01–13 của plan `261129-1018-player-claim-and-online-registration`. Code có trong working tree, **chưa commit, chưa áp migration, chưa deploy**. Trang đăng ký và section tài khoản đã gắn vào client (2026-11-29). Kiểm chứng: xem [project-changelog](./project-changelog.md).
 > Nguồn: `packages/db/prisma/schema/online-registration.prisma`, migration `20261129110000_*`, `20261129110100_*`, `20261129120000_*`; `packages/shared/src/{public-account-contract,public-account-views,online-registration-admin-contract,registration-window,account-notice-job}.ts`; `apps/api/src/modules/{public-account,online-registration-admin,account-notices}/`.
 
@@ -12,6 +13,7 @@
 - [Luồng](#luồng)
 - [Hồ sơ mới tự khai](#hồ-sơ-mới-tự-khai)
 - [Đối tác đôi tự nhập (P25a)](#đối-tác-đôi-tự-nhập-p25a)
+- [Giao diện đối tác và quyết định (P25b)](#giao-diện-đối-tác-và-quyết-định-p25b)
 - [Cửa sổ đăng ký theo múi giờ giải](#cửa-sổ-đăng-ký-theo-múi-giờ-giải)
 - [API người xem](#api-người-xem)
 - [API admin](#api-admin)
@@ -21,6 +23,7 @@
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Quyền riêng tư](#quyền-riêng-tư)
 - [Câu hỏi đăng ký và xuất Excel (P26a)](#câu-hỏi-đăng-ký-và-xuất-excel-p26a)
+- [Giao diện câu hỏi và xuất Excel (P26b)](#giao-diện-câu-hỏi-và-xuất-excel-p26b)
 - [Ký tự an toàn (safe text)](#ký-tự-an-toàn-safe-text)
 - [Giới hạn đã biết](#giới-hạn-đã-biết)
 - [Liên quan](#liên-quan)
@@ -170,7 +173,7 @@ Người đăng ký hủy được đăng ký còn `PENDING` (`POST registration
 
 ## Đối tác đôi tự nhập (P25a)
 
-Khi đăng ký đôi mà đối tác chưa có hồ sơ, người gửi nhập đối tác trong `partner` thay cho VĐV thứ hai. Phần API đã có trên `main`; **giao diện nhập và duyệt là P25b, chưa làm.**
+Khi đăng ký đôi mà đối tác chưa có hồ sơ, người gửi nhập đối tác trong `partner` thay cho VĐV thứ hai. Phần này là API (P25a). Giao diện nhập và duyệt là P25b, xem [mục giao diện](#giao-diện-đối-tác-và-quyết-định-p25b).
 
 | Trường `partner` | Quy tắc |
 |---|---|
@@ -199,7 +202,26 @@ Quyết định (admin):
 
 - Audit `registration.approve` ghi `partner: LINKED` hoặc `CREATED` và `partnerPlayerId`. Audit `registration.create` chỉ ghi `proposedPartner: true`, không có tên hay ngày sinh.
 - Cổng thanh toán vẫn áp dụng cho đơn có phí (409 `PAYMENT_NOT_CONFIRMED`).
-- **Trên `main`, admin chưa gửi `partner` từ giao diện.** Duyệt một đơn có đối tác tự nhập từ admin trả 409 `PARTNER_DECISION_REQUIRED` cho đến khi P25b xong. Từ chối và hủy vẫn chạy.
+- Gọi API duyệt một đơn có đối tác tự nhập mà không có `partner` trả 409 `PARTNER_DECISION_REQUIRED`. Giao diện admin (P25b) luôn gửi `partner`. Từ chối và hủy không cần quyết định đối tác.
+
+### Giao diện đối tác và quyết định (P25b)
+
+**Người gửi** (`registration-form.tsx`, `new-partner-fields.tsx`, chỉ với nội dung đôi):
+- Dưới ô chọn đồng đội có hồ sơ có mục "Đồng đội chưa có hồ sơ? Gửi thông tin đồng đội". Mở ra là bốn trường như hồ sơ mới (họ tên, giới tính, ngày sinh đủ, CLB không bắt buộc), dòng "Thông tin này chỉ BTC xem để tạo hồ sơ. Hồ sơ mới không công khai." và ô "Tôi xác nhận đồng đội đồng ý để BTC dùng thông tin này tạo hồ sơ."
+- Nội dung chỉ nam hoặc chỉ nữ khóa giới tính đối tác theo nội dung đó.
+- Tìm đồng đội không có kết quả thì mục này tự mở. Mở mục này bỏ đồng đội đã chọn; chọn đồng đội có hồ sơ thì mục này đóng.
+- Nút gửi tắt tới khi bốn trường hợp lệ và đã tick. Ký tự không an toàn hiện "Chứa ký tự không hợp lệ." ngay dưới ô. Khi API từ chối đối tác, dòng "Kiểm tra lại thông tin đồng đội." hiện dưới mục.
+- Ô tick và các trường không mất khi gửi thất bại.
+
+**Trang tài khoản** (`my-registrations-section.tsx`): đăng ký `PENDING` hiện "{tên} (chờ BTC tạo hồ sơ)" trong danh sách VĐV. Chỉ người gửi thấy (`byMe`).
+
+**Admin** (`online-registration-approve-modal.tsx`, `registration-partner-review.tsx`):
+- Duyệt đơn có đối tác tự nhập mở khối **"Đồng đội đề xuất"**. Khối gọi `GET /admin/registrations/:id/partner-review` mỗi lần mở modal, không lưu cache. Khối có bốn trường đã điền sẵn, gồm ngày sinh đủ, và bảng ứng viên trùng.
+- Mỗi ứng viên có nút **"Liên kết hồ sơ này"**, hộp hỏi "Liên kết với {mã} – {tên}?" rồi gửi `partner: { playerId }`.
+- Nút **"Tạo hồ sơ & duyệt"** gửi `partner: { create }`. Có ứng viên thì hộp "Đã kiểm tra trùng?" hỏi trước. Không có ứng viên thì tạo luôn. Không có quyền `players.create` thì nút tắt.
+- Khi API từ chối vì quy tắc đủ điều kiện và có thể ghi đè (`overridable`), modal hỏi **"Lý do ghi đè (nội bộ)"** (tối thiểu 5 ký tự) và nút đổi thành **"Duyệt với lý do ghi đè"**. Nút này gửi lại **đúng quyết định vừa bị từ chối** (cùng `playerId`, hoặc cùng bộ trường tạo), không tạo hồ sơ thứ hai. Khi chưa đủ lý do, các nút liên kết tắt.
+- Lỗi của `partner.create.<trường>` hiện dưới đúng ô. Lỗi tải hồ sơ đối tác hiện thông báo và làm mới bảng một lần.
+- Cột VĐV của bảng hiện "{tên} (chưa có hồ sơ)", dòng dưới là CLB · năm sinh (chỉ năm). Cờ "Đồng đội chưa có hồ sơ" chỉ hiện khi đơn còn `PENDING`. Từ chối không có khối đối tác.
 
 ## Cửa sổ đăng ký theo múi giờ giải
 
@@ -337,11 +359,11 @@ Thứ tự khóa bổ sung cho [draws-and-groups](./draws-and-groups.md#khóa-v�
 - **Không đưa dữ liệu đề xuất vào:** lookup, cache Redis, thư, log, audit của claim (`claimAuditAfter` không có trường proposed). Ngoại lệ: `player.create` khi tạo VĐV (xem dưới).
 - **Audit:** `player.create` ghi ngày sinh và giới tính như admin tạo tay. Đây là quyết định có chủ đích, không phải lỗi.
 - **Đối tác tự nhập (P25a):** chỉ người gửi (khi còn `PENDING`) và ADMIN xem. Không vào lookup, cache, thư hay log. Audit đăng ký chỉ ghi `proposedPartner: true`.
-- **Đáp án (P26a):** chỉ người đăng ký (`byMe`) và BTC (admin) xem. Không công khai, không vào thư. Audit đăng ký chỉ ghi `answerCount`.
+- **Đáp án (P26a):** chỉ người đăng ký (`byMe`), BTC (admin) và file Excel (quyền `tournaments.update`) xem. Không công khai, không vào thư. Audit đăng ký chỉ ghi `answerCount`.
 
 ## Câu hỏi đăng ký và xuất Excel (P26a)
 
-Mỗi giải có tối đa 10 câu hỏi (`Event.registrationQuestions`). Phần API đã có trên `main`. **Giao diện nhập câu hỏi (P26b) và nút xuất trên admin chưa có**; hiện chỉ gọi được qua API.
+Mỗi giải có tối đa 10 câu hỏi (`Event.registrationQuestions`). Phần này là API (P26a). Giao diện là P26b, xem [mục giao diện](#giao-diện-câu-hỏi-và-xuất-excel-p26b).
 
 ### Câu hỏi
 
@@ -352,6 +374,7 @@ Mỗi giải có tối đa 10 câu hỏi (`Event.registrationQuestions`). Phần
 | `required` | Bắt buộc. Với `YES_NO`, bắt buộc nghĩa là phải tích |
 | `id` | API cấp, 8 ký tự. Id client gửi lên chỉ được giữ khi đã có trong giải hoặc đã có đáp án |
 
+- Nhãn, `labelEn` và lựa chọn được chuẩn hóa NFC trước khi cắt khoảng trắng (schema dùng chung, `packages/shared/src/registration-questions.ts`). Lựa chọn gõ dạng tổ hợp (NFD, ví dụ Unikey kiểu "Unicode tổ hợp") khớp với lựa chọn đã dựng (NFC), và hai lựa chọn chỉ khác dạng chuẩn hóa bị coi là trùng.
 - Câu hỏi lỗi trong dữ liệu được bỏ từng mục. Một cảnh báo ghi id giải và số mục bỏ, không ghi nội dung.
 - Sửa câu hỏi qua `PATCH /admin/events/:id` (`tournaments.update`). Nhật ký so sánh JSON theo giá trị.
 
@@ -361,17 +384,44 @@ Mỗi giải có tối đa 10 câu hỏi (`Event.registrationQuestions`). Phần
 - Bắt buộc: thiếu hoặc rỗng là `required`. `YES_NO` bắt buộc mà chưa tích là `required`.
 - Lỗi: 422 `VALIDATION_FAILED`, `fields['answers.<id>']` là `required`, `too_long` hoặc `invalid`. Thông báo không chép lại giá trị (số điện thoại, nội dung tự do).
 - Mỗi đáp án lưu kèm nhãn và loại câu hỏi lúc gửi. Sửa câu hỏi sau đó không đổi đáp án cũ.
+- Lỗi đáp án mà API trả thì form của người đăng ký hiện đúng ô (xem [giao diện câu hỏi](#giao-diện-câu-hỏi-và-xuất-excel-p26b)).
 
 ### Xuất Excel
 
-- `GET /api/v1/admin/exports/registrations?eventId=…[&subEventId=…]`, quyền `tournaments.update`, `Cache-Control: no-store`, `Content-Disposition: attachment`. Tên file `dang-ky-online-<slug giải>.xlsx`.
+- `GET /api/v1/admin/exports/registrations?eventId=…[&subEventId=…]`, quyền `tournaments.update`, `Cache-Control: no-store`, `Content-Disposition: attachment`. Tên file `dang-ky-online-<slug giải>.xlsx`. Nút "Xuất Excel" trên giao diện gọi route này với nội dung đang chọn (xem [giao diện](#giao-diện-câu-hỏi-và-xuất-excel-p26b)).
 - Mỗi nội dung một sheet, theo thứ tự nội dung của admin. Cột cố định: Mã chuyển khoản, Trạng thái, Thanh toán, VĐV, Người đăng ký, Email, Ngày gửi. Sau đó là câu hỏi hiện tại theo thứ tự, rồi các câu đã xóa mà vẫn có đáp án, tiêu đề ghi thêm "(đã xóa)".
 - VĐV: đối tác tự nhập đang `PENDING` ghi "(chưa có hồ sơ)".
 - Cột Thanh toán trong file dùng cùng chữ với màn admin: "Miễn phí", "Chờ chuyển khoản", "Đã thanh toán", "Cần hoàn tiền", "Đã hoàn tiền", "Hết hạn" (dòng bị hủy vì hết hạn chuyển khoản), và "Chưa thanh toán" cho dòng từ chối hoặc tự hủy khi chưa trả (xem [registration-payments](./registration-payments.md#giao-diện-admin-p24b)).
 - Chứa email và đáp án (có thể là số điện thoại), nên chỉ dành cho quyền `tournaments.update`.
-- Mỗi lần tải ghi một audit `registration.export` (entity `Event`, `{ subEventId, rows }`). Chỉ đếm, không có đáp án hay liên hệ. Nhật ký admin chưa có nhãn cho hành động này.
+- Mỗi lần tải ghi một audit `registration.export` (entity `Event`, `{ subEventId, rows }`). Chỉ đếm, không có đáp án hay liên hệ. Nhật ký admin hiện nhãn "Xuất Excel đăng ký trực tuyến".
 
 Migration: `20261201140000_add_registration_questions`, xem [architecture-data-and-media](./architecture-data-and-media.md#dữ-liệu).
+
+### Giao diện câu hỏi và xuất Excel (P26b)
+
+**Admin, nhập câu hỏi** (`registration-questions-field.tsx`, trong form giải, dưới "Hạn chuyển khoản"):
+- Chỉ hiện khi công tắc "Đặt thời gian đăng ký trực tuyến" đang bật. Tắt công tắc thì câu hỏi đã lưu vẫn được giữ, chỉ không hiện.
+- Mỗi dòng gồm số thứ tự, ô loại (**Trả lời ngắn**, **Đoạn văn**, **Chọn một**, **Có / Không**, **Số điện thoại**), ô "Nội dung câu hỏi", công tắc **Bắt buộc**, các nút ↑ ↓ và ×. Với "Chọn một" có ô "Mỗi dòng một lựa chọn" (2–20 lựa chọn, không trùng).
+- **Thêm câu hỏi** tới 10. Đủ 10 thì hiện "Đã đủ 10 câu hỏi.".
+- Không có ô nhãn tiếng Anh. `labelEn` vẫn giữ khi lưu, nhưng bị bỏ khi nhãn tiếng Việt đổi. Gõ lại đúng chữ cũ thì nhãn tiếng Anh cũ quay lại.
+- Danh sách chỉ được gửi khi khác bản đã tải. Lưu các mục khác của giải không ghi đè danh sách mà admin khác vừa sửa.
+- Lỗi kiểm trước khi gửi: "Nhập nội dung câu hỏi", "Câu hỏi chọn một cần từ 2 đến 20 lựa chọn", "Các lựa chọn không được trùng nhau", "Mỗi lựa chọn tối đa 100 ký tự". Lỗi API `registrationQuestions.<n>.…` (khi sửa và khi tạo giải) hiện thành một danh sách "Câu hỏi {n}: …" dưới ô câu hỏi.
+
+**Form người đăng ký** (`registration-question-fields.tsx`):
+- Câu hỏi nằm sau phần VĐV và đồng đội, theo thứ tự BTC đặt. Trả lời ngắn và số điện thoại là ô nhập (số điện thoại `type="tel"`), đoạn văn là ô nhiều dòng, chọn một là danh sách, có/không là ô tick.
+- Câu không bắt buộc có thêm "(không bắt buộc)" (en: "(optional)"). Câu bắt buộc còn trống chỉ tắt nút gửi, không hiện lỗi cho tới khi gửi hoặc gõ.
+- Thông báo: "Hãy trả lời câu hỏi này." (en: "Please answer this question."), "Câu trả lời quá dài." ("This answer is too long."), "Câu trả lời chưa hợp lệ." ("This answer is not valid."), "Nhập số điện thoại hợp lệ, ví dụ 0912345678." (en: "Enter a valid phone number, for example 0912345678.").
+- Xuống dòng được gửi dạng LF (trình duyệt gửi CRLF thì đổi sang LF).
+- Khi API từ chối bất kỳ đáp án nào: lỗi hiện đúng ô, đáp án đã nhập được giữ, và trang làm mới đúng một lần để lấy câu hỏi hiện hành (BTC có thể vừa sửa câu hỏi).
+- Form gửi hai trường ẩn `answerIds` và `answerYesNo`. Đây là dữ liệu do trình duyệt gửi: API quyết định (id lạ bị bỏ, mọi câu hỏi hiện hành đều được kiểm).
+
+**Hộp quyết định admin:** khối "Câu trả lời" là bảng, cột nhãn rộng 40%, "Có" / "Không" cho có/không, "—" khi trống, xuống dòng giữ nguyên. Hiện trong hộp duyệt và từ chối. Câu đã xóa khỏi giải vẫn hiện với nhãn lúc trả lời.
+
+**Trang tài khoản** (`my-registrations-section.tsx`): khối "Câu trả lời" dạng `<dl>`, chỉ người đăng ký thấy. Đồng đội, kể cả khi có tài khoản, không thấy đáp án của đăng ký do người khác gửi.
+
+**Nút "Xuất Excel"** nằm cuối hàng lọc của tab "Đăng ký trực tuyến" (`online-registration-table.tsx`). Tải file theo nội dung đang chọn. Không theo bộ lọc trạng thái hay thanh toán: file có mọi dòng của nội dung.
+
+Quyền riêng tư của đáp án: chỉ người đăng ký, BTC (admin) và file Excel (quyền `tournaments.update`) thấy. Không công khai, không vào thư.
 
 ## Ký tự an toàn (safe text)
 
@@ -387,7 +437,7 @@ Thông báo dùng chung: "Chứa ký tự không hợp lệ" (`UNSAFE_TEXT_MESSA
 
 | # | Giới hạn | Trạng thái |
 |---|---|---|
-| 1 | Trước P25a, đôi không ghép được với người chưa có hồ sơ: đối tác phải công khai hoặc thuộc người gửi. Nay người gửi nhập được đối tác tự nhập | Đã giải quyết ở API (P25a). Giao diện nhập và duyệt là P25b. Trên `main`, admin duyệt đơn này trả 409 `PARTNER_DECISION_REQUIRED` |
+| 1 | Trước P25a, đôi không ghép được với người chưa có hồ sơ: đối tác phải công khai hoặc thuộc người gửi. Nay người gửi nhập được đối tác tự nhập | Đã giải quyết: API (P25a), giao diện nhập và duyệt (P25b). API vẫn trả 409 `PARTNER_DECISION_REQUIRED` khi duyệt đơn có đối tác tự nhập mà không có `partner` |
 | 2 | Hồ sơ mới đã quyết định vẫn giữ `proposedFullName` và `proposedClub` (giới tính và ngày sinh đã xóa). Tên và CLB của đối tác tự nhập cũng được giữ sau quyết định. Chưa có job dọn (ví dụ từ chối > 180 ngày) | Chưa làm. Có thể thêm vào job sweep hiện có |
 | 3 | Lookup dùng `contains` trên `normalizedPublicName` (`LIKE '%x%'`), btree không dùng được, cộng ba subquery `EXISTS` mỗi dòng | Chấp nhận ở quy mô hiện tại. Cân nhắc `pg_trgm` khi Player vượt khoảng 50 000 |
 | 4 | `player.create` (từ hồ sơ mới) ghi ngày sinh và giới tính vào audit, giống admin tạo tay. Audit của claim thì không có giá trị đề xuất | Chấp nhận, có chủ đích |
@@ -398,7 +448,8 @@ Thông báo dùng chung: "Chứa ký tự không hợp lệ" (`UNSAFE_TEXT_MESSA
 | 9 | Route admin id không qua `ParseUUIDPipe` (`admin-registrations.controller.ts`, `admin-player-claims.controller.ts`). Id sai trả 404, không gây lỗi | Chấp nhận. Visitor cancel có kiểm |
 | 10 | Playwright của luồng liên kết VĐV và đăng ký chưa chạy trên CI. Kiểm trình duyệt hiện chỉ chạy trên máy dev | Còn mở. P15 cục bộ (`E2E_NEXT_MODE=start`): 148 đạt, 22 bỏ qua, 0 lỗi; online-registration 14/14 |
 | 11 | Đơn đôi có đối tác tự nhập mà không bao giờ được quyết định (không duyệt, từ chối, hay hủy) giữ ngày sinh và giới tính của đối tác, giống `NEW_PROFILE` chờ. CHECK bắt buộc giữ hai cột này khi còn `PENDING` | Chủ đích. W8 sẽ đóng các dòng này sau sự kiện |
-| 12 | Giao diện nhập đối tác tự nhập (người gửi), màn duyệt đối tác và giao diện câu hỏi đăng ký chưa có. Nút xuất Excel chưa có trên admin | P25b, P26b |
+| 12 | Giao diện đối tác (người gửi, duyệt), câu hỏi đăng ký và nút xuất Excel | Đã có trên `main` (P25b, P26b). Kiểm trình duyệt của hai phase nằm trong cổng hồi quy W4, chưa xanh |
+| 13 | Đôi có đối tác tự nhập, sau đó đối tác có tài khoản và đăng ký cùng cặp từ tài khoản của mình trên nội dung có phí: hai đơn cùng đóng tiền. Hai bên không thấy đơn của nhau; BTC thấy cả hai và hoàn một | Đã biết, chưa xử lý. Chi tiết: [registration-payments](./registration-payments.md#giới-hạn-đã-biết) (mục 13) |
 
 ## Liên quan
 
