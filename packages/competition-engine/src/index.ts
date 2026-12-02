@@ -18,5 +18,7 @@ export * from './tiebreak-resolvers.js';
 export * from './group-standings-calculator.js';
 export * from './group-withdrawal-plan.js';
 export * from './draw-preview.js';
+export * from './best-placed-ranking.js';
+export * from './best-placed-assignment.js';
 export * from './match-score-validator.js';
 export * from './reopen-impact.js';
