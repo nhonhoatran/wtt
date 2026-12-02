@@ -1,6 +1,6 @@
 # Phase 28a — Engine: best-placed ranking across groups and slot assignment (Group Q)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (655f7e8; real-layout property test after P27b) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-28a-best-placed-ranking-and-slot-assignment-engine.md`
 Blocked by: P27a (P). Parallel with: P27b, P29a. Sole owner of `packages/competition-engine/src/index.ts` in Q.

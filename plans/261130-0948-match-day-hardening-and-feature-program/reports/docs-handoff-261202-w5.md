@@ -43,7 +43,11 @@ Notes for the docs pass after each group. The lead keeps it; claims are checked 
 - **28b (from P28a):**
   - Pass `allowExchange` only on a first placement, while no group slot is filled.
   - Surface any leftover `firstRoundClashes` (M = 1 can be unfixable).
-  - `byLot` marks every row ordered by lot (lead decision), and the UI shows "bốc thăm" on each.
+  - `byLot` marks rows ordered by lot only once the ranking is final (lead decision after the P28a review). The UI shows "bốc thăm" on those rows.
+  - `exchanges[].from` can be a group slot (the same-place swap), not only the best slot. The audit and copy must not assume it is the best slot.
+  - FIRST_ROUND_REMATCH warning for the unfixable M=1 shapes: N=1 G=2/4/8, N=2 G=2/3/4/8, N=3 G=2/3, some N=3 G=6.
+  - The "M=1 → exchange" test must use a fixable shape, e.g. N=2 G=5/6/7/9/10.
+  - Reset best seats before a refill.
 
 ## Lead notes
 - **P27e must also fix `pnpm --filter @kamito/client test:print`.**
