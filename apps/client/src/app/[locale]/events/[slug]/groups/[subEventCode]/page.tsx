@@ -5,6 +5,7 @@ import { EmptyState } from '../../../../../../components/common/empty-state';
 import { EventShell } from '../../../../../../components/events/event-shell';
 import { SubEventChooser } from '../../../../../../components/events/sub-event-chooser';
 import styles from '../../../../../../components/groups/groups-page.module.css';
+import { BestPlacedStandings } from '../../../../../../components/groups/best-placed-standings';
 import { GroupStandings } from '../../../../../../components/groups/group-standings';
 import { MatchCard } from '../../../../../../components/matches/match-card';
 import cardStyles from '../../../../../../components/matches/match-card.module.css';
@@ -24,7 +25,8 @@ async function loadGroups(params: GroupsPageProps['params']) {
   const subEvent = requireSubEvent(withGroups, subEventCode);
   const data = await getGroups(page.event.slug, subEvent.code);
   if (!data) notFound();
-  return { ...page, withGroups, subEvent, groups: data.groups };
+  // `?? null`: a payload cached before the best-placed table existed has no field.
+  return { ...page, withGroups, subEvent, groups: data.groups, bestPlaced: data.bestPlaced ?? null };
 }
 
 export async function generateMetadata({ params }: GroupsPageProps): Promise<Metadata> {
@@ -33,7 +35,9 @@ export async function generateMetadata({ params }: GroupsPageProps): Promise<Met
 }
 
 export default async function GroupsPage({ params }: GroupsPageProps) {
-  const { locale, event, withGroups, subEvent, groups, t } = await loadGroups(params);
+  const { locale, event, withGroups, subEvent, groups, bestPlaced, t } = await loadGroups(params);
+  const showBestPlaced = bestPlaced !== null && bestPlaced.rows.length > 0;
+  const mixedSizes = new Set(groups.map((g) => g.standings.length)).size > 1;
   const base = `/${locale}/events/${event.slug}/groups`;
   return (
     <EventShell event={event} locale={locale} t={t} active="groups">
@@ -71,8 +75,9 @@ export default async function GroupsPage({ params }: GroupsPageProps) {
             )}
           </section>
         ))}
+        {showBestPlaced && <BestPlacedStandings bestPlaced={bestPlaced} mixedSizes={mixedSizes} locale={locale} t={t.groups} headingId="best-placed" />}
       </div>
-      {groups.some((g) => g.standings.some((r) => r.qualified)) && <p className={styles.legend}><span className={styles.swatch} aria-hidden="true" />{t.groups.qualified}</p>}
+      {(groups.some((g) => g.standings.some((r) => r.qualified)) || (showBestPlaced && bestPlaced.final && bestPlaced.rows.some((r) => r.qualified))) && <p className={styles.legend}><span className={styles.swatch} aria-hidden="true" />{t.groups.qualified}</p>}
     </EventShell>
   );
 }

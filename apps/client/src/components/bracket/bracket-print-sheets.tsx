@@ -5,12 +5,15 @@ import { pickLocalized } from '../../i18n/pick-localized';
 import type { NextMatch } from '../../lib/bracket-derivations';
 import { BracketRoundColumn } from './bracket-round-column';
 import styles from './bracket.module.css';
+import thirdStyles from './bracket-third-place.module.css';
 
 interface SheetsProps {
   bracket: PublicBracket;
   section: number;
   many: boolean;
   pages: PublicBracketRound[][];
+  /** Printed on the last sheet, the one that holds the final. */
+  thirdPlace: PublicBracketRound | null;
   locale: Locale;
   t: Dictionary['bracket'];
   timeZone: string;
@@ -19,7 +22,7 @@ interface SheetsProps {
 }
 
 /** Paper copy of a large draw: each sheet keeps one subtree together and repeats the event context. */
-export function BracketPrintSheets({ bracket, section, many, pages, ...column }: SheetsProps) {
+export function BracketPrintSheets({ bracket, section, many, pages, thirdPlace, ...column }: SheetsProps) {
   const { locale, t } = column;
   return (
     <div className={styles.printOnly} data-print-bracket>
@@ -32,8 +35,9 @@ export function BracketPrintSheets({ bracket, section, many, pages, ...column }:
             {' · '}{format(t.section, { section: many ? `${section}.${index + 1}` : index + 1 })}
             {` (${index + 1}/${pages.length})`}
           </p>
-          <ol className={styles.rounds}>
+          <ol className={thirdPlace && index === pages.length - 1 ? `${styles.rounds} ${thirdStyles.withThird}` : styles.rounds}>
             {page.map((round) => <BracketRoundColumn key={round.number} heading="p" round={round} selected {...column} />)}
+            {thirdPlace && index === pages.length - 1 && <BracketRoundColumn heading="p" round={thirdPlace} selected thirdPlace={{ finalColumn: page.length }} {...column} />}
           </ol>
         </section>
       ))}

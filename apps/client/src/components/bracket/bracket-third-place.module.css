@@ -1,0 +1,38 @@
+/* The `ol` that holds a third-place match: the match is out of the grid flow, so room is kept below for small draws. */
+.withThird {
+  position: relative;
+  padding-bottom: calc(var(--cell-h) + var(--gap));
+}
+
+/* Under the final card (centred in its column; cards grow past --cell-h with long names, hence 3/4 of it), no connector lines: its `li` is not a `.round`. */
+.third {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% + var(--cell-h) * 3 / 4 + var(--gap));
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / span 1;
+  grid-column: var(--third-col) / span 1;
+}
+
+@media (max-width: 640px) {
+  .withThird {
+    padding-bottom: 0;
+  }
+
+  .third {
+    position: static;
+  }
+
+  .third:not([data-selected]) {
+    display: none;
+  }
+}
+
+/* Narrow paper keeps the match, like the other columns. */
+@media print {
+  .third,
+  .third:not([data-selected]) {
+    display: flex;
+  }
+}

@@ -363,7 +363,16 @@
     "lost": "L",
     "seed": "Seed",
     "grid": "Groups",
-    "viewBracket": "View the draw"
+    "viewBracket": "View the draw",
+    "bestPlaced": {
+      "titleSecond": "Best runners-up",
+      "titleN": "Best place-{place} finishers",
+      "slots": "{n} qualifying spots",
+      "group": "Group",
+      "provisional": "Final once every group has finished.",
+      "mixedSizes": "Groups with a different number of players are compared by points and ratio per match.",
+      "byLot": "Equal on every figure, ranked by lot."
+    }
   },
   "players": {
     "title": "Players",

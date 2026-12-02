@@ -22,6 +22,8 @@
 }
 
 .round {
+  /* Rounds stay in one row; only the third-place match (own module) goes to the row below the final. */
+  grid-row: 1;
   display: flex;
   flex-direction: column;
 }
@@ -56,7 +58,7 @@
   min-height: calc(2 * var(--cell-h) + 2 * var(--row-gap));
 }
 
-.round:not(:last-child) .pair:has(> :nth-child(2))::after {
+.round:has(~ .round) .pair:has(> :nth-child(2))::after {
   content: "";
   position: absolute;
   top: 25%;
@@ -75,7 +77,7 @@
   background: var(--color-surface);
 }
 
-.round:not(:last-child) .cell::after,
+.round:has(~ .round) .cell::after,
 .round:not(:first-child) .cell::before {
   content: "";
   position: absolute;
@@ -84,7 +86,7 @@
   border-top: 1px solid var(--color-line-strong);
 }
 
-.round:not(:last-child) .cell::after {
+.round:has(~ .round) .cell::after {
   right: calc(var(--gap) / -2 - 1px);
 }
 

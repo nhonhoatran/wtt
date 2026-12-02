@@ -13,6 +13,7 @@ import { BracketRoundColumn } from './bracket-round-column';
 import { printBracketPages } from './print-bracket-pages';
 import styles from './bracket.module.css';
 import nav from './bracket-nav.module.css';
+import thirdStyles from './bracket-third-place.module.css';
 
 interface BoardProps {
   bracket: PublicBracket;
@@ -35,12 +36,13 @@ export function BracketBoard({ bracket, locale, t, query = {}, roundHref, groups
     <>
       <BracketLegend t={t} groupsHref={groupsHref} />
       <p className={nav.hint}>{t.scrollHint}</p>
-      {bracket.sections.map(({ section, rounds }) => {
+      {bracket.sections.map(({ section, rounds, thirdPlace: rawThirdPlace }) => {
+        const thirdPlace = rawThirdPlace ?? null; // cached payloads from before the third-place match have no field
         const title = many ? format(t.section, { section }) : t.title;
         const pages = printBracketPages(rounds);
         const split = pages.length > 1;
         const roundKey = roundParamKey(section, many);
-        const selected = pickRound(parseRoundParam(query[roundKey]), rounds);
+        const selected = pickRound(parseRoundParam(query[roundKey]), rounds, thirdPlace);
         const nextByNo = nextMatchByNo(rounds);
         const final = many || bracket.draw.kind !== 'MAIN' ? null : finalMatch(rounds);
         const shared = { locale, t, timeZone: timezone, eventSlug: bracket.event.slug, nextByNo };
@@ -48,18 +50,19 @@ export function BracketBoard({ bracket, locale, t, query = {}, roundHref, groups
           <section key={section} className={styles.section}>
             <div data-screen-bracket className={split ? styles.screenOnly : undefined}>
               {many && <h3 className="section-title">{title}</h3>}
-              {roundHref && <BracketRoundChips rounds={rounds} selected={selected} hrefFor={(round) => roundHref(roundKey, round)} locale={locale} t={t} timeZone={timezone} label={title} />}
+              {roundHref && <BracketRoundChips rounds={rounds} thirdPlace={thirdPlace} selected={selected} hrefFor={(round) => roundHref(roundKey, round)} locale={locale} t={t} timeZone={timezone} label={title} />}
               <ScrollRegion label={title}>
-                <ol className={styles.rounds}>
+                <ol className={thirdPlace ? `${styles.rounds} ${thirdStyles.withThird}` : styles.rounds}>
                   {rounds.map((round) => (
                     <BracketRoundColumn key={round.number} heading={many ? 'h4' : 'h3'} round={round} selected={round.number === selected} {...shared} />
                   ))}
                   {final && <BracketChampion side={championSide(final)} locale={locale} t={t} heading={many ? 'h4' : 'h3'} selected={rounds.at(-1)?.number === selected} />}
+                  {thirdPlace && <BracketRoundColumn heading={many ? 'h4' : 'h3'} round={thirdPlace} selected={thirdPlace.number === selected} thirdPlace={{ finalColumn: rounds.length }} {...shared} />}
                 </ol>
               </ScrollRegion>
               {roundHref && <BracketNextRoundCard rounds={rounds} selected={selected} hrefFor={(round) => roundHref(roundKey, round)} locale={locale} t={t} timeZone={timezone} />}
             </div>
-            {split && <BracketPrintSheets bracket={bracket} section={section} many={many} pages={pages} {...shared} />}
+            {split && <BracketPrintSheets bracket={bracket} section={section} many={many} pages={pages} thirdPlace={thirdPlace} {...shared} />}
           </section>
         );
       })}

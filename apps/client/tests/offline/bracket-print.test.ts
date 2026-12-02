@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from '@playwright/test';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { PublicBracket, PublicBracketMatch, PublicBracketRound, PublicEventDetail } from '@kamito/shared';
 import { BracketBoard } from '../../src/components/bracket/bracket-board';
 import { EventShell } from '../../src/components/events/event-shell';
@@ -11,6 +11,7 @@ import { SubEventChooser } from '../../src/components/events/sub-event-chooser';
 import { PillNav } from '../../src/components/common/pill-nav';
 import bracketClasses from '../../src/components/bracket/bracket.module.css';
 import championClasses from '../../src/components/bracket/bracket-champion.module.css';
+import thirdClasses from '../../src/components/bracket/bracket-third-place.module.css';
 import cellClasses from '../../src/components/bracket/bracket-cell.module.css';
 import bracketNavClasses from '../../src/components/bracket/bracket-nav.module.css';
 import actionClasses from '../../src/components/events/event-hero-actions.module.css';
@@ -27,7 +28,11 @@ import { pickLocalized } from '../../src/i18n/pick-localized';
 
 const output = path.join(clientRoot, 'test-results/bracket-print');
 
-function fixture(size: number, doubles: boolean): PublicBracket {
+// The shell auto-refresh calls useRouter(), which needs a mounted app router; this check renders with plain react-dom/server.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+vi.stubEnv('MATCHDAY_REVALIDATE_SECONDS', process.env.MATCHDAY_REVALIDATE_SECONDS ?? '30');
+
+function fixture(size: number, doubles: boolean, withThirdPlace = false): PublicBracket {
   const rounds: PublicBracketRound[] = [];
   let matchNo = 0;
   let previous: PublicBracketMatch[] = [];
@@ -54,10 +59,14 @@ function fixture(size: number, doubles: boolean): PublicBracket {
     rounds.push({ code: slots === 2 ? 'F' : slots === 4 ? 'SF' : slots === 8 ? 'QF' : `R${slots}`, number: rounds.length + 1, matches });
     previous = matches;
   }
+  const thirdPlace = withThirdPlace ? {
+    code: '3P', number: rounds.length + 1,
+    matches: [{ ...rounds[0]!.matches[0]!, matchNo: matchNo + 1, orderInRound: 1, side1: null, side2: null, side1Source: { type: 'LOSER_OF' as const, matchNo: matchNo - 2 }, side2Source: { type: 'LOSER_OF' as const, matchNo: matchNo - 1 } }],
+  } : null;
   return {
     event: { slug: 'offline-print', name: 'Giải kiểm tra bản in', nameEn: 'Print verification tournament', timezone: 'Asia/Ho_Chi_Minh' },
     subEvent: { code: doubles ? 'MD' : 'MS', name: doubles ? 'Đôi nam' : 'Đơn nam', nameEn: doubles ? "Men's doubles" : "Men's singles" },
-    draw: { kind: 'MAIN', size, publishedAt: null }, availableKinds: ['MAIN'], sections: [{ section: 1, rounds, thirdPlace: null }],
+    draw: { kind: 'MAIN', size, publishedAt: null }, availableKinds: ['MAIN'], sections: [{ section: 1, rounds, thirdPlace }],
   };
 }
 
@@ -89,6 +98,7 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
     moduleCss('src/components/bracket/bracket-cell.module.css', cellClasses),
     moduleCss('src/components/bracket/bracket-nav.module.css', bracketNavClasses),
     moduleCss('src/components/bracket/bracket-champion.module.css', championClasses),
+    moduleCss('src/components/bracket/bracket-third-place.module.css', thirdClasses),
     moduleCss('src/components/events/event-hero-actions.module.css', actionClasses),
     moduleCss('src/components/common/status-pill.module.css', pillClasses),
     moduleCss('src/components/common/scroll-region.module.css', scrollClasses),
@@ -103,7 +113,7 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
   try {
     for (const doubles of [false, true]) {
       for (const locale of ['vi', 'en'] as const) {
-        const bracket = fixture(64, doubles);
+        const bracket = fixture(64, doubles, true);
         const event = fullEvent(bracket);
         const t = getDictionary(locale);
         const html = renderToStaticMarkup(createElement(EventShell, { event, locale, t, active: 'draws', children: createElement(Fragment, null,
@@ -123,10 +133,13 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
             width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
             ids: Array.from(document.querySelectorAll<HTMLElement>('[data-screen-bracket] [data-match-number]'), (match) => Number(match.dataset.matchNumber)),
             printHidden: Array.from(document.querySelectorAll<HTMLElement>('[data-print-bracket]'), (element) => getComputedStyle(element).display === 'none').every(Boolean),
+            third: (([li, final]) => { const box = li!.getBoundingClientRect(); const f = final!.getBoundingClientRect(); return { shown: box.width > 0, gap: box.top - f.bottom, dx: box.left - f.left, overflow: box.bottom - li!.parentElement!.getBoundingClientRect().bottom }; })(['[data-third-place]', '[data-match-number="63"]'].map((selector) => document.querySelector<HTMLElement>(`[data-screen-bracket] ${selector}`))),
           }));
           metrics.push({ id, screen });
+          // Directly under the final card (about one 32px gap), same column, inside the list.
+          if (width === 1440) expect(screen.third.shown && screen.third.gap > 0 && screen.third.gap <= 184 + 2 * 32 && Math.abs(screen.third.dx) < 1 && screen.third.overflow <= 0).toBe(true);
           expect(screen.scrollWidth).toBeLessThanOrEqual(width);
-          expect(screen.ids.toSorted((a, b) => a - b)).toEqual(Array.from({ length: 63 }, (_, i) => i + 1));
+          expect(screen.ids.toSorted((a, b) => a - b)).toEqual(Array.from({ length: 64 }, (_, i) => i + 1));
           expect(screen.printHidden).toBe(true);
           expect(await page.locator('[data-event-hero]').isVisible()).toBe(true);
           expect(await page.locator('[data-bracket-title]').isVisible()).toBe(true);
@@ -141,6 +154,7 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
             return {
               clipped: clipped.length, scrollWidth: document.documentElement.scrollWidth, width: innerWidth,
               ids: Array.from(document.querySelectorAll<HTMLElement>('[data-print-bracket] [data-match-number]'), (match) => Number(match.dataset.matchNumber)),
+              lastSheetIds: Array.from(document.querySelector<HTMLElement>('[data-print-sheet]:last-child')!.querySelectorAll<HTMLElement>('[data-match-number]'), (match) => Number(match.dataset.matchNumber)),
               sheetHeights: Array.from(document.querySelectorAll('[data-print-sheet]'), (sheet) => Math.ceil(sheet.getBoundingClientRect().height)),
               screenHidden: getComputedStyle(document.querySelector<HTMLElement>('[data-screen-bracket]')!).display === 'none',
               chromeHidden: ['header', 'footer'].every((selector) => getComputedStyle(document.querySelector(selector)!).display === 'none'),
@@ -168,11 +182,12 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
       }
     }
     await writeFile(path.join(output, 'metrics.json'), JSON.stringify(metrics, null, 2));
-    for (const result of metrics as { print?: { clipped: number; ids: number[]; scrollWidth: number; width: number; sheetHeights: number[]; screenHidden: boolean; chromeHidden: boolean }; pdfPages?: number; availableHeight?: number }[]) {
+    for (const result of metrics as { print?: { clipped: number; ids: number[]; lastSheetIds: number[]; scrollWidth: number; width: number; sheetHeights: number[]; screenHidden: boolean; chromeHidden: boolean }; pdfPages?: number; availableHeight?: number }[]) {
       if (!result.print) continue;
       expect(result.print.clipped).toBe(0);
       expect(result.print.scrollWidth).toBeLessThanOrEqual(result.print.width);
-      expect(result.print.ids.toSorted((a, b) => a - b)).toEqual(Array.from({ length: 63 }, (_, i) => i + 1));
+      expect(result.print.ids.toSorted((a, b) => a - b)).toEqual(Array.from({ length: 64 }, (_, i) => i + 1));
+      expect(result.print.lastSheetIds).toContain(64);
       expect(result.print.sheetHeights).toHaveLength(5);
       expect(Math.max(...result.print.sheetHeights)).toBeLessThanOrEqual(result.availableHeight!);
       expect(result.print.screenHidden && result.print.chromeHidden).toBe(true);

@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import type { PublicBracketRound, PublicMatchDetail } from '@kamito/shared';
+import type { PublicBracketRound, PublicMatchDetail, PublicSideSource } from '@kamito/shared';
 import { format, type Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { roundLabel, sideSourceLabel } from '../../i18n/render-bracket-labels';
-import { pathToMatch, type PathStep } from '../../lib/bracket-derivations';
+import { locateMatch, pathToMatch, type PathStep } from '../../lib/bracket-derivations';
 import { sideName } from './side-name';
 import styles from './match-path.module.css';
 
@@ -14,9 +14,16 @@ interface MatchPathProps {
   t: Dictionary;
 }
 
-function StepRow({ step, match, locale, t }: { step: PathStep; match: PublicMatchDetail; locale: Locale; t: Dictionary }) {
+/** Where a source belongs: group places and best-placed slots come from the group stage, a loser from the round it lost in. */
+function sourceStage(source: PublicSideSource, rounds: PublicBracketRound[], t: Dictionary): string {
+  if (source.type === 'GROUP_PLACE' || source.type === 'BEST_PLACED') return t.match.path.groupStage;
+  const lost = source.type === 'LOSER_OF' ? locateMatch(rounds, source.matchNo) : null;
+  return lost ? roundLabel(t.bracket, lost.round.code, lost.round.number) : t.match.path.qualifying;
+}
+
+function StepRow({ step, rounds, match, locale, t }: { step: PathStep; rounds: PublicBracketRound[]; match: PublicMatchDetail; locale: Locale; t: Dictionary }) {
   if (step.kind === 'source') {
-    const stage = step.source.type === 'GROUP_PLACE' ? t.match.path.groupStage : t.match.path.qualifying;
+    const stage = sourceStage(step.source, rounds, t);
     return (
       <li className={styles.step}>
         <span className={styles.stage}>{stage}</span>
@@ -52,7 +59,7 @@ export function MatchPath({ rounds, match, locale, t }: MatchPathProps) {
           <div key={i} className={styles.card}>
             <h3 className={styles.who}>{sideName(locale, side)}</h3>
             <ol className={styles.steps}>
-              {steps.map((step, j) => <StepRow key={j} step={step} match={match} locale={locale} t={t} />)}
+              {steps.map((step, j) => <StepRow key={j} step={step} rounds={rounds} match={match} locale={locale} t={t} />)}
             </ol>
           </div>
         ))}

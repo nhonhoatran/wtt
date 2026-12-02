@@ -131,9 +131,10 @@ export function defaultRound(rounds: PublicBracketRound[]): number | null {
   return (open ?? rounds.at(-1))?.number ?? null;
 }
 
-/** The requested round when the section has it, else the default round. */
-export function pickRound(requested: number | null, rounds: PublicBracketRound[]): number | null {
-  return requested !== null && rounds.some((round) => round.number === requested) ? requested : defaultRound(rounds);
+/** The requested round when the section has it (its third-place round counts), else the default round. */
+export function pickRound(requested: number | null, rounds: PublicBracketRound[], thirdPlace: PublicBracketRound | null = null): number | null {
+  const known = requested !== null && (rounds.some((round) => round.number === requested) || thirdPlace?.number === requested);
+  return known ? requested : defaultRound(rounds);
 }
 
 /** Query value to round number; anything that is not a plain positive integer is ignored. */

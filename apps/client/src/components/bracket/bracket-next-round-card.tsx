@@ -18,7 +18,9 @@ interface CardProps {
 
 /** Narrow screens only: link to the round after the chosen one, with its first scheduled day when known. */
 export function BracketNextRoundCard({ rounds, selected, hrefFor, locale, t, timeZone }: CardProps) {
-  const next = rounds[rounds.findIndex((round) => round.number === selected) + 1];
+  const index = rounds.findIndex((round) => round.number === selected);
+  // The final and the third-place round (not in `rounds`) have no round after them.
+  const next = index < 0 ? undefined : rounds[index + 1];
   if (selected === null || !next) return null;
   const day = roundDay(next, timeZone);
   const name = roundLabel(t, next.code, next.number);

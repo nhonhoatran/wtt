@@ -9,6 +9,8 @@ import styles from './bracket-nav.module.css';
 
 interface ChipsProps {
   rounds: PublicBracketRound[];
+  /** Chip after the last round; it is not counted in the "round n of total" summary. */
+  thirdPlace?: PublicBracketRound | null;
   selected: number | null;
   hrefFor: (round: number) => string;
   locale: Locale;
@@ -18,7 +20,8 @@ interface ChipsProps {
 }
 
 /** Narrow screens only: one link per round (?round=N) plus a one-line summary of the chosen round. */
-export function BracketRoundChips({ rounds, selected, hrefFor, locale, t, timeZone, label }: ChipsProps) {
+export function BracketRoundChips({ rounds, thirdPlace = null, selected, hrefFor, locale, t, timeZone, label }: ChipsProps) {
+  const chips = thirdPlace ? [...rounds, thirdPlace] : rounds;
   const index = rounds.findIndex((round) => round.number === selected);
   const current = rounds[index];
   const progress = current ? roundProgress(current) : null;
@@ -26,7 +29,7 @@ export function BracketRoundChips({ rounds, selected, hrefFor, locale, t, timeZo
     <div className={styles.chips}>
       <nav aria-label={`${t.roundChips} · ${label}`}>
         <ul className={styles.chipList}>
-          {rounds.map((round) => {
+          {chips.map((round) => {
             const day = roundDay(round, timeZone);
             return (
               <li key={round.number}>

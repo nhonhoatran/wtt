@@ -363,7 +363,16 @@
     "lost": "Thua",
     "seed": "Hạt giống",
     "grid": "Các bảng đấu",
-    "viewBracket": "Xem nhánh đấu"
+    "viewBracket": "Xem nhánh đấu",
+    "bestPlaced": {
+      "titleSecond": "Nhì bảng tốt nhất",
+      "titleN": "Hạng {place} tốt nhất",
+      "slots": "{n} suất đi tiếp",
+      "group": "Bảng",
+      "provisional": "Xếp hạng chốt khi tất cả các bảng đấu xong.",
+      "mixedSizes": "Bảng có số VĐV khác nhau được so theo điểm và tỷ lệ trên mỗi trận.",
+      "byLot": "Bằng chỉ số, xếp bằng bốc thăm."
+    }
   },
   "players": {
     "title": "Vận động viên",
