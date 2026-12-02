@@ -5,6 +5,8 @@ import { tournamentSettings } from '@kamito/shared';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import type { DrawParamsBody } from './draw-dtos.js';
 import { conflict, invalid, runEngine, subEventNotFound } from './draw-errors.js';
+import { assertGroupFormat, assertThirdPlaceFits, clampDefaultAdvance } from './draw-format-rules.js';
+import { resolveMainFromGroups, resolveQualifierCount } from './draw-main-from-groups-params.js';
 
 type Db = Pick<Prisma.TransactionClient, 'subEvent' | 'entry' | 'draw' | 'group'>;
 
@@ -17,6 +19,10 @@ export interface EffectiveParams {
   groupCount: number | null;
   groupSize: number | null;
   advancePerGroup: number | null;
+  /** GROUP: best next-place slots (0 = none, stored as null); group-fed MAIN: echo of the GROUP draw's count; other draws: null. */
+  bestPlacedCount: number | null;
+  /** MAIN only: the sub-event switch, so the 3P match is appended. */
+  thirdPlaceMatch: boolean;
   /** Group-fed MAIN only: group codes in table order, the knockout is built from their places. */
   groupCodes?: string[];
 }
@@ -26,7 +32,7 @@ export interface ResolvedDraw {
   entries: DrawEntry[];
   preview: DrawPreview;
   params: EffectiveParams;
-  defaults: { seedPercent: number; groupSize: number; advancePerGroup: number; qualifierCount: number };
+  defaults: { seedPercent: number; groupSize: number; advancePerGroup: number; qualifierCount: number; bestPlacedCount: number };
   existing: { id: string; status: string; version: number } | null;
 }
 
@@ -37,7 +43,7 @@ export class DrawParamsService {
   async resolve(db: Db, subEventId: string, body: DrawParamsBody): Promise<ResolvedDraw> {
     const subEvent = await db.subEvent.findUnique({
       where: { id: subEventId },
-      select: { id: true, eventId: true, format: true, hasQualifying: true },
+      select: { id: true, eventId: true, format: true, hasQualifying: true, hasThirdPlaceMatch: true },
     });
     if (!subEvent) throw subEventNotFound();
     const { kind } = body;
@@ -50,9 +56,10 @@ export class DrawParamsService {
       this.settings.get(tournamentSettings.defaultAdvancePerGroup),
       this.settings.get(tournamentSettings.defaultQualifierCount),
     ]);
+    const defaults = { seedPercent, groupSize, advancePerGroup, qualifierCount: defaultQualifierCount, bestPlacedCount: 0 };
     const draws = await db.draw.findMany({
       where: { subEventId },
-      select: { id: true, kind: true, status: true, version: true, qualifierCount: true, advancePerGroup: true },
+      select: { id: true, kind: true, status: true, version: true, qualifierCount: true, advancePerGroup: true, bestPlacedCount: true },
     });
     const own = draws.find((d) => d.kind === kind) ?? null;
     if (kind === 'MAIN' && subEvent.format === 'GROUP_KNOCKOUT') {
@@ -60,7 +67,8 @@ export class DrawParamsService {
       if (!groupDraw) throw invalid('KIND_NOT_ALLOWED', 'Nhánh chính của thể thức vòng bảng chỉ tạo được sau khi bốc thăm vòng bảng');
       if (groupDraw.status !== 'PUBLISHED') throw conflict('GROUP_DRAW_NOT_PUBLISHED', 'Công bố vòng bảng trước khi tạo nhánh chính');
       const groups = await db.group.findMany({ where: { drawId: groupDraw.id }, orderBy: { order: 'asc' }, select: { code: true } });
-      return this.fromGroups(subEvent, groups.map((g) => g.code), groupDraw.advancePerGroup ?? advancePerGroup, { seedPercent, groupSize, advancePerGroup, qualifierCount: defaultQualifierCount }, own);
+      const advance = groupDraw.advancePerGroup ?? advancePerGroup;
+      return resolveMainFromGroups(subEvent, groups.map((g) => g.code), advance, groupDraw.bestPlacedCount ?? 0, defaults, own);
     }
     const qualifierCount = resolveQualifierCount(kind, subEvent.hasQualifying, body, draws, defaultQualifierCount);
 
@@ -70,7 +78,18 @@ export class DrawParamsService {
       orderBy: { id: 'asc' },
     });
     const effectiveGroupSize = body.groupSize ?? groupSize;
-    const effectiveAdvance = body.advancePerGroup ?? advancePerGroup;
+    const effectiveAdvance =
+      body.advancePerGroup ?? (kind === 'GROUP' ? clampDefaultAdvance(advancePerGroup, { entryCount: entries.length, groupCount: body.groupCount, groupSize: effectiveGroupSize }) : advancePerGroup);
+    const effectiveBest = body.bestPlacedCount ?? 0;
+    if (kind === 'GROUP') {
+      assertGroupFormat({
+        entryCount: entries.length,
+        groupCount: body.groupCount,
+        groupSize: effectiveGroupSize,
+        advancePerGroup: effectiveAdvance,
+        bestPlacedCount: effectiveBest,
+      });
+    }
     const preview = runEngine(() =>
       previewDraw({
         kind,
@@ -81,8 +100,11 @@ export class DrawParamsService {
         groupCount: body.groupCount,
         groupSize: effectiveGroupSize,
         advancePerGroup: effectiveAdvance,
+        bestPlacedCount: effectiveBest,
       }),
     );
+    const thirdPlaceMatch = kind === 'MAIN' && subEvent.hasThirdPlaceMatch;
+    if (thirdPlaceMatch) assertThirdPlaceFits(preview.size, preview.byeCount);
     const isGroup = kind === 'GROUP';
     const params: EffectiveParams = {
       kind,
@@ -92,62 +114,9 @@ export class DrawParamsService {
       groupCount: isGroup ? preview.groupCount : null,
       groupSize: isGroup ? effectiveGroupSize : null,
       advancePerGroup: isGroup ? effectiveAdvance : null,
+      bestPlacedCount: isGroup ? effectiveBest : null,
+      thirdPlaceMatch,
     };
-    return {
-      subEvent,
-      entries,
-      preview,
-      params,
-      defaults: { seedPercent, groupSize, advancePerGroup, qualifierCount: defaultQualifierCount },
-      existing: own && { id: own.id, status: own.status, version: own.version },
-    };
+    return { subEvent, entries, preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version } };
   }
-
-  /** MAIN of a GROUP_KNOCKOUT sub-event: size comes from groups x advancePerGroup, entries from the group places. */
-  private fromGroups(
-    subEvent: { id: string; eventId: string },
-    groupCodes: string[],
-    advance: number,
-    defaults: ResolvedDraw['defaults'],
-    own: { id: string; status: string; version: number } | null,
-  ): ResolvedDraw {
-    const entryCount = groupCodes.length * advance;
-    const preview = runEngine(() => previewDraw({ kind: 'MAIN', entryCount, seedCount: groupCodes.length, qualifierCount: 0 }));
-    const params: EffectiveParams = {
-      kind: 'MAIN',
-      entryCount,
-      seedCount: groupCodes.length,
-      qualifierCount: 0,
-      groupCount: groupCodes.length,
-      groupSize: null,
-      advancePerGroup: advance,
-      groupCodes,
-    };
-    return { subEvent, entries: [], preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version } };
-  }
-}
-
-/** MAIN and QUALIFYING must agree on k: whichever draw exists first fixes it. */
-function resolveQualifierCount(
-  kind: DrawKind,
-  hasQualifying: boolean,
-  body: DrawParamsBody,
-  draws: { kind: DrawKind; qualifierCount: number | null }[],
-  defaultCount: number,
-): number {
-  if (kind === 'GROUP') return 0;
-  const qualifying = draws.find((d) => d.kind === 'QUALIFYING');
-  const main = draws.find((d) => d.kind === 'MAIN');
-  if (kind === 'MAIN') {
-    if (!hasQualifying) return 0;
-    return qualifying ? (qualifying.qualifierCount ?? 0) : (body.qualifierCount ?? 0);
-  }
-  const wanted = body.qualifierCount ?? main?.qualifierCount ?? defaultCount;
-  if (main && (main.qualifierCount ?? 0) !== wanted) {
-    throw conflict(
-      'QUALIFIER_COUNT_MISMATCH',
-      `Nhánh chính đã bốc với ${main.qualifierCount ?? 0} suất vòng loại. Bốc lại nhánh chính trước hoặc dùng cùng số suất`,
-    );
-  }
-  return wanted;
 }

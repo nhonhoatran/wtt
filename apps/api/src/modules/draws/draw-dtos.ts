@@ -11,7 +11,8 @@ const paramFields = {
   qualifierCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').optional(),
   groupCount: z.number().int('Phải là số nguyên').min(1, 'Tối thiểu 1 bảng').optional(),
   groupSize: z.number().int('Phải là số nguyên').min(MIN_GROUP_SIZE, `Tối thiểu ${MIN_GROUP_SIZE} VĐV`).optional(),
-  advancePerGroup: z.number().int('Phải là số nguyên').min(1).max(2, 'Chỉ hỗ trợ 1 hoặc 2 VĐV đi tiếp').optional(),
+  advancePerGroup: z.number().int('Phải là số nguyên').min(1, 'Tối thiểu 1 VĐV đi tiếp mỗi bảng').max(4, 'Tối đa 4 VĐV đi tiếp mỗi bảng').optional(),
+  bestPlacedCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').max(63, 'Tối đa 63').optional(),
 };
 
 export const previewDrawBody = z.object(paramFields);

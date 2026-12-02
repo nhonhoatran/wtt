@@ -4,7 +4,8 @@ import { isStructureLocked, lockDraw, lockSubEvent } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { DrawParamsBody, GenerateDrawBody } from './draw-dtos.js';
-import { alreadyPublished, runEngine, structureLocked, versionConflict } from './draw-errors.js';
+import { placementFailureToHttp } from './draw-format-rules.js';
+import { alreadyPublished, engineToHttp, structureLocked, versionConflict } from './draw-errors.js';
 import { DrawParamsService } from './draw-params.service.js';
 import { DrawPersistenceService } from './draw-persistence.service.js';
 import { planDraw } from './draw-planner.js';
@@ -42,7 +43,7 @@ export class DrawGenerationService {
         }
 
         const randomSeed = randomBytes(16).toString('hex');
-        const plan = runEngine(() => planDraw(params, entries, randomSeed));
+        const plan = planOrRefuse(params, entries, randomSeed);
         const fields = {
           status: 'DRAFT' as const,
           size: plan.size,
@@ -50,6 +51,8 @@ export class DrawGenerationService {
           qualifierCount: params.qualifierCount,
           groupCount: params.groupCount,
           advancePerGroup: params.advancePerGroup,
+          // Never store 0: null means no best-placed slots (DB CHECK > 0).
+          bestPlacedCount: params.kind === 'GROUP' ? params.bestPlacedCount || null : null,
           randomSeed,
           publishedAt: null,
         };
@@ -68,7 +71,7 @@ export class DrawGenerationService {
             action: 'draw.generate',
             entity: 'Draw',
             entityId: draw.id,
-            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous) },
+            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous), ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }) },
           },
           tx,
         );
@@ -78,5 +81,15 @@ export class DrawGenerationService {
       },
       { timeout: 30_000 },
     );
+  }
+}
+
+/** Engine failures become 422s; a placement dead end gets a Vietnamese message with a redraw hint. */
+function planOrRefuse(...args: Parameters<typeof planDraw>): ReturnType<typeof planDraw> {
+  try {
+    return planDraw(...args);
+  } catch (error) {
+    // Only a group-fed placement dead end is a "redraw" case; other CANNOT_PLACE keep their handling.
+    throw engineToHttp(args[0].groupCodes ? placementFailureToHttp(error) : error);
   }
 }

@@ -10,7 +10,7 @@ import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue
 import type { BulkSubEventsBody, CreateSubEventBody, UpdateSubEventBody } from './sub-event-dtos.js';
 import { assertFeeAllowed } from './sub-event-fee-guard.js';
 import { resolveFormat } from './sub-event-format.js';
-import { resolveItems, SUB_EVENT_INCLUDE } from './sub-event-items.js';
+import { resolveItems, singleCreateData, SUB_EVENT_INCLUDE } from './sub-event-items.js';
 import { compareSubEvents } from './sub-event-order.js';
 import { assertRankingListFits } from './sub-event-ranking-list.js';
 import { resolveRuleUpdate } from './sub-event-rules-lock.js';
@@ -46,22 +46,7 @@ export class SubEventsService {
     try {
       const row = await this.prisma.$transaction(async (tx) => {
         const order = body.order ?? (await nextOrder(tx, eventId));
-        const row = await tx.subEvent.create({
-          data: {
-            eventId,
-            ...item!,
-            ...format,
-            format: body.format,
-            name: body.name,
-            nameEn: body.nameEn,
-            hasQualifying: body.hasQualifying,
-            maxEntries: body.maxEntries,
-            entryFeeVnd: body.entryFeeVnd,
-            rankingListId: body.rankingListId,
-            order,
-          },
-          include: SUB_EVENT_INCLUDE,
-        });
+        const row = await tx.subEvent.create({ data: singleCreateData(eventId, item!, format, body, order), include: SUB_EVENT_INCLUDE });
         await this.audit.record({ action: 'subEvent.create', entity: 'SubEvent', entityId: row.id, after: { eventId, code: row.code, format: row.format } }, tx);
         return row;
       });
@@ -128,7 +113,7 @@ export class SubEventsService {
           action: 'subEvent.update',
           entity: 'SubEvent',
           entityId: id,
-          before: { entryFeeVnd: locked.entryFeeVnd, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId },
+          before: { entryFeeVnd: locked.entryFeeVnd, hasThirdPlaceMatch: locked.hasThirdPlaceMatch, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId },
           after: data,
         },
         tx,

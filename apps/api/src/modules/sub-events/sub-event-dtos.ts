@@ -31,6 +31,9 @@ const formatDefaults = {
   entryFeeVnd: z.number().int('Phải là số nguyên').min(0, 'Không âm').max(ENTRY_FEE_MAX_VND, 'Lệ phí quá lớn').optional(),
 };
 
+/** Single create/update only (not a bulk default): the third-place match is a per-content choice. */
+const thirdPlaceMatch = { hasThirdPlaceMatch: z.boolean({ message: 'Giá trị không hợp lệ' }).optional() };
+
 export const createSubEventBody = z.object({
   disciplineId: uuid('Chọn nội dung thi đấu'),
   categoryId: uuid('Hạng mục không hợp lệ').nullable().optional(),
@@ -38,12 +41,13 @@ export const createSubEventBody = z.object({
   nameEn: optionalName,
   format,
   ...formatDefaults,
+  ...thirdPlaceMatch,
   order: z.number().int().min(0).optional(),
 });
 export type CreateSubEventBody = z.infer<typeof createSubEventBody>;
 
 export const updateSubEventBody = z
-  .object({ name: optionalName, nameEn: optionalName, format, ...formatDefaults, order: z.number().int().min(0) })
+  .object({ name: optionalName, nameEn: optionalName, format, ...formatDefaults, ...thirdPlaceMatch, order: z.number().int().min(0) })
   .partial();
 export type UpdateSubEventBody = z.infer<typeof updateSubEventBody>;
 

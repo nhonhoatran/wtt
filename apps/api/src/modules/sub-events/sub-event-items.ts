@@ -1,6 +1,7 @@
 import type { Prisma } from '@kamito/db';
 import { fieldError } from '../../common/validation/parse-body.js';
-import { subEventCode } from './sub-event-format.js';
+import type { CreateSubEventBody } from './sub-event-dtos.js';
+import { subEventCode, type ResolvedFormat } from './sub-event-format.js';
 
 type CatalogReader = Pick<Prisma.TransactionClient, 'discipline' | 'category'>;
 
@@ -22,6 +23,24 @@ export const SUB_EVENT_INCLUDE = {
   groupScoringRule: { select: { id: true, name: true, nameEn: true } },
   rankingList: { select: { id: true, code: true, name: true } },
 } as const;
+
+/** Row data for a single create; `format` is what `resolveFormat` returned (rule ids). */
+export function singleCreateData(eventId: string, item: ResolvedItem, format: ResolvedFormat, body: CreateSubEventBody, order: number): Prisma.SubEventUncheckedCreateInput {
+  return {
+    eventId,
+    ...item,
+    ...format,
+    format: body.format,
+    name: body.name,
+    nameEn: body.nameEn,
+    hasQualifying: body.hasQualifying,
+    hasThirdPlaceMatch: body.hasThirdPlaceMatch,
+    maxEntries: body.maxEntries,
+    entryFeeVnd: body.entryFeeVnd,
+    rankingListId: body.rankingListId,
+    order,
+  };
+}
 
 /**
  * Looks up discipline/category rows (must exist and be active) and derives each code.

@@ -4,6 +4,7 @@ import {
   generateKnockout,
   generateQualifying,
   generateRoundRobin,
+  addThirdPlaceMatch,
   placeGroupsInKnockout,
   type BracketPositionData,
   type DrawEntry,
@@ -26,6 +27,8 @@ export interface PlannedStructure {
   rounds: RoundData[];
   matches: MatchData[];
   groups: PlannedGroup[];
+  /** Group-fed MAIN only: a group has two slots in one quarter (audited as separationRelaxed). */
+  relaxed?: boolean;
 }
 
 const EMPTY: PlannedStructure = { size: null, byeCount: 0, positions: [], rounds: [], matches: [], groups: [] };
@@ -35,12 +38,19 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
   const rng = createRng(randomSeed);
 
   if (params.kind === 'MAIN' && params.groupCodes) {
-    const draw = placeGroupsInKnockout({ groupCodes: params.groupCodes, advancePerGroup: params.advancePerGroup ?? 0, rng });
-    return { ...EMPTY, size: draw.size, byeCount: draw.byeCount, positions: draw.positions, rounds: draw.rounds, matches: draw.matches };
+    const placed = placeGroupsInKnockout({
+      groupCodes: params.groupCodes,
+      advancePerGroup: params.advancePerGroup ?? 0,
+      bestPlacedCount: params.bestPlacedCount ?? 0,
+      rng,
+    });
+    const draw = params.thirdPlaceMatch ? addThirdPlaceMatch(placed) : placed;
+    return { ...EMPTY, size: draw.size, byeCount: draw.byeCount, positions: draw.positions, rounds: draw.rounds, matches: draw.matches, relaxed: draw.relaxed };
   }
 
   if (params.kind === 'MAIN') {
-    const draw = generateKnockout({ entries, seedCount: params.seedCount, qualifierSlots: params.qualifierCount ?? 0, rng });
+    const generated = generateKnockout({ entries, seedCount: params.seedCount, qualifierSlots: params.qualifierCount ?? 0, rng });
+    const draw = params.thirdPlaceMatch ? addThirdPlaceMatch(generated) : generated;
     return { ...EMPTY, size: draw.size, byeCount: draw.byeCount, positions: draw.positions, rounds: draw.rounds, matches: draw.matches };
   }
 
