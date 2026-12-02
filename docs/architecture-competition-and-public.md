@@ -143,7 +143,8 @@ Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ả
 `packages/ranking-engine/src/stage-reached.ts` (phase 29a, trên `main`):
 
 - Trận 3P (`roundCode = 3P`) không tính vào giai đoạn đạt được và không tính là trận đã đấu. Hai người thua bán kết giữ giai đoạn bán kết và điểm bán kết; trận 3P chỉ quyết định hạng 3/4 trên nhánh.
-- Người rút ở bán kết vẫn là không đấu (no-show), kể cả khi trận 3P có kết quả hoặc walkover.
+- Người rút ở bán kết vẫn là không đấu (no-show), kể cả khi trận 3P có kết quả hoặc walkover. Khi trận duy nhất ngoài 3P của người đó là thua walkover, mặc định không có điểm giai đoạn bán kết (`ranking.awardPointsOnWalkoverLoss`, mặc định tắt; bật thì có điểm).
+- Phân biệt: hai người thua bán kết thua thật (không rút) đều giữ điểm bán kết theo dòng trên. Người đã rút ở bán kết không có điểm bán kết, dù trận 3P của họ có kết quả.
 - Trận 3P không đổi điểm xếp hạng. Không có điểm riêng cho hạng Ba và hạng Tư (quyết định Q2, phương án A trong plan 261130).
 - Test: `stage-reached.test.ts` (các ca “giữ SF khi thua trận tranh hạng Ba”, “no-show khi rút ở bán kết”).
 

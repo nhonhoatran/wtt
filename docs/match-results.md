@@ -173,7 +173,8 @@ Hàm thuần `computeReopenImpact` (`packages/competition-engine/src/reopen-impa
 
 Vị trí (`via`):
 - `ADVANCE`: người thắng nằm ở trận kế.
-- `SEAT`: người thắng nằm ở suất vòng loại hoặc vị trí bảng đã được điền vào nhánh chính khác.
+- `LOSER` (W5): người thua bán kết nằm ở trận tranh hạng Ba (`LOSER_OF`).
+- `SEAT`: người thắng nằm ở suất vòng loại, vị trí bảng hoặc suất tốt nhất (`BEST_PLACED`) đã được điền vào nhánh chính khác.
 
 Với trận bảng, mở lại gỡ **mọi** suất của bảng đó khỏi nhánh chính. Đây là chủ ý: thứ hạng bảng đã đổi nên các suất cũ không còn đúng. Preview phải nêu rõ điều này.
 
@@ -185,7 +186,7 @@ Với trận bảng, mở lại gỡ **mọi** suất của bảng đó khỏi n
    - Tính lại ảnh hưởng dưới khóa. Nếu có ô bị chặn mà không có `force` → 409 `REOPEN_BLOCKED` kèm `preview` mới.
    - Nếu có `force`: danh sách trận bị chặn đã xem trước (`expectedBlockingIds`) phải khớp đúng danh sách hiện tại. Lệch → 409 `REOPEN_IMPACT_CHANGED` kèm `preview` mới. Người xem phải xác nhận lại.
    - `force` từ người không phải ADMIN → 403 `FORCE_REOPEN_ADMIN_ONLY`. Lớp này dự phòng: `RESULTS_OPERATOR` không có quyền `matches.reopen` nên bị chặn trước đó bởi guard quyền.
-   - Áp dụng các ô (`reopen-apply.ts`): mọi ô bỏ VĐV khỏi ô và trả ô về nguồn đang chờ (trận nguồn `WINNER_OF`, hoặc suất vòng loại và vị trí bảng). Ô `REVERT_AUTO` của walkover tự động chuyển về `SCHEDULED`. Ô `RESET_RESULT` (chỉ khi `force`) xóa ván và kết quả, xóa cả `startedAt`, và đưa trận về `SCHEDULED`.
+   - Áp dụng các ô (`reopen-apply.ts`): mọi ô bỏ VĐV khỏi ô và trả ô về nguồn đang chờ (trận nguồn `WINNER_OF`, người thua bán kết `LOSER_OF`, hoặc suất vòng loại, vị trí bảng và suất tốt nhất `BEST_PLACED`). Ô `REVERT_AUTO` của walkover tự động chuyển về `SCHEDULED`. Ô `RESET_RESULT` (chỉ khi `force`) xóa ván và kết quả, xóa cả `startedAt`, và đưa trận về `SCHEDULED`.
    - Trận được mở lại: `status = LIVE`, xóa `resultType`, `winnerSide`, `games1`, `games2`, `officialAt`, `officialById`, tăng `version`. Trận vẫn giữ `startedAt`.
    - Trận bảng: tính lại bảng xếp hạng.
    - Ghi audit: `match.reopen` (hoặc `match.forceReopen` khi có cưỡng chế) cho trận gốc, kèm `preview` và danh sách ô đã reset. Mỗi trận bị reset ghi thêm `match.resetByReopen`.

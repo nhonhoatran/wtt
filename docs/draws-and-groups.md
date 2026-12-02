@@ -3,7 +3,7 @@
 > Cập nhật quyết định: 2026-11-27 · Code phase 06 đã commit, chưa deploy staging. Người dùng đã duyệt G1a/G1b trong phiên: giữ mẫu seed/pot hiện tại, không tránh CLB, `KEEP_PLAYED_RESULTS`; default seed mới được triển khai/kiểm riêng, không ghi đè rule cũ. [Bản quyết định](../plans/261127-debt-closure/btc-consent-decisions.md).
 > Nguồn đối chiếu: `packages/competition-engine/src/`, `apps/api/src/modules/{draws,groups,matches}/`, `packages/db/prisma/schema/{draws-and-matches,groups-and-standings}.prisma`, `packages/db/src/domain/draw-locks.ts`, `packages/shared/src/tournament-settings.ts`.
 > Bổ sung 2026-11-30: khóa luật thi đấu sau bốc thăm (phase 02, commit `fce65bb`). Xem [Khóa luật sau bốc thăm](#khóa-luật-sau-bốc-thăm-phase-02).
-> Bổ sung 2026-12-02 (W5 thể thức, plan 261130, nhóm P–R, đã commit trên `main`): đi tiếp 1–4 mỗi bảng, suất tốt nhất, xếp hạng 3–4 vào nhánh, trận tranh hạng Ba. Xem [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5). Gate W5 chưa chạy; giao diện và nối API của suất tốt nhất chưa có trên `main`.
+> Bổ sung 2026-12-02 (W5 thể thức, plan 261130, nhóm P–T, đã commit trên `main`): đi tiếp 1–4 mỗi bảng, suất tốt nhất (API, xếp hạng, gán vào nhánh), xếp hạng 3–4 vào nhánh, trận tranh hạng Ba (API, mở lại, admin). Xem [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5). Phase 27e (site công khai) đang làm. Gate W5 chưa chạy, chưa có kết quả xanh.
 > Tổng quan kiến trúc: [system-architecture](./system-architecture.md). Quy ước code: [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
 
 ## Contents
@@ -84,13 +84,13 @@ Base `/api/v1/admin`. Quyền theo `PERMISSION_MATRIX` (`packages/shared/src/per
 | `POST /sub-events/:id/draws/preview` | `tournaments.create` | Xem trước, không ghi |
 | `POST /sub-events/:id/draws` | `tournaments.create` | Sinh nháp (201). Có nháp cùng loại thì bắt buộc `expectedVersion` |
 | `GET /draws/:id/bracket` | `tournaments.read` | Ô, vòng, trận. `randomSeed` chỉ trả khi caller có `tournaments.update` |
-| `GET /draws/:id/groups` | `tournaments.read` | Bảng, thành viên, BXH, trận. Cùng quy tắc `randomSeed` |
+| `GET /draws/:id/groups` | `tournaments.read` | Bảng, thành viên, BXH, trận, `bestPlaced` (W5, `null` khi không có suất tốt nhất). Cùng quy tắc `randomSeed` |
 | `POST /draws/:id/swap` | `tournaments.update` | Đổi chỗ hai ô cùng nhánh con, chỉ khi nháp |
 | `POST /draws/:id/swap-group-members` | `tournaments.update` | Đổi chỗ hai VĐV của vòng bảng nháp (xem mục dưới) |
 | `POST /draws/:id/publish` | `tournaments.publish` | Kiểm VĐV còn hiệu lực, hoàn tất walkover treo |
 | `DELETE /draws/:id?expectedVersion=N` | `tournaments.delete` | Chỉ nháp. Nút “Xóa bản nháp” ở tab Bốc thăm gọi route này. Khi nội dung không còn nhánh nào thì mở khóa luật |
 | `POST /draws/:id/place-qualifiers` | `tournaments.update` | Xếp suất vòng loại vào MAIN |
-| `POST /draws/:id/place-group-qualifiers` | `tournaments.update` | Xếp nhất/nhì bảng vào MAIN (ô `GROUP_PLACE`) |
+| `POST /draws/:id/place-group-qualifiers` | `tournaments.update` | Xếp nhất/nhì bảng vào MAIN (ô `GROUP_PLACE`). Nhánh bảng có `bestPlacedCount` thì xếp thêm suất tốt nhất (ô `BEST_PLACED`). Xem [Xếp người đi tiếp vào nhánh chính](#xếp-người-đi-tiếp-vào-nhánh-chính-w5) |
 | `POST /draws/:id/unpublish` | `tournaments.update` | Về nháp. Hỗ trợ `dryRun` |
 | `POST /draws/:id/replace-entry` | `tournaments.update` | Thay VĐV ở một ô. Chỉ nhánh đã công bố. Hỗ trợ `dryRun` |
 | `POST /draws/:id/withdraw-entry` | `tournaments.update` | Rút VĐV khỏi nhánh. Hỗ trợ `dryRun` |
@@ -163,7 +163,7 @@ Entry trong `impacts` được chuyển thành `EntryBrief` (`hydrateImpacts`). 
 | `VOID_ALL_RESULTS` | Mọi trận bảng của VĐV bị `isVoided` | Không đấu |
 
   G1 chốt `KEEP_PLAYED_RESULTS` ngày 2026-11-27: trận đang dở cho **đối thủ của người rút** thắng walkover, không xét ai đang dẫn. Rule cũ chưa chọn policy vẫn trả 409 `WITHDRAWAL_POLICY_MISSING`; seed idempotent không cập nhật row đã có. VĐV rút vẫn giữ hạng hiển thị, `qualified = false`; suất đi tiếp dồn cho người kế tiếp. Không tự backfill rule/giải cũ.
-- **Sau khi đã xếp vào MAIN** (có ô `GROUP_PLACE`): không recompute, không nhập hạng tay (409 `GROUPS_ALREADY_PLACED`).
+- **Sau khi đã xếp vào MAIN** (có ô `GROUP_PLACE`): không recompute, không nhập hạng tay, không rút VĐV của bảng đó (409 `GROUPS_ALREADY_PLACED`). Sửa tỷ số vẫn được khi thứ hạng không đổi; đổi thứ hạng thì 409 `AMEND_CHANGES_PLACED_RANKS`. Khi đã có suất tốt nhất trong nhánh chính, khóa áp dụng cho mọi bảng. Chi tiết: [Đóng băng khi đã xếp](#đóng-băng-khi-đã-xếp-w5).
 
 ## Nhãn vòng (phase 05)
 
@@ -253,7 +253,7 @@ Trong code: `sub-event-rules-lock.ts` (`resolveRuleUpdate`) và `common/crud/rul
 
 ## Thể thức đi tiếp và trận tranh hạng Ba (W5)
 
-Phạm vi trên `main` (plan 261130, nhóm P–R: phase 27a, 27b, 28a, 29a, 27c, 29c). Chưa có trên `main`: nối suất tốt nhất vào API và UI (P28b), giao diện công tắc và thông số vòng bảng (P27d), hiển thị trên site và admin (P27e). Các mục này ghi ở [Chưa làm](#chưa-làm).
+Phạm vi trên `main` (plan 261130, nhóm P–T: phase 27a–29c, 27d, 28b, 29b). Chưa có: site công khai đọc và hiển thị trận 3P và suất tốt nhất (27e, đang làm). Mục đó ghi ở [Chưa làm](#chưa-làm).
 
 ### Đi tiếp và suất tốt nhất
 
@@ -285,21 +285,64 @@ Quy tắc (Q6, `placeGroupsInKnockout`):
 
 ### Xếp hạng suất tốt nhất (Q4, Q5)
 
-Engine `rankBestPlaced` (trên `main` chưa gọi từ API):
+Engine `rankBestPlaced` được API gọi qua `loadBestPlaced` (`apps/api/src/modules/groups/best-placed-loader.ts`):
 
 1. Đã đấu xếp trước; chưa đấu xếp sau.
 2. Điểm trung bình mỗi trận đã đấu (so sánh trên mỗi trận, nên bảng khác số VĐV vẫn công bằng).
 3. Tỷ lệ ván, rồi tỷ lệ điểm, rồi số ván thắng trên mỗi trận. Thứ tự này cố định (Session 4, Q4), không theo luật của bảng, vì các VĐV ở các bảng khác nhau chưa gặp nhau.
-4. Còn hòa: bốc thăm tự động (Q5). Mỗi VĐV có khóa riêng sinh từ `lotSeed` và id của VĐV, cùng đầu vào cho cùng thứ tự. Theo quyết định Q5, `lotSeed` là seed đã lưu của nhánh. Nối tới nhánh là việc của P28b.
+4. Còn hòa: bốc thăm tự động (Q5). Khóa bốc thăm lấy từ `randomSeed` của nhánh GROUP, ghép thêm `:best-placed`. Cùng đầu vào cho cùng thứ tự.
 5. Cột “bốc thăm” (`byLot`) chỉ đánh dấu khi mọi bảng đã đấu xong và quyết định xong (`final`). Khi chưa xong, thứ tự chỉ là tạm.
+
+Ứng viên và hiển thị:
+
+- Ứng viên của một bảng là VĐV đứng hạng `advancePerGroup + 1` theo BXH mới tính. VĐV đã rút không là ứng viên, trừ khi đã giữ suất tốt nhất trong nhánh chính (xem [Đóng băng khi đã xếp](#đóng-băng-khi-đã-xếp-w5)).
+- Bảng chưa tính BXH lần nào (mọi hạng lưu đều `NULL`) chưa có ứng viên.
+- Bảng xếp hạng suất tốt nhất chỉ hiện dòng khi mọi bảng đã có ứng viên (`visibleBestPlacedRows`). Admin và site dùng cùng quy tắc.
+- `qualified` được lưu trên dòng BXH của ứng viên đã chọn (`best-placed-sync.ts`), chạy sau mỗi lần tính lại bảng. `true` khi bảng đã chốt và VĐV được chọn, `false` ở các trường hợp còn lại.
+- Nhãn “Bốc thăm” (`byLot`) chỉ có khi đã chốt. Chưa chốt thì mọi thứ tự chỉ là tạm.
 
 ### Gán suất tốt nhất vào ô
 
-Engine `assignBestPlaced` (chưa gọi từ API):
+Engine `assignBestPlaced` được gọi từ `fillBestPlaced` (`apps/api/src/modules/draws/best-placed-fill.ts`), khi xếp người đi tiếp:
 
 - Gán theo nghiệm chi phí nhỏ nhất. Thứ tự ưu tiên chi phí: gặp lại vòng đầu, rồi sai nửa nhánh với bảng của VĐV, rồi chung quý.
-- Một lần đổi chỗ (`exchanges`) được phép khi `allowExchange` là đúng (chỉ lúc chưa có VĐV nào vào ô bảng). Đổi chỗ chỉ được chấp nhận nếu không còn gặp lại vòng đầu, không lệch nửa nhánh của suất bảng.
-- Nếu vẫn còn gặp lại vòng đầu không khắc phục được (`firstRoundClashes > 0`), engine chỉ đếm. Cảnh báo `FIRST_ROUND_REMATCH` chưa có trên `main`. Các hình M = 1 không khắc phục được được ghim trong `best-placed-real-layouts.test.ts`: N = 1 với G = 2/4/8/16; N = 2 với G = 2/3/4/8/16; N = 3 với G = 2/3; N = 3 với G = 6/11 tùy seed. Muốn kiểm đổi chỗ thì dùng hình khả thi, ví dụ N = 2, G = 5/6/7/9/10.
+- Một lần đổi chỗ (`exchanges`) chỉ có ở lần xếp đầu tiên, khi chưa có VĐV nào của bảng nằm trong ô bảng (`allowExchange`). Đổi chỗ chỉ được chấp nhận nếu không còn gặp lại vòng đầu và không lệch nửa nhánh của suất bảng. `exchanges[].from` có thể là ô bảng (đổi chỗ cùng hạng), không chỉ ô tốt nhất (theo báo cáo review P28a).
+- Nếu vẫn còn gặp lại vòng đầu không khắc phục được (`firstRoundClashes > 0`), API trả cảnh báo `FIRST_ROUND_REMATCH`. Các hình M = 1 không khắc phục được được ghim trong `best-placed-real-layouts.test.ts`: N = 1 với G = 2/4/8/16; N = 2 với G = 2/3/4/8/16; N = 3 với G = 2/3; N = 3 với G = 6/11 tùy seed. Muốn kiểm đổi chỗ thì dùng hình khả thi, ví dụ N = 2, G = 5/6/7/9/10.
+
+### Xếp người đi tiếp vào nhánh chính (W5)
+
+`POST /draws/:id/place-group-qualifiers` (`group-qualifier.service.ts`). Khóa theo thứ tự: nhánh MAIN, rồi các bảng (xem [Giới hạn đã biết](#giới-hạn-đã-biết-w5) về thứ tự khóa).
+
+**Từ chối trước khi ghi:**
+
+| Điều kiện | Mã | HTTP |
+|---|---|---|
+| Nhánh không phải MAIN, hoặc nội dung không có vòng bảng | `KIND_NOT_ALLOWED` | 422 |
+| Nhánh chính không còn ô `GROUP_PLACE` hoặc `BEST_PLACED` | `NO_GROUP_PLACE_SLOTS` | 409 |
+| Chưa có nhánh bảng | `GROUP_DRAW_MISSING` | 409 |
+| Còn bảng chưa đấu xong, không có suất tốt nhất | `GROUPS_NOT_FINISHED` (`pendingGroups`) | 409 |
+| Còn bảng chưa đấu xong, có suất tốt nhất | `BEST_PLACED_NOT_FINAL` (`pendingGroups`) | 409 |
+| Còn bảng hòa cần xếp tay ở suất đi tiếp (áp dụng cả khi có suất tốt nhất) | `MANUAL_TIEBREAK_PENDING` (`groups`) | 409 |
+| Có suất tốt nhất, mọi bảng đã đấu xong nhưng hạng tốt nhất còn hòa chưa chốt (bảng `undecidedGroups`) | `BEST_PLACED_NOT_FINAL` (`groups`) | 409 |
+| Không đủ ứng viên để lấp suất tốt nhất | `BEST_PLACED_SHORT` | 409 |
+
+- Lời `BEST_PLACED_NOT_FINAL`: “Chưa xếp được hạng {N} tốt nhất: {lý do}.” Lý do là “còn bảng chưa đấu xong” hoặc “bảng A, C còn hòa cần xếp tay”. Chỉ xếp khi suất tốt nhất đã chốt (`final`), nên bảng chưa xong không được xếp theo thứ tự tạm.
+- Lời `BEST_PLACED_SHORT`: “Không đủ VĐV hạng {N} tốt nhất để lấp {k} suất (còn {m}) và không thể bỏ trống thêm suất nào mà không gặp suất trống khác”. Các khóa `slots` và `candidates` không nằm trong danh sách khóa chi tiết được trả về client (`DETAIL_KEYS`, `http-exception.filter.ts`).
+
+**Khi ghi:**
+
+1. Mọi ô `BEST_PLACED` được trả về ô trống trước. Lần xếp lại (refill) không giữ VĐV cũ.
+2. Suất trống (ô tốt nhất không đủ ứng viên, tức `spareByeSlots`) thành BYE. Không bao giờ có BYE gặp BYE, kể cả với BYE đã có sẵn. Nếu thêm BYE làm nhánh phải dựng lại và nhánh đã khóa cấu trúc, trả 409 `DRAW_STRUCTURE_LOCKED`.
+3. Trận vòng đầu thành BYE thì giải phóng ô lịch (`releaseScheduleSlots`, `resultType: 'BYE'`). Nhánh đã công bố thì hoàn tất walkover treo.
+4. Ghi audit `draw.placeGroupQualifiers` trong cùng transaction. Nội dung: `version`, `groupDrawId`, `places` (khóa `"A:1"` → `entryId`), và khi có suất tốt nhất: `bestPlaced` (`entryId`, `group`, `rank`, `byLot`), `exchanges` (`from`, `to`), `placementSeed`, `firstRoundClashes`, `spareByeSlots`, `warnings` (khi có).
+5. Khi `firstRoundClashes > 0`, phản hồi và audit có `warnings: ["FIRST_ROUND_REMATCH"]`. Admin hiện nhãn “Có VĐV cùng bảng gặp lại nhau ngay ở vòng đầu nhánh chính, thể thức này không tránh được”.
+
+### Đóng băng khi đã xếp (W5)
+
+- Bảng đã có VĐV trong nhánh chính (ô `GROUP_PLACE`) bị khóa: không tính lại BXH, không nhập hạng tay, không rút VĐV của bảng đó. Mã 409 `GROUPS_ALREADY_PLACED`. Kiểm rút VĐV làm dưới khóa bảng, để không lọt khi đang xếp.
+- Khi đã có suất tốt nhất trong nhánh chính, mọi bảng của nhánh GROUP bị đóng băng (không chỉ bảng có người vào nhánh): rút VĐV, nhập hạng tay, tính lại đều 409 `GROUPS_ALREADY_PLACED`. Sửa tỷ số làm đổi thứ hạng bảng đã đưa vào, hoặc đổi danh sách suất tốt nhất đã chọn, thì 409 `AMEND_CHANGES_PLACED_RANKS`. Sửa tỷ số không đổi gì vẫn được.
+- VĐV đã giữ suất tốt nhất trong nhánh chính, sau đó rút khỏi nhánh chính: vẫn giữ suất đó, không thay bằng ứng viên kế tiếp.
+- Mở lại trận bảng: gỡ mọi suất của bảng khỏi nhánh chính, kể cả suất tốt nhất đã vào. Ô trả về `BEST_PLACED`, và xem trước ghi `via: 'SEAT'`.
 
 ### Trận tranh hạng Ba
 
@@ -308,8 +351,26 @@ Engine `assignBestPlaced` (chưa gọi từ API):
 - **Xuất ra API công khai:** `sections[].thirdPlace`, tách khỏi `rounds` để chung kết vẫn là phần tử cuối của `rounds`.
 - **Điều kiện:** nhánh có ít nhất 4 ô và hai bán kết thật. Nhánh 4 ô có BYE thì không đủ. Vi phạm: 422 `THIRD_PLACE_TOO_SMALL` với “Nhánh cần đủ 4 VĐV ở bán kết mới có trận tranh hạng Ba. Tắt “Có trận tranh hạng Ba” trong cài đặt nội dung.”.
 - **Xếp hạng:** trận 3P không ảnh hưởng điểm hay giai đoạn. Hai người thua bán kết giữ điểm bán kết. Người rút ở bán kết vẫn là không đấu (no-show), kể cả khi trận 3P có kết quả (`packages/ranking-engine/src/stage-reached.ts`). Xem [architecture-competition-and-public](./architecture-competition-and-public.md#trận-tranh-hạng-ba-và-giai-đoạn-đạt-được-w5).
-- **Mở lại:** engine tính ảnh hưởng mở lại bán kết lên trận 3P (`reopen-impact.ts`), chặn khi trận 3P đã đấu. Áp dụng trên API và giao diện là P29b, chưa có trên `main`.
 - **Lịch:** khi xếp tự động, trận 3P được sắp sau hai bán kết và trước chung kết; xem [scheduling](./scheduling.md#trận-tranh-hạng-ba-trong-xếp-tự-động-w5).
+
+### Người thua bán kết và trận 3P khi thi đấu (W5)
+
+- **Xác nhận bán kết:** người thua vào ô `LOSER_OF` của trận 3P (`advanceLoser`). Bán kết kết thúc bằng walkover cũng đưa người thua vào 3P (`settleDeferredWalkover`).
+- **Người thua đã rút:** khi vào 3P, người đó bị đánh dấu thua bằng walkover. Nếu đối thủ còn lại chưa rút thì được xử thắng và nhận hạng 3.
+- **Cả hai người thua đã rút:** không ai nhận hạng 3. Trận 3P không chuyển sang `OFFICIAL`. Nếu trận có ô lịch, ô được giải phóng và ghi audit `match.schedule.release` với `reason` `THIRD_PLACE_NO_ELIGIBLE_PLAYER`. Trận không có ô lịch thì không có bản ghi audit này.
+- **Mở lại bán kết:** người thua gỡ khỏi 3P và ô trở về `LOSER_OF {matchNo}`, không phải `WINNER_OF`. Xem trước trả `via: 'LOSER'`. Mở lại bị chặn khi trận 3P đã đấu (`reopen-impact.ts`).
+
+### Giao diện admin (27d)
+
+- **Thông số bốc thăm (nhánh bảng):** “Số VĐV đi tiếp mỗi bảng” gồm bốn lựa chọn: “Nhất bảng (1)”, “Nhất và nhì bảng (2)”, “Nhất đến hạng 3 (3)”, “Nhất đến hạng 4 (4)”.
+- **Số suất tốt nhất:** nhãn “Số suất {hạng N} tốt nhất” (“Số suất nhì bảng tốt nhất” khi đi tiếp 1). Dòng mô tả: “VĐV/cặp đứng thứ {N} có thành tích tốt nhất giữa các bảng được đi tiếp thêm. Để 0 nếu không dùng.”. Nhập từ 0 đến số bảng − 1.
+- **Cảnh báo 3P:** khi nhánh bảng có công tắc 3P bật và số người đi tiếp (bảng × đi tiếp + suất tốt nhất) nhỏ hơn 4: “Nội dung có trận tranh hạng Ba, nhưng với thông số này nhánh chính chỉ có {n} người đi tiếp. Cần ít nhất 4 người.”. Không hiện khi xem trước đang lỗi.
+- **Công tắc nội dung** (sửa nội dung): “Có trận tranh hạng Ba”, đặt dưới “Có vòng loại”. Chú thích: “Khóa khi nội dung đã có nhánh chính.”, và khi đã khóa “Đã khóa vì nội dung đã có nhánh chính.”. Danh sách nội dung ghi “Có tranh hạng Ba”.
+- **Thẻ suất tốt nhất** (dưới các thẻ bảng): tiêu đề “Hạng {N} tốt nhất” hoặc “Nhì bảng tốt nhất”, phải “{k} suất đi tiếp”. Trước khi chốt: “Chốt khi mọi bảng đấu xong.”. Chưa có dòng: “Chưa có xếp hạng”. Dòng được chọn có thẻ “Đi tiếp” (xanh). Dòng xếp bằng bốc thăm có thẻ “Bốc thăm” và chú thích “Bằng chỉ số, xếp bằng bốc thăm.”. Khi các bảng có số VĐV khác nhau: “Bảng có số VĐV khác nhau được so theo điểm và tỷ lệ trên mỗi trận.”.
+- **Sơ đồ nhánh:** cột “Tranh hạng Ba” nằm sau “Chung kết”. Nguồn của ô thua bán kết hiện “Thua #{n}”.
+- **Mở lại:** ô bán kết thua hiện “trận tranh hạng Ba #{n}” kèm “(người thua bán kết)”.
+- **Cảnh báo:** `FIRST_ROUND_REMATCH` có nhãn riêng (`apps/admin/src/api/write-warnings.ts`).
+- **Dòng cuối trình chỉnh kết quả:** “và người thắng được đưa vào vòng sau” chỉ hiện khi trận có trận sau. Không hiện ở trận bảng, chung kết hay tranh hạng Ba.
 
 ### Mã lỗi W5
 
@@ -322,8 +383,22 @@ Engine `assignBestPlaced` (chưa gọi từ API):
 | `CANNOT_PLACE` | 422 | Lỗi engine (tiếng Anh) khi nhánh không sinh từ bảng. Giữ nguyên mã |
 | `INVALID_PARAMS` | 422 | Engine từ chối `advancePerGroup` ngoài 1–4 hoặc `bestPlacedCount` ngoài 0 đến số bảng − 1 |
 | `SUB_EVENT_HAS_DRAFT_DRAW`, `SUB_EVENT_RULES_LOCKED` | 409 | Đổi công tắc 3P khi đã có MAIN nháp hoặc đã công bố. Xem trên |
+| `NO_GROUP_PLACE_SLOTS`, `GROUP_DRAW_MISSING` | 409 | Xếp người đi tiếp khi nhánh chính không còn ô chờ, hoặc chưa có nhánh bảng |
+| `BEST_PLACED_NOT_FINAL` | 409 | Chưa xếp được suất tốt nhất: còn bảng chưa đấu xong (`pendingGroups`) hoặc bảng còn hòa (`groups`) |
+| `BEST_PLACED_SHORT` | 409 | Không đủ ứng viên để lấp suất tốt nhất |
+| `AMEND_CHANGES_PLACED_RANKS` | 409 | Sửa tỷ số làm đổi thứ hạng bảng hoặc suất tốt nhất đã vào nhánh. Dùng “Mở lại” |
 
 Thông báo `CANNOT_PLACE_GROUPS` có “Hãy bốc thăm lại.”. Nếu các bảng không xếp được ở lần bốc này, phải bốc lại để có seed khác.
+
+### Giới hạn đã biết (W5)
+
+Các mục dưới đây chưa khắc phục trên `main`. Theo dõi ở [development-roadmap](./development-roadmap.md#việc-kế-tiếp).
+
+- Sửa tỷ số trong bảng của người nhất bảng đã rút có thể đổi cờ `qualified` của dòng đó khi BXH tính lại.
+- Xếp lại suất tốt nhất sau khi mở lại một trận bảng, rồi rút thêm một VĐV, có thể gặp `DRAW_STRUCTURE_LOCKED`.
+- Lỗi từ chối khi hòa (tie refusal) chưa có test e2e.
+- Xếp người đi tiếp khóa nhánh MAIN, rồi nhánh bảng và các bảng. Mở lại trận bảng khóa nhánh vòng loại, nhánh bảng (cùng các bảng), rồi MAIN (`loadMatchLockedAcrossDraws`). Hai thứ tự ngược nhau có thể deadlock. Lỗi này có trước W5, chuyển W8.
+- `DrawParamsError` chỉ có thông báo tiếng Anh, chưa có chi tiết có cấu trúc (`groups`). Chuyển W8.
 
 ## Mã lỗi
 
@@ -378,7 +453,4 @@ Lỗi 409 mang thêm khóa chi tiết (whitelist trong `common/filters/http-exce
 | Chia bảng, phá hòa, rút lui giữa bảng | G1b đã duyệt trong phiên 2026-11-27 | Giữ pot, điểm/tiêu chí hiện tại, hạng tay tuyệt đối; KEEP cho rút giữa bảng, không tránh CLB; đối chiếu rule cũ khi rollout, không tự ghi đè |
 | Gợi ý hạt giống từ bảng xếp hạng | 09 | `suggest-seeds` trả rỗng |
 | Revalidate sau xếp suất vòng loại và nhất/nhì bảng vào nhánh MAIN đã công bố | Đã làm (2026-11-14) | Hai route gửi `draw.placeQualifiers` khi nhánh đã công bố. Xem [cache-revalidation](./cache-revalidation.md#mutation-và-tag) |
-| Suất tốt nhất vào ô `BEST_PLACED`: xếp hạng và gán từ API, cảnh báo vòng đầu, ghi 0 thành `NULL` | 28b | Engine có trên `main` (`best-placed-*.ts`), chưa gọi từ API. Ô suất tốt nhất để trống trên `main` |
-| Công tắc 3P và số suất tốt nhất trong wizard bốc thăm | 27d | API đã nhận; giao diện chưa có trên `main` |
-| Hiển thị trận 3P và suất tốt nhất trên admin và site | 27e | `thirdPlace` và `bestPlaced` có trong API công khai; admin và client chưa đọc |
-| Mở lại bán kết kéo theo trận 3P qua API và giao diện | 29b | Engine tính ảnh hưởng có trên `main`; API và giao diện chưa |
+| Hiển thị trận 3P và suất tốt nhất trên site công khai (giao diện, đọc `thirdPlace` và `bestPlaced` với `?? null`) | 27e | Đang làm. API công khai đã trả `sections[].thirdPlace` (nhánh) và `bestPlaced` (bảng); admin đã có (27d); client chưa đọc. Chưa ghi hành vi giao diện site ở đây |

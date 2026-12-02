@@ -233,17 +233,19 @@ Số lệnh SQL không tăng theo số gán: 30 trận giảm từ 93 xuống 34
 Nguồn: `scheduling/auto-schedule-data.ts` (`autoRound`), `auto-schedule-engine.ts`.
 
 - Trận 3P (vòng mã `3P`) được sắp sau hai bán kết và trước chung kết khi xếp thứ tự. Vòng 3P có số sắp xếp bằng số vòng − 1,5. Số này chỉ là khóa sắp xếp, không hiện ra.
-- Chung kết không bắt đầu sớm hơn lúc kết thúc trận 3P khi trận 3P đã được xếp trong cùng kế hoạch. Đây là quy tắc mềm. Nếu 3P chưa xếp được (ví dụ cả hai người thua bán kết đã rút), 3P không chặn chung kết.
+- Chung kết không bắt đầu sớm hơn lúc kết thúc trận 3P khi trận 3P đã được xếp trong cùng kế hoạch. Đây là quy tắc mềm. Nếu 3P chưa xếp được (ví dụ cả hai người thua bán kết đã rút), 3P không chặn chung kết. Khi cả hai người thua đã rút, trận 3P được giải phóng khỏi lịch (xem [Giải phóng ô lịch](#giải-phóng-ô-lịch)).
 
 ## Giải phóng ô lịch
 
-Trận không còn đấu được thì bỏ ô và tính lại giờ session (`scheduling/release-schedule-slots.ts`). Ba đường gọi:
+Trận không còn đấu được thì bỏ ô và tính lại giờ session (`scheduling/release-schedule-slots.ts`). Năm đường gọi:
 
 | Thao tác | Trận được giải phóng | Nơi gọi |
 |---|---|---|
 | Rút VĐV làm trận bị hủy (void) | Các trận `voidedMatchIds` của nhánh | `group-withdrawal.service.ts` |
 | Bỏ công bố nhánh (`unpublish`) | Mọi trận của nhánh | `draw-post-publish.service.ts` |
 | Xóa cấu trúc nhánh khi sinh lại (`clearStructure`) | Mọi trận của nhánh | `draw-persistence.service.ts` |
+| Xếp người đi tiếp làm suất trống thành BYE (W5, 28b) | Trận vòng đầu có `resultType` BYE của nhánh | `draws/group-qualifier.service.ts` |
+| Cả hai người thua bán kết đã rút (W5, 29b) | Chỉ trận 3P đó. Ghi audit `match.schedule.release` với `reason` `THIRD_PLACE_NO_ELIGIBLE_PLAYER`, chỉ khi trận có ô lịch | `draws/third-place-pending-release.ts`, gọi từ `knockout-walkover.ts` |
 
 Trận bị giải phóng có `sessionId`, `tableId`, `orderInSession`, `scheduledAt` về `NULL` và `scheduleVersion + 1`. Đổi múi giờ không giải phóng ô, chỉ quy đổi lại giờ.
 

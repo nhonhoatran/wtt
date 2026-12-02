@@ -3,6 +3,37 @@
 > Cập nhật: 2026-12-02. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-02 — W5 thể thức nhóm S–T: suất tốt nhất vào nhánh, trận 3P khi thi đấu, admin (28b, 29b, 27d) (đã commit, cổng chưa chạy)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `c917632` (28b), `e604a0f` (29b), `6c76b62` (27d). Không có migration mới trong ba commit này. Phase 27e (site công khai) đang làm, chưa có trên `main`. **Cổng W5 chưa chạy, chưa có kết quả xanh.**
+
+### Thêm
+- **Suất tốt nhất trong API** (28b): bảng xếp suất tốt nhất của nhánh bảng, trả cho admin và trang bảng công khai. Xếp người đi tiếp đặt suất tốt nhất vào ô `BEST_PLACED`. Mã mới: `BEST_PLACED_NOT_FINAL`, `BEST_PLACED_SHORT`, `AMEND_CHANGES_PLACED_RANKS`. Cảnh báo `FIRST_ROUND_REMATCH`. Audit `draw.placeGroupQualifiers` ghi thêm suất tốt nhất. Chi tiết: [draws-and-groups](./draws-and-groups.md#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5).
+- **Người thua bán kết vào trận 3P** (29b): xác nhận và walkover đều đưa người thua vào 3P. Mở lại đưa người thua về `LOSER_OF`. Xem trước trả `via: 'LOSER'`.
+- **Admin W5** (27d): ô thông số và công tắc 3P trong wizard, thẻ suất tốt nhất dưới các thẻ bảng, cột “Tranh hạng Ba”, nhãn cảnh báo `FIRST_ROUND_REMATCH`, chữ khi mở lại theo người thua bán kết, và dòng cuối trình chỉnh kết quả.
+
+### Đổi
+- Đóng băng khi đã xếp (28b): bảng đã vào nhánh chính không tính lại, không nhập hạng tay, không rút VĐV. Sửa tỷ số làm đổi thứ hạng bị từ chối (`AMEND_CHANGES_PLACED_RANKS`). Mở lại trận bảng gỡ cả suất tốt nhất đã vào.
+- Bảng xếp suất tốt nhất chỉ hiện dòng khi mọi bảng đã có ứng viên. Nhãn “Bốc thăm” chỉ hiện khi đã chốt.
+- Trận 3P khi cả hai người thua bán kết đã rút (29b): không ai nhận hạng 3, trận không chuyển `OFFICIAL`. Nếu trận có ô lịch thì ô được giải phóng và ghi audit `match.schedule.release`.
+- Người rút ở bán kết không có điểm bán kết theo mặc định. Cài đặt `ranking.awardPointsOnWalkoverLoss` (mặc định tắt) quyết định có điểm hay không ([architecture-competition-and-public](./architecture-competition-and-public.md#trận-tranh-hạng-ba-và-giai-đoạn-đạt-được-w5)).
+
+### Sửa
+- Xếp lại suất tốt nhất (28b): các ô suất tốt nhất được đặt lại trước khi gán, không giữ VĐV của lần xếp trước.
+- Suất trống thành BYE không bao giờ gặp BYE (28b). Trận vòng đầu thành BYE giải phóng ô lịch.
+- VĐV đã giữ suất tốt nhất không bị thay bằng ứng viên kế tiếp khi rút khỏi nhánh chính (28b).
+- Người đã rút đang ở trận 3P khi người thua mới vào: đánh dấu walkover cho cả hai phía (29b).
+- Bốc lại nhánh bảng nháp (27d): wizard nhận số đi tiếp, suất tốt nhất và số bảng của nháp, không đặt về mặc định (`draw-panel.tsx`).
+
+### Breaking và lưu ý
+- Vẫn một migration W5 (`20261202150000_add_knockout_formats`). Thứ tự deploy và rollback không đổi: [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02).
+- Chưa có trên `main`: giao diện site cho 3P và suất tốt nhất (27e).
+- Giới hạn đã biết, chuyển W8: [draws-and-groups, Giới hạn đã biết (W5)](./draws-and-groups.md#giới-hạn-đã-biết-w5).
+
+### Kiểm chứng
+- Đối chiếu tài liệu với code trên `main` (HEAD `d04e9f8`). Lần cập nhật này không chạy test, không chạy repomix, không chạy `validate-docs.cjs`.
+- Báo cáo review trong `plans/261130-0948-match-day-hardening-and-feature-program/reports/`: `code-reviewer-261202-p28b-best-placed-api.md` (changes requested; các mục I1, I2, M2 đã thấy trong code trên `main`), `code-reviewer-261202-p29b-third-place-runtime-api.md` (approve with fixes; I1 đã thấy trong code), `code-reviewer-261202-p27d-admin-formats-ui.md` (approve after I1), `ui-consistency-verifying-261202-p27d-admin-formats-ui.md` (không có lỗi bắt buộc sửa).
+
 ## 2026-12-02 — W5 thể thức nhóm P–R: đi tiếp 1–4, suất tốt nhất, trận tranh hạng Ba (đã commit, cổng chưa chạy)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/`. Commit: `6b141bf` (27a), `1105e7d` (27b), `655f7e8` và `0c56896` (28a), `9d4e612` (29a), `64c106c` (27c), `d77c5ae` (29c). Nhóm S–T (28b, 29b, 27d, 27e) đang làm, chưa có trên `main`. **Cổng W5 chưa chạy, chưa có kết quả xanh.**
