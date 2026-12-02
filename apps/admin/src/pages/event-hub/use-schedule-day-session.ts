@@ -11,12 +11,14 @@ const hmInZone = (timeZone: string) => new Intl.DateTimeFormat('en-GB', { timeZo
 /**
  * The event's sessions and the day / session picked in ?day= and ?session=, shared by the schedule tab and the table board.
  * `byTime` (board): without ?session=, today's default is the session running now (else the next), not the first of the day.
+ * `refetchMs` (board while live): re-reads the sessions so another device's umpire assignment shows up.
  */
-export function useScheduleDaySession(event: HubTabContext['event'], { byTime = false } = {}) {
+export function useScheduleDaySession(event: HubTabContext['event'], { byTime = false, refetchMs = false }: { byTime?: boolean; refetchMs?: number | false } = {}) {
   const [params, setParams] = useSearchParams();
   const sessions = useQuery({
     queryKey: sessionsKey(event.id),
     queryFn: async () => (await apiFetch<{ data: SessionRecord[] }>(`/admin/events/${event.id}/sessions`)).data,
+    refetchInterval: refetchMs,
   });
   const all = sessions.data ?? [];
   const days = [...new Set(all.map((item) => item.date))];

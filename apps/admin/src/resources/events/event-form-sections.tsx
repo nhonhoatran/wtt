@@ -65,6 +65,9 @@ export function EventFormSections({ form, event, defaultDurationDays }: EventFor
         <Form.Item name="eventTypeId" label="Hạng giải" rules={[{ required: true, message: 'Chọn hạng giải' }]}>
           <Select {...eventTypes.selectProps} placeholder="Chọn hạng giải" />
         </Form.Item>
+        <Form.Item name="chiefRefereeName" label="Tổng trọng tài" extra="Không bắt buộc. Hiện trên trang công khai.">
+          <Input maxLength={200} />
+        </Form.Item>
       </Card>
 
       <Card title="Thời gian & địa điểm">

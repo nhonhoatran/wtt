@@ -29,7 +29,7 @@ const OVERVIEW = {
   openMatches: [{ id: 'm1', eventId: 'e1', matchNo: 12, status: 'SCHEDULED', subEventCode: 'MS', tableName: 'Bàn 3', scheduledAt: '2026-12-01T02:30:00.000Z', ready: true, version: 0 }],
 };
 const LONG = (name) => ({ name: `${name} / ${name} Hoàng Thị Thanh Thảo Nguyên`, club: 'Câu lạc bộ bóng bàn Thành phố Hồ Chí Minh' });
-const sheet = (n, bestOf = 5, long = false) => ({ matchId: `m${n}`, matchNo: n, sessionCode: 'S1', tableCode: 'T1', tableName: 'Bàn 1', scheduledAt: '2026-12-01T02:30:00.000Z', subEventCode: 'MS', subEventName: 'Đơn nam', roundCode: 'R1', roundNumber: 1, groupCode: null, bestOf, pointsPerGame: 11, winBy: 2, side1: long ? LONG('An Nguyễn') : { name: 'An Nguyễn', club: 'CLB A' }, side2: long ? LONG('Bình Trần') : { name: 'Bình Trần', club: 'CLB B' } });
+const sheet = (n, bestOf = 5, long = false) => ({ matchId: `m${n}`, matchNo: n, sessionCode: 'S1', tableCode: 'T1', tableName: 'Bàn 1', scheduledAt: '2026-12-01T02:30:00.000Z', subEventCode: 'MS', subEventName: 'Đơn nam', roundCode: 'R1', roundNumber: 1, groupCode: null, umpireName: long ? 'Nguyễn Thị Hoàng Thanh Thảo Nguyên' : null, bestOf, pointsPerGame: 11, winBy: 2, side1: long ? LONG('An Nguyễn') : { name: 'An Nguyễn', club: 'CLB A' }, side2: long ? LONG('Bình Trần') : { name: 'Bình Trần', club: 'CLB B' } });
 const SESSION = { id: 's1', eventId: 'e1', venueId: null, date: '2026-12-01', code: 'S1', name: null, nameEn: null, startTime: '09:30', endTime: null, tables: [], matchCount: 3 };
 const ME = { id: 'admin', name: 'Browser QA', email: 'browser@example.test', role: 'ADMIN', permissions: [], mustChangePassword: false, listDefaultPageSize: 20, siteName: { vi: 'QA', en: 'QA' } };
 const harness = {};

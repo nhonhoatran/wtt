@@ -45,12 +45,14 @@ function Line({ title, match, timeZone, startable }: { title: string; match: Sch
 const liveTitle = (match: ScheduleMatch, timeZone: string) => (match.startedAt ? `Đang đấu từ ${timeInZone(match.startedAt, timeZone)}` : 'Đang đấu');
 
 /** One table: what is live since when, the next match (one-tap start) and the one after, with the badges HQ acts on. */
-export function TableBoardCard({ lane, timeZone }: { lane: TableLane; timeZone: string }) {
+export function TableBoardCard({ lane, timeZone, onAssign }: { lane: TableLane; timeZone: string; onAssign?: () => void }) {
   const { token } = theme.useToken();
   const { live, next, then } = lane;
+  const assign = onAssign && <Button size="small" onClick={onAssign}>Phân trọng tài</Button>;
   return (
-    <Card size="small" title={lane.label} role="region" aria-label={lane.label}>
+    <Card size="small" title={lane.label} extra={assign} role="region" aria-label={lane.label}>
       <Flex vertical gap={token.margin}>
+        <Typography.Text type="secondary">{lane.umpireName ? `Trọng tài: ${lane.umpireName}` : 'Chưa phân trọng tài'}</Typography.Text>
         {lane.badges.length > 0 && (
           <Flex gap="small" wrap>
             {lane.badges.map((badge) => <Badge key={badge.kind} badge={badge} />)}

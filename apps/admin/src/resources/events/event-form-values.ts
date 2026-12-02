@@ -19,6 +19,7 @@ export interface EventFormValues extends RegistrationWindowFormValues {
   nameEn?: string | null;
   shortName?: string | null;
   presentedBy?: string | null;
+  chiefRefereeName?: string | null;
   summary?: string | null;
   summaryEn?: string | null;
   infoBody?: string | null;
@@ -48,7 +49,7 @@ export function toEventPayload(values: EventFormValues, loadedQuestions?: readon
     registrationWindow: toWindowBody({ registrationWindowEnabled, opensDate, opensTime, closesDate, closesTime }),
     ...(questionsChanged(registrationQuestions, loadedQuestions) && registrationQuestions ? { registrationQuestions: toQuestionsBody(registrationQuestions) } : {}),
   };
-  for (const key of ['city', 'nameEn', 'shortName', 'presentedBy', 'summary', 'summaryEn'] as const) {
+  for (const key of ['city', 'nameEn', 'shortName', 'presentedBy', 'chiefRefereeName', 'summary', 'summaryEn'] as const) {
     if (key in values) payload[key] = blankToNull(values[key]);
   }
   if ('infoBody' in values) payload.infoBody = values.infoBody || null;
@@ -74,6 +75,7 @@ export function toEventFormValues(event: EventRecord): EventFormValues {
     nameEn: event.nameEn,
     shortName: event.shortName,
     presentedBy: event.presentedBy,
+    chiefRefereeName: event.chiefRefereeName,
     summary: event.summary,
     summaryEn: event.summaryEn,
     infoBody: event.infoBody,

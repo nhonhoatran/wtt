@@ -6,7 +6,7 @@ import dayjs from 'dayjs';
 import { useState } from 'react';
 import { ListFilterBar } from '../../components/list-filter-bar';
 import { TempPasswordModal, type TempPasswordInfo } from '../../components/temp-password-modal';
-import { ROLE_LABELS } from '../../layout/menu-groups';
+import { ROLE_COLORS, ROLE_LABELS } from '../../layout/menu-groups';
 import type { CurrentUser } from '../../providers/current-user';
 import { ROLE_OPTIONS, STATUS_OPTIONS, type UserRecord } from './user-labels';
 import { UserRowActions } from './user-row-actions';
@@ -42,7 +42,7 @@ export function UserList() {
         <Table.Column<UserRecord>
           dataIndex="role"
           title="Vai trò"
-          render={(role: UserRecord['role']) => <Tag color={role === 'ADMIN' ? 'red' : 'blue'}>{ROLE_LABELS[role]}</Tag>}
+          render={(role: UserRecord['role']) => <Tag color={ROLE_COLORS[role]}>{ROLE_LABELS[role]}</Tag>}
         />
         <Table.Column<UserRecord>
           key="status"

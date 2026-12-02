@@ -153,6 +153,13 @@ export const ROLE_LABELS: Record<UserRoleName, string> = {
   CHIEF_REFEREE: 'Tổng trọng tài',
 };
 
+export const ROLE_COLORS: Record<UserRoleName, string> = {
+  ADMIN: 'red',
+  RESULTS_OPERATOR: 'blue',
+  UMPIRE: 'cyan',
+  CHIEF_REFEREE: 'geekblue',
+};
+
 export type HomeKind = 'results' | 'dashboard';
 
 /** Every role but ADMIN that can list matches (operators, umpires, chief referees) lands straight on score entry. */

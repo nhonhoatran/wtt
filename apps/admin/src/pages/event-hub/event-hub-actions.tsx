@@ -1,11 +1,13 @@
 import { EditOutlined, EllipsisOutlined, EyeOutlined, TeamOutlined } from '@ant-design/icons';
-import { useCan } from '@refinedev/core';
+import { matchScopeOf } from '@kamito/shared';
+import { useCan, useGetIdentity } from '@refinedev/core';
 import { App, Button, Dropdown, Tooltip, type MenuProps } from 'antd';
 import { useNavigate } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { publicEventUrl } from '../../api/public-site-url';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { ConfirmActionButton, useConfirmAction } from '../../components/confirm-action-button';
+import type { CurrentUser } from '../../providers/current-user';
 import type { EventRecord } from '../../resources/events/event-labels';
 import { PlayerInEventDrawer } from './player-in-event-drawer';
 import { usePlayerConsole } from './use-player-in-event';
@@ -27,7 +29,9 @@ export function EventHubActions({ event, activeTab, canUpdate, canPublish, onCha
   const confirm = useConfirmAction();
   const playerConsole = usePlayerConsole();
   const canListMatches = useCan({ resource: 'matches', action: 'list' }).data?.can ?? false;
-  const canCheckIn = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
+  const role = useGetIdentity<CurrentUser>().data?.role;
+  // The API refuses check-in for an umpire (CHECK_IN_NOT_ALLOWED): only whole-event scopes see the toggle.
+  const canCheckIn = (useCan({ resource: 'matches', action: 'update' }).data?.can ?? false) && role !== undefined && matchScopeOf(role) === 'all';
   const run = (action: string, done: string) => async () => {
     const response = await apiFetch(`/admin/events/${event.id}/${action}`, { method: 'POST' });
     await onChanged();

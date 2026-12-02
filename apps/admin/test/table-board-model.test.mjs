@@ -102,3 +102,12 @@ test('a truncated list (later turns and unplaced matches missing) still gives us
   assert.equal(lanes[1].next.matchNo, 3);
   assert.equal(lanes[1].then, null);
 });
+
+test('a lane carries the umpire name of its session table, null when unassigned', () => {
+  const lanes = tableLanes(
+    { tables: [{ ...session.tables[0], umpire: { id: 'u1', name: 'Trọng tài A' } }, { ...session.tables[1], umpire: null }] },
+    [],
+    NOW,
+  );
+  assert.deepEqual(lanes.map((lane) => lane.umpireName), ['Trọng tài A', null]);
+});

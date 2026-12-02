@@ -12,6 +12,8 @@ export interface TableLane {
   /** The table has matches in this session, though none is left to play. */
   finished: boolean;
   badges: BoardBadge[];
+  /** Umpire of the table for this session; null when none is assigned. */
+  umpireName: string | null;
 }
 
 const MS_PER_MINUTE = 60_000;
@@ -49,6 +51,6 @@ export function tableLanes(session: Pick<SessionRecord, 'tables'>, matches: Sche
     const minutes = late && next?.scheduledAt ? Math.floor((now.getTime() - new Date(next.scheduledAt).getTime()) / MS_PER_MINUTE) : 0;
     if (minutes >= 1) badges.push({ kind: 'late', minutes });
     if (live.length === 0) badges.push({ kind: 'free' });
-    return { tableId: table.tableId, label: labelOf(table), live, next, then, finished: own.length > 0 && live.length === 0 && !next, badges };
+    return { tableId: table.tableId, label: labelOf(table), live, next, then, finished: own.length > 0 && live.length === 0 && !next, badges, umpireName: table.umpire?.name ?? null };
   });
 }

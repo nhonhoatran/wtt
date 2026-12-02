@@ -37,6 +37,7 @@ interface Sheet {
   roundCode: string;
   roundNumber?: number;
   groupCode: string | null;
+  umpireName: string | null;
   bestOf: number;
   pointsPerGame: number;
   winBy: number;
@@ -70,6 +71,12 @@ function MatchSheet({ sheet, timeZone, eventId }: { sheet: Sheet; timeZone: stri
         <dd>{sheet.tableName ?? sheet.tableCode ?? '—'}</dd>
         <dt>Giờ</dt>
         <dd>{sheet.scheduledAt ? timeInZone(sheet.scheduledAt, timeZone) : '—'}</dd>
+        {sheet.umpireName && (
+          <>
+            <dt>Trọng tài</dt>
+            <dd>{sheet.umpireName}</dd>
+          </>
+        )}
       </dl>
       <table>
         <thead>
