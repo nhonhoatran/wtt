@@ -23,12 +23,18 @@ model EventSession {
 }
 
 model EventSessionTable {
-  sessionId String
-  session   EventSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  tableId   String
-  table     VenueTable   @relation(fields: [tableId], references: [id], onDelete: Restrict)
-  order     Int
+  sessionId    String
+  session      EventSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tableId      String
+  table        VenueTable   @relation(fields: [tableId], references: [id], onDelete: Restrict)
+  order        Int
+  // Umpire of this table for the session; its matches inherit it until confirmed.
+  umpireUserId String?
+  umpire       User?        @relation("SessionTableUmpire", fields: [umpireUserId], references: [id], onDelete: SetNull)
 
+  // NULLs are distinct: many tables may be unassigned, one person cannot sit at two tables of a session.
   @@id([sessionId, tableId])
+  @@unique([sessionId, umpireUserId])
   @@index([tableId])
+  @@index([umpireUserId])
 }

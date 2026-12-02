@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { can, PERMISSION_ACTIONS, PERMISSION_RESOURCES, permissionsFor } from './permissions.js';
+import {
+  can,
+  canEnterMatch,
+  canForceReopen,
+  matchScopeOf,
+  PERMISSION_ACTIONS,
+  PERMISSION_RESOURCES,
+  permissionsFor,
+  resultTypesFor,
+} from './permissions.js';
 
 describe('permission matrix', () => {
   it('grants ADMIN every action on every resource', () => {
@@ -40,5 +49,62 @@ describe('permission matrix', () => {
 
   it('denies unknown roles', () => {
     expect(can('GUEST' as never, 'matches', 'read')).toBe(false);
+  });
+});
+
+describe('officials roles (W6)', () => {
+  it('keeps UMPIRE read-only until the per-match scope exists (30c grants update/confirm)', () => {
+    for (const action of ['list', 'read'] as const) expect(can('UMPIRE', 'matches', action)).toBe(true);
+    for (const action of ['update', 'confirm', 'amend', 'reopen', 'delete'] as const) {
+      expect(can('UMPIRE', 'matches', action)).toBe(false);
+    }
+    expect(can('UMPIRE', 'tournaments', 'read')).toBe(true);
+    expect(can('UMPIRE', 'tournaments', 'update')).toBe(false);
+    for (const resource of ['players', 'officials', 'users', 'settings'] as const) {
+      expect(can('UMPIRE', resource, 'list')).toBe(false);
+    }
+  });
+
+  it('lets CHIEF_REFEREE amend, reopen and manage officials, but not users or settings', () => {
+    for (const action of ['list', 'read', 'update', 'confirm', 'amend', 'reopen'] as const) {
+      expect(can('CHIEF_REFEREE', 'matches', action)).toBe(true);
+    }
+    for (const action of ['list', 'read', 'update'] as const) {
+      expect(can('CHIEF_REFEREE', 'officials', action)).toBe(true);
+    }
+    expect(can('CHIEF_REFEREE', 'officials', 'create')).toBe(false);
+    expect(can('CHIEF_REFEREE', 'players', 'read')).toBe(true);
+    expect(can('CHIEF_REFEREE', 'players', 'update')).toBe(false);
+    for (const resource of ['users', 'settings'] as const) expect(can('CHIEF_REFEREE', resource, 'list')).toBe(false);
+  });
+
+  it('gives RESULTS_OPERATOR officials list/read only', () => {
+    expect(can('RESULTS_OPERATOR', 'officials', 'list')).toBe(true);
+    expect(can('RESULTS_OPERATOR', 'officials', 'read')).toBe(true);
+    expect(can('RESULTS_OPERATOR', 'officials', 'update')).toBe(false);
+  });
+
+  it('scopes matches: umpire assigned, others all', () => {
+    expect(matchScopeOf('UMPIRE')).toBe('assigned');
+    for (const role of ['ADMIN', 'RESULTS_OPERATOR', 'CHIEF_REFEREE'] as const) expect(matchScopeOf(role)).toBe('all');
+  });
+
+  it('keeps force reopen ADMIN-only', () => {
+    expect(canForceReopen('ADMIN')).toBe(true);
+    for (const role of ['RESULTS_OPERATOR', 'UMPIRE', 'CHIEF_REFEREE'] as const) expect(canForceReopen(role)).toBe(false);
+  });
+
+  it('limits umpire result types to NORMAL and RETIRED', () => {
+    expect(resultTypesFor('UMPIRE')).toEqual(['NORMAL', 'RETIRED']);
+    expect(resultTypesFor('CHIEF_REFEREE')).toEqual(['NORMAL', 'WALKOVER', 'RETIRED', 'DISQUALIFIED']);
+    expect(resultTypesFor('ADMIN')).toHaveLength(4);
+  });
+
+  it('canEnterMatch: assigned scope needs the own match, all scope needs matches.update', () => {
+    expect(canEnterMatch('UMPIRE', 'u1', 'u1')).toBe(true);
+    expect(canEnterMatch('UMPIRE', 'u1', 'u2')).toBe(false);
+    expect(canEnterMatch('UMPIRE', 'u1', null)).toBe(false);
+    expect(canEnterMatch('RESULTS_OPERATOR', 'o1', null)).toBe(true);
+    expect(canEnterMatch('CHIEF_REFEREE', 'c1', 'u2')).toBe(true);
   });
 });

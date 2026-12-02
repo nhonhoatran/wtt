@@ -1,3 +1,5 @@
+import type { MatchUmpireView } from '@kamito/shared';
+
 export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'OFFICIAL';
 export type MatchResultType = 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED';
 export type MatchStatusFilter = 'OPEN' | MatchStatus;
@@ -44,6 +46,10 @@ export interface MatchListItem {
   startedAt?: string | null;
   /** When the result became official; null before that. Older cached responses may not carry it. */
   officialAt?: string | null;
+  /** Effective umpire (own choice or the table's); null when none is assigned. */
+  umpire: MatchUmpireView | null;
+  /** Whether the signed-in user may enter a result on this match (umpires: only their own). */
+  canEnter: boolean;
 }
 
 export interface MatchDetail extends MatchListItem {
@@ -51,6 +57,9 @@ export interface MatchDetail extends MatchListItem {
   format: { name: string; bestOf: number; pointsPerGame: number; winBy: number };
   /** Display name of the user who confirmed the result (OFFICIAL only); null when unknown. */
   officialBy?: { name: string } | null;
+  /** Last score amendment; null when never amended. */
+  amendedAt: string | null;
+  amendedBy: { name: string } | null;
 }
 
 export interface MatchWriteResponse {

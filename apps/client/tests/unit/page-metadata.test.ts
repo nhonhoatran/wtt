@@ -10,7 +10,8 @@ const event = {
   startDate: '2026-11-19', endDate: '2026-11-20', timezone: 'Asia/Ho_Chi_Minh', lifecycle: 'UPCOMING',
   city: null, venue: null, tier: { code: 'OPEN', name: 'Mở rộng', nameEn: 'Open', colorHex: '#000000' },
   eventType: { code: 'SINGLES', name: 'Đơn', nameEn: 'Singles', colorHex: null }, banner: null,
-  summary: '  Mô tả tiếng Việt  ', summaryEn: '  English description  ', presentedBy: null, ticketUrl: null,
+  summary: '  Mô tả tiếng Việt  ', summaryEn: '  English description  ', presentedBy: null,
+  chiefRefereeName: null, ticketUrl: null,
   subEvents: [], hasPublicMatches: false, days: [], tabs: { matches: false, draws: false, groups: false, players: false, info: false },
   stats: { players: 0, playedMatches: 0 }, champions: [],
 } satisfies PublicEventDetail;

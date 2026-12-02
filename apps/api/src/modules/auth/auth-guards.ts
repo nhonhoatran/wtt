@@ -34,6 +34,7 @@ export class SessionGuard implements CanActivate {
     const requestContext = getRequestContext();
     if (requestContext) {
       requestContext.userId = auth.user.id;
+      requestContext.role = auth.user.role;
       requestContext.sessionId = auth.session.id;
     }
     return true;

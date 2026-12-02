@@ -149,13 +149,15 @@ export function visibleMenuGroups(role: UserRoleName): MenuGroupDef[] {
 export const ROLE_LABELS: Record<UserRoleName, string> = {
   ADMIN: 'Quản trị',
   RESULTS_OPERATOR: 'Nhập kết quả',
+  UMPIRE: 'Trọng tài',
+  CHIEF_REFEREE: 'Tổng trọng tài',
 };
 
 export type HomeKind = 'results' | 'dashboard';
 
-/** Result operators land straight on score entry; everyone else gets the overview. */
+/** Every role but ADMIN that can list matches (operators, umpires, chief referees) lands straight on score entry. */
 export function homeKind(role: UserRoleName): HomeKind {
-  return role === 'RESULTS_OPERATOR' && can(role, 'matches', 'list') ? 'results' : 'dashboard';
+  return role !== 'ADMIN' && can(role, 'matches', 'list') ? 'results' : 'dashboard';
 }
 
 export const SHELL_LABELS = {

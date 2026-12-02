@@ -1,4 +1,13 @@
-import { isValidSlug, isValidTimezone, optionalHttpsUrlSchema, PAYMENT_DEADLINE_HOURS, registrationQuestionsSchema, registrationWindowInput } from '@kamito/shared';
+import {
+  isSafeText,
+  isValidSlug,
+  isValidTimezone,
+  optionalHttpsUrlSchema,
+  PAYMENT_DEADLINE_HOURS,
+  registrationQuestionsSchema,
+  registrationWindowInput,
+  UNSAFE_TEXT_MESSAGE,
+} from '@kamito/shared';
 import { z } from 'zod';
 import { isRealDateOnly } from './date-only.js';
 
@@ -17,6 +26,17 @@ const optionalText = (max: number) =>
     .nullable()
     .optional()
     .transform((value) => (value === undefined ? undefined : value || null));
+
+/** Public free text shown to visitors: NFC, trimmed, no control or bidi characters (a NUL would be a 500 in Postgres). */
+const publicPersonName = z
+  .string()
+  .normalize('NFC')
+  .trim()
+  .max(MAX_NAME, `Tối đa ${MAX_NAME} ký tự`)
+  .refine(isSafeText, UNSAFE_TEXT_MESSAGE)
+  .nullable()
+  .optional()
+  .transform((value) => (value === undefined ? undefined : value || null));
 
 const optionalRichText = z
   .string()
@@ -51,6 +71,7 @@ const optionalFields = {
   ticketUrl: optionalHttpsUrlSchema,
   showTicket: z.boolean().optional(),
   presentedBy: optionalText(MAX_NAME),
+  chiefRefereeName: publicPersonName,
   bannerMediaId: uuid('Ảnh bìa không hợp lệ').nullable().optional(),
   summary: optionalText(MAX_SUMMARY),
   summaryEn: optionalText(MAX_SUMMARY),

@@ -6,6 +6,8 @@ export interface SessionTable {
   code: string;
   displayName: string | null;
   order: number;
+  /** Umpire of this table for the session; null when unassigned. */
+  umpire: { id: string; name: string } | null;
 }
 
 export interface SessionRecord {

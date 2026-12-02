@@ -25,6 +25,8 @@ model Event {
   ticketUrl     String?
   showTicket    Boolean               @default(false)
   presentedBy   String?
+  // Public chief referee name (free text).
+  chiefRefereeName String?
   bannerMediaId String?
   bannerMedia   MediaAsset?           @relation("EventBanner", fields: [bannerMediaId], references: [id], onDelete: SetNull)
   summary       String?

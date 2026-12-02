@@ -14,7 +14,7 @@ export const PERMISSION_ACTIONS = [
 ] as const;
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 
-/** Resources follow the admin menu groups; later phases add resources here, not new roles. */
+/** Resources follow the admin menu groups; resources are added here, roles only when the rights differ (W6 officials). */
 export const PERMISSION_RESOURCES = [
   'tournaments',
   'matches',
@@ -27,6 +27,7 @@ export const PERMISSION_RESOURCES = [
   'users',
   'audit-logs',
   'queues',
+  'officials',
 ] as const;
 export type PermissionResource = (typeof PERMISSION_RESOURCES)[number];
 
@@ -42,8 +43,52 @@ export const PERMISSION_MATRIX: Record<UserRoleName, Partial<Record<PermissionRe
     players: READ_ONLY,
     // reopen / force-reopen stay ADMIN-only.
     matches: ['list', 'read', 'update', 'confirm', 'amend'],
+    officials: READ_ONLY,
+  },
+  // Read-only until 30c: entering and confirming need the per-match scope (assigned matches only) to exist first,
+  // then matches.update and matches.confirm are granted here together with it.
+  UMPIRE: {
+    tournaments: READ_ONLY,
+    matches: READ_ONLY,
+  },
+  CHIEF_REFEREE: {
+    tournaments: READ_ONLY,
+    players: READ_ONLY,
+    matches: ['list', 'read', 'update', 'confirm', 'amend', 'reopen'],
+    officials: ['list', 'read', 'update'],
   },
 };
+
+export type MatchScope = 'all' | 'assigned';
+
+/** Which matches a role may enter results for: every match, or only those it umpires. */
+export const MATCH_SCOPE: Record<UserRoleName, MatchScope> = {
+  ADMIN: 'all',
+  RESULTS_OPERATOR: 'all',
+  UMPIRE: 'assigned',
+  CHIEF_REFEREE: 'all',
+};
+
+export const matchScopeOf = (role: UserRoleName): MatchScope => MATCH_SCOPE[role];
+
+/** Force reopen (past the downstream-impact check) stays ADMIN-only. */
+export const canForceReopen = (role: UserRoleName): boolean => role === 'ADMIN';
+
+export type EnteredResultType = 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED';
+
+const ALL_RESULT_TYPES: readonly EnteredResultType[] = ['NORMAL', 'WALKOVER', 'RETIRED', 'DISQUALIFIED'];
+const UMPIRE_RESULT_TYPES: readonly EnteredResultType[] = ['NORMAL', 'RETIRED'];
+
+/** Result types a role may enter; walkover and disqualification are decisions of the chief referee or staff. */
+export const resultTypesFor = (role: UserRoleName): readonly EnteredResultType[] =>
+  role === 'UMPIRE' ? UMPIRE_RESULT_TYPES : ALL_RESULT_TYPES;
+
+/** Whether `viewerId` may enter a result on a match whose effective umpire is `umpireId`. */
+export function canEnterMatch(role: UserRoleName, viewerId: string, umpireId: string | null): boolean {
+  if (matchScopeOf(role) === 'all') return can(role, 'matches', 'update');
+  // Ownership only: the matches.update grant is checked separately by the permission guard.
+  return umpireId !== null && umpireId === viewerId;
+}
 
 export function can(role: UserRoleName, resource: PermissionResource, action: PermissionAction): boolean {
   const grant = PERMISSION_MATRIX[role]?.[resource];

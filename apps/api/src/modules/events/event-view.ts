@@ -32,6 +32,7 @@ export const EVENT_LIST_SELECT = {
   ticketUrl: true,
   showTicket: true,
   presentedBy: true,
+  chiefRefereeName: true,
   bannerMediaId: true,
   summary: true,
   summaryEn: true,

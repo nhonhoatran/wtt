@@ -3,6 +3,8 @@
 enum UserRole {
   ADMIN
   RESULTS_OPERATOR
+  UMPIRE
+  CHIEF_REFEREE
 }
 
 model User {
@@ -20,6 +22,8 @@ model User {
   updatedAt             DateTime  @updatedAt
   sessions              Session[]
   accounts              Account[]
+  umpireTables          EventSessionTable[] @relation("SessionTableUmpire")
+  umpiredMatches        Match[]             @relation("MatchUmpire")
 
   @@index([role, isActive])
 }

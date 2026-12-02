@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable, NestMiddleware } from '@nestjs/common';
+import type { UserRoleName } from '@kamito/shared';
 import type { NextFunction, Request, Response } from 'express';
 
 export interface RequestContext {
@@ -9,6 +10,8 @@ export interface RequestContext {
   /** Filled by the auth layer (phase 03). */
   sessionId?: string;
   userId?: string;
+  /** Role of the signed-in user; set together with userId. */
+  role?: UserRoleName;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

@@ -19,6 +19,7 @@ const event = {
   summary: 'Mô tả tiếng Việt',
   summaryEn: 'English description',
   presentedBy: null,
+  chiefRefereeName: null,
   ticketUrl: null,
   subEvents: [],
   days: [],

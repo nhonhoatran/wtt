@@ -11,7 +11,7 @@ const CARD_KEYS = [
 ];
 const DETAIL_KEYS = [
   ...CARD_KEYS,
-  'summary', 'summaryEn', 'presentedBy', 'ticketUrl', 'champions',
+  'summary', 'summaryEn', 'presentedBy', 'chiefRefereeName', 'ticketUrl', 'champions',
   'subEvents[].format',
   'subEvents[].competitorKind', 'subEvents[].drawKinds', 'subEvents[].hasGroups', 'subEvents[].entryCount',
   'days', 'tabs', 'tabs.matches', 'tabs.draws', 'tabs.groups', 'tabs.players', 'tabs.info',

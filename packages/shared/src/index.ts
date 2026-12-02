@@ -60,3 +60,4 @@ export * from './account-notice-job.js';
 export * from './db-pool-env.js';
 export * from './error-tracking.js';
 export * from './worker-heartbeat.js';
+export * from './officials-contract.js';

@@ -23,6 +23,7 @@ export interface EventRecord {
   ticketUrl: string | null;
   showTicket: boolean;
   presentedBy: string | null;
+  chiefRefereeName: string | null;
   bannerMediaId: string | null;
   summary: string | null;
   summaryEn: string | null;

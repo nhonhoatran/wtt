@@ -106,6 +106,8 @@ export interface PublicEventDetail extends PublicEventCard {
   summary: string | null;
   summaryEn: string | null;
   presentedBy: string | null;
+  /** Free-text chief referee shown on the public event page. */
+  chiefRefereeName: string | null;
   /** Only set while the organiser shows the ticket link. */
   ticketUrl: string | null;
   subEvents: PublicSubEventSummary[];

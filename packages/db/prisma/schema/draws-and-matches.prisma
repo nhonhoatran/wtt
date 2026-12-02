@@ -158,12 +158,19 @@ model Match {
   officialAt      DateTime?
   // User id of the official; plain column so deleting a user never touches results.
   officialById    String?
+  // Per-match umpire; frozen to the effective umpire at confirm.
+  umpireUserId    String?
+  umpire          User?         @relation("MatchUmpire", fields: [umpireUserId], references: [id], onDelete: SetNull)
+  // Last score amendment; plain columns like officialById (officialById null means a system walkover).
+  amendedAt       DateTime?
+  amendedById     String?
   version         Int           @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   games           Game[]
 
   @@unique([eventId, matchNo])
+  @@index([umpireUserId])
   @@index([drawId, roundId])
   @@index([eventId, status])
   @@index([subEventId])

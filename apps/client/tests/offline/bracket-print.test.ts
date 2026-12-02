@@ -79,7 +79,7 @@ function fullEvent(bracket: PublicBracket): PublicEventDetail {
     eventType: { code: 'OPEN', name: 'Mở rộng', nameEn: 'Open', colorHex: null }, banner: null,
     summary: 'Giải đấu quy tụ các vận động viên trên toàn quốc, thi đấu nội dung đơn và đôi trong ba ngày. Thông tin lịch thi đấu, nhánh đấu và kết quả được cập nhật để khán giả theo dõi xuyên suốt giải.',
     summaryEn: 'Players from across the country compete in singles and doubles over three days. The tournament provides schedules, draws and results so spectators can follow every stage of the competition.',
-    presentedBy: 'Đơn vị đồng hành cùng giải đấu bóng bàn', ticketUrl: 'https://example.test/tickets',
+    chiefRefereeName: null, presentedBy: 'Đơn vị đồng hành cùng giải đấu bóng bàn', ticketUrl: 'https://example.test/tickets',
     subEvents: [sub('MS', 'Đơn nam', "Men's singles"), sub('MD', 'Đôi nam', "Men's doubles")].map((value) => ({ ...value, drawKinds: [...value.drawKinds] })),
     days: [],
     hasPublicMatches: true,
