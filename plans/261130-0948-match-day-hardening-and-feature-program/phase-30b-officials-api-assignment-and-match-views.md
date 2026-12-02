@@ -1,6 +1,6 @@
 # Phase 30b — API: officials lookup, umpire assignment, umpire on match/session/sheet views (Group V)
 
-**Status: pending** · **Schema migration: no** (columns from 30a)
+**Status: completed** (9e64590) · **Schema migration: no** (columns from 30a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-30b-officials-api-assignment-and-match-views.md`
 Blocked by: 30a (U). Parallel with: 30c (file-disjoint). API e2e on a shared `_test` DB: take turns with 30c.
