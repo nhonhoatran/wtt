@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conflictLines, officialByLine } from '../src/pages/results/match-conflict-text.ts';
+import { amendedByLine, conflictLines, officialByLine } from '../src/pages/results/match-conflict-text.ts';
 
 // The page passes timeInZone; here the same wall clock for the event's zone.
 const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -41,4 +41,10 @@ test('the official line says when, then who, or only when, or nothing', () => {
   assert.equal(officialByLine(official, timeAt), 'Chốt lúc 14:05 bởi Trọng tài B');
   assert.equal(officialByLine({ ...official, officialBy: null }, timeAt), 'Chốt lúc 14:05');
   assert.equal(officialByLine({ officialAt: null, officialBy: null }, timeAt), null);
+});
+
+test('the amended line says when and by whom; without a name only the time; null when never amended', () => {
+  assert.equal(amendedByLine({ amendedAt: '2026-12-01T07:05:00.000Z', amendedBy: { name: 'Tổng trọng tài C' } }, timeAt), 'Sửa lúc 14:05 bởi Tổng trọng tài C');
+  assert.equal(amendedByLine({ amendedAt: '2026-12-01T07:05:00.000Z', amendedBy: null }, timeAt), 'Sửa lúc 14:05');
+  assert.equal(amendedByLine({ amendedAt: null, amendedBy: null }, timeAt), null);
 });

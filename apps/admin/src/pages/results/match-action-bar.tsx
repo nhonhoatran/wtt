@@ -11,6 +11,8 @@ interface MatchActionBarProps {
   canEnter: boolean;
   /** Why confirming is off, or null when it is on. */
   blockReason: string | null;
+  /** Whether "Trận không đấu đủ…" is offered (an umpire only abandons a match that was started). */
+  canAbandon: boolean;
   entered: GameScore[];
   onSubmit: () => void;
   onStarted: () => void;
@@ -22,7 +24,7 @@ interface MatchActionBarProps {
 const REASON_ID = 'match-confirm-reason';
 
 /** Sticky drawer footer: what confirming does, the secondary tools, and the primary action with its reason when off. */
-export function MatchActionBar({ detail, actions, canEnter, blockReason, entered, onSubmit, onStarted, onSaved, onUnStart, onAbandon }: MatchActionBarProps) {
+export function MatchActionBar({ detail, actions, canEnter, blockReason, canAbandon, entered, onSubmit, onStarted, onSaved, onUnStart, onAbandon }: MatchActionBarProps) {
   const { token } = theme.useToken();
   const canStart = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const canConfirm = useCan({ resource: 'matches', action: 'confirm' }).data?.can ?? false;
@@ -45,7 +47,7 @@ export function MatchActionBar({ detail, actions, canEnter, blockReason, entered
               Hủy bắt đầu
             </Button>
           )}
-          {canConfirm && canEnter && (
+          {canConfirm && canEnter && canAbandon && (
             <Button type="text" onClick={onAbandon}>
               Trận không đấu đủ…
             </Button>

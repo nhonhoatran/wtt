@@ -22,7 +22,7 @@ export function MatchStartButton({ row }: { row: MatchListItem }) {
     },
   });
 
-  if (!canStart || row.status !== 'SCHEDULED' || !row.ready) return null;
+  if (!canStart || row.status !== 'SCHEDULED' || !row.ready || row.canEnter === false) return null;
   return (
     <Button
       size="small"

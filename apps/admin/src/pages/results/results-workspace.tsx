@@ -1,3 +1,4 @@
+import { matchScopeOf } from '@kamito/shared';
 import { App, Flex, Table } from 'antd';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -5,7 +6,8 @@ import { TruncatedNotice } from '../event-hub/truncated-notice';
 import { nextOnTable } from './match-slot-order';
 import { matchNavigation, type NavTarget } from './match-navigation';
 import { MatchScoreDrawer } from './match-score-drawer';
-import { firstOpenMatch, type MatchListItem } from './match-types';
+import { STATUS_FILTER_OPTIONS, firstOpenMatch, type MatchListItem } from './match-types';
+import { useMyRole } from './match-viewer-scope';
 import { ResultsFilters } from './results-filters';
 import { resultsColumns } from './results-match-columns';
 import type { PickerEvent } from './use-results-event';
@@ -22,6 +24,10 @@ export function ResultsWorkspace({ event }: { event: PickerEvent }) {
   const [params, setParams] = useSearchParams();
   const [openId, setOpenState] = useState<string | null>(() => params.get(MATCH_PARAM));
   const total = matches.data?.total ?? 0;
+  const role = useMyRole();
+  // An umpire's list holds only the matches assigned to them; "nothing assigned" holds only for the plain default list.
+  const unfiltered = list.status === STATUS_FILTER_OPTIONS[0]?.value && !list.search.trim() && !list.subEventId && !schedule.sessionId && !schedule.tableId;
+  const emptyText = role && matchScopeOf(role) === 'assigned' ? (unfiltered ? 'Chưa có trận nào được phân cho bạn' : 'Không có trận nào cần bạn nhập') : 'Không có trận nào';
 
   const setOpenId = (id: string | null) => {
     setOpenState(id);
@@ -90,7 +96,7 @@ export function ResultsWorkspace({ event }: { event: PickerEvent }) {
         size="middle"
         loading={matches.isLoading || matches.isPlaceholderData}
         dataSource={rows}
-        locale={{ emptyText: matches.isError ? 'Không tải được danh sách trận' : 'Không có trận nào' }}
+        locale={{ emptyText: matches.isError ? 'Không tải được danh sách trận' : emptyText }}
         rowClassName={(row) => (row.id === nextId ? 'ant-table-row-selected' : '')}
         pagination={{ current: page, pageSize, total: wholeList ? rows?.length : total, showSizeChanger: false, onChange: list.setPage }}
         onRow={(row) => ({

@@ -1,13 +1,16 @@
 import { validateMatchScore, type GameScore } from '@kamito/competition-engine';
+import { resultTypesFor } from '@kamito/shared';
 import { Alert, Modal, Radio, Space, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { MatchProblemAlert } from './match-problem-alert';
 import { sideName, RESULT_TYPE_LABELS, type MatchDetail, type MatchResultType } from './match-types';
+import { useAssignedOnly, useMyRole } from './match-viewer-scope';
 import { gamesSummary } from './score-draft';
 import type { ConfirmBody, MatchProblem } from './use-match-actions';
 
 type AbandonType = Exclude<MatchResultType, 'NORMAL'>;
 const ABANDON_TYPES: AbandonType[] = ['WALKOVER', 'RETIRED', 'DISQUALIFIED'];
+const isAbandon = (type: MatchResultType): type is AbandonType => type !== 'NORMAL';
 
 interface MatchAbandonModalProps {
   open: boolean;
@@ -23,7 +26,11 @@ interface MatchAbandonModalProps {
 }
 
 export function MatchAbandonModal({ open, detail, games, busy, problem, onReload, onCancel, onSubmit }: MatchAbandonModalProps) {
-  const [resultType, setResultType] = useState<AbandonType>('WALKOVER');
+  const role = useMyRole();
+  // The types this role may enter, minus a normal result; the first one is the default (retired for an umpire).
+  const types = role ? resultTypesFor(role).filter(isAbandon) : ABANDON_TYPES;
+  const [picked, setPicked] = useState<AbandonType | undefined>();
+  const resultType = picked && types.includes(picked) ? picked : (types[0] ?? 'WALKOVER');
   const [winnerSide, setWinnerSide] = useState<1 | 2 | undefined>();
   const sentGames = resultType === 'WALKOVER' ? [] : games;
   const outcome = useMemo(
@@ -31,22 +38,27 @@ export function MatchAbandonModal({ open, detail, games, busy, problem, onReload
     [sentGames, detail.format, resultType, winnerSide],
   );
 
+  // An umpire only records a retirement, and only once a point has been played.
+  const needsPlay = useAssignedOnly() && !games.some((game) => game.score1 + game.score2 > 0);
+  const only = types.length === 1 ? types[0] : undefined;
+
   return (
     <Modal
       open={open}
-      title="Không đến / Bỏ cuộc"
+      title={only ? RESULT_TYPE_LABELS[only] : 'Không đến / Bỏ cuộc'}
       okText="Chốt kết quả"
       cancelText="Hủy"
-      okButtonProps={{ disabled: !outcome.valid, loading: busy }}
+      okButtonProps={{ disabled: !outcome.valid || needsPlay, loading: busy }}
       onCancel={onCancel}
       onOk={() => onSubmit({ expectedVersion: detail.version, resultType, winnerSide, games: sentGames })}
       destroyOnHidden
     >
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
         {problem && <MatchProblemAlert problem={problem} onReload={onReload} />}
-        <Radio.Group value={resultType} onChange={(event) => setResultType(event.target.value as AbandonType)}>
+        {needsPlay && <Typography.Text type="secondary">Chỉ ghi bỏ cuộc khi trận đã đấu.</Typography.Text>}
+        <Radio.Group value={resultType} onChange={(event) => setPicked(event.target.value as AbandonType)}>
           <Space direction="vertical">
-            {ABANDON_TYPES.map((type) => (
+            {types.map((type) => (
               <Radio key={type} value={type}>
                 {RESULT_TYPE_LABELS[type]}
               </Radio>

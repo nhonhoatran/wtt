@@ -1,11 +1,11 @@
-import { MATCH_REASON_MAX_LENGTH, MATCH_REASON_MIN_LENGTH } from '@kamito/shared';
-import { useCan } from '@refinedev/core';
+import { MATCH_REASON_MAX_LENGTH, MATCH_REASON_MIN_LENGTH, canForceReopen } from '@kamito/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Flex, Form, Input, Modal, Skeleton, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { MatchProblemAlert } from './match-problem-alert';
+import { useMyRole } from './match-viewer-scope';
 import type { MatchDetail, MatchWriteResponse, ReopenPreview } from './match-types';
 import { affectedText, blockingText } from './reopen-cell-text';
 import type { MatchActions } from './use-match-actions';
@@ -21,7 +21,9 @@ interface ReopenPreviewModalProps {
 export function ReopenPreviewModal({ detail, actions, onClose, onReopened, onReload }: ReopenPreviewModalProps) {
   const { token } = theme.useToken();
   const confirm = useConfirmAction();
-  const canReopen = useCan({ resource: 'matches', action: 'reopen' }).data?.can ?? false;
+  const role = useMyRole();
+  // Reopening is open to the chief referee too, but only an admin may force it past played matches.
+  const canForce = role ? canForceReopen(role) : false;
   const [reason, setReason] = useState('');
   const [fresh, setFresh] = useState<ReopenPreview | null>(null);
   const query = useQuery({
@@ -68,7 +70,7 @@ export function ReopenPreviewModal({ detail, actions, onClose, onReopened, onRel
       footer={
         <Flex justify="flex-end" gap="small" wrap>
           <Button onClick={onClose}>Hủy</Button>
-          {blocked && canReopen && (
+          {blocked && canForce && (
             <Button danger type="primary" disabled={!reasonOk || actions.busy} onClick={forceReopen}>
               Cưỡng chế mở lại
             </Button>
@@ -96,7 +98,7 @@ export function ReopenPreviewModal({ detail, actions, onClose, onReopened, onRel
             description={
               <>
                 {blocking.map((cell) => <div key={`${cell.matchId}-${cell.side}`}>{blockingText(cell)}</div>)}
-                <div>{canReopen ? 'Chỉ cưỡng chế mở lại mới xóa được các kết quả này.' : 'Cần quản trị viên cưỡng chế mở lại để xóa các kết quả này.'}</div>
+                <div>{canForce ? 'Chỉ cưỡng chế mở lại mới xóa được các kết quả này.' : 'Cần quản trị viên cưỡng chế mở lại để xóa các kết quả này.'}</div>
               </>
             }
           />
@@ -105,18 +107,20 @@ export function ReopenPreviewModal({ detail, actions, onClose, onReopened, onRel
           <Alert type="warning" showIcon message="Sẽ bị ảnh hưởng" description={preview.affected.map((cell) => <div key={`${cell.matchId}-${cell.side}`}>{affectedText(cell)}</div>)} />
         )}
         {preview && !blocked && preview.affected.length === 0 && <Alert type="info" showIcon message="Không có trận nào bị ảnh hưởng." />}
-        <Form layout="vertical">
-          <Form.Item
-            label="Lý do"
-            htmlFor="reopen-reason"
-            required
-            extra="Ghi vào nhật ký thao tác."
-            validateStatus={reasonTooShort ? 'error' : undefined}
-            help={reasonTooShort ? `Lý do tối thiểu ${MATCH_REASON_MIN_LENGTH} ký tự` : undefined}
-          >
-            <Input.TextArea id="reopen-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={MATCH_REASON_MAX_LENGTH} />
-          </Form.Item>
-        </Form>
+        {(!blocked || canForce) && (
+          <Form layout="vertical">
+            <Form.Item
+              label="Lý do"
+              htmlFor="reopen-reason"
+              required
+              extra="Ghi vào nhật ký thao tác."
+              validateStatus={reasonTooShort ? 'error' : undefined}
+              help={reasonTooShort ? `Lý do tối thiểu ${MATCH_REASON_MIN_LENGTH} ký tự` : undefined}
+            >
+              <Input.TextArea id="reopen-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={MATCH_REASON_MAX_LENGTH} />
+            </Form.Item>
+          </Form>
+        )}
       </Flex>
     </Modal>
   );

@@ -26,6 +26,18 @@ export function officialByLine(copy: Pick<SavedCopy, 'officialAt' | 'officialBy'
   return `Chốt lúc ${timeAt(copy.officialAt)}${copy.officialBy ? ` bởi ${copy.officialBy.name}` : ''}`;
 }
 
+/** "Bàn T1 · 14:00 · Trọng tài Lan · Thắng 3/5 ván …": the umpire sits right after table and time; no schedule reads "Chưa xếp lịch". */
+export function infoLine(parts: { table: string | null; when: string | null; umpire: string | null; rules: string }): string {
+  const place = [parts.table, parts.when].filter(Boolean).join(' · ') || 'Chưa xếp lịch';
+  return [place, parts.umpire ? `Trọng tài ${parts.umpire}` : null, parts.rules].filter(Boolean).join(' · ');
+}
+
+/** "Sửa lúc 15:10 bởi Hà" for the last score amendment; without a name only the time; null when never amended. */
+export function amendedByLine(copy: { amendedAt?: string | null; amendedBy?: { name: string } | null }, timeAt: TimeAt): string | null {
+  if (!copy.amendedAt) return null;
+  return `Sửa lúc ${timeAt(copy.amendedAt)}${copy.amendedBy ? ` bởi ${copy.amendedBy.name}` : ''}`;
+}
+
 /** The two lines of the conflict panel: what is saved (and by whom, when) and what this person typed. */
 export function conflictLines(saved: SavedCopy, typed: readonly GameScore[], timeAt: TimeAt): { saved: string; typed: string } {
   const list = gamesText(saved.games);

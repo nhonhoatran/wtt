@@ -1,10 +1,8 @@
-import type { OfficialOption } from '@kamito/shared';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Form, Modal, Select, theme } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
-import { ROLE_LABELS } from '../../layout/menu-groups';
-import { OFFICIAL_OPTIONS_KEY, useOfficialOptions } from '../results/use-official-options';
+import { OFFICIAL_OPTIONS_KEY, useOfficialOptions, withLockedOption } from '../results/use-official-options';
 import { sessionRangeLabel, sessionsKey, tableLabel, type SessionRecord, type SessionTable } from './schedule-types';
 
 interface TableUmpireModalProps {
@@ -29,16 +27,8 @@ export function TableUmpireModal({ eventId, session, table, onClose }: TableUmpi
   const [form] = Form.useForm<FormValues>();
   const [saving, setSaving] = useState(false);
   const { options, isLoading, isError } = useOfficialOptions();
-  // The shared lookup hook keeps only id and name; the role comes from the same cached rows.
-  const roles = new Map((queryClient.getQueryData<OfficialOption[]>(OFFICIAL_OPTIONS_KEY) ?? []).map((official) => [official.id, official.role]));
-  const withRole = options.map((option) => {
-    const role = roles.get(option.value);
-    return role ? { ...option, label: `${option.label} · ${ROLE_LABELS[role]}` } : option;
-  });
-  // A locked account stays assigned but drops out of the lookup: keep its name visible, marked as locked once the lookup is known good.
   const current = table.umpire;
-  const missing = current && !options.some((option) => option.value === current.id);
-  const shown = missing ? [{ value: current.id, label: isLoading || isError ? current.name : `${current.name} (đã khóa)` }, ...withRole] : withRole;
+  const shown = withLockedOption(options, current, !isLoading && !isError);
 
   // Opening re-reads the sessions and the lookup, then takes the stored umpire as the form value: another device may have changed it.
   const fetching = useIsFetching({ queryKey: sessionsKey(eventId) }) > 0;

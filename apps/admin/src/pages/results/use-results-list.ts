@@ -32,6 +32,7 @@ export function useResultsList(event: PickerEvent) {
   const pageSize = useListPageSize() ?? FALLBACK_PAGE_SIZE;
   const [status, setStatus] = useStoredStatusFilter();
   const [subEventId, setSubEventId] = useState<string | undefined>();
+  const [umpireId, setUmpireId] = useState<string | undefined>();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const q = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS);
@@ -54,6 +55,7 @@ export function useResultsList(event: PickerEvent) {
     if (subEventId) params.set('filter[subEventId]', subEventId);
     if (sessionId) params.set('filter[sessionId]', sessionId);
     if (tableId) params.set('filter[tableId]', tableId);
+    if (umpireId) params.set('filter[umpireId]', umpireId);
     return apiFetch<MatchPage>(`/admin/events/${eventId}/matches?${params}`, options);
   };
 
@@ -63,7 +65,7 @@ export function useResultsList(event: PickerEvent) {
     refetchOnWindowFocus: ongoing,
     retry: (count: number, error: unknown) => !lostSessionCode(error) && count < 3,
   };
-  const filters = [q, status, subEventId, sessionId, tableId];
+  const filters = [q, status, subEventId, sessionId, tableId, umpireId];
   const matches = useQuery({
     queryKey: [...matchesKey(eventId), apiPage, pageSize, ...filters],
     placeholderData: keepPreviousData,
@@ -104,6 +106,7 @@ export function useResultsList(event: PickerEvent) {
     status,
     search,
     subEventId,
+    umpireId,
     schedule,
     subEvents: subEvents.data ?? [],
     matches,
@@ -116,6 +119,7 @@ export function useResultsList(event: PickerEvent) {
     updatedAt: matches.isPlaceholderData ? 0 : matches.dataUpdatedAt,
     onStatus: resetPage(setStatus),
     onSubEvent: resetPage(setSubEventId),
+    onUmpire: resetPage(setUmpireId),
     onSearch: resetPage(setSearch),
     onSession: resetPage(schedule.setSession),
     onTable: resetPage(schedule.setTable),

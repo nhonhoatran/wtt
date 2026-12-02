@@ -1,6 +1,7 @@
 import { gamesToWin } from '@kamito/competition-engine';
 import { timeInZone } from '../event-hub/schedule-types';
 import { matchTableLabel } from '../event-hub/table-display-name';
+import { infoLine } from './match-conflict-text';
 import type { MatchDetail } from './match-types';
 
 /** Wall-clock time with seconds in the event's timezone, like the "Giờ" column. */
@@ -15,11 +16,13 @@ export function whenText(iso: string, timeZone: string): string {
   return `${timeInZone(iso, timeZone)}, ${weekday} ${part('day')}/${part('month')}/${part('year')}`;
 }
 
-/** Table and time, then the rules of the match, all taken from the match data. */
+/** Table and time, the umpire when there is one, then the rules of the match, all taken from the match data. */
 export function matchInfoLine(detail: MatchDetail, timeZone: string): string {
-  const table = matchTableLabel(detail);
-  const place = [table, detail.scheduledAt ? whenText(detail.scheduledAt, timeZone) : null].filter(Boolean).join(' · ');
   const { bestOf, pointsPerGame, winBy } = detail.format;
-  const rules = `Thắng ${gamesToWin(detail.format)}/${bestOf} ván · Ván ${pointsPerGame} điểm, cách ${winBy}`;
-  return `${place || 'Chưa xếp lịch'} · ${rules}`;
+  return infoLine({
+    table: matchTableLabel(detail),
+    when: detail.scheduledAt ? whenText(detail.scheduledAt, timeZone) : null,
+    umpire: detail.umpire?.name ?? null,
+    rules: `Thắng ${gamesToWin(detail.format)}/${bestOf} ván · Ván ${pointsPerGame} điểm, cách ${winBy}`,
+  });
 }

@@ -11,6 +11,7 @@ import { MatchActionBar } from './match-action-bar';
 import { confirmResultText } from './match-result-copy';
 import { MatchDrawerHeader } from './match-drawer-header';
 import { MatchOfficialResult } from './match-official-result';
+import { ForeignMatchAlert, useAssignedOnly, useForeignMatch } from './match-viewer-scope';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
 import { MatchVersusPanel } from './match-versus-panel';
 import { MatchWinnerBox } from './match-winner-box';
@@ -47,7 +48,10 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
   const { outcome } = analysis;
   const [amendSeed, setAmendSeed] = useState<typeof analysis.entered>();
   const official = detail.status === 'OFFICIAL';
-  const canEnter = !official && detail.ready;
+  // Assigning an umpire does not move the match version, so who umpires comes from the newest server copy, not the typed-on base.
+  const foreign = useForeignMatch(latest);
+  const assignedOnly = useAssignedOnly();
+  const canEnter = !official && detail.ready && !foreign && latest.canEnter !== false;
   const names = { 1: sideName(detail.side1), 2: sideName(detail.side2) };
   const blockReason = canEnter ? confirmBlockReason(draft, analysis) : null;
   const stored = useStoredScoreDraft({ base: detail, draft, dirty, enabled: canEnter && canConfirm, onRestore: setDraft });
@@ -141,10 +145,11 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
   return (
     <Flex vertical>
       <Flex vertical gap="middle" style={{ padding: token.paddingLG }}>
-        <MatchDrawerHeader detail={detail} timeZone={timeZone} />
+        <MatchDrawerHeader detail={latest} timeZone={timeZone} />
         <MatchDrawerNotices problem={actions.problem} latest={latest} baseVersion={detail.version} typed={analysis.entered} timeZone={timeZone} canAmend={canAmend} dialogOpen={dialog !== null}
           remoteChange={newerElsewhere && dirty} onKeepSaved={() => void reloadFromProblem()} onAmendMine={amendMine} onTakeLatest={() => takeServerCopy(latest)} />
         {!official && !detail.ready && <Alert type="info" showIcon message="Trận chưa đủ hai bên nên chưa nhập được tỷ số" />}
+        {!official && detail.ready && foreign && <ForeignMatchAlert umpireName={latest.umpire?.name ?? null} />}
         <MatchVersusPanel side1={detail.side1} side2={detail.side2} games1={shown.games1} games2={shown.games2} scored={scored} />
         {official ? (
           <>
@@ -163,8 +168,8 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
           </>
         )}
       </Flex>
-      {!official && (
-        <MatchActionBar detail={detail} actions={actions} canEnter={canEnter} blockReason={blockReason} entered={analysis.entered} onSubmit={submit} onStarted={onStarted}
+      {!official && !foreign && (
+        <MatchActionBar detail={detail} actions={actions} canEnter={canEnter} blockReason={blockReason} canAbandon={!assignedOnly || detail.status === 'LIVE'} entered={analysis.entered} onSubmit={submit} onStarted={onStarted}
           onSaved={() => void onReload()} onUnStart={unStart} onAbandon={() => openDialog('abandon')} />
       )}
       {dialog === 'abandon' && (
