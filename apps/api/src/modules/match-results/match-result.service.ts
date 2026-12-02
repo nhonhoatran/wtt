@@ -3,7 +3,7 @@ import { validateMatchScore } from '@kamito/competition-engine';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { resolveMatchFormat } from '../matches/match-result-view.js';
-import { advanceWinner } from './bracket-advance.js';
+import { advanceLoser, advanceWinner, type AdvanceOutcome } from './bracket-advance.js';
 import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { ConfirmMatchBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
@@ -52,7 +52,15 @@ export class MatchResultService {
       });
 
       const winnerEntryId = (outcome.winnerSide === 1 ? m.side1EntryId : m.side2EntryId) as string;
-      const advanced = m.groupId ? { matchNos: [], entryIds: [] } : await advanceWinner(tx, m, winnerEntryId);
+      const advanced: AdvanceOutcome = m.groupId ? { matchNos: [], entryIds: [] } : await advanceWinner(tx, m, winnerEntryId);
+      if (!m.groupId) {
+        const loserEntryId = outcome.winnerSide === 1 ? m.side2EntryId : m.side1EntryId;
+        const moved = loserEntryId ? await advanceLoser(tx, m, loserEntryId) : null;
+        if (moved) {
+          advanced.matchNos = [...new Set([...advanced.matchNos, ...moved.matchNos])];
+          advanced.entryIds = [...new Set([...advanced.entryIds, ...moved.entryIds])];
+        }
+      }
       if (m.groupId) await this.standings.recompute(tx, m.groupId);
 
       const after = { ...result, status: 'OFFICIAL', games: body.games, version: m.version + 1, advancedMatchNos: advanced.matchNos };

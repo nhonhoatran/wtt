@@ -25,8 +25,8 @@ export interface ReopenCellView {
   entryName: string;
   status: string;
   effect: ImpactCell['effect'];
-  /** ADVANCE: the winner sits in a later match; SEAT: in a qualifier slot or group place of the main draw. */
-  via: 'ADVANCE' | 'SEAT';
+  /** ADVANCE: the winner sits in a later match; LOSER: the loser sits in the third-place match; SEAT: in a qualifier slot or group place of the main draw. */
+  via: 'ADVANCE' | 'LOSER' | 'SEAT';
 }
 
 export interface ReopenPreview {
@@ -118,7 +118,7 @@ export class MatchReopenService {
       entryName: names.get(c.entryId) ?? '',
       status: c.status,
       effect: c.effect,
-      via: c.seat ? 'SEAT' : 'ADVANCE',
+      via: c.seat ? 'SEAT' : c.viaLoser ? 'LOSER' : 'ADVANCE',
     });
     return { affected: impact.affected.map(view), blocking: impact.blocking.map(view) };
   }

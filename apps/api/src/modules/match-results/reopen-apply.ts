@@ -66,5 +66,5 @@ function sourceAfterClear(cell: ImpactCell, matches: ReadonlyMap<string, ImpactM
   if (!feeder) return null;
   // A BYE first-round match passes its slot placeholder on instead of being referenced as a feeder.
   if (feeder.resultType === 'BYE') return restored.get(`${feeder.id}:${feeder.winnerSide}`) ?? null;
-  return { type: 'WINNER_OF', matchNo: feeder.matchNo };
+  return { type: cell.viaLoser ? 'LOSER_OF' : 'WINNER_OF', matchNo: feeder.matchNo };
 }
