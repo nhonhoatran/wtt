@@ -1,6 +1,6 @@
 # Phase 31b — API: team entries, roster, team format on sub-events, guards (Group Y)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (56a1c1e) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-31b-team-entries-roster-and-sub-event-guards-api.md`
 Blocked by: 31a (X). Parallel with: 32a (engine), 34a (public API) — file-disjoint. API e2e: own `_test` DB via `PHASE_TEST_ENV` or take turns with 34a.
