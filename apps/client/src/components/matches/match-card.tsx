@@ -50,7 +50,7 @@ export function MatchCard({ match: m, eventSlug, locale, timeZone, t, showSubEve
           <div key={i} className={`${styles.side} ${won ? styles.winner : ''}`}>
             {side?.seed != null && <span className={styles.mark}>[{side.seed}]</span>}
             <span className={side ? styles.name : `${styles.name} ${styles.placeholder}`}>
-              {side ? <SidePlayers side={side} locale={locale} /> : sideSourceLabel(t.bracket, source)}
+              {side ? <SidePlayers side={side} locale={locale} eventSlug={eventSlug} /> : sideSourceLabel(t.bracket, source)}
               {side && sideClubs(side) && <span className={styles.club}> · {sideClubs(side)}</span>}
             </span>
             <span className={styles.games}>{m.status === 'SCHEDULED' ? '' : (games ?? '')}</span>

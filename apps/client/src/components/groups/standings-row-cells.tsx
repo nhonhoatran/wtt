@@ -15,21 +15,28 @@ export interface StandingsRowData {
   matchPoints: number;
   gamesFor: number;
   gamesAgainst: number;
+  /** Team events only (group tables); the best-placed rows have none. */
+  rubbersFor?: number;
+  rubbersAgainst?: number;
   qualified: boolean;
 }
 
-/** Header cells shared by the group tables and the best-placed table; `afterName` adds a column right after the name. */
-export function StandingsHeadCells({ t, afterName }: { t: Dictionary['groups']; afterName?: ReactNode }) {
+/**
+ * Header cells shared by the group tables and the best-placed table; `afterName` adds a column right after the name.
+ * `team` names the column "Đội" and adds the rubbers won-lost column after "T–B".
+ */
+export function StandingsHeadCells({ t, afterName, team = false }: { t: Dictionary['groups']; afterName?: ReactNode; team?: boolean }) {
   return (
     <>
       <th scope="col">{t.rank}</th>
-      <th scope="col" className={styles.nameCol}>{t.player}</th>
+      <th scope="col" className={styles.nameCol}>{team ? t.team : t.player}</th>
       {afterName}
       <th scope="col" className={styles.wide}>{t.club}</th>
       <th scope="col" className={styles.wide}>{t.played}</th>
       <th scope="col" className={styles.wide}>{t.won}</th>
       <th scope="col" className={styles.wide}>{t.lost}</th>
       <th scope="col" className={styles.narrow}>{t.wonLost}</th>
+      {team && <th scope="col">{t.rubbers}</th>}
       <th scope="col">{t.gameDiff}</th>
       <th scope="col">{t.points}</th>
     </>
@@ -44,10 +51,14 @@ interface RowCellsProps {
   afterName?: ReactNode;
   /** Shown under the name on phones only, for an `afterName` column that is hidden there. */
   nameExtra?: ReactNode;
+  /** Same flag as `StandingsHeadCells`: adds the rubbers cell. */
+  team?: boolean;
+  /** Links a team name to its team page. */
+  eventSlug?: string;
 }
 
 /** Body cells of one standings row; the caller owns the `<tr>` and its qualified class. */
-export function StandingsRowCells({ row, locale, t, afterName, nameExtra }: RowCellsProps) {
+export function StandingsRowCells({ row, locale, t, afterName, nameExtra, team = false, eventSlug }: RowCellsProps) {
   const clubs = sideClubs(row.side);
   return (
     <>
@@ -57,7 +68,7 @@ export function StandingsRowCells({ row, locale, t, afterName, nameExtra }: RowC
       </td>
       <th scope="row" className={styles.nameCol}>
         {row.side.seed != null && <span className={styles.seed}><span className="visually-hidden">{t.seed} </span>{row.side.seed}</span>}
-        <SidePlayers side={row.side} locale={locale} />
+        <SidePlayers side={row.side} locale={locale} eventSlug={eventSlug} />
         {nameExtra && <span className={`${styles.club} ${styles.narrowClub}`}>{nameExtra}</span>}
         {clubs && <span className={`${styles.club} ${styles.narrowClub}`}>{clubs}</span>}
       </th>
@@ -67,6 +78,7 @@ export function StandingsRowCells({ row, locale, t, afterName, nameExtra }: RowC
       <td className={styles.wide}>{row.won}</td>
       <td className={styles.wide}>{row.lost}</td>
       <td className={styles.narrow}>{row.won}–{row.lost}</td>
+      {team && <td>{row.rubbersFor ?? 0}–{row.rubbersAgainst ?? 0}</td>}
       <td>{row.gamesFor}–{row.gamesAgainst}</td>
       <td className={styles.points}>{row.matchPoints}</td>
     </>

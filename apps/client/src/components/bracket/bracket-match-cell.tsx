@@ -23,9 +23,10 @@ interface SideRowProps {
   isBye: boolean;
   locale: Locale;
   t: BracketDict;
+  eventSlug: string;
 }
 
-function SideRow({ side, source, score, games, isWinner, isBye, locale, t }: SideRowProps) {
+function SideRow({ side, source, score, games, isWinner, isBye, locale, t, eventSlug }: SideRowProps) {
   if (!side) {
     return (
       <div className={styles.side}>
@@ -40,7 +41,7 @@ function SideRow({ side, source, score, games, isWinner, isBye, locale, t }: Sid
       <span className={styles.who}>
         {isWinner && <span className="visually-hidden">{t.winner}: </span>}
         <span className={styles.name}>
-          <SidePlayers side={side} locale={locale} />
+          <SidePlayers side={side} locale={locale} eventSlug={eventSlug} />
           {side.quota && <span className={styles.mark}> ({t.quota[side.quota]})</span>}
         </span>
         {clubs && <span className={styles.club}>{clubs}</span>}
@@ -80,7 +81,7 @@ export function BracketMatchCell({ match, locale, t, timeZone, eventSlug, next, 
     : null;
   const tableLabel = tableName(match.table, t.tableCode);
   const meta = [tableLabel, when, result].filter(Boolean).join(' · ');
-  const shared = { locale, t, isBye };
+  const shared = { locale, t, isBye, eventSlug };
   const gameScores = started ? match.games : [];
   const label = (side: PublicSide | null, source: PublicSideSource | null) => side ? sideName(locale, side) : sideSourceLabel(t, source);
   const target = next && `${roundLabel(t, next.round.code, next.round.number)}${next.round.matches.length > 1 ? ` ${next.orderInRound}` : ''}`;

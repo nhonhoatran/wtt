@@ -1,0 +1,77 @@
+/* Tie page pieces: the rubbers table (on match-score-table.module.css) and the two line-ups. */
+
+/* Order letter chip: the seed-chip bundle of group-standings, bracket-cell and match-table, margins on the 4 base. */
+.slot {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 4px;
+  padding: 0 4px;
+  border-radius: var(--radius-button);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.won {
+  font-weight: 700;
+}
+
+/* As match-table's score column: 18px / 700. */
+.score {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.games {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.lineups {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 24px;
+}
+
+.lineupTeam {
+  margin: 0 0 8px;
+  color: var(--color-text-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lineup {
+  margin: 0;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lineupItem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.lineupItem dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .lineups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}

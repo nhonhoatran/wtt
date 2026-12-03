@@ -238,7 +238,8 @@
       "viewGroups": "View groups",
       "viewEntries": "View entry list",
       "news": "Tournament news",
-      "videos": "Tournament videos"
+      "videos": "Tournament videos",
+      "entriesTeams": "{n} teams"
     },
     "quickInfo": {
       "title": "Quick info",
@@ -343,7 +344,15 @@
       "qualifying": "Qualifying",
       "beat": "Beat {opponent} {a}–{b}",
       "beatResult": "Beat {opponent} ({result})"
-    }
+    },
+    "rubbers": "Rubbers",
+    "rubberColumn": "Rubber",
+    "rubberNo": "Rubber {n}",
+    "notPlayed": "Not played",
+    "lineups": "Order of play",
+    "doublesSlot": "Doubles",
+    "tieScoreCaption": "Rubbers won",
+    "tieTotal": "Rubbers won"
   },
   "groups": {
     "title": "Groups",
@@ -373,7 +382,9 @@
       "provisional": "Final once every group has finished.",
       "mixedSizes": "Groups with a different number of players are compared by points and ratio per match.",
       "byLot": "Equal on every figure, ranked by lot."
-    }
+    },
+    "team": "Team",
+    "rubbers": "Rubbers"
   },
   "players": {
     "title": "Players",
@@ -442,6 +453,14 @@
         "dates": "Dates"
       }
     }
+  },
+  "teams": {
+    "title": "Teams",
+    "empty": "No teams have entered yet.",
+    "captain": "Captain",
+    "members": "Members",
+    "ties": "Team matches",
+    "noTies": "No team matches have been published for this team yet."
   },
   "rankings": {
     "title": "Rankings",

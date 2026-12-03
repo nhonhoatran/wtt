@@ -238,7 +238,8 @@
       "viewGroups": "Xem bảng đấu",
       "viewEntries": "Xem danh sách VĐV",
       "news": "Tin về giải",
-      "videos": "Video giải đấu"
+      "videos": "Video giải đấu",
+      "entriesTeams": "{n} đội"
     },
     "quickInfo": {
       "title": "Thông tin nhanh",
@@ -343,7 +344,15 @@
       "qualifying": "Vòng loại",
       "beat": "Thắng {opponent} {a}–{b}",
       "beatResult": "Thắng {opponent} ({result})"
-    }
+    },
+    "rubbers": "Các trận",
+    "rubberColumn": "Trận",
+    "rubberNo": "Trận {n}",
+    "notPlayed": "Không thi đấu",
+    "lineups": "Thứ tự thi đấu",
+    "doublesSlot": "Đôi",
+    "tieScoreCaption": "Tính theo số trận thắng",
+    "tieTotal": "Số trận thắng"
   },
   "groups": {
     "title": "Bảng đấu",
@@ -373,7 +382,9 @@
       "provisional": "Xếp hạng chốt khi tất cả các bảng đấu xong.",
       "mixedSizes": "Bảng có số VĐV khác nhau được so theo điểm và tỷ lệ trên mỗi trận.",
       "byLot": "Bằng chỉ số, xếp bằng bốc thăm."
-    }
+    },
+    "team": "Đội",
+    "rubbers": "Trận con"
   },
   "players": {
     "title": "Vận động viên",
@@ -442,6 +453,14 @@
         "dates": "Thời gian"
       }
     }
+  },
+  "teams": {
+    "title": "Đội",
+    "empty": "Chưa có đội đăng ký.",
+    "captain": "Đội trưởng",
+    "members": "Thành viên",
+    "ties": "Các trận đồng đội",
+    "noTies": "Đội chưa có trận đồng đội nào được công bố."
   },
   "rankings": {
     "title": "Bảng xếp hạng",

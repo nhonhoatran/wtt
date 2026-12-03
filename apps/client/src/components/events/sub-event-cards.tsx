@@ -4,6 +4,7 @@ import { format, type Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { pickLocalized } from '../../i18n/pick-localized';
 import { SectionHeading } from '../common/section-heading';
+import { entryCountLabel } from './entry-count-label';
 import styles from './event-overview.module.css';
 
 /** Where a sub-event leads: its draw, else its groups, else its entry list. */
@@ -30,7 +31,7 @@ export function SubEventCards({ event, locale, t }: { event: PublicEventDetail; 
             <li key={s.code} className={styles.subEvent}>
               <div className={styles.subEventHead}>
                 <h3 className={styles.subEventName}>{name}</h3>
-                {s.entryCount > 0 && <span className={styles.entryCount}>{format(s.competitorKind === 'DOUBLES' ? o.entriesDoubles : o.entriesSingles, { n: s.entryCount })}</span>}
+                {s.entryCount > 0 && <span className={styles.entryCount}>{entryCountLabel(s.competitorKind, s.entryCount, o)}</span>}
               </div>
               <p className={styles.subEventFormat}>
                 {o.formatLabel}: {o.formats[s.format]}

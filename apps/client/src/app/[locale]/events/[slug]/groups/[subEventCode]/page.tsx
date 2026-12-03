@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { EmptyState } from '../../../../../../components/common/empty-state';
 import { EventShell } from '../../../../../../components/events/event-shell';
 import { SubEventChooser } from '../../../../../../components/events/sub-event-chooser';
+import { entryCountLabel } from '../../../../../../components/events/entry-count-label';
 import styles from '../../../../../../components/groups/groups-page.module.css';
 import { BestPlacedStandings } from '../../../../../../components/groups/best-placed-standings';
 import { GroupStandings } from '../../../../../../components/groups/group-standings';
 import { MatchCard } from '../../../../../../components/matches/match-card';
 import cardStyles from '../../../../../../components/matches/match-card.module.css';
-import { format } from '../../../../../../i18n/get-dictionary';
 import { pickLocalized } from '../../../../../../i18n/pick-localized';
 import { loadEventPage, requireSubEvent } from '../../../../../../lib/event-page';
 import { getGroups } from '../../../../../../lib/public-data';
@@ -59,7 +59,9 @@ export default async function GroupsPage({ params }: GroupsPageProps) {
               locale={locale}
               t={t.groups}
               headingId={`group-${group.code}`}
-              members={group.standings.length ? format(subEvent.competitorKind === 'DOUBLES' ? t.event.overview.entriesDoubles : t.event.overview.entriesSingles, { n: group.standings.length }) : null}
+              members={group.standings.length ? entryCountLabel(subEvent.competitorKind, group.standings.length, t.event.overview) : null}
+              team={subEvent.competitorKind === 'TEAM'}
+              eventSlug={event.slug}
             />
             {group.matches.length > 0 && (
               <>

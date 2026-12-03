@@ -9,6 +9,8 @@ import { MatchScoreTable } from '../../../../../../components/matches/match-scor
 import { MatchScoreboard } from '../../../../../../components/matches/match-scoreboard';
 import { MatchSidebar } from '../../../../../../components/matches/match-sidebar';
 import { MatchSummary } from '../../../../../../components/matches/match-summary';
+import { TieLineups } from '../../../../../../components/matches/tie-lineups';
+import { TieRubbersTable } from '../../../../../../components/matches/tie-rubbers-table';
 import { AutoRefresh } from '../../../../../../components/common/auto-refresh';
 import { StatusPill } from '../../../../../../components/common/status-pill';
 import styles from '../../../../../../components/matches/match-detail.module.css';
@@ -83,7 +85,18 @@ export default async function MatchPage({ params }: MatchPageProps) {
 
       <div className={styles.layout}>
         <div className={styles.main}>
-          {m.games.length > 0 && (
+          {m.tie ? (
+            <>
+              <h2 className="section-title">{t.match.rubbers}</h2>
+              <TieRubbersTable match={m} tie={m.tie} locale={locale} t={t} />
+              {m.tie.lineups && (
+                <>
+                  <h2 className="section-title">{t.match.lineups}</h2>
+                  <TieLineups match={m} lineups={m.tie.lineups} locale={locale} t={t} />
+                </>
+              )}
+            </>
+          ) : m.games.length > 0 && (
             <>
               <h2 className="section-title">{t.match.scoreTable}</h2>
               <MatchScoreTable match={m} locale={locale} t={t.match} />

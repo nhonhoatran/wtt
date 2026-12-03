@@ -13,6 +13,7 @@ import {
   type PublicMatchList,
   type PublicResultsStrip,
   type PublicSchedule,
+  type PublicTeamPage,
   type PublicSiteConfig,
   type PublicSitemap,
   type PublicRankingOverview,
@@ -75,6 +76,11 @@ export const getGroups = cache((slug: string, code: string) =>
 
 export const getEntries = cache((slug: string, code: string, query: string) =>
   publicGet<PublicEntryList>(`/events/${slug}/entries/${code}${query}`, { tags: [tags.event(slug), tags.players(), tags.settings()], policy: 'standard' }),
+);
+
+// Exactly the API's PUBLIC_TEAM_PAGE_TAGS: every mutation that changes a team page invalidates one of the two.
+export const getTeam = cache((slug: string, teamSlug: string) =>
+  publicGet<PublicTeamPage>(`/events/${slug}/teams/${teamSlug}`, { tags: [tags.event(slug), tags.schedule(slug)], policy: 'matchday' }),
 );
 
 export const getResultsStrip = cache(() =>

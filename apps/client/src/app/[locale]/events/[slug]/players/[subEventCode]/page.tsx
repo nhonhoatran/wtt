@@ -4,6 +4,7 @@ import { PUBLIC_ENTRY_STAGES, type PublicEntryList } from '@kamito/shared';
 import { EmptyState } from '../../../../../../components/common/empty-state';
 import { PaginationLinks } from '../../../../../../components/common/pagination-links';
 import { PillNav } from '../../../../../../components/common/pill-nav';
+import { entryCountLabel } from '../../../../../../components/events/entry-count-label';
 import { EventShell } from '../../../../../../components/events/event-shell';
 import { SubEventChooser } from '../../../../../../components/events/sub-event-chooser';
 import { EntryTable } from '../../../../../../components/players/entry-table';
@@ -41,7 +42,8 @@ async function loadPlayers({ params, searchParams }: PlayersPageProps) {
 export async function generateMetadata(props: PlayersPageProps): Promise<Metadata> {
   const { locale, event, subEvent, list, t } = await loadPlayers(props);
   const query = list.stage === 'MAIN' ? '' : `?stage=${STAGE_PARAMS[list.stage]}`;
-  return eventPageMetadata(locale, event, `/players/${subEvent.code}${query}`, `${t.players.title} ${pickLocalized(locale, subEvent.name, subEvent.nameEn)}`);
+  const title = subEvent.competitorKind === 'TEAM' ? t.teams.title : t.players.title;
+  return eventPageMetadata(locale, event, `/players/${subEvent.code}${query}`, `${title} ${pickLocalized(locale, subEvent.name, subEvent.nameEn)}`);
 }
 
 export default async function PlayersPage(props: PlayersPageProps) {
@@ -56,12 +58,15 @@ export default async function PlayersPage(props: PlayersPageProps) {
     return text ? `${subHref}?${text}` : subHref;
   };
   const subName = pickLocalized(locale, subEvent.name, subEvent.nameEn);
+  const teams = subEvent.competitorKind === 'TEAM';
+  // The tab label stays "Vận động viên"; inside it a team sub-event lists teams.
+  const title = teams ? t.teams.title : t.players.title;
 
   return (
     <EventShell event={event} locale={locale} t={t} active="players">
       <SubEventChooser subEvents={withEntries} current={subEvent.code} hrefFor={(code) => `${base}/${code}`} locale={locale} t={t} />
       <h2 className="section-title">
-        {t.players.title} · {subName}
+        {title} · {subName}
         {list.stages.length > 1 && ` · ${t.players.stage[list.stage]}`}
       </h2>
       {list.stages.length > 1 && (
@@ -70,11 +75,18 @@ export default async function PlayersPage(props: PlayersPageProps) {
           items={list.stages.map((stage) => ({ href: stageHref(stage), label: t.players.stage[stage], current: stage === list.stage }))}
         />
       )}
-      <p className="result-count">{format(t.players.count, { n: list.total })}</p>
+      <p className="result-count">{teams ? entryCountLabel('TEAM', list.total, t.event.overview) : format(t.players.count, { n: list.total })}</p>
       {list.items.length === 0 ? (
-        <EmptyState text={t.players.empty} />
+        <EmptyState text={teams ? t.teams.empty : t.players.empty} />
       ) : (
-        <EntryTable items={list.items} locale={locale} caption={`${t.players.title} · ${subName} · ${t.players.stage[list.stage]}`} t={t.players} />
+        <EntryTable
+          items={list.items}
+          locale={locale}
+          caption={`${title} · ${subName} · ${t.players.stage[list.stage]}`}
+          t={t.players}
+          nameTitle={teams ? t.groups.team : undefined}
+          eventSlug={event.slug}
+        />
       )}
       <PaginationLinks page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(page) => stageHref(list.stage, page)} t={t.common} />
     </EventShell>

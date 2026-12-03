@@ -20,7 +20,7 @@ interface MatchTableProps {
   t: Dictionary;
 }
 
-function SideLine({ side, source, won, locale, t }: { side: PublicSide | null; source: PublicMatchCard['side1Source']; won: boolean; locale: Locale; t: Dictionary }) {
+function SideLine({ side, source, won, locale, t, eventSlug }: { side: PublicSide | null; source: PublicMatchCard['side1Source']; won: boolean; locale: Locale; t: Dictionary; eventSlug: string }) {
   if (!side) return <p className={`${styles.side} ${styles.placeholder}`}>{sideSourceLabel(t.bracket, source)}</p>;
   const clubs = sideClubs(side);
   return (
@@ -28,7 +28,7 @@ function SideLine({ side, source, won, locale, t }: { side: PublicSide | null; s
       {side.seed != null && <span className={styles.seed}><span className="visually-hidden">{t.bracket.seed} </span>{side.seed}</span>}
       <span>
         {won && <span className="visually-hidden">{t.bracket.winner}: </span>}
-        <SidePlayers side={side} locale={locale} />
+        <SidePlayers side={side} locale={locale} eventSlug={eventSlug} />
         {clubs && <span className={styles.club}> {clubs}</span>}
       </span>
     </p>
@@ -69,8 +69,8 @@ export function MatchTable({ matches, eventSlug, locale, timeZone, t }: MatchTab
                 <span className={styles.round}>{matchStageLabel(m, t)}</span>
               </td>
               <td>
-                <SideLine side={m.side1} source={m.side1Source} won={m.winnerSide === 1} locale={locale} t={t} />
-                <SideLine side={m.side2} source={m.side2Source} won={m.winnerSide === 2} locale={locale} t={t} />
+                <SideLine side={m.side1} source={m.side1Source} won={m.winnerSide === 1} locale={locale} t={t} eventSlug={eventSlug} />
+                <SideLine side={m.side2} source={m.side2Source} won={m.winnerSide === 2} locale={locale} t={t} eventSlug={eventSlug} />
               </td>
               <td className={styles.scoreCol}>
                 <span className={styles.score}>{started ? gamesTotalText(m.games1, m.games2, ' – ') : <span aria-hidden="true">–</span>}</span>
