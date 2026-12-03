@@ -129,7 +129,7 @@ export class PublicEventDetailQuery {
     };
   }
 
-  /** Distinct players over confirmed entries (a pair counts both players); mirrors publicScope.entry. */
+  /** Distinct players over confirmed entries (a pair counts both players, a team its members); mirrors publicScope.entry. */
   private async countPlayers(eventId: string): Promise<number> {
     const [row] = await this.prisma.$queryRaw<{ count: number }[]>`
       SELECT COUNT(DISTINCT p.id)::int AS count
@@ -137,7 +137,8 @@ export class PublicEventDetailQuery {
       JOIN "SubEvent" s ON s.id = e."subEventId"
       JOIN "Competitor" c ON c.id = e."competitorId"
       LEFT JOIN "Pair" pr ON pr.id = c."pairId"
-      JOIN "Player" p ON p.id IN (c."playerId", pr."playerAId", pr."playerBId")
+      LEFT JOIN "TeamMember" tm ON tm."teamId" = c."teamId"
+      JOIN "Player" p ON p.id IN (c."playerId", pr."playerAId", pr."playerBId", tm."playerId")
       WHERE s."eventId" = ${eventId} AND e.status = 'CONFIRMED'`;
     return row?.count ?? 0;
   }

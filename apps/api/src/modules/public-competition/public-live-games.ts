@@ -1,4 +1,5 @@
 import { checkGame, gamesToWin, type GameScore, type ScoreFormat } from '@kamito/competition-engine';
+import { TEAM_TIE_FORMATS, tieScore, type TeamTieFormat, type TeamTieFormatCode, type TieRubberRow } from '@kamito/shared';
 import { pickMatchFormat } from '../draws/round-format-view.js';
 
 /** Format columns read for computation only; never serialized. */
@@ -28,4 +29,23 @@ export function publicGameTotals(
     if (checkGame(g, format, i + 1) === null) won[g.score1 > g.score2 ? 1 : 2] += 1;
   });
   return { games1: won[1], games2: won[2] };
+}
+
+/** Preset of a TEAM sub-event; null for singles, doubles or an unknown stored code. */
+export const tieFormatOf = (code: string | null | undefined): TeamTieFormat | null =>
+  code && Object.hasOwn(TEAM_TIE_FORMATS, code) ? TEAM_TIE_FORMATS[code as TeamTieFormatCode] : null;
+
+/** Official rubbers of a tie, read for its live score only; never serialized. Empty for other matches. */
+export const PUBLIC_TIE_RUBBERS_SELECT = { where: { status: 'OFFICIAL' }, select: { number: true, status: true, winnerSide: true } } as const;
+
+/** A tie has no Game rows: while LIVE its score is the rubbers won so far; otherwise as publicGameTotals (stored values). */
+export function publicMatchTotals(
+  m: Parameters<typeof publicGameTotals>[0] & { teamRubbers: readonly TieRubberRow[] },
+  format: ScoreFormat,
+  teamFormat: string | null | undefined,
+): { games1: number | null; games2: number | null } {
+  const tie = tieFormatOf(teamFormat);
+  if (!tie || m.status !== 'LIVE') return publicGameTotals(m, format);
+  const { score1, score2 } = tieScore(m.teamRubbers, tie.rubbers.length);
+  return { games1: score1, games2: score2 };
 }

@@ -1,15 +1,22 @@
 import type { Prisma } from '@kamito/db';
 import { publicPlayerSlug, type EntryChangeTagContext } from '@kamito/shared';
 import { publicScope } from '../public-scope/public-scope.js';
-import type { PlayerTagContext, VenueTableTagContext } from './cache-tags.js';
+import type { PlayerTagContext, TeamTagContext, VenueTableTagContext } from './cache-tags.js';
 
 type Db = Pick<Prisma.TransactionClient, 'subEvent' | 'entry' | 'player' | 'match'>;
 
 /** Refresh both legacy links and the opaque public profile identifier. */
 export const profileSlugs = (player: { id: string; slug: string }) => [player.slug, publicPlayerSlug(player.id)];
 
+/** Entries showing the players: alone, in a pair, or as team members (team pages and tie rubbers name members). */
 const entriesOfPlayers = (playerIds: string[]): Prisma.EntryWhereInput => ({
-  competitor: { OR: [{ playerId: { in: playerIds } }, { pair: { OR: [{ playerAId: { in: playerIds } }, { playerBId: { in: playerIds } }] } }] },
+  competitor: {
+    OR: [
+      { playerId: { in: playerIds } },
+      { pair: { OR: [{ playerAId: { in: playerIds } }, { playerBId: { in: playerIds } }] } },
+      { team: { members: { some: { playerId: { in: playerIds } } } } },
+    ],
+  },
 });
 
 export async function loadSubEventCodes(db: Db, eventId: string): Promise<string[]> {
@@ -26,6 +33,13 @@ export async function loadEntryTagContext(db: Db, subEventId: string, playerIds:
   const subEvent = await db.subEvent.findUniqueOrThrow({ where: { id: subEventId }, select: { code: true, event: { select: { slug: true } } } });
   const players = await db.player.findMany({ where: { id: { in: playerIds } }, select: { id: true, slug: true } });
   return { eventSlug: subEvent.event.slug, subEventCodes: [subEvent.code], playerSlugs: players.flatMap(profileSlugs) };
+}
+
+/** Team rename: the team entry's event and sub-event plus every public tie it plays (team.update). */
+export async function loadTeamTagContext(db: Db, entryId: string): Promise<TeamTagContext> {
+  const entry = await db.entry.findUniqueOrThrow({ where: { id: entryId }, select: { subEvent: { select: { code: true, event: { select: { slug: true } } } } } });
+  const ties = await db.match.findMany({ where: { OR: [{ side1EntryId: entryId }, { side2EntryId: entryId }], ...publicScope.matchIn({}) }, select: { matchNo: true } });
+  return { eventSlug: entry.subEvent.event.slug, subEventCode: entry.subEvent.code, matchNos: ties.map((m) => m.matchNo) };
 }
 
 export async function loadPlayerIdsOfEntries(db: Db, entryIds: string[]): Promise<string[]> {
@@ -72,6 +86,7 @@ const sideSelect = {
 
 type SideRow = { competitor: { player: { id: string; slug: string } | null; pair: { playerA: { id: string; slug: string }; playerB: { id: string; slug: string } } | null } } | null;
 
+/** A team side yields no player slugs: player profiles do not list team rubbers (W7 Q7). */
 const sideSlugs = (side: SideRow): string[] => {
   const c = side?.competitor;
   return c?.player ? profileSlugs(c.player) : c?.pair ? [...profileSlugs(c.pair.playerA), ...profileSlugs(c.pair.playerB)] : [];

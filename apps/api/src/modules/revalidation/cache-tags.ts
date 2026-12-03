@@ -11,6 +11,7 @@ import type {
   EventSlugsTagContext,
   SubEventUsageTagContext,
   RankingListTagContext,
+  TeamTagContext,
 } from './cache-tag-contexts.js';
 
 export type {
@@ -25,6 +26,7 @@ export type {
   EventSlugsTagContext,
   SubEventUsageTagContext,
   RankingListTagContext,
+  TeamTagContext,
 } from './cache-tag-contexts.js';
 
 const eventTags = (c: EventTagContext) => [
@@ -81,6 +83,14 @@ const subEventUsageTags = (c: SubEventUsageTagContext) => [
 /** A new player has no match, bracket or ranking row yet: only the players list (and the player's own page) changes. */
 const playerCreateTags = (c: PlayerTagContext) => [t.playersList(), ...c.playerSlugs.map(t.player)];
 
+/** A team name is printed on its ties everywhere: cards (schedule, lists, strip), match pages, bracket, groups, entries. */
+const teamTags = (c: TeamTagContext) => [
+  ...entryChangeTags({ eventSlug: c.eventSlug, subEventCodes: [c.subEventCode], playerSlugs: [] }),
+  t.schedule(c.eventSlug),
+  ...c.matchNos.map((no) => t.match(c.eventSlug, no)),
+  t.resultsStrip(),
+];
+
 const rankingListTags = (c: RankingListTagContext) => [t.rankings(), t.players(), ...c.codes.map(t.ranking)];
 
 const scheduleTags = (c: ScheduleTagContext) => [
@@ -118,6 +128,12 @@ const drawTags = (c: DrawTagContext) => [
   ...(c.matchNos ?? []).map((no) => t.match(c.eventSlug, no)),
   ...(c.playerSlugs ?? []).map(t.player),
 ];
+
+/**
+ * GET /public/events/:slug/teams/:teamSlug has no tag of its own: tie progress invalidates `schedule-<slug>`
+ * (lifecycle tags), results, entries, member names, draws and visibility invalidate `event-<slug>`.
+ */
+export const PUBLIC_TEAM_PAGE_TAGS = (eventSlug: string) => [t.event(eventSlug), t.schedule(eventSlug)];
 
 /**
  * Single map from admin mutation to the exact public cache tags it invalidates (no wildcards).
@@ -166,6 +182,8 @@ export const CACHE_TAGS = {
   'entry.create': (c: EntryChangeTagContext) => entryChangeTags(c),
   'entry.update': (c: EntryChangeTagContext) => entryChangeTags(c),
   'entry.bulk': (c: EntryChangeTagContext) => entryChangeTags(c),
+  // Team rename (W7); roster and captain changes use entry.update (team page and player count sit under event-<slug>).
+  'team.update': teamTags,
   'player.create': playerCreateTags,
   'player.update': playerTags,
   'player.merge': playerTags,

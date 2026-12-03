@@ -3,10 +3,10 @@ import type { Prisma } from '@kamito/db';
 import { PUBLIC_DRAW_KINDS, type PublicBracket, type PublicDrawKind } from '@kamito/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { publicScope } from '../public-scope/public-scope.js';
-import { PUBLIC_FORMAT_SELECT } from './public-live-games.js';
+import { PUBLIC_FORMAT_SELECT, PUBLIC_TIE_RUBBERS_SELECT } from './public-live-games.js';
 import { toPublicBracket } from './public-bracket.serializer.js';
 
-const PLAYER_SELECT = {
+export const PLAYER_SELECT = {
   select: { id: true, fullName: true, fullNameEn: true, publicDisplayName: true, club: true, isPublicProfile: true, isActive: true, mergedIntoId: true },
 } as const;
 
@@ -14,7 +14,14 @@ export const PUBLIC_SIDE_SELECT = {
   select: {
     seed: true,
     quotaType: true,
-    competitor: { select: { player: PLAYER_SELECT, pair: { select: { playerA: PLAYER_SELECT, playerB: PLAYER_SELECT } } } },
+    competitor: {
+      select: {
+        player: PLAYER_SELECT,
+        pair: { select: { playerA: PLAYER_SELECT, playerB: PLAYER_SELECT } },
+        // Team sides carry names only; members are listed on the team page.
+        team: { select: { slug: true, name: true, nameEn: true, club: true } },
+      },
+    },
   },
 } satisfies { select: Prisma.EntrySelect };
 
@@ -37,6 +44,7 @@ export const PUBLIC_ROUND_INCLUDE = {
       side1Entry: PUBLIC_SIDE_SELECT,
       side2Entry: PUBLIC_SIDE_SELECT,
       games: { orderBy: { number: 'asc' }, select: { number: true, score1: true, score2: true } },
+      teamRubbers: PUBLIC_TIE_RUBBERS_SELECT,
     },
   },
 } satisfies Prisma.RoundInclude;
@@ -58,6 +66,7 @@ export class PublicBracketQuery {
         code: true,
         name: true,
         nameEn: true,
+        teamFormat: true,
         discipline: { select: { name: true, nameEn: true } },
         category: { select: { name: true, nameEn: true } },
         matchFormat: PUBLIC_FORMAT_SELECT,

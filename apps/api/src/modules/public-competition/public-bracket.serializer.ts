@@ -3,7 +3,7 @@ import { PUBLIC_DRAW_KINDS, publicPlayerSlug, THIRD_PLACE_ROUND_CODE } from '@ka
 import type { PublicBracket, PublicBracketMatch, PublicBracketSection, PublicDrawKind, PublicPlayerName, PublicSide, PublicSideSource, PublicTable } from '@kamito/shared';
 import type { ScoreFormat } from '@kamito/competition-engine';
 import { pickMatchFormat } from '../draws/round-format-view.js';
-import { publicGameTotals } from './public-live-games.js';
+import { publicMatchTotals } from './public-live-games.js';
 import type { PUBLIC_ROUND_INCLUDE, PUBLIC_SIDE_SELECT } from './public-bracket.query.js';
 
 const KIND_ORDER = Object.values(PUBLIC_DRAW_KINDS);
@@ -29,6 +29,8 @@ interface SubEventRow {
   category: NamedRow | null;
   event: { slug: string; name: string; nameEn: string | null; timezone: string };
   matchFormat: ScoreFormat;
+  /** TEAM sub-events only: tie preset code. */
+  teamFormat?: string | null;
   draws: { kind: string }[];
 }
 
@@ -49,7 +51,7 @@ export function subEventNames({ name, nameEn, discipline, category }: Pick<SubEv
 }
 
 /** A display name replaces the legal name everywhere, so it also suppresses the English legal name. */
-function toPlayerName(p: PlayerRow): PublicPlayerName {
+export function toPlayerName(p: PlayerRow): PublicPlayerName {
   return {
     name: p.publicDisplayName ?? p.fullName,
     nameEn: p.publicDisplayName ? null : p.fullNameEn,
@@ -60,10 +62,11 @@ function toPlayerName(p: PlayerRow): PublicPlayerName {
 
 export function toSide(entry: SideRow | null): PublicSide | null {
   if (!entry) return null;
-  const { player, pair } = entry.competitor;
-  const players = player ? [player] : pair ? [pair.playerA, pair.playerB] : [];
+  const { player, pair, team } = entry.competitor;
   const quota = entry.quotaType === 'WILDCARD' || entry.quotaType === 'QUALIFIER' ? entry.quotaType : null;
-  // Team sides (W7) are filled by the public team API; until then every side is a player side.
+  // A team side is named by its team; its members are on the team page, never printed as the side name.
+  if (team) return { seed: entry.seed, quota, players: [], team: { slug: team.slug, name: team.name, nameEn: team.nameEn, club: team.club } };
+  const players = player ? [player] : pair ? [pair.playerA, pair.playerB] : [];
   return { seed: entry.seed, quota, players: players.map(toPlayerName), team: null };
 }
 
@@ -84,14 +87,14 @@ export function toPublicSource(raw: Prisma.JsonValue | null): PublicSideSource |
   return null;
 }
 
-function toMatch(m: MatchRow, format: ScoreFormat): PublicBracketMatch {
+function toMatch(m: MatchRow, format: ScoreFormat, teamFormat: string | null | undefined): PublicBracketMatch {
   return {
     matchNo: m.matchNo,
     orderInRound: m.orderInRound,
     status: m.status,
     resultType: m.resultType,
     winnerSide: m.winnerSide === 1 || m.winnerSide === 2 ? m.winnerSide : null,
-    ...publicGameTotals(m, format),
+    ...publicMatchTotals(m, format, teamFormat),
     scheduledAt: m.scheduledAt?.toISOString() ?? null,
     table: toPublicTable(m.table),
     side1: toSide(m.side1Entry),
@@ -108,7 +111,7 @@ export function toPublicBracket(subEvent: SubEventRow, draw: DrawRow, rounds: Ro
   for (const round of rounds) {
     const section = sections.get(round.section) ?? { section: round.section, rounds: [], thirdPlace: null };
     const format = pickMatchFormat(round, draw, subEvent);
-    const view = { code: round.code, number: round.number, matches: round.matches.map((m) => toMatch(m, format)) };
+    const view = { code: round.code, number: round.number, matches: round.matches.map((m) => toMatch(m, format, subEvent.teamFormat)) };
     // The client takes the last entry of `rounds` as the final, so the third-place round travels separately.
     if (round.code === THIRD_PLACE_ROUND_CODE) section.thirdPlace = view;
     else section.rounds.push(view);

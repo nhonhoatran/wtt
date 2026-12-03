@@ -5,7 +5,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { publicScope } from '../public-scope/public-scope.js';
 import { pageWindow, parsePublicCode, parsePublicDate, parsePublicPage, parsePublicSearch, zonedDayRange } from '../public-scope/public-query-params.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
+import { publicMatchFormat } from './public-live-games.js';
 import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard } from './public-match.serializer.js';
+import { loadPublicTie } from './public-tie-detail.js';
 
 export interface PublicMatchListQuery {
   state?: unknown;
@@ -28,10 +30,14 @@ type Search = { text: string; normalized: string };
 /** A display name hides the legal name, so the legal name must not find that player either. */
 const playerNamed = ({ normalized }: Search): Prisma.PlayerWhereInput => ({ normalizedPublicName: { contains: normalized } });
 
-/** Any player of a side (single or either pair member) whose public name contains the search. */
+/**
+ * Any player of a side (single or either pair member) whose public name contains the search, or a team side whose
+ * name contains it (case-insensitive). Team members are not searched: who plays a tie is not who is on the roster.
+ */
 export function sideNamed(search: Search): Prisma.EntryWhereInput {
   const player = playerNamed(search);
-  return { competitor: { OR: [{ player }, { pair: { playerA: player } }, { pair: { playerB: player } }] } };
+  const text = { contains: search.text, mode: 'insensitive' } as const;
+  return { competitor: { OR: [{ player }, { pair: { playerA: player } }, { pair: { playerB: player } }, { team: { OR: [{ name: text }, { nameEn: text }] } }] } };
 }
 
 @Injectable()
@@ -73,6 +79,7 @@ export class PublicMatchesQuery {
       where: { ...publicScope.match(slug), matchNo },
       select: {
         ...PUBLIC_MATCH_CARD_SELECT,
+        id: true,
         startedAt: true,
         officialAt: true,
         session: { select: { code: true, name: true, nameEn: true } },
@@ -86,8 +93,7 @@ export class PublicMatchesQuery {
       startedAt: row.startedAt?.toISOString() ?? null,
       officialAt: row.officialAt?.toISOString() ?? null,
       session: row.session ? { code: row.session.code, name: row.session.name, nameEn: row.session.nameEn } : null,
-      // Team tie detail (W7) is filled by the public team API.
-      tie: null,
+      tie: await loadPublicTie(this.prisma, { id: row.id, status: row.status, teamFormat: row.subEvent.teamFormat }, publicMatchFormat(row)),
     };
   }
 }

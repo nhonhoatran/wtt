@@ -8,6 +8,7 @@ import { PublicGroupsQuery } from './public-groups.query.js';
 import { PublicMatchesQuery, type PublicMatchListQuery } from './public-matches.query.js';
 import { PublicResultsStripQuery } from './public-results-strip.query.js';
 import { PublicScheduleQuery, type PublicScheduleQueryParams } from './public-schedule.query.js';
+import { PublicTeamPageQuery } from './public-team-page.query.js';
 
 /**
  * Missing or unpublished content answers 200 with `data: null`, never 404: Next.js only caches 200
@@ -24,6 +25,7 @@ export class PublicCompetitionController {
     private readonly entries: PublicEntriesQuery,
     private readonly resultsStrip: PublicResultsStripQuery,
     private readonly schedules: PublicScheduleQuery,
+    private readonly teams: PublicTeamPageQuery,
   ) {}
 
   @Get('events/:slug/draws/:subEventCode')
@@ -49,6 +51,12 @@ export class PublicCompetitionController {
   @Get('events/:slug/entries/:subEventCode')
   async entryList(@Param('slug') slug: string, @Param('subEventCode') subEventCode: string, @Query() query: { stage?: unknown; page?: unknown }) {
     return { data: await this.entries.list(slug, subEventCode, query) };
+  }
+
+  /** Cache tags: PUBLIC_TEAM_PAGE_TAGS (event + schedule). */
+  @Get('events/:slug/teams/:teamSlug')
+  async team(@Param('slug') slug: string, @Param('teamSlug') teamSlug: string) {
+    return { data: await this.teams.team(slug, teamSlug) };
   }
 
   @Get('results/strip')

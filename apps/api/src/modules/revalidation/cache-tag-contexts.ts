@@ -75,3 +75,10 @@ export interface RankingListTagContext {
   /** Old and new code when the code changed. */
   codes: string[];
 }
+
+export interface TeamTagContext {
+  eventSlug: string;
+  subEventCode: string;
+  /** Public matches (ties) where the team's entry is a side: their cards and detail pages name the team. */
+  matchNos: number[];
+}

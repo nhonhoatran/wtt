@@ -105,9 +105,14 @@ describe('team events schema (real Postgres)', () => {
   });
 
   describe('public side', () => {
-    it('toSide gives team: null and no players for a team entry (filled by the public team API later)', async () => {
+    it('toSide names a team entry by its team, no players', async () => {
       const entry = await kit.prisma.entry.findUniqueOrThrow({ where: { id: tie.teams[0]!.entryId }, ...PUBLIC_SIDE_SELECT });
-      expect(toSide(entry)).toEqual({ seed: null, quota: null, players: [], team: null });
+      expect(toSide(entry)).toEqual({
+        seed: null,
+        quota: null,
+        players: [],
+        team: { slug: expect.any(String), name: expect.stringMatching(/^Đội A /), nameEn: null, club: null },
+      });
     });
 
     it('a team entry made by the fixture links team, competitor and entry', async () => {
