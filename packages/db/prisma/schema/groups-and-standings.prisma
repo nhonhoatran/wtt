@@ -38,6 +38,9 @@ model GroupStanding {
   gamesAgainst        Int     @default(0)
   pointsFor           Int     @default(0)
   pointsAgainst       Int     @default(0)
+  // Team events: rubbers won/lost across ties; 0 for singles/doubles.
+  rubbersFor          Int     @default(0)
+  rubbersAgainst      Int     @default(0)
   rank                Int?
   qualified           Boolean @default(false)
   needsManualTiebreak Boolean @default(false)

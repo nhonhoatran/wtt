@@ -63,8 +63,18 @@ export async function refreshCompetitorNames(tx: Tx, playerId: string): Promise<
   }
 }
 
-/** Player ids of the competitor (1 for singles, 2 for a pair). */
-export function competitorPlayerIds(competitor: { playerId: string | null; pair?: { playerAId: string; playerBId: string } | null }): string[] {
+/** Team entries (W7): one competitor per team; the display name is the team name. */
+export function createTeamCompetitor(tx: Tx, teamId: string, name: string) {
+  return tx.competitor.create({ data: { type: 'TEAM', teamId, displayName: name } });
+}
+
+/** Player ids of the competitor (1 for singles, 2 for a pair, none for a team: members change, see TeamMember). */
+export function competitorPlayerIds(competitor: {
+  playerId: string | null;
+  pair?: { playerAId: string; playerBId: string } | null;
+  teamId?: string | null;
+}): string[] {
+  if (competitor.teamId) return [];
   if (competitor.playerId) return [competitor.playerId];
   return competitor.pair ? [competitor.pair.playerAId, competitor.pair.playerBId] : [];
 }

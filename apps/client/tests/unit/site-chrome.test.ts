@@ -12,8 +12,8 @@ import { getDictionary } from '../../src/i18n/get-dictionary';
 const player = (name: string, slug: string | null) => ({ name, nameEn: null, club: null, slug });
 const item = (matchNo: number, slug: string, status: 'LIVE' | 'OFFICIAL'): PublicStripItem => ({
   matchNo, status, resultType: 'NORMAL', winnerSide: status === 'OFFICIAL' ? 1 : null, games1: 2, games2: 1, scheduledAt: null,
-  table: { code: 'T1', displayName: null }, side1: { seed: null, quota: null, players: [player('An', 'an')] },
-  side2: { seed: null, quota: null, players: [player('Bình', null)] }, side1Source: null, side2Source: null,
+  table: { code: 'T1', displayName: null }, side1: { seed: null, quota: null, players: [player('An', 'an')], team: null },
+  side2: { seed: null, quota: null, players: [player('Bình', null)], team: null }, side1Source: null, side2Source: null,
   games: [{ number: 1, score1: 11, score2: 7 }, { number: 2, score1: 8, score2: 11 }, { number: 3, score1: 11, score2: 9 }], voided: false,
   subEvent: { code: 'MS', name: 'Đơn nam', nameEn: 'Men singles' }, drawKind: 'MAIN', round: { code: 'SF', number: 2 }, groupCode: null,
   event: { slug, name: 'Giải A', nameEn: null },

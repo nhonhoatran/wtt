@@ -65,6 +65,7 @@ model Category {
 enum CompetitorKind {
   SINGLES
   DOUBLES
+  TEAM
 }
 
 enum GenderRule {

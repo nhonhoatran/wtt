@@ -168,6 +168,8 @@ model Match {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   games           Game[]
+  teamLineups     TeamTieLineup[]
+  teamRubbers     TeamRubber[]
 
   @@unique([eventId, matchNo])
   @@index([umpireUserId])

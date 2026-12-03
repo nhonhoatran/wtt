@@ -25,7 +25,7 @@ export class RankingRulesQueryService {
     ]);
     const rules: PointsRule[] = rows.map((row) => ({
       eventTypeId: row.eventTypeId,
-      competitorKind: row.competitorKind,
+      competitorKind: input.competitorKind,
       drawKind: row.drawKind,
       stageCode: row.stageCode,
       points: row.points,

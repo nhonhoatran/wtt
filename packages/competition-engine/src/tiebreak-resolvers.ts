@@ -51,6 +51,9 @@ function valueOf(criterion: TiebreakCriterion, entryId: string, tieSet: Readonly
       return { num: total.pointsFor, den: total.pointsAgainst };
     case 'GAMES_WON':
       return { num: total.gamesFor, den: 1 };
+    // Team rubbers are counted by the team standings phase (32a); until then they never separate entries.
+    case 'RUBBER_RATIO':
+    case 'HEAD_TO_HEAD_RUBBER_RATIO':
     case 'DRAW_OF_LOTS':
       return { num: 0, den: 1 };
   }

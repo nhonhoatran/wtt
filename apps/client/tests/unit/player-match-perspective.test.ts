@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { playerPerspective } from '../../src/lib/player-match-perspective';
 
-const side = (...slugs: Array<string | null>) => ({ seed: null, quota: null, players: slugs.map((slug, i) => ({ slug, name: `P${i}`, nameEn: null, club: null })) });
+const side = (...slugs: Array<string | null>) => ({ seed: null, quota: null, players: slugs.map((slug, i) => ({ slug, name: `P${i}`, nameEn: null, club: null })), team: null });
 const games = [{ number: 1, score1: 11, score2: 7 }, { number: 2, score1: 9, score2: 11 }];
 
 describe('playerPerspective', () => {

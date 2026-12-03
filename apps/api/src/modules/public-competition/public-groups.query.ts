@@ -42,6 +42,8 @@ export class PublicGroupsQuery {
                     matchPoints: true,
                     gamesFor: true,
                     gamesAgainst: true,
+                    rubbersFor: true,
+                    rubbersAgainst: true,
                     qualified: true,
                     entry: PUBLIC_SIDE_SELECT,
                   },
@@ -77,6 +79,8 @@ export class PublicGroupsQuery {
             matchPoints: s.matchPoints,
             gamesFor: s.gamesFor,
             gamesAgainst: s.gamesAgainst,
+            rubbersFor: s.rubbersFor,
+            rubbersAgainst: s.rubbersAgainst,
             qualified: s.qualified,
           }))
           .sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER)),

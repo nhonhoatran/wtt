@@ -88,7 +88,7 @@ export interface PublicRegistrationSubEvent {
   code: string;
   name: string;
   nameEn: string | null;
-  competitorKind: 'SINGLES' | 'DOUBLES';
+  competitorKind: 'SINGLES' | 'DOUBLES' | 'TEAM';
   genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
   open: boolean;
   /** Entry fee in VND, per entry (a pair pays once); 0 = free. */

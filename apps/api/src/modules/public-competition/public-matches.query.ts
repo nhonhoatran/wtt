@@ -86,6 +86,8 @@ export class PublicMatchesQuery {
       startedAt: row.startedAt?.toISOString() ?? null,
       officialAt: row.officialAt?.toISOString() ?? null,
       session: row.session ? { code: row.session.code, name: row.session.name, nameEn: row.session.nameEn } : null,
+      // Team tie detail (W7) is filled by the public team API.
+      tie: null,
     };
   }
 }

@@ -34,6 +34,8 @@ export async function loadSubEventRankingInput(tx: Tx, subEventId: string): Prom
     },
   });
   if (!subEvent) return null;
+  const kind = subEvent.discipline.competitorKind;
+  if (kind === 'TEAM') return teamSubEventInput(subEventId, subEvent.event);
 
   const [entryRows, matchRows, standingRows] = await Promise.all([
     tx.entry.findMany({
@@ -97,11 +99,32 @@ export async function loadSubEventRankingInput(tx: Tx, subEventId: string): Prom
     eventTypeId: subEvent.event.eventTypeId,
     endDate: toIsoDate(subEvent.event.endDate),
     isCancelled: subEvent.event.isCancelled,
-    competitorKind: subEvent.discipline.competitorKind,
+    competitorKind: kind,
     list: subEvent.rankingList,
     entries: entryRows.map((entry) => ({ id: entry.id, playerIds: playerIdsOf(entry.competitor) })),
     matchesByEntry,
     standingByEntry,
+  };
+}
+
+type EventRow = { id: string; eventTypeId: string; endDate: Date; isCancelled: boolean };
+
+/**
+ * Team events earn no ranking points (W7): no list and no entries, so a recompute only clears AUTO rows.
+ * competitorKind is never read without a list; SINGLES only satisfies the engine type.
+ */
+function teamSubEventInput(subEventId: string, event: EventRow): SubEventRankingInput {
+  return {
+    subEventId,
+    eventId: event.id,
+    eventTypeId: event.eventTypeId,
+    endDate: toIsoDate(event.endDate),
+    isCancelled: event.isCancelled,
+    competitorKind: 'SINGLES',
+    list: null,
+    entries: [],
+    matchesByEntry: new Map(),
+    standingByEntry: new Map(),
   };
 }
 

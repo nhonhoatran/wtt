@@ -96,6 +96,8 @@ model SubEvent {
   maxEntries         Int?
   // Registration fee per entry in VND (a pair pays once); 0 = free.
   entryFeeVnd        Int       @default(0)
+  // TEAM disciplines only: preset code from @kamito/shared TEAM_TIE_FORMATS.
+  teamFormat         String?
   order              Int                   @default(0)
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt

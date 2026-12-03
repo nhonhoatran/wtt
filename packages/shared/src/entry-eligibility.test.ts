@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkEntryEligibility, type EligibilityPlayer, type EligibilitySubEvent } from './entry-eligibility.js';
+import { checkEntryEligibility, checkTeamMemberEligibility, type EligibilityPlayer, type EligibilitySubEvent } from './entry-eligibility.js';
 
 const male = (id: string, extra: Partial<EligibilityPlayer> = {}): EligibilityPlayer => ({ id, fullName: `Nam ${id}`, gender: 'MALE', birthYear: 2000, ...extra });
 const female = (id: string, extra: Partial<EligibilityPlayer> = {}): EligibilityPlayer => ({ id, fullName: `Nữ ${id}`, gender: 'FEMALE', birthYear: 2000, ...extra });
@@ -106,5 +106,32 @@ describe('checkEntryEligibility age', () => {
   it('checks both members of a pair', () => {
     const issues = checkEntryEligibility([male('a', { birthYear: 2010 }), male('b', { birthYear: 2011 })], { ...doubles('MEN'), category: u15 }, 'BIRTH_YEAR');
     expect(issues.map((issue) => issue.playerId)).toEqual(['a']);
+  });
+});
+
+describe('team sub-events', () => {
+  const team = (genderRule: EligibilitySubEvent['genderRule'], category: EligibilitySubEvent['category'] = null): EligibilitySubEvent => ({ ...singles(genderRule, category), competitorKind: 'TEAM' });
+
+  it('checkTeamMemberEligibility: MEN refuses a woman (overridable), WOMEN refuses a man', () => {
+    expect(checkTeamMemberEligibility(female('a'), team('MEN'), 'BIRTH_YEAR')).toEqual([expect.objectContaining({ code: 'GENDER', playerId: 'a', overridable: true })]);
+    expect(codes(checkTeamMemberEligibility(male('a'), team('WOMEN'), 'BIRTH_YEAR'))).toEqual(['GENDER']);
+    expect(checkTeamMemberEligibility(male('a'), team('MEN'), 'BIRTH_YEAR')).toEqual([]);
+  });
+
+  it('checkTeamMemberEligibility: MIXED and OPEN take any gender', () => {
+    for (const rule of ['MIXED', 'OPEN'] as const) {
+      expect(checkTeamMemberEligibility(male('a'), team(rule), 'BIRTH_YEAR')).toEqual([]);
+      expect(checkTeamMemberEligibility(female('a'), team(rule), 'BIRTH_YEAR')).toEqual([]);
+    }
+  });
+
+  it('checkTeamMemberEligibility: age by category', () => {
+    expect(codes(checkTeamMemberEligibility(male('a', { birthYear: 2010 }), team('MEN', u15), 'BIRTH_YEAR'))).toEqual(['AGE_ABOVE']);
+    expect(checkTeamMemberEligibility(male('a', { birthYear: 2011 }), team('MEN', u15), 'BIRTH_YEAR')).toEqual([]);
+    expect(codes(checkTeamMemberEligibility(male('a', { birthYear: null }), team('MEN', u15), 'BIRTH_YEAR'))).toEqual(['AGE_UNKNOWN']);
+  });
+
+  it('a team sub-event never takes a player entry', () => {
+    expect(checkEntryEligibility([male('a')], team('MEN'), 'BIRTH_YEAR')).toEqual([expect.objectContaining({ code: 'PLAYER_COUNT', overridable: false })]);
   });
 });

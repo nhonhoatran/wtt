@@ -46,7 +46,7 @@ function fixture(size: number, doubles: boolean, withThirdPlace = false): Public
           name: `Nguyễn Phương Hoàng Minh Châu ${index * 2 + offset + 1}${player ? 'B' : 'A'}`,
           nameEn: `Nguyen Phuong Hoang Minh Chau ${index * 2 + offset + 1}${player ? 'B' : 'A'}`,
           club: 'Câu lạc bộ bóng bàn thử nghiệm', slug: null,
-        })),
+        })), team: null,
       });
       return {
         matchNo: number, orderInRound: index + 1, status: 'SCHEDULED', resultType: null,

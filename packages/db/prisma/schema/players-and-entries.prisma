@@ -57,6 +57,9 @@ model Player {
   registrationsAsA    Registration[]        @relation("PlayerRegistrationA")
   registrationsAsB    Registration[]        @relation("PlayerRegistrationB")
   eventCheckIns       EventCheckIn[]
+  captainOfTeams      Team[]                @relation("TeamCaptain")
+  teamMemberships     TeamMember[]
+  tieLineupSlots      TeamTieLineup[]
 
   @@index([normalizedName])
   @@index([normalizedPublicName])
@@ -81,9 +84,10 @@ model Pair {
 enum CompetitorType {
   PLAYER
   PAIR
+  TEAM
 }
 
-// Entries and match sides point here, never at Player/Pair directly; TEAM is added later.
+// Entries and match sides point here, never at Player/Pair/Team directly.
 // CHECK in SQL: exactly the column matching `type` is set.
 model Competitor {
   id          String         @id @default(uuid())
@@ -92,6 +96,8 @@ model Competitor {
   player      Player?        @relation(fields: [playerId], references: [id], onDelete: Restrict)
   pairId      String?        @unique
   pair        Pair?          @relation(fields: [pairId], references: [id], onDelete: Restrict)
+  teamId      String?        @unique
+  team        Team?          @relation(fields: [teamId], references: [id], onDelete: Restrict)
   // Refreshed in the same transaction when a player is renamed or merged.
   displayName String
   createdAt   DateTime       @default(now())

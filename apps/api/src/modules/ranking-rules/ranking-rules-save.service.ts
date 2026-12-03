@@ -39,7 +39,7 @@ export class RankingRulesSaveService {
         if ((await tx.eventType.count({ where: { id: { in: eventTypeIds } } })) !== eventTypeIds.length) throw fieldError('cells', 'Hạng giải không tồn tại');
 
         const stored = await tx.rankingPointsRule.findMany({ where: { eventTypeId: { in: eventTypeIds }, competitorKind, drawKind } });
-        const rules: PointsRule[] = stored.map((row) => ({ ...row, effectiveFrom: toIsoDate(row.effectiveFrom) }));
+        const rules: PointsRule[] = stored.map((row) => ({ ...row, competitorKind, effectiveFrom: toIsoDate(row.effectiveFrom) }));
         const sameVersion = new Map(stored.filter((row) => toIsoDate(row.effectiveFrom) === effectiveFrom).map((row) => [cellKey(row.eventTypeId, row.stageCode), row.id]));
         const before = cells.map((cell) => ({
           eventTypeId: cell.eventTypeId,

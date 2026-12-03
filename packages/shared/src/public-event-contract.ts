@@ -75,7 +75,7 @@ export interface PublicEventCalendar {
 
 export interface PublicSubEventSummary extends PublicCoded {
   format: 'KNOCKOUT' | 'GROUP_KNOCKOUT';
-  competitorKind: 'SINGLES' | 'DOUBLES';
+  competitorKind: 'SINGLES' | 'DOUBLES' | 'TEAM';
   /** Published knockout draws (bracket tab) and whether a published group stage exists. */
   drawKinds: PublicDrawKind[];
   hasGroups: boolean;

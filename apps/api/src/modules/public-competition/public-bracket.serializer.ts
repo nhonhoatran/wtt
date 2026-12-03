@@ -63,7 +63,8 @@ export function toSide(entry: SideRow | null): PublicSide | null {
   const { player, pair } = entry.competitor;
   const players = player ? [player] : pair ? [pair.playerA, pair.playerB] : [];
   const quota = entry.quotaType === 'WILDCARD' || entry.quotaType === 'QUALIFIER' ? entry.quotaType : null;
-  return { seed: entry.seed, quota, players: players.map(toPlayerName) };
+  // Team sides (W7) are filled by the public team API; until then every side is a player side.
+  return { seed: entry.seed, quota, players: players.map(toPlayerName), team: null };
 }
 
 export function toPublicTable(table: { code: string; displayName: string | null } | null): PublicTable | null {

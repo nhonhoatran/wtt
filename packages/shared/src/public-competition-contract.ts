@@ -1,6 +1,9 @@
 import type { PublicCoded, PublicNamed } from './public-event-contract.js';
-import type { PublicDrawKind, PublicGame, PublicSide, PublicSideSource, PublicTable } from './public-bracket-contract.js';
+import type { PublicDrawKind, PublicGame, PublicPlayerName, PublicSide, PublicSideSource, PublicTable, PublicTeamName } from './public-bracket-contract.js';
 import type { PublicMatchState } from './public-event-contract.js';
+import type { ResultType } from './team-contract.js';
+import type { TeamTieFormatCode } from './team-tie-formats.js';
+import type { RubberState } from './team-tie-score.js';
 
 export interface PublicMatchContext {
   subEvent: PublicCoded;
@@ -41,6 +44,31 @@ export interface PublicMatchDetail extends PublicMatchCard {
   startedAt: string | null;
   officialAt: string | null;
   session: { code: string; name: string | null; nameEn: string | null } | null;
+  /** Team ties only; null for singles and doubles. */
+  tie: PublicTie | null;
+}
+
+/** One rubber of a tie; players stay empty until the tie starts (line-ups are not published before). */
+export interface PublicTieRubber {
+  number: number;
+  kind: 'SINGLES' | 'DOUBLES';
+  side1Slots: string[];
+  side2Slots: string[];
+  side1Players: PublicPlayerName[];
+  side2Players: PublicPlayerName[];
+  state: RubberState;
+  resultType: ResultType | null;
+  winnerSide: 1 | 2 | null;
+  games1: number | null;
+  games2: number | null;
+  games: PublicGame[];
+}
+
+export interface PublicTie {
+  format: TeamTieFormatCode;
+  /** Null until the tie starts. */
+  lineups: { side1: { slot: string; player: PublicPlayerName }[]; side2: { slot: string; player: PublicPlayerName }[] } | null;
+  rubbers: PublicTieRubber[];
 }
 
 export interface PublicGroupStandingRow {
@@ -52,6 +80,9 @@ export interface PublicGroupStandingRow {
   matchPoints: number;
   gamesFor: number;
   gamesAgainst: number;
+  /** Team events: rubbers won/lost across ties; 0 for singles and doubles. */
+  rubbersFor: number;
+  rubbersAgainst: number;
   qualified: boolean;
 }
 
@@ -109,4 +140,12 @@ export interface PublicStripItem extends PublicMatchCard {
 
 export interface PublicResultsStrip {
   items: PublicStripItem[];
+}
+
+/** GET team page: the team, its sub-event, members (captain flagged) and its ties. */
+export interface PublicTeamPage {
+  team: PublicTeamName;
+  subEvent: { code: string; name: string; nameEn: string | null };
+  members: (PublicPlayerName & { isCaptain: boolean })[];
+  ties: PublicMatchCard[];
 }

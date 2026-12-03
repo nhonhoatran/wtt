@@ -9,7 +9,7 @@ export async function loadRules(tx: Tx, input: SubEventRankingInput): Promise<Po
   const rows = await tx.rankingPointsRule.findMany({ where: { eventTypeId: input.eventTypeId, competitorKind: input.competitorKind } });
   return rows.map((row) => ({
     eventTypeId: row.eventTypeId,
-    competitorKind: row.competitorKind,
+    competitorKind: input.competitorKind,
     drawKind: row.drawKind,
     stageCode: row.stageCode,
     points: row.points,

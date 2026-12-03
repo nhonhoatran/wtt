@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PublicBracketMatch, PublicBracketRound } from '@kamito/shared';
 import { championSide, defaultRound, finalMatch, followUpMatch, locateMatch, nextMatchByNo, parseRoundParam, pathToMatch, pickRound, roundDay, roundParamKey, roundProgress } from '../../src/lib/bracket-derivations';
 
-const side = (name: string) => ({ seed: null, quota: null, players: [{ name, nameEn: null, club: null, slug: null }] });
+const side = (name: string) => ({ seed: null, quota: null, players: [{ name, nameEn: null, club: null, slug: null }], team: null });
 
 function match(matchNo: number, orderInRound: number, extra: Partial<PublicBracketMatch> = {}): PublicBracketMatch {
   return {

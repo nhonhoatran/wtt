@@ -23,7 +23,17 @@ export interface PublicSide {
   seed: number | null;
   /** WC / Q markers; DIRECT entries carry null. */
   quota: 'WILDCARD' | 'QUALIFIER' | null;
+  /** Empty for a team side; the team's members are on its team page. */
   players: PublicPlayerName[];
+  /** Team events only; null for singles and doubles. Names and club only, no member data. */
+  team: PublicTeamName | null;
+}
+
+export interface PublicTeamName {
+  slug: string;
+  name: string;
+  nameEn: string | null;
+  club: string | null;
 }
 
 export interface PublicTable {

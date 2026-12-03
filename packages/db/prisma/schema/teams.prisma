@@ -1,0 +1,64 @@
+// Team events (W7). A tie is an ordinary Match between two team entries (games1/games2 = rubbers won);
+// rubbers are TeamRubber rows, never Matches. Rubber players are derived from the tie's line-up + the
+// sub-event's preset (SubEvent.teamFormat), so TeamRubber stores results only.
+
+model Team {
+  id              String       @id @default(uuid())
+  slug            String       @unique
+  name            String
+  nameEn          String?
+  club            String?
+  captainPlayerId String?
+  captain         Player?      @relation("TeamCaptain", fields: [captainPlayerId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  competitor      Competitor?
+  members         TeamMember[]
+}
+
+model TeamMember {
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@id([teamId, playerId])
+  @@index([playerId])
+}
+
+// One row per (tie, side, slot); slots come from the preset (A/B/C, X/Y/Z, D1/D2). CHECK side IN (1,2) in SQL.
+model TeamTieLineup {
+  matchId  String
+  match    Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  side     Int
+  slot     String
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@id([matchId, side, slot])
+  @@index([playerId])
+}
+
+// Results only; players are derived from the line-up. Created by the API at the first line-up save.
+// CHECKs in SQL: number >= 1, winnerSide NULL or IN (1,2).
+model TeamRubber {
+  id           String      @id @default(uuid())
+  matchId      String
+  match        Match       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  number       Int
+  status       MatchStatus @default(SCHEDULED)
+  resultType   ResultType?
+  winnerSide   Int?
+  games1       Int?
+  games2       Int?
+  // [{ score1, score2 }] in game order.
+  games        Json        @default("[]")
+  startedAt    DateTime?
+  officialAt   DateTime?
+  // User id; plain column like Match.officialById.
+  officialById String?
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([matchId, number])
+}

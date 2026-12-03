@@ -23,7 +23,7 @@ export function fieldPaths(value: unknown, prefix = '', out = new Set<string>())
 
 export const sortedPaths = (value: unknown) => [...fieldPaths(value)].sort();
 
-const side = (s: string) => [s, `${s}.seed`, `${s}.quota`, `${s}.players`, `${s}.players[].name`, `${s}.players[].nameEn`, `${s}.players[].club`, `${s}.players[].slug`];
+const side = (s: string) => [s, `${s}.seed`, `${s}.quota`, `${s}.players`, `${s}.players[].name`, `${s}.players[].nameEn`, `${s}.players[].club`, `${s}.players[].slug`, `${s}.team`];
 
 /** Match card keys without the placeholder-source sub-keys (those depend on the match, see MATCH_SOURCE_KEYS). */
 export const MATCH_CARD_KEYS = [
@@ -35,8 +35,8 @@ export const MATCH_CARD_KEYS = [
 /** Sub-keys of `table` when the match has a table (null in most worlds). */
 export const MATCH_TABLE_KEYS = ['table.code', 'table.displayName'];
 export const MATCH_SOURCE_KEYS = ['side1Source.type', 'side1Source.matchNo', 'side2Source.type', 'side2Source.matchNo'];
-export const MATCH_DETAIL_KEYS = ['event', 'event.slug', 'event.name', 'event.nameEn', 'event.timezone', 'startedAt', 'officialAt', 'session'];
-export const ENTRY_ITEM_KEYS = ['seed', 'quota', 'players', 'players[].name', 'players[].nameEn', 'players[].club', 'players[].slug'];
+export const MATCH_DETAIL_KEYS = ['event', 'event.slug', 'event.name', 'event.nameEn', 'event.timezone', 'startedAt', 'officialAt', 'session', 'tie'];
+export const ENTRY_ITEM_KEYS = ['seed', 'quota', 'players', 'players[].name', 'players[].nameEn', 'players[].club', 'players[].slug', 'team'];
 
 export function publicGet(kit: AuthTestKit, secret: string, path: string) {
   return kit.http.get(`${PUBLIC}/${path}`).set(SSR_SECRET_HEADER, secret);

@@ -16,6 +16,9 @@ const DISCIPLINES = [
   { code: 'MD', name: 'Đôi nam', nameEn: "Men's Doubles", competitorKind: 'DOUBLES', genderRule: 'MEN', order: 3 },
   { code: 'WD', name: 'Đôi nữ', nameEn: "Women's Doubles", competitorKind: 'DOUBLES', genderRule: 'WOMEN', order: 4 },
   { code: 'XD', name: 'Đôi nam nữ', nameEn: 'Mixed Doubles', competitorKind: 'DOUBLES', genderRule: 'MIXED', order: 5 },
+  { code: 'MT', name: 'Đồng đội nam', nameEn: "Men's Teams", competitorKind: 'TEAM', genderRule: 'MEN', order: 6 },
+  { code: 'WT', name: 'Đồng đội nữ', nameEn: "Women's Teams", competitorKind: 'TEAM', genderRule: 'WOMEN', order: 7 },
+  { code: 'XT', name: 'Đồng đội nam nữ', nameEn: 'Mixed Teams', competitorKind: 'TEAM', genderRule: 'MIXED', order: 8 },
 ] as const;
 
 const MATCH_FORMAT = {
@@ -41,6 +44,16 @@ const GROUP_SCORING_RULE = {
   withdrawalPolicy: 'KEEP_PLAYED_RESULTS' as const,
   tiebreakers: ['HEAD_TO_HEAD_POINTS', 'HEAD_TO_HEAD_GAME_RATIO', 'HEAD_TO_HEAD_POINT_RATIO', 'DRAW_OF_LOTS'],
   isDefault: true,
+};
+
+// Team events (W7): ITTF order among tied teams - points between them, then rubbers, games, points.
+const TEAM_GROUP_SCORING_RULE = {
+  ...GROUP_SCORING_RULE,
+  name: 'Đồng đội (ITTF)',
+  nameEn: 'Teams (ITTF)',
+  pointsUnfinishedLoss: 0,
+  tiebreakers: ['HEAD_TO_HEAD_POINTS', 'HEAD_TO_HEAD_RUBBER_RATIO', 'HEAD_TO_HEAD_GAME_RATIO', 'HEAD_TO_HEAD_POINT_RATIO', 'DRAW_OF_LOTS'],
+  isDefault: false,
 };
 
 async function main(): Promise<void> {
@@ -71,6 +84,9 @@ async function main(): Promise<void> {
     if (!(await prisma.groupScoringRule.findFirst({ where: { name: GROUP_SCORING_RULE.name } }))) {
       const hasDefault = await prisma.groupScoringRule.count({ where: { isDefault: true } });
       await prisma.groupScoringRule.create({ data: { ...GROUP_SCORING_RULE, isDefault: hasDefault === 0 } });
+    }
+    if (!(await prisma.groupScoringRule.findFirst({ where: { name: TEAM_GROUP_SCORING_RULE.name } }))) {
+      await prisma.groupScoringRule.create({ data: TEAM_GROUP_SCORING_RULE });
     }
     console.log('Catalog defaults seeded');
   } finally {

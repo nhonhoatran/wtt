@@ -2,7 +2,7 @@ import { ageOnEvent, effectiveBirthYear, type AgeCalculation } from './age-on-ev
 
 export type PlayerGender = 'MALE' | 'FEMALE';
 export type DisciplineGenderRule = 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
-export type DisciplineCompetitorKind = 'SINGLES' | 'DOUBLES';
+export type DisciplineCompetitorKind = 'SINGLES' | 'DOUBLES' | 'TEAM';
 
 export interface EligibilityPlayer {
   id: string;
@@ -86,6 +86,9 @@ export function checkEntryEligibility(
   subEvent: EligibilitySubEvent,
   method: AgeCalculation,
 ): EligibilityIssue[] {
+  if (subEvent.competitorKind === 'TEAM') {
+    return [{ code: 'PLAYER_COUNT', message: 'Nội dung đồng đội đăng ký theo đội', overridable: false }];
+  }
   const expectedCount = subEvent.competitorKind === 'DOUBLES' ? 2 : 1;
   if (players.length !== expectedCount) {
     const message = expectedCount === 2 ? 'Nội dung đôi cần đúng 2 VĐV' : 'Nội dung đơn cần đúng 1 VĐV';
@@ -95,4 +98,9 @@ export function checkEntryEligibility(
     return [{ code: 'SAME_PLAYER', message: 'Hai VĐV trong cặp phải khác nhau', overridable: false }];
   }
   return [...genderIssues(players, subEvent.genderRule), ...ageIssues(players, subEvent, method)];
+}
+
+/** One team member against the sub-event's rules: the singles check (MIXED/OPEN take any gender). */
+export function checkTeamMemberEligibility(player: EligibilityPlayer, subEvent: EligibilitySubEvent, method: AgeCalculation): EligibilityIssue[] {
+  return [...genderIssues([player], subEvent.genderRule), ...ageIssues([player], subEvent, method)];
 }

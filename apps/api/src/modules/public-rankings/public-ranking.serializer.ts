@@ -29,7 +29,8 @@ export function toPublicRankingList(list: ListRow): PublicRankingListInfo {
     code: list.code,
     name: list.name,
     nameEn: list.nameEn,
-    competitorKind: list.competitorKind,
+    // Ranking lists are SINGLES or DOUBLES only (team events earn no ranking points).
+    competitorKind: list.competitorKind as PublicRankingListInfo['competitorKind'],
     genderRule: list.genderRule,
     category: list.category ? { code: list.category.code, name: list.category.name, nameEn: list.category.nameEn } : null,
   };
