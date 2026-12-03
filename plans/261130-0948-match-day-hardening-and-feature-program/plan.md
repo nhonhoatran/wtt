@@ -180,7 +180,7 @@ Groups U → V → W, at most 3 at once (W). 30a runs alone: one additive migrat
 | 32a | [Engine: team group standings](phase-32a-team-standings-engine.md) | Y | completed (54ba3d4) |
 | 34a | [Public API: team sides, tie detail, team page](phase-34a-public-team-sides-tie-detail-and-team-page-api.md) | Y | completed (a26b465) |
 | 32b | [API: line-ups, rubbers, tie decision, standings, sheets](phase-32b-tie-lineups-rubbers-and-decision-api.md) | Z | pending |
-| 33a | [Admin: kind, team format, team entries, roster](phase-33a-admin-team-kind-format-entries-and-roster.md) | Z | pending |
+| 33a | [Admin: kind, team format, team entries, roster](phase-33a-admin-team-kind-format-entries-and-roster.md) | Z | completed (e144604) |
 | 34b | [Public: team names, tie page, team page](phase-34b-public-team-names-tie-page-and-team-page.md) | Z | completed (14ca4e9) |
 | 33b | [Admin: tie drawer, rubbers, standings, sheets](phase-33b-admin-tie-drawer-rubbers-standings-and-sheets.md) | AA | pending |
 

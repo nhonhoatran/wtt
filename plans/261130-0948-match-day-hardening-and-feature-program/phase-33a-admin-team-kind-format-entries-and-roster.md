@@ -1,6 +1,6 @@
 # Phase 33a — Admin: "Đồng đội" kind, team format field, team entries and roster (Group Z)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (e144604) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-33a-admin-team-kind-format-entries-and-roster.md`
 Blocked by: 31b (routes). Parallel with: 32b, 34b (file-disjoint). Run ui-consistency (implementing → verifying) against `ui-consistency-checklist-w7.md` (A), (B), (C), (D), (I).

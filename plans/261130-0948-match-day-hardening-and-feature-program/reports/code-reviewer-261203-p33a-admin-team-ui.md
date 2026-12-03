@@ -137,3 +137,29 @@ None.
 **Status:** DONE_WITH_CONCERNS
 **Summary:** 33a is correct against the 31b API (routes, DTOs, error codes, override and permissions) and does not regress singles or doubles. Typecheck, lint, 233 unit tests, the 6 team-entries browser tests and 29 regression browser tests pass. Five Important items are left: the "Thêm đội" toolbar label, the untested bulk TEAM path with no client-side check that the tie format is set, the untested ADMIN override with the real issue shape, mocks that differ from the API, and a partial resync of the stale roster.
 **Concerns/Blockers:** No blockers. The two scope questions in Unresolved need a lead decision: read-only roster visibility, and rename / clear captain.
+
+## Lead follow-up (fix rounds)
+- **Fixed:**
+  - I1–I5;
+  - the minors: double-POST guard, title kept on close, accessible names, RankingKind alias.
+- **Lead scope (--auto):**
+  - a read-only roster dialog for users without update rights;
+  - a "Đổi tên đội" rename in the dialog;
+  - the TEAM toolbar label reads "Thêm đội";
+  - member names stay plain text.
+- **UI check of the new parts:** reports/ui-verify-261203-p33a-roster-additions.md. All 6 differences are fixed:
+  - an empty-roster line;
+  - no icon on the rename link;
+  - an inline rename error;
+  - "Lưu" disabled when nothing changed;
+  - a placeholder on the name field;
+  - a flex name field.
+- **Results:** admin unit 233/233, browser 39/39.
+- **W8:**
+  - the "Số VĐV/cặp" title;
+  - the doubles "Thêm VĐV" vs "Thêm cặp" mismatch (pre-existing);
+  - Esc while renaming;
+  - the "Đã đủ" line;
+  - clearing the captain;
+  - focus when the team becomes full;
+  - the entries-tab roster line (34b).
