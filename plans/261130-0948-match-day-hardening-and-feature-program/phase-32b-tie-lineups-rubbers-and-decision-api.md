@@ -1,6 +1,6 @@
 # Phase 32b — API: tie line-ups, rubber scoring, tie decision, team standings, scheduling, sheets (Group Z)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (de2fd32) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-32b-tie-lineups-rubbers-and-decision-api.md`
 Blocked by: 31b (team entries, `toEntryBrief` roster), 32a (engine built). Parallel with: 33a, 34b (file-disjoint). Only API e2e runner in Z.

@@ -123,3 +123,23 @@ None.
 **Status:** DONE_WITH_CONCERNS
 **Summary:** P32b is sound: the extraction is verbatim, lock order and versions are correct, and 117/117 targeted tests pass on the phase DB. Three Important fixes are needed: I1 (unordered progress leaves a LIVE rubber in a decided tie), I2 (a forced reopen loses a later tie's rubbers from the audit) and I3 (a whole-team DQ stores games on a tie).
 **Concerns/Blockers:** I1 to I3 should be fixed before merge. The umpire-score-entry fixture fix is recommended now.
+
+## Lead follow-up (fix round)
+- **Fixed, each with a test that fails without the fix:**
+  - I1: progress saves are ordered, and the decision resets LIVE rubbers;
+  - I2: the forced reopen audits the deleted rubbers and line-ups;
+  - I3: a whole-team WO/DQ refuses games;
+  - minors: rubber confirm checks matches.confirm; an empty line-up creates no rubbers; the DQ→RETIRED mapping stays, with a comment;
+  - the umpire-score-entry fixture flake (sibling-free picks, 4/4 stable).
+- **Result:** regression 302/302 on kamito_tt_w1p32b_test.
+- **Lead decisions for v1:**
+  - no rubber un-start;
+  - a wrong player in a started rubber cannot be corrected;
+  - after a reopen, the desk re-closes the tie by re-confirming a rubber (33b offers it to users with the amend right);
+  - OFFICIAL rubbers past a new decision point stay counted.
+  
+  All of these are W8 candidates.
+- **Also noted:**
+  - the null tie score after a reopen (M2) goes to W8;
+  - the auto-schedule fingerprint is now v4, so old previews go stale once after deploy;
+  - 32b edited route-tag-coverage.ts, which is on the 34a list (agreed).
