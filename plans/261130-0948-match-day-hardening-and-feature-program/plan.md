@@ -175,7 +175,7 @@ Groups U → V → W, at most 3 at once (W). 30a runs alone: one additive migrat
 ## Phases (W7 team events, detailed 2026-12-03 on 464cd60; validated Session 6)
 | # | Phase | Group | Status |
 |---|---|---|---|
-| 31a | [Team schema, kinds, tie formats, contracts](phase-31a-team-schema-kinds-formats-and-contracts.md) (**migration**) | X | pending |
+| 31a | [Team schema, kinds, tie formats, contracts](phase-31a-team-schema-kinds-formats-and-contracts.md) (**migration**) | X | completed (dfc7aa1) |
 | 31b | [API: team entries, roster, sub-event guards](phase-31b-team-entries-roster-and-sub-event-guards-api.md) | Y | pending |
 | 32a | [Engine: team group standings](phase-32a-team-standings-engine.md) | Y | pending |
 | 34a | [Public API: team sides, tie detail, team page](phase-34a-public-team-sides-tie-detail-and-team-page-api.md) | Y | pending |

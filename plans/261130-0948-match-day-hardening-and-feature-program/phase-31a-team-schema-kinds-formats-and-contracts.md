@@ -1,6 +1,6 @@
 # Phase 31a — Team schema, kinds, tie formats and contracts (Group X)
 
-**Status: pending** · **Schema migration: YES** (additive: enum values `CompetitorKind.TEAM`, `CompetitorType.TEAM`; tables `Team`, `TeamMember`, `TeamTieLineup`, `TeamRubber`; `Competitor.teamId`; `SubEvent.teamFormat`; `GroupStanding.rubbersFor/rubbersAgainst`; Competitor CHECK widened)
+**Status: completed** (dfc7aa1) · **Schema migration: YES** (additive: enum values `CompetitorKind.TEAM`, `CompetitorType.TEAM`; tables `Team`, `TeamMember`, `TeamTieLineup`, `TeamRubber`; `Competitor.teamId`; `SubEvent.teamFormat`; `GroupStanding.rubbersFor/rubbersAgainst`; Competitor CHECK widened)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-31a-team-schema-kinds-formats-and-contracts.md`
 Blocked by: W6 gate. Runs alone in X: one migration + every shared type/helper the later W7 phases compile against + compile-through.
@@ -137,17 +137,23 @@ pnpm --filter @kamito/client typecheck && pnpm --filter @kamito/client test && p
 
 ## Rollback SQL (sketch; docs-manager copies it to `architecture-data-and-media.md` "Migration W7")
 ```sql
--- 0. Code rollback is safe only while no TEAM discipline/competitor exists (old Prisma client cannot read the values). Otherwise first:
-DELETE FROM "SubEvent" WHERE "disciplineId" IN (SELECT id FROM "Discipline" WHERE "competitorKind"::text='TEAM'); -- after BTC confirms; cascades draws/matches
-DELETE FROM "Entry" WHERE "competitorId" IN (SELECT id FROM "Competitor" WHERE "type"::text='TEAM');
-DELETE FROM "Competitor" WHERE "type"::text='TEAM'; DELETE FROM "Discipline" WHERE "competitorKind"::text='TEAM';
-DROP TABLE "TeamRubber"; DROP TABLE "TeamTieLineup"; ALTER TABLE "Competitor" DROP CONSTRAINT "Competitor_teamId_fkey";
-DROP INDEX "Competitor_teamId_key"; ALTER TABLE "Competitor" DROP COLUMN "teamId"; DROP TABLE "TeamMember"; DROP TABLE "Team";
+-- 0. Code rollback is safe only while no TEAM discipline/competitor exists (old Prisma client cannot read the values,
+--    old tiebreakersSchema refuses the rubber criteria). Otherwise first, after BTC confirms (TEAM_SUBS = sub-events of TEAM disciplines):
+DELETE FROM "Draw" WHERE "subEventId" IN (TEAM_SUBS);   -- cascades rounds/groups/matches/line-ups/rubbers
+DELETE FROM "Match" WHERE "subEventId" IN (TEAM_SUBS);
+DELETE FROM "Entry" WHERE "subEventId" IN (TEAM_SUBS) OR "competitorId" IN (SELECT "id" FROM "Competitor" WHERE "type"::text = 'TEAM');
+DELETE FROM "SubEvent" WHERE "id" IN (TEAM_SUBS);
+DELETE FROM "Competitor" WHERE "type"::text = 'TEAM'; DELETE FROM "Discipline" WHERE "competitorKind"::text = 'TEAM';
+UPDATE "GroupScoringRule" SET "tiebreakers" = (… without 'RUBBER_RATIO', 'HEAD_TO_HEAD_RUBBER_RATIO') WHERE "tiebreakers" ?| array[…];
+DROP TABLE "TeamRubber"; DROP TABLE "TeamTieLineup"; ALTER TABLE "Competitor" DROP CONSTRAINT "Competitor_type_matches_reference";
+ALTER TABLE "Competitor" DROP CONSTRAINT "Competitor_teamId_fkey"; DROP INDEX "Competitor_teamId_key"; ALTER TABLE "Competitor" DROP COLUMN "teamId";
+DROP TABLE "TeamMember"; DROP TABLE "Team";
 ALTER TABLE "SubEvent" DROP COLUMN "teamFormat"; ALTER TABLE "GroupStanding" DROP COLUMN "rubbersFor", DROP COLUMN "rubbersAgainst";
--- re-create the old Competitor CHECK; enum swap for CompetitorKind and CompetitorType (rename _old, create, ALTER COLUMN … USING ::text::, drop _old, as W6);
-DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_team_events';
+-- enum swap for CompetitorType (Competitor) and CompetitorKind (Discipline, RankingList, RankingPointsRule): rename _old, create, ALTER COLUMN … USING ::text::, drop _old, as W6;
+-- re-create the old Competitor CHECK;
+DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261203100000_add_team_events';
 ```
-Use the names the generated migration actually has.
+The exact, one-statement-per-line SQL is the comment block at the end of `migrations/20261203100000_add_team_events/migration.sql` (rehearsed in one transaction with a TEAM sub-event + entry + a rule using the rubber criteria).
 
 ## Todo List
 - [ ] F tests red on HEAD · [ ] schema + migration on `_test` · [ ] rollback rehearsed on `_test` · [ ] presets + score helper · [ ] contracts · [ ] competitors/seed · [ ] fixtures · [ ] compile-through green
