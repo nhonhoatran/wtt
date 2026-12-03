@@ -1,4 +1,4 @@
-# File ownership matrix — W1-W6 (one owner per path per group)
+# File ownership matrix — W1-W7 (one owner per path per group)
 
 Source of truth for exact paths: each phase's "Related Code Files". A path not listed for a phase is not editable by it; ask the lead. Groups run in order A → F, so a path may change owner between groups (hand-offs below). Paths are relative to `f:\wtt`.
 
@@ -215,3 +215,43 @@ Groups run in order U → V → W, at most 3 at once (W). One owner per path per
 - Builds: `@kamito/db` and `@kamito/shared` only in U.
 - The single W6 migration deploys after the W6 gate, outside match hours (plan owner action 10).
 - Docs: no W6 phase edits `docs/**`; a docs-manager pass runs after each group (`auth-and-rbac.md`, `match-results.md`, `scheduling.md`, `matchday-runbook.md`, `public-site.md:164`, `architecture-data-and-media.md` migration list + rollback SQL, `development-roadmap.md:159,164`).
+
+# W7 — team events (groups X → AA)
+
+Groups run in order X → Y → Z → AA, at most 3 at once (Y, Z). One owner per path per group. Paths below are under `apps/api/src/modules/` (API), `apps/admin/src/` (admin), `apps/client/src/` (client) unless written in full; `(+test)` = the sibling test file.
+
+## Group X (runs alone: schema + shared + compile-through)
+| Owner | Paths |
+|---|---|
+| P31a | `packages/db/prisma/schema/{players-and-entries,tournament-catalog,tournament-event,groups-and-standings,draws-and-matches}.prisma` + new `teams.prisma` + migration `<ts>_add_team_events`; `packages/db/src/domain/competitors.ts`; `packages/db/prisma/seed/seed-config-defaults.ts`; `packages/shared/src/{tiebreak-criteria,entry-eligibility(+test),public-bracket-contract,public-competition-contract,public-event-contract,public-account-views,index}.ts` + new `team-tie-formats(+test).ts`, `team-tie-score(+test).ts`, `team-contract(+test).ts`; compile-through API `public-competition/{public-bracket.serializer,public-groups.query}.ts`, worker `ranking/load-sub-event-results.ts`; client `tests/offline/bracket-print.test.ts` + client unit fixtures building `PublicSide`; new `apps/api/test/support/team-fixtures.ts`, `apps/api/test/team-schema.e2e-spec.ts` |
+
+## Group Y
+| Owner | Paths |
+|---|---|
+| P31b | `apps/api/src/app.module.ts`; new API `teams/{teams.module,admin-teams.controller,team-entry.service,team-roster.service,team-view,team-slug}.ts`; API `entries/{entry-creation.service,entry-view,entries-query.service,entry-eligibility.service}.ts`; `matches/match-view.ts`; `sub-events/{sub-event-dtos,sub-events.service,sub-event-rules-lock,sub-event-items}.ts` + new `sub-events/sub-event-team-rules.ts`; `draws/{draw-params.service,draw-seed-suggestion.service}.ts`; `players/{player-merge.service,player-merge-preview}.ts`; `event-players/{event-player-overview.query,event-player-search.query}.ts`; `public-account/registrations/{registration-submit.service,registration-context.service}.ts`; `imports/import-row-revalidation.ts`; `apps/worker/src/import/entry-row-mapper.ts`; `exports/entries-export.service.ts`; `apps/api/test/permission-coverage.e2e-spec.ts`; new `apps/api/test/{team-entries,team-sub-event-guards}.e2e-spec.ts` |
+| P32a | `packages/competition-engine/src/{group-match-scoring,tiebreak-resolvers,group-standings-calculator,index}.ts` + their tests; new `team-tie-contribution(+test).ts`, `group-standings-team.test.ts` |
+| P34a | API `public-competition/{public-bracket.query,public-bracket.serializer,public-match.serializer,public-matches.query,public-groups.query,public-entries.query,public-live-games,public-results-strip.query,public-competition.controller}.ts` + new `public-tie-detail.ts`, `public-team-page.query.ts`; `public-events/public-event-detail.query.ts`; `revalidation/{cache-tags,route-tag-coverage,public-tag-context}.ts`; `apps/api/test/cache-tags-coverage.e2e-spec.ts`, new `apps/api/test/public-team-events.e2e-spec.ts` |
+
+## Group Z
+| Owner | Paths |
+|---|---|
+| P32b | API `match-results/{admin-match-results.controller,match-results.module,match-result.service,match-progress.service,match-amend.service,busy-match-warnings,match-tag-context}.ts` + new `match-results/{tie-lineup.service,tie-rubber.service,tie-guards,match-official-apply}.ts`; `matches/{match-result-view,match-query.service}.ts` + new `matches/tie-view(+test).ts`; `groups/{group-standings.service,group-view.service}.ts`; `scheduling/{match-duration,auto-schedule-data,schedule-conflict.service,match-sheets.service}.ts`; `apps/api/test/permission-coverage.e2e-spec.ts`; new `apps/api/test/{team-ties,team-tie-standings}.e2e-spec.ts` |
+| P33a | admin `resources/disciplines/{discipline-form.tsx,discipline-list.tsx}`; `pages/ranking/{ranking-labels.ts,ranking-rules-toolbar.tsx,ranking-validity-card.tsx}`; `resources/ranking-lists/{ranking-list-form.tsx,ranking-list-list.tsx}`; `pages/event-hub/{sub-event-labels.ts,sub-event-format-fields.tsx,sub-event-edit-modal.tsx,bulk-sub-event-modal.tsx,sub-event-columns.tsx,entries-tab.tsx,entry-labels.ts,entry-columns.tsx,entry-table.tsx}` + new `pages/event-hub/{add-team-entry-form.tsx,team-roster-modal.tsx,team-roster-rows.tsx,use-team-roster.ts}`; `resources/audit-logs/audit-log-labels.ts`; `apps/admin/test/sub-event-labels.test.mjs`, new `apps/admin/test/team-entry-labels.test.mjs`, `apps/admin/test/browser/team-entries.browser.mjs` (+ fixture/html) |
+| P34b | client `components/matches/{side-name.ts,match-scoreboard.tsx}` + new `components/matches/{tie-rubbers-table.tsx,tie-rubbers-table.module.css,tie-lineups.tsx}`; `components/players/{side-players.tsx,entry-table.tsx}`; `components/groups/standings-row-cells.tsx`; `components/events/sub-event-cards.tsx` + new `components/events/entry-count-label.ts`; new `components/teams/{team-roster-table.tsx,team-header.tsx}`; `app/[locale]/events/[slug]/{matches/[matchNo],players/[subEventCode],groups/[subEventCode]}/page.tsx` + new `app/[locale]/events/[slug]/teams/[teamSlug]/page.tsx`; `lib/public-data.ts`; `i18n/{vi,en}.json`; new `apps/client/tests/e2e/team-events.spec.ts`, `apps/client/tests/e2e/support/team-events-world.ts`, `apps/client/tests/unit/side-name.test.ts` |
+
+## Group AA (runs alone)
+| Owner | Paths |
+|---|---|
+| P33b | admin `pages/results/{match-types.ts,match-score-drawer.tsx,match-versus-panel.tsx,results-workspace.tsx}` + new `pages/results/{tie-drawer-body.tsx,tie-lineup-editor.tsx,tie-rubbers-table.tsx,tie-rubber-score-panel.tsx,use-tie-actions.ts}`; `pages/event-hub/{group-standings-columns.tsx,group-card.tsx,best-placed-card.tsx,match-sheets-print-page.tsx}` + new `pages/event-hub/tie-sheet-rubbers.tsx`; new `apps/admin/test/tie-rubber-labels.test.mjs`, `apps/admin/test/browser/tie-score-entry.browser.mjs` (+ support) |
+
+## W7 hand-offs
+- `public-competition/{public-bracket.serializer,public-groups.query}.ts`: P31a (X, compile-through) → P34a (Y).
+- `apps/api/test/permission-coverage.e2e-spec.ts`: P31b (Y) → P32b (Z).
+- `matches/match-view.ts` (P31b, Y) is read-only for P32b; `matches/{match-result-view,match-query.service}.ts` belong to P32b.
+- Read-only imports: `apps/api/test/support/team-fixtures.ts` (P31b, P32b, P34a; P34b's world may copy its shapes); `pages/event-hub/sub-event-labels.ts` `ENTRY_NAME_TITLES` (P33b); `pages/results/{game-score-inputs,match-winner-box,score-draft,use-match-actions}` (P33b reuse, unchanged).
+
+## W7 coordination
+- Shared `_test` DB: P31a applies the migration (X alone). In Y, P31b and P34a run API e2e on separate `_test` DBs (`PHASE_TEST_ENV`) or in turns; P32a has no DB. In Z, P32b runs API e2e and P34b Playwright (real API) on separate `_test` DBs; P33a mocks routes. AA: browser specs only.
+- Builds: `@kamito/db` and `@kamito/shared` only in X; `@kamito/competition-engine` only by P32a (Y), so P32b (Z) finds the engine built.
+- The single W7 migration deploys after the W7 gate, outside match hours (plan owner action 11).
+- Docs: no W7 phase edits `docs/**`; a docs-manager pass runs after each group (`architecture-players-and-imports.md` teams/rosters, `draws-and-groups.md` team standings, `match-results.md` ties/rubbers, `scheduling.md` tie duration, `matchday-runbook.md` line-ups + reopen, `public-site.md` team/tie pages, `online-registration.md` no team registration, `architecture-data-and-media.md` migration list + rollback SQL, `development-roadmap.md:172`).
