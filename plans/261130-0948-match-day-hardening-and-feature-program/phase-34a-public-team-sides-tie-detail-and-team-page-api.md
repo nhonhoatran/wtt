@@ -1,6 +1,6 @@
 # Phase 34a — Public API: team sides, tie detail, team page, team standings (Group Y)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (a26b465) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-34a-public-team-sides-tie-detail-and-team-page-api.md`
 Blocked by: 31a (X). Parallel with: 31b, 32a. Reads team tables directly (rubbers/line-ups seeded with 31a fixtures); does not need 32b's write routes.
