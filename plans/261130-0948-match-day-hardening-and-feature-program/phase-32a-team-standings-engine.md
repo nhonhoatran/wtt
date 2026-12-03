@@ -1,6 +1,6 @@
 # Phase 32a — Engine: team group standings (rubbers level) (Group Y)
 
-**Status: pending** · **Schema migration: no** (columns from 31a)
+**Status: completed** (54ba3d4) · **Schema migration: no** (columns from 31a)
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-32a-team-standings-engine.md`
 Blocked by: 31a (X). Parallel with: 31b, 34a (file-disjoint; no DB).
