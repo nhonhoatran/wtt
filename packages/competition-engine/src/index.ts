@@ -13,6 +13,7 @@ export * from './round-robin-generator.js';
 export * from './group-to-knockout-placement.js';
 export * from './fill-placeholder-positions.js';
 export * from './group-match-scoring.js';
+export * from './team-tie-contribution.js';
 export * from './ratio-compare.js';
 export * from './tiebreak-resolvers.js';
 export * from './group-standings-calculator.js';

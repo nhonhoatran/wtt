@@ -44,6 +44,7 @@ describe('scoreMatch', () => {
   it('scores a normal match from games and points', () => {
     const c = scoreMatch(match({ games: normalGames }), rule, bestOf5);
     expect(c).toMatchObject({ winner: 'A', games1: 3, games2: 1, points1: 42, points2: 31, matchPoints1: 2, matchPoints2: 1 });
+    expect([c.rubbers1, c.rubbers2]).toEqual([0, 0]);
   });
 
   it('gives the loser pointsLoss, pointsWalkoverLoss or pointsUnfinishedLoss by result type', () => {

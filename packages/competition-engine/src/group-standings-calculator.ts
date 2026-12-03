@@ -3,6 +3,7 @@ import {
   scoreMatch,
   type GroupMatchInput,
   type GroupScoringRuleInput,
+  type MatchContribution,
   type MatchFormatInput,
 } from './group-match-scoring.js';
 import { resolveTie, type EntryTotals } from './tiebreak-resolvers.js';
@@ -51,6 +52,8 @@ function emptyRow(entryId: string): GroupStandingRow {
     gamesAgainst: 0,
     pointsFor: 0,
     pointsAgainst: 0,
+    rubbersFor: 0,
+    rubbersAgainst: 0,
     rank: 0,
     qualified: false,
     needsManualTiebreak: false,
@@ -81,20 +84,22 @@ export function calculateGroupStandings(input: GroupStandingsInput): GroupStandi
   };
 
   const contributions = matches.filter(isCountedGroupMatch).map((m) => scoreMatch(m, rule, format));
-  const apply = (id: string, won: boolean, gf: number, ga: number, pf: number, pa: number, matchPoints: number) => {
-    const row = rowOf(id);
+  const apply = (c: MatchContribution, first: boolean) => {
+    const row = rowOf(first ? c.entry1 : c.entry2);
     row.played++;
-    if (won) row.won++;
+    if (c.winner === row.entryId) row.won++;
     else row.lost++;
-    row.matchPoints += matchPoints;
-    row.gamesFor += gf;
-    row.gamesAgainst += ga;
-    row.pointsFor += pf;
-    row.pointsAgainst += pa;
+    row.matchPoints += first ? c.matchPoints1 : c.matchPoints2;
+    row.gamesFor += first ? c.games1 : c.games2;
+    row.gamesAgainst += first ? c.games2 : c.games1;
+    row.pointsFor += first ? c.points1 : c.points2;
+    row.pointsAgainst += first ? c.points2 : c.points1;
+    row.rubbersFor += first ? c.rubbers1 : c.rubbers2;
+    row.rubbersAgainst += first ? c.rubbers2 : c.rubbers1;
   };
   for (const c of contributions) {
-    apply(c.entry1, c.winner === c.entry1, c.games1, c.games2, c.points1, c.points2, c.matchPoints1);
-    apply(c.entry2, c.winner === c.entry2, c.games2, c.games1, c.points2, c.points1, c.matchPoints2);
+    apply(c, true);
+    apply(c, false);
   }
 
   const complete = matches.filter((m) => !m.isVoided && m.resultType !== 'BYE').every((m) => m.status === 'OFFICIAL');

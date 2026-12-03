@@ -7,6 +7,9 @@ export interface EntryTotals {
   gamesAgainst: number;
   pointsFor: number;
   pointsAgainst: number;
+  /** Team rubbers won/lost; 0 for individual groups, so rubber criteria never separate there. */
+  rubbersFor: number;
+  rubbersAgainst: number;
 }
 
 export interface TieContext {
@@ -14,11 +17,11 @@ export interface TieContext {
   contributions: readonly MatchContribution[];
 }
 
-type Slice = { matchPoints: number; gamesFor: number; gamesAgainst: number; pointsFor: number; pointsAgainst: number };
+type Slice = EntryTotals & { matchPoints: number };
 
 /** Only matches among the tied entries count for head-to-head criteria. */
 function headToHead(entryId: string, tieSet: ReadonlySet<string>, contributions: readonly MatchContribution[]): Slice {
-  const slice: Slice = { matchPoints: 0, gamesFor: 0, gamesAgainst: 0, pointsFor: 0, pointsAgainst: 0 };
+  const slice: Slice = { matchPoints: 0, gamesFor: 0, gamesAgainst: 0, pointsFor: 0, pointsAgainst: 0, rubbersFor: 0, rubbersAgainst: 0 };
   for (const c of contributions) {
     if (!tieSet.has(c.entry1) || !tieSet.has(c.entry2)) continue;
     const isFirst = c.entry1 === entryId;
@@ -28,6 +31,8 @@ function headToHead(entryId: string, tieSet: ReadonlySet<string>, contributions:
     slice.gamesAgainst += isFirst ? c.games2 : c.games1;
     slice.pointsFor += isFirst ? c.points1 : c.points2;
     slice.pointsAgainst += isFirst ? c.points2 : c.points1;
+    slice.rubbersFor += isFirst ? c.rubbers1 : c.rubbers2;
+    slice.rubbersAgainst += isFirst ? c.rubbers2 : c.rubbers1;
   }
   return slice;
 }
@@ -51,9 +56,12 @@ function valueOf(criterion: TiebreakCriterion, entryId: string, tieSet: Readonly
       return { num: total.pointsFor, den: total.pointsAgainst };
     case 'GAMES_WON':
       return { num: total.gamesFor, den: 1 };
-    // Team rubbers are counted by the team standings phase (32a); until then they never separate entries.
+    case 'HEAD_TO_HEAD_RUBBER_RATIO': {
+      const h = headToHead(entryId, tieSet, ctx.contributions);
+      return { num: h.rubbersFor, den: h.rubbersAgainst };
+    }
     case 'RUBBER_RATIO':
-    case 'HEAD_TO_HEAD_RUBBER_RATIO':
+      return { num: total.rubbersFor, den: total.rubbersAgainst };
     case 'DRAW_OF_LOTS':
       return { num: 0, den: 1 };
   }

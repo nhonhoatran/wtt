@@ -1,5 +1,5 @@
 import { isPlayedMatch, type TiebreakCriterion } from '@kamito/shared';
-import { checkGame } from './match-score-validator.js';
+import { awardRemainingGames, countGames, scoreTie } from './team-tie-contribution.js';
 import { DrawParamsError } from './types.js';
 
 export type MatchResultType = 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED' | 'BYE';
@@ -22,7 +22,17 @@ export interface MatchFormatInput {
   winBy?: number;
 }
 
-const DEFAULT_WIN_BY = 2;
+/** One official rubber of a team tie. */
+export interface TieRubberInput {
+  resultType: 'NORMAL' | 'WALKOVER' | 'RETIRED';
+  winnerSide: 1 | 2;
+  games: readonly { score1: number; score2: number }[];
+}
+
+export interface TieInput {
+  rubberCount: number;
+  rubbers: readonly TieRubberInput[];
+}
 
 export interface GroupMatchInput {
   side1EntryId: string;
@@ -35,6 +45,8 @@ export interface GroupMatchInput {
   /** Format this match is played under (round, draw or sub-event); falls back to the standings input's `format`. */
   format?: MatchFormatInput;
   games: readonly { score1: number; score2: number }[];
+  /** Team tie: its OFFICIAL rubbers (format = this match's format, i.e. the rubber format); `games` is then ignored. */
+  tie?: TieInput;
 }
 
 export interface MatchContribution {
@@ -47,6 +59,9 @@ export interface MatchContribution {
   points2: number;
   matchPoints1: number;
   matchPoints2: number;
+  /** Rubbers won by each side of a team tie; 0 for individual matches. */
+  rubbers1: number;
+  rubbers2: number;
 }
 
 export function isCountedGroupMatch(match: GroupMatchInput): boolean {
@@ -60,33 +75,9 @@ export function scoreMatch(match: GroupMatchInput, rule: GroupScoringRuleInput, 
   }
   const winnerSide = match.winnerSide;
   const resultType = match.resultType ?? 'NORMAL';
-  let games1 = 0;
-  let games2 = 0;
-  let points1 = 0;
-  let points2 = 0;
-  const scoreFormat = { bestOf: format.bestOf, pointsPerGame: format.pointsPerGame, winBy: format.winBy ?? DEFAULT_WIN_BY };
-  match.games.forEach((game, index) => {
-    points1 += game.score1;
-    points2 += game.score2;
-    // An unfinished last game of a retired/disqualified match is not a game won, matching validateMatchScore.
-    const isLast = index === match.games.length - 1;
-    if (resultType !== 'NORMAL' && isLast && checkGame(game, scoreFormat, index + 1)) return;
-    if (game.score1 > game.score2) games1++;
-    else if (game.score2 > game.score1) games2++;
-  });
-
-  if (resultType !== 'NORMAL' && rule.unfinishedMatchScoring === 'AWARD_REMAINING_TO_WINNER') {
-    const needed = Math.floor(format.bestOf / 2) + 1;
-    const remaining = Math.max(0, needed - (winnerSide === 1 ? games1 : games2));
-    const awardedPoints = remaining * (rule.awardedGamePoints ?? format.pointsPerGame);
-    if (winnerSide === 1) {
-      games1 += remaining;
-      points1 += awardedPoints;
-    } else {
-      games2 += remaining;
-      points2 += awardedPoints;
-    }
-  }
+  const totals = match.tie
+    ? scoreTie(match.tie, winnerSide, resultType, rule, format)
+    : { ...awardRemainingGames(countGames(match.games, resultType, format), winnerSide, resultType, rule, format), rubbers1: 0, rubbers2: 0 };
 
   const loserPoints =
     resultType === 'WALKOVER' ? rule.pointsWalkoverLoss : resultType === 'NORMAL' ? rule.pointsLoss : rule.pointsUnfinishedLoss;
@@ -94,10 +85,7 @@ export function scoreMatch(match: GroupMatchInput, rule: GroupScoringRuleInput, 
     entry1: match.side1EntryId,
     entry2: match.side2EntryId,
     winner: winnerSide === 1 ? match.side1EntryId : match.side2EntryId,
-    games1,
-    games2,
-    points1,
-    points2,
+    ...totals,
     matchPoints1: winnerSide === 1 ? rule.pointsWin : loserPoints,
     matchPoints2: winnerSide === 2 ? rule.pointsWin : loserPoints,
   };
