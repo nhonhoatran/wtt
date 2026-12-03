@@ -16,6 +16,7 @@ import { drawAuditFields } from './draw-view.js';
 import { GroupWithdrawalService } from './group-withdrawal.service.js';
 import { withdrawFromKnockout } from './knockout-walkover.js';
 import { releaseScheduleSlots } from '../scheduling/release-schedule-slots.js';
+import { clearUnstartedTieRows } from '../teams/team-tie-rows-cleanup.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -110,6 +111,8 @@ export class DrawPostPublishService {
       }
 
       await tx.entry.update({ where: { id: body.entryId }, data: { status: 'WITHDRAWN', seed: null } });
+      // Team ties not yet started lose the withdrawn team's line-ups; started ties keep their record.
+      await clearUnstartedTieRows(tx, body.entryId);
       const impacts = await this.withdrawFromDraw(tx, draw, body.entryId);
       if (draw.kind === 'QUALIFYING') impacts.push(...(await this.cascadeToMain(tx, draw, body.entryId)));
       return this.finish(tx, draw, 'draw.withdrawEntry', body.reason, impacts, { entryId: body.entryId });

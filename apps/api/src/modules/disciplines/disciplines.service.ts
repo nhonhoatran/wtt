@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { CompetitorKind, type Discipline, GenderRule } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { type CatalogConfig, CatalogCrudService, type CrudDelegate,
@@ -40,6 +40,16 @@ export class DisciplinesService extends CatalogCrudService<Discipline> {
   protected override async publicTags(op: 'create' | 'update' | 'delete', before: Discipline | null, after: Discipline | null): Promise<string[]> {
     if (op !== 'update') return [];
     return CACHE_TAGS['discipline.write'](await loadSubEventUsage(this.prisma, { disciplineId: after!.id }));
+  }
+
+  /** The kind (singles/doubles/team) shapes every entry and rule of its sub-events, so it is frozen once one exists. */
+  protected override async prepare(tx: Tx, input: object, existing: Discipline | null): Promise<Record<string, unknown>> {
+    const kind = (input as { competitorKind?: CompetitorKind }).competitorKind;
+    if (existing && kind !== undefined && kind !== existing.competitorKind && (await tx.subEvent.count({ where: { disciplineId: existing.id } })) > 0) {
+      const message = 'Đã có nội dung dùng môn này, không đổi loại đơn/đôi/đồng đội được';
+      throw new ConflictException({ code: 'DISCIPLINE_IN_USE', message, fields: { competitorKind: message } });
+    }
+    return { ...input };
   }
 
   protected override usage(tx: Tx, row: Discipline): UsageChecks {

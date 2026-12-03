@@ -121,6 +121,8 @@ export const TEAM_ERROR_CODES = [
   'TEAM_MEMBER_TAKEN',
   'TEAM_MEMBER_HAS_PLAYED',
   'TEAM_MEMBER_NOT_ELIGIBLE',
+  /** 404: removing a player who is not (or no longer) on the roster; the client reloads the roster. */
+  'TEAM_MEMBER_NOT_FOUND',
   'LINEUP_INVALID',
   'LINEUP_SLOT_LOCKED',
   'LINEUP_MISSING',

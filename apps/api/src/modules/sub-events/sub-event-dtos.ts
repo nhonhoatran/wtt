@@ -1,4 +1,4 @@
-import { ENTRY_FEE_MAX_VND } from '@kamito/shared';
+import { ENTRY_FEE_MAX_VND, TEAM_TIE_FORMAT_CODES } from '@kamito/shared';
 import { z } from 'zod';
 
 /** One request runs in a single transaction; 50 rows keeps it short and the modal list usable. */
@@ -29,6 +29,8 @@ const formatDefaults = {
   maxEntries: maxEntries.optional(),
   /** Whole VND per entry (a pair pays once); 0 = free. */
   entryFeeVnd: z.number().int('Phải là số nguyên').min(0, 'Không âm').max(ENTRY_FEE_MAX_VND, 'Lệ phí quá lớn').optional(),
+  /** TEAM disciplines only (required there); a preset code of TEAM_TIE_FORMATS. */
+  teamFormat: z.enum(TEAM_TIE_FORMAT_CODES, { message: 'Chọn thể thức đồng đội' }).nullable().optional(),
 };
 
 /** Single create/update only (not a bulk default): the third-place match is a per-content choice. */

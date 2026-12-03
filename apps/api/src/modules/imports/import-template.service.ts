@@ -40,7 +40,8 @@ export class ImportTemplateService {
     const event = await this.prisma.event.findUnique({ where: { id: eventId }, select: { slug: true } });
     if (!event) throw new NotFoundException({ code: 'EVENT_NOT_FOUND', message: 'Không tìm thấy giải đấu' });
     const subEvents = await this.prisma.subEvent.findMany({
-      where: { eventId },
+      // Team sub-events take no import (rows are refused), so the template does not offer them.
+      where: { eventId, discipline: { competitorKind: { not: 'TEAM' } } },
       orderBy: [{ order: 'asc' }, { code: 'asc' }],
       select: { code: true, name: true, discipline: { select: { name: true, competitorKind: true } } },
     });

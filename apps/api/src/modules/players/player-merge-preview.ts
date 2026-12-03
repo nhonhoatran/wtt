@@ -2,9 +2,9 @@ import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
 import { analyseAccountLinks } from './player-merge-account-links.js';
 
-type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match' | 'playerClaim' | 'registration'>;
+type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match' | 'playerClaim' | 'registration' | 'teamMember' | 'teamTieLineup'>;
 
-export type MergeConflictCode = 'SAME_SUB_EVENT' | 'PAIR_OF_BOTH' | 'ALREADY_MERGED' | 'SAME_PLAYER' | 'CLAIMED_BY_DIFFERENT_USERS' | 'PENDING_REGISTRATION_CONFLICT';
+export type MergeConflictCode = 'SAME_SUB_EVENT' | 'SAME_TIE_LINEUP' | 'PAIR_OF_BOTH' | 'ALREADY_MERGED' | 'SAME_PLAYER' | 'CLAIMED_BY_DIFFERENT_USERS' | 'PENDING_REGISTRATION_CONFLICT';
 
 export interface MergeConflict {
   code: MergeConflictCode;
@@ -14,12 +14,19 @@ export interface MergeConflict {
 
 const PLAYER_SELECT = { id: true, code: true, fullName: true, club: true, birthYear: true, mergedIntoId: true } as const;
 
-/** Sub-events where any of the players has an entry, alone or through a pair, sorted by id. */
+/** Competitors the players are part of: alone, in a pair or as a team member. */
+const competitorOfPlayers = (ids: string[]): Prisma.CompetitorWhereInput => ({
+  OR: [
+    { playerId: { in: ids } },
+    { pair: { OR: [{ playerAId: { in: ids } }, { playerBId: { in: ids } }] } },
+    { team: { members: { some: { playerId: { in: ids } } } } },
+  ],
+});
+
+/** Sub-events where any of the players has an entry, alone, through a pair or a team, sorted by id. */
 export async function affectedSubEventIds(db: Pick<Db, 'entry'>, playerIds: string[]): Promise<string[]> {
   const rows = await db.entry.findMany({
-    where: {
-      competitor: { OR: [{ playerId: { in: playerIds } }, { pair: { OR: [{ playerAId: { in: playerIds } }, { playerBId: { in: playerIds } }] } }] },
-    },
+    where: { competitor: competitorOfPlayers(playerIds) },
     select: { subEventId: true },
     distinct: ['subEventId'],
   });
@@ -36,7 +43,7 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
   const conflicts: MergeConflict[] = [];
   if (targetId === sourceId) {
     conflicts.push({ code: 'SAME_PLAYER', message: 'Không thể gộp một hồ sơ vào chính nó' });
-    return { target, source, counts: { entries: 0, pairs: 0, matches: 0 }, conflicts, canMerge: false };
+    return { target, source, counts: { entries: 0, pairs: 0, matches: 0, teams: 0 }, conflicts, canMerge: false };
   }
   for (const player of [target, source]) {
     if (player.mergedIntoId) {
@@ -56,31 +63,41 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
 
   const ids = [targetId, sourceId];
   const entries = await db.entry.findMany({
-    where: {
-      competitor: { OR: [{ playerId: { in: ids } }, { pair: { OR: [{ playerAId: { in: ids } }, { playerBId: { in: ids } }] } }] },
-    },
+    where: { competitor: competitorOfPlayers(ids) },
     select: {
+      id: true,
       subEventId: true,
       subEvent: { select: { code: true, event: { select: { name: true } } } },
-      competitor: { select: { playerId: true, pair: { select: { playerAId: true, playerBId: true } } } },
+      competitor: { select: { playerId: true, pair: { select: { playerAId: true, playerBId: true } }, team: { select: { members: { select: { playerId: true } } } } } },
     },
   });
-  const bySubEvent = new Map<string, { label: string; target: boolean; source: boolean }>();
+  const bySubEvent = new Map<string, { label: string; target: Set<string>; source: Set<string>; teamOnly: boolean }>();
   let sourceEntries = 0;
   for (const entry of entries) {
-    const members = [entry.competitor.playerId, entry.competitor.pair?.playerAId, entry.competitor.pair?.playerBId];
-    const slot = bySubEvent.get(entry.subEventId) ?? { label: `${entry.subEvent.code} (${entry.subEvent.event.name})`, target: false, source: false };
-    slot.target ||= members.includes(targetId);
+    const { team } = entry.competitor;
+    const members = team ? team.members.map((m) => m.playerId) : [entry.competitor.playerId, entry.competitor.pair?.playerAId, entry.competitor.pair?.playerBId];
+    const slot = bySubEvent.get(entry.subEventId) ?? { label: `${entry.subEvent.code} (${entry.subEvent.event.name})`, target: new Set(), source: new Set(), teamOnly: true };
+    slot.teamOnly &&= team !== null;
+    if (members.includes(targetId)) slot.target.add(entry.id);
     if (members.includes(sourceId)) {
-      slot.source = true;
-      sourceEntries += 1;
+      slot.source.add(entry.id);
+      if (!team) sourceEntries += 1;
     }
     bySubEvent.set(entry.subEventId, slot);
   }
   for (const [subEventId, slot] of bySubEvent) {
-    if (slot.target && slot.source) {
+    // Both in the same team is fine (the merged player stays once); any other overlap would enter one person twice.
+    const sameTeam = slot.teamOnly && slot.target.size === 1 && slot.source.size === 1 && [...slot.target][0] === [...slot.source][0];
+    if (slot.target.size > 0 && slot.source.size > 0 && !sameTeam) {
       conflicts.push({ code: 'SAME_SUB_EVENT', subEventId, message: `Cả hai hồ sơ đều có đăng ký trong nội dung ${slot.label}` });
     }
+  }
+  // Teammates both named in one tie's line-up are two people (merging would put one player in two slots).
+  const slots = await db.teamTieLineup.findMany({ where: { playerId: { in: ids } }, select: { matchId: true, side: true, playerId: true } });
+  const sideKey = (row: { matchId: string; side: number }) => `${row.matchId}:${row.side}`;
+  const targetSides = new Set(slots.filter((row) => row.playerId === targetId).map(sideKey));
+  if (slots.some((row) => row.playerId === sourceId && targetSides.has(sideKey(row)))) {
+    conflicts.push({ code: 'SAME_TIE_LINEUP', message: 'Cả hai hồ sơ đều có trong đội hình một trận đồng đội' });
   }
 
   const sourceCompetitor = {
@@ -92,8 +109,9 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
       AND: [{ OR: [{ resultType: null }, { resultType: { not: 'BYE' } }] }],
     },
   });
+  const teams = await db.teamMember.count({ where: { playerId: sourceId } });
 
-  return { target, source, counts: { entries: sourceEntries, pairs: pairs.length, matches }, conflicts, canMerge: conflicts.length === 0 };
+  return { target, source, counts: { entries: sourceEntries, pairs: pairs.length, matches, teams }, conflicts, canMerge: conflicts.length === 0 };
 }
 
 export function toPreviewView(analysis: Awaited<ReturnType<typeof analyseMerge>>) {

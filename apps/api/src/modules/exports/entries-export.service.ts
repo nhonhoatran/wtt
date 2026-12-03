@@ -65,14 +65,24 @@ export class EntriesExportService {
           seed: true,
           notes: true,
           subEvent: { select: { code: true } },
-          competitor: { select: { player: { select: PLAYER_SELECT }, pair: { select: { playerA: { select: PLAYER_SELECT }, playerB: { select: PLAYER_SELECT } } } } },
+          competitor: {
+            select: {
+              player: { select: PLAYER_SELECT },
+              pair: { select: { playerA: { select: PLAYER_SELECT }, playerB: { select: PLAYER_SELECT } } },
+              team: { select: { name: true, club: true, members: { select: { player: { select: { fullName: true } } }, orderBy: [{ createdAt: 'asc' }, { playerId: 'asc' }] } } },
+            },
+          },
         },
       });
       for (const entry of entries) {
-        const { player, pair } = entry.competitor;
+        const { player, pair, team } = entry.competitor;
         const [first, second] = pair ? [pair.playerA, pair.playerB] : [player ?? undefined, undefined];
+        // A team row: team name and club in the VĐV 1 cells, members joined in the VĐV 2 name (not re-importable).
+        const sides = team
+          ? ['', team.name, '', '', team.club ?? '', '', team.members.map((m) => m.player.fullName).join(', '), '', '', '']
+          : [...playerCells(first), ...playerCells(second)];
         sheet
-          .addRow([entry.subEvent.code, ...playerCells(first), ...playerCells(second), STAGE_EXPORT_LABELS[entry.stage], QUOTA_EXPORT_LABELS[entry.quotaType], entry.seed ?? '', entry.notes ?? '', STATUS_LABELS[entry.status]])
+          .addRow([entry.subEvent.code, ...sides, STAGE_EXPORT_LABELS[entry.stage], QUOTA_EXPORT_LABELS[entry.quotaType], entry.seed ?? '', entry.notes ?? '', STATUS_LABELS[entry.status]])
           .commit();
       }
       if (entries.length < PAGE) break;

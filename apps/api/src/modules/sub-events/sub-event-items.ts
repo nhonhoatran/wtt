@@ -38,6 +38,7 @@ export function singleCreateData(eventId: string, item: ResolvedItem, format: Re
     maxEntries: body.maxEntries,
     entryFeeVnd: body.entryFeeVnd,
     rankingListId: body.rankingListId,
+    teamFormat: body.teamFormat,
     order,
   };
 }

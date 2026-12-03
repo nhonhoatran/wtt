@@ -7,7 +7,7 @@ export const createDisciplineBody = z.object({
   name: nameField,
   nameEn: optionalText(120),
   colorHex: optionalColorHexField,
-  competitorKind: z.enum(CompetitorKind, { message: 'Chọn đơn hoặc đôi' }),
+  competitorKind: z.enum(CompetitorKind, { message: 'Chọn đơn, đôi hoặc đồng đội' }),
   genderRule: z.enum(GenderRule, { message: 'Chọn quy định giới tính' }),
   order: orderField.optional(),
   isActive: z.boolean().optional(),

@@ -40,10 +40,11 @@ export class DrawSeedSuggestionService {
       async (tx) => {
         const subEvent = await tx.subEvent.findUnique({
           where: { id: subEventId },
-          select: { format: true, rankingList: { select: { id: true, code: true } } },
+          select: { format: true, rankingList: { select: { id: true, code: true } }, discipline: { select: { competitorKind: true } } },
         });
         if (!subEvent) throw subEventNotFound();
-        if (!subEvent.rankingList) return UNAVAILABLE;
+        // Team events have no ranking: seeds are set by hand.
+        if (!subEvent.rankingList || subEvent.discipline.competitorKind === 'TEAM') return UNAVAILABLE;
         await lockSubEvent(tx, subEventId);
         const snapshot = await tx.rankingSnapshot.findFirst({
           where: { rankingListId: subEvent.rankingList.id, status: 'PUBLISHED' },

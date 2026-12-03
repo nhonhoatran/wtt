@@ -14,6 +14,7 @@ import { resolveItems, singleCreateData, SUB_EVENT_INCLUDE } from './sub-event-i
 import { compareSubEvents } from './sub-event-order.js';
 import { assertRankingListFits } from './sub-event-ranking-list.js';
 import { resolveRuleUpdate } from './sub-event-rules-lock.js';
+import { assertTeamRules, teamRuleValuesAfterUpdate } from './sub-event-team-rules.js';
 
 @Injectable()
 export class SubEventsService {
@@ -41,6 +42,7 @@ export class SubEventsService {
     await this.requireEvent(eventId);
     const [item] = await resolveItems(this.prisma, [body], false);
     const format = await resolveFormat(this.prisma, body);
+    await assertTeamRules(this.prisma, [item!.disciplineId], body);
     await assertRankingListFits(this.prisma, body.rankingListId, [item!.disciplineId]);
     await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd');
     try {
@@ -60,6 +62,7 @@ export class SubEventsService {
     await this.requireEvent(eventId);
     const items = await resolveItems(this.prisma, body.items, true);
     const format = await resolveFormat(this.prisma, body.defaults);
+    await assertTeamRules(this.prisma, items.map((item) => item.disciplineId), body.defaults, 'defaults.');
     await assertRankingListFits(this.prisma, body.defaults.rankingListId, items.map((item) => item.disciplineId));
     await assertFeeAllowed(this.settings, body.defaults.entryFeeVnd, 'defaults.entryFeeVnd');
     const codes = items.map((item) => item.code);
@@ -72,11 +75,11 @@ export class SubEventsService {
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const start = await nextOrder(tx, eventId);
-        const { hasQualifying, maxEntries, rankingListId, entryFeeVnd } = body.defaults;
+        const { hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat } = body.defaults;
         const ids: string[] = [];
         for (const [index, item] of items.entries()) {
           const row = await tx.subEvent.create({
-            data: { eventId, ...item, ...format, format: body.defaults.format, hasQualifying, maxEntries, rankingListId, entryFeeVnd, order: start + index },
+            data: { eventId, ...item, ...format, format: body.defaults.format, hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat, order: start + index },
             select: { id: true },
           });
           ids.push(row.id);
@@ -97,6 +100,7 @@ export class SubEventsService {
   async update(eventId: string, id: string, body: UpdateSubEventBody) {
     const current = await this.requireSubEvent(eventId, id);
     const listChanged = body.rankingListId !== undefined && body.rankingListId !== current.rankingListId;
+    await assertTeamRules(this.prisma, [current.disciplineId], teamRuleValuesAfterUpdate(current, body));
     if (listChanged) await assertRankingListFits(this.prisma, body.rankingListId, [current.disciplineId]);
     await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd', current.entryFeeVnd);
     let dirty: string[] = [];
@@ -113,7 +117,7 @@ export class SubEventsService {
           action: 'subEvent.update',
           entity: 'SubEvent',
           entityId: id,
-          before: { entryFeeVnd: locked.entryFeeVnd, hasThirdPlaceMatch: locked.hasThirdPlaceMatch, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId },
+          before: { entryFeeVnd: locked.entryFeeVnd, hasThirdPlaceMatch: locked.hasThirdPlaceMatch, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId, teamFormat: locked.teamFormat },
           after: data,
         },
         tx,

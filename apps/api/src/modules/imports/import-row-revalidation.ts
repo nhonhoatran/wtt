@@ -27,6 +27,8 @@ export interface RevalidationResult {
   overridable: boolean;
 }
 
+const TEAM_IMPORT_MESSAGE = 'Nội dung đồng đội không nhập từ Excel, hãy thêm đội ở Danh sách đăng ký';
+
 const dataOf = (row: Pick<ImportRow, 'data'>) => row.data as unknown as RowDataShape;
 
 /** Player id per slot once decisions are applied; `new:<key>` stands for a person that does not exist yet. */
@@ -67,6 +69,8 @@ export async function revalidateDecidedRow(tx: Tx, input: { row: ImportRow; deci
       })
     : null;
   if (!ids || !subEvent || !subEventId) return { messages: ['Nội dung không còn tồn tại'], overridable: false };
+  // TEAM_IMPORT_UNSUPPORTED: same wording as the worker's row mapper.
+  if (subEvent.discipline.competitorKind === 'TEAM') return { messages: [TEAM_IMPORT_MESSAGE], overridable: false };
 
   const realIds = ids.filter((id) => !id.startsWith('new:'));
   const players = await tx.player.findMany({ where: { id: { in: realIds }, isActive: true, mergedIntoId: null }, select: { id: true, fullName: true, gender: true, birthDate: true, birthYear: true } });

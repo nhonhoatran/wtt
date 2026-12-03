@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { confirmedEntryCount, lockPlayersForShare, playersAlreadyEntered, type Prisma } from '@kamito/db';
-import { checkEntryEligibility, playerSettings, type EligibilityIssue, type UserRoleName } from '@kamito/shared';
+import { checkEntryEligibility, checkTeamMemberEligibility, playerSettings, type EligibilityIssue, type UserRoleName } from '@kamito/shared';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 
@@ -79,10 +79,19 @@ export class EntryEligibilityService {
       throw new ConflictException({ code: 'ALREADY_ENTERED', message: `${names} đã có đăng ký trong nội dung này` });
     }
 
-    if (subEvent.maxEntries !== null && (await confirmedEntryCount(tx, subEvent.id, excludeEntryId)) >= subEvent.maxEntries) {
-      issues.push({ code: 'CAPACITY', message: `Nội dung đã đủ ${subEvent.maxEntries} đăng ký`, overridable: true });
-    }
-    return issues;
+    return [...issues, ...(await this.capacityIssues(tx, subEvent, excludeEntryId))];
+  }
+
+  /** The overridable CAPACITY issue when the sub-event already holds `maxEntries` confirmed entries (a team counts once). */
+  async capacityIssues(tx: Tx, subEvent: SubEventRules, excludeEntryId?: string): Promise<EntryIssue[]> {
+    if (subEvent.maxEntries === null || (await confirmedEntryCount(tx, subEvent.id, excludeEntryId)) < subEvent.maxEntries) return [];
+    return [{ code: 'CAPACITY', message: `Nội dung đã đủ ${subEvent.maxEntries} đăng ký`, overridable: true }];
+  }
+
+  /** One team member against the discipline (gender) and category (age) rules; every issue is overridable. */
+  async assessTeamMember(subEvent: SubEventRules, player: EligiblePlayer): Promise<EntryIssue[]> {
+    const method = await this.settings.get(playerSettings.ageCalculation);
+    return checkTeamMemberEligibility(player, { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate }, method);
   }
 
   /** Returns the override record to store, or null when nothing needed overriding. */

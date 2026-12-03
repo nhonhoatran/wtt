@@ -5,10 +5,15 @@ import type { Prisma } from '@kamito/db';
 
 const SEARCH_LIMIT = 20;
 
-/** Players with an entry (any status, alone or in a pair) in the event. */
+/** Players with an entry (any status, alone, in a pair or as a team member) in the event. */
 function playerInEventWhere(eventId: string): Prisma.PlayerWhereInput[] {
   const inEvent = { entries: { some: { subEvent: { eventId } } } };
-  return [{ competitor: inEvent }, { pairsAsA: { some: { competitor: inEvent } } }, { pairsAsB: { some: { competitor: inEvent } } }];
+  return [
+    { competitor: inEvent },
+    { pairsAsA: { some: { competitor: inEvent } } },
+    { pairsAsB: { some: { competitor: inEvent } } },
+    { teamMemberships: { some: { team: { competitor: inEvent } } } },
+  ];
 }
 
 @Injectable()

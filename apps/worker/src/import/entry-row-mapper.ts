@@ -40,6 +40,8 @@ const MAX_NAME = 120;
 const MAX_CLUB = 120;
 const MAX_NOTES = 500;
 const MIN_BIRTH_YEAR = 1900;
+/** TEAM_IMPORT_UNSUPPORTED: teams and rosters are added in the admin only (same wording as the API revalidation). */
+export const TEAM_IMPORT_MESSAGE = 'Nội dung đồng đội không nhập từ Excel, hãy thêm đội ở Danh sách đăng ký';
 
 const lookup = <T>(table: Record<string, T>, text: string): T | undefined => table[normalizePersonName(text)];
 
@@ -75,6 +77,7 @@ export function mapEntryRow(raw: EntryImportRawRow, subEvents: Map<string, SubEv
   const subEvent = subEvents.get(codeText.toUpperCase()) ?? null;
   if (!codeText) errors.push('Thiếu mã nội dung');
   else if (!subEvent) errors.push(`Mã nội dung "${codeText}" không có trong giải này`);
+  else if (subEvent.competitorKind === 'TEAM') errors.push(TEAM_IMPORT_MESSAGE);
 
   let stage: RowData['stage'] = 'MAIN';
   if (raw.stage) {

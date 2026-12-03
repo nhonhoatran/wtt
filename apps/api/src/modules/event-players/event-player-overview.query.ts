@@ -12,11 +12,13 @@ const LISTED_MATCH: Prisma.MatchWhereInput = {
 };
 const DRAW_BRIEF = { select: { id: true, kind: true, status: true, version: true, subEventId: true } } as const;
 
-/** Entries of one event whose competitor is the player or a pair containing the player. */
+/** Entries of one event whose competitor is the player, a pair containing the player or a team with the player as member. */
 export function entriesOfPlayerWhere(eventId: string, playerId: string): Prisma.EntryWhereInput {
   return {
     subEvent: { eventId },
-    competitor: { OR: [{ playerId }, { pair: { OR: [{ playerAId: playerId }, { playerBId: playerId }] } }] },
+    competitor: {
+      OR: [{ playerId }, { pair: { OR: [{ playerAId: playerId }, { playerBId: playerId }] } }, { team: { members: { some: { playerId } } } }],
+    },
   };
 }
 
@@ -47,6 +49,7 @@ export class EventPlayerOverviewQuery {
                 displayName: true,
                 player: { select: PLAYER_BRIEF },
                 pair: { select: { playerA: { select: PLAYER_BRIEF }, playerB: { select: PLAYER_BRIEF } } },
+                team: { select: { members: { select: { player: { select: PLAYER_BRIEF } }, orderBy: [{ createdAt: 'asc' }, { playerId: 'asc' }] } } },
               },
             },
           },
@@ -100,11 +103,13 @@ export class EventPlayerOverviewQuery {
           seed: e.seed,
           type: e.competitor.type,
           displayName: e.competitor.displayName,
-          players: e.competitor.pair
-            ? [e.competitor.pair.playerA, e.competitor.pair.playerB]
-            : e.competitor.player
-              ? [e.competitor.player]
-              : [],
+          players: e.competitor.team
+            ? e.competitor.team.members.map((m) => m.player)
+            : e.competitor.pair
+              ? [e.competitor.pair.playerA, e.competitor.pair.playerB]
+              : e.competitor.player
+                ? [e.competitor.player]
+                : [],
           inPublishedDraw: published.has(e.id),
         })),
         slots: [

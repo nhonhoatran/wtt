@@ -27,6 +27,8 @@ export class RegistrationContextService {
         paymentDeadlineHours: true,
         registrationQuestions: true,
         subEvents: {
+          // Team sub-events take no online registration (BTC adds the teams).
+          where: { discipline: { competitorKind: { not: 'TEAM' } } },
           orderBy: [{ discipline: { order: 'asc' } }, { code: 'asc' }],
           select: {
             id: true,

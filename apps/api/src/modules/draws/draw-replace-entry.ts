@@ -1,5 +1,6 @@
 import { locksDrawStructure } from '@kamito/shared';
 import type { Draw, Prisma } from '@kamito/db';
+import { clearUnstartedTieRows } from '../teams/team-tie-rows-cleanup.js';
 import { conflict, invalid } from './draw-errors.js';
 import type { RawImpact } from './draw-impact.js';
 
@@ -32,8 +33,11 @@ export async function replaceEntryAtPosition(tx: Tx, draw: Draw, positionId: str
     include: { round: { select: { code: true } } },
     orderBy: { round: { number: 'asc' } },
   });
+  const alreadyPlayed = (matchNo: number) => conflict('POSITION_ALREADY_PLAYED', `Trận #${matchNo} của vị trí này đã bắt đầu, không thể thay VĐV`);
   const played = matches.find((m) => locksDrawStructure(m));
-  if (played) throw conflict('POSITION_ALREADY_PLAYED', `Trận #${played.matchNo} của vị trí này đã bắt đầu, không thể thay VĐV`);
+  if (played) throw alreadyPlayed(played.matchNo);
+  // Team ties being rewritten: a started rubber counts as played; the old team's line-ups (and blank rubbers) go.
+  await clearUnstartedTieRows(tx, oldEntryId, { matchIds: matches.map((m) => m.id), startedError: (tie) => alreadyPlayed(tie.matchNo) });
 
   await tx.bracketPosition.update({ where: { id: position.id }, data: { entryId: newEntryId } });
   const impacts: RawImpact[] = [];

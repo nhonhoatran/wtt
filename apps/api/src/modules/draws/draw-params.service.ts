@@ -43,10 +43,13 @@ export class DrawParamsService {
   async resolve(db: Db, subEventId: string, body: DrawParamsBody): Promise<ResolvedDraw> {
     const subEvent = await db.subEvent.findUnique({
       where: { id: subEventId },
-      select: { id: true, eventId: true, format: true, hasQualifying: true, hasThirdPlaceMatch: true },
+      select: { id: true, eventId: true, format: true, hasQualifying: true, hasThirdPlaceMatch: true, discipline: { select: { competitorKind: true } } },
     });
     if (!subEvent) throw subEventNotFound();
     const { kind } = body;
+    if (kind === 'GROUP' && (body.bestPlacedCount ?? 0) > 0 && subEvent.discipline.competitorKind === 'TEAM') {
+      throw invalid('TEAM_BEST_PLACED_NOT_SUPPORTED', 'Nội dung đồng đội không dùng suất xếp hạng tốt nhất giữa các bảng');
+    }
     if (kind === 'QUALIFYING' && !subEvent.hasQualifying) throw invalid('KIND_NOT_ALLOWED', 'Nội dung này không có vòng loại');
     if (kind === 'GROUP' && subEvent.format !== 'GROUP_KNOCKOUT') throw invalid('KIND_NOT_ALLOWED', 'Nội dung này không thi đấu vòng bảng');
 

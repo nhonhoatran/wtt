@@ -1,4 +1,5 @@
 import type { Prisma } from '@kamito/db';
+import { TEAM_SELECT, teamPlayers, toTeamView } from '../teams/team-view.js';
 
 const PLAYER_BRIEF = { select: { id: true, code: true, fullName: true, gender: true, birthYear: true, club: true } } as const;
 
@@ -10,6 +11,7 @@ export const ENTRY_INCLUDE = {
       displayName: true,
       player: PLAYER_BRIEF,
       pair: { select: { playerA: PLAYER_BRIEF, playerB: PLAYER_BRIEF } },
+      team: { select: TEAM_SELECT },
     },
   },
 } satisfies Prisma.EntryInclude;
@@ -18,7 +20,9 @@ type EntryRow = Prisma.EntryGetPayload<{ include: typeof ENTRY_INCLUDE }>;
 
 export function toEntryView(entry: EntryRow) {
   const { competitor } = entry;
-  const players = competitor.player ? [competitor.player] : competitor.pair ? [competitor.pair.playerA, competitor.pair.playerB] : [];
+  const { team } = competitor;
+  // TEAM: the roster is the entry's players.
+  const players = team ? teamPlayers(team) : competitor.player ? [competitor.player] : competitor.pair ? [competitor.pair.playerA, competitor.pair.playerB] : [];
   return {
     id: entry.id,
     subEventId: entry.subEventId,
@@ -32,6 +36,7 @@ export function toEntryView(entry: EntryRow) {
     pointsAtEntry: entry.pointsAtEntry,
     createdAt: entry.createdAt,
     competitor: { id: competitor.id, type: competitor.type, displayName: competitor.displayName, players },
+    team: team ? toTeamView(team, entry.id) : null,
   };
 }
 

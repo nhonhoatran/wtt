@@ -27,7 +27,7 @@ function orderBy(sort: PaginationQueryShape['sort']): Prisma.EntryOrderByWithRel
   return [primary, { createdAt: 'asc' }, { id: 'asc' }];
 }
 
-/** Matches the competitor name as typed, or any member's accent-free name, code or club. */
+/** Matches the competitor (or team) name as typed, the team's club, or any member's accent-free name, code or club. */
 function searchWhere(q: string): Prisma.EntryWhereInput {
   const normalized = normalizePersonName(q);
   const member: Prisma.PlayerWhereInput = {
@@ -38,6 +38,7 @@ function searchWhere(q: string): Prisma.EntryWhereInput {
       { competitor: { displayName: { contains: q, mode: 'insensitive' } } },
       { competitor: { player: member } },
       { competitor: { pair: { OR: [{ playerA: member }, { playerB: member }] } } },
+      { competitor: { team: { OR: [{ club: { contains: q, mode: 'insensitive' } }, { members: { some: { player: member } } }] } } },
     ],
   };
 }

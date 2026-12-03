@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { findOrCreateCompetitor, lockSubEvent, type Prisma } from '@kamito/db';
 import type { UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
@@ -39,6 +39,9 @@ export class EntryCreationService {
   async createInTx(tx: Tx, subEventId: string, body: CreateEntryBody, role: UserRoleName): Promise<EntryCreationResult> {
     await lockSubEvent(tx, subEventId);
     const subEvent = await this.eligibility.loadSubEvent(tx, subEventId);
+    if (subEvent.discipline.competitorKind === 'TEAM') {
+      throw new UnprocessableEntityException({ code: 'USE_TEAM_ENTRY', message: 'Nội dung đồng đội: thêm đội rồi chọn thành viên, không đăng ký theo VĐV' });
+    }
     const stage = body.stage ?? 'MAIN';
     if (stage === 'QUALIFYING' && !subEvent.hasQualifying) throw fieldError('stage', 'Nội dung này không có vòng loại');
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { lockPublicUserForUpdate, lockSubEvent, ownedPlayerIds, subEventsWithLockedDraw, type Prisma } from '@kamito/db';
 import { PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView, type RegistrationQuestion } from '@kamito/shared';
 import { AuditService } from '../../../common/audit/audit.service.js';
@@ -49,6 +49,10 @@ export class RegistrationSubmitService {
       if (!(await lockPublicUserForUpdate(tx, userId))) throw visitorError('UNAUTHORIZED');
       await lockSubEvent(tx, body.subEventId);
       const { subEvent, paymentDeadlineHours, questions } = await this.openSubEvent(tx, body.subEventId);
+      // Generic copy like visitorError: the client renders its own text for the code.
+      if (subEvent.discipline.competitorKind === 'TEAM') {
+        throw new UnprocessableEntityException({ code: 'TEAM_REGISTRATION_UNSUPPORTED', message: 'Team sub-events take no online registration' });
+      }
       if (body.partner && subEvent.discipline.competitorKind !== 'DOUBLES') throw visitorError('VALIDATION_FAILED', { fields: { partner: 'invalid' } });
       const { answers, errors } = validateAnswers(questions, body.answers);
       if (Object.keys(errors).length) throw visitorError('VALIDATION_FAILED', { fields: errors });

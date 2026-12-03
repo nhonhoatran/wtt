@@ -5,7 +5,7 @@ import type { UpdateSubEventBody } from './sub-event-dtos.js';
 import { resolveFormat } from './sub-event-format.js';
 
 /** Fields that shape a draw; frozen once the sub-event has one. */
-export const SUB_EVENT_RULE_FIELDS = ['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying'] as const;
+export const SUB_EVENT_RULE_FIELDS = ['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying', 'teamFormat'] as const;
 
 const LOCKED_FIELD = 'Đã khóa vì nội dung đã có bốc thăm';
 const LOCKED_MAIN_FIELD = 'Đã khóa vì nội dung đã có nhánh chính';
@@ -72,7 +72,7 @@ export async function resolveRuleUpdate(tx: Prisma.TransactionClient, row: SubEv
 
 /** The body without the rule fields (a locked row never re-resolves them). */
 function omitRuleFields(body: UpdateSubEventBody): Omit<UpdateSubEventBody, (typeof SUB_EVENT_RULE_FIELDS)[number]> {
-  const { format, matchFormatId, groupScoringRuleId, hasQualifying, ...rest } = body;
-  void [format, matchFormatId, groupScoringRuleId, hasQualifying];
+  const { format, matchFormatId, groupScoringRuleId, hasQualifying, teamFormat, ...rest } = body;
+  void [format, matchFormatId, groupScoringRuleId, hasQualifying, teamFormat];
   return rest;
 }

@@ -57,6 +57,7 @@ export class PlayerMergeService {
       const movedEntryIds = affected.map((entry) => entry.id);
       await this.moveSingles(tx, targetId, sourceId);
       const pairMoves = await this.movePairs(tx, targetId, sourceId);
+      const teamMoves = await this.moveTeamRows(tx, targetId, sourceId);
       const { claimMoves, registrationMoves } = await moveAccountLinks(tx, targetId, sourceId);
       await refreshCompetitorNames(tx, targetId);
       const rebuildSuggested = await this.moveRankingRows(tx, targetId, sourceId);
@@ -70,11 +71,11 @@ export class PlayerMergeService {
           entityId: targetId,
           reason,
           before: { sourceId, sourceCode: analysis.source.code, sourceName: analysis.source.fullName, entryIds: movedEntryIds, pairIds: pairMoves.map((move) => move.fromPairId) },
-          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, claimMoves, registrationMoves },
+          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, teams: teamMoves, claimMoves, registrationMoves },
         },
         tx,
       );
-      return { data: { targetId, sourceId, movedEntries: movedEntryIds.length, movedPairs: pairMoves.length }, rankingDirty, rebuildSuggested };
+      return { data: { targetId, sourceId, movedEntries: movedEntryIds.length, movedPairs: pairMoves.length, movedTeams: teamMoves.length }, rankingDirty, rebuildSuggested };
     });
     const warnings = await this.ranking.enqueueRecompute(rankingDirty);
     warnings.push(...(await this.revalidation.enqueue(async () => CACHE_TAGS['player.merge'](await loadPlayerTagContext(this.prisma, [targetId, sourceId])))));
@@ -101,6 +102,24 @@ export class PlayerMergeService {
       await tx.entry.updateMany({ where: { competitorId: competitor.id }, data: { competitorId: into.id } });
     }
     await tx.competitor.delete({ where: { id: competitor.id } });
+  }
+
+  /**
+   * Team memberships, tie line-up slots and captaincies follow the player. A team holding both keeps one membership
+   * (the target's); line-up rows are keyed by slot, so they are re-pointed as they are.
+   */
+  private async moveTeamRows(tx: Tx, targetId: string, sourceId: string) {
+    const memberships = await tx.teamMember.findMany({ where: { playerId: sourceId }, select: { teamId: true } });
+    const moves: { teamId: string; duplicate: boolean }[] = [];
+    for (const { teamId } of memberships) {
+      const duplicate = (await tx.teamMember.count({ where: { teamId, playerId: targetId } })) > 0;
+      if (duplicate) await tx.teamMember.delete({ where: { teamId_playerId: { teamId, playerId: sourceId } } });
+      else await tx.teamMember.update({ where: { teamId_playerId: { teamId, playerId: sourceId } }, data: { playerId: targetId } });
+      moves.push({ teamId, duplicate });
+    }
+    await tx.teamTieLineup.updateMany({ where: { playerId: sourceId }, data: { playerId: targetId } });
+    await tx.team.updateMany({ where: { captainPlayerId: sourceId }, data: { captainPlayerId: targetId } });
+    return moves;
   }
 
   /** Pair (source, X) becomes (target, X); an existing (target, X) absorbs its entries instead. */

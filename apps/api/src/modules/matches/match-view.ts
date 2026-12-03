@@ -14,6 +14,9 @@ export const ENTRY_BRIEF_SELECT = {
       displayName: true,
       player: PLAYER_BRIEF,
       pair: { select: { playerA: PLAYER_BRIEF, playerB: PLAYER_BRIEF } },
+      team: {
+        select: { id: true, slug: true, name: true, club: true, members: { select: { player: PLAYER_BRIEF }, orderBy: [{ createdAt: 'asc' }, { playerId: 'asc' }] } },
+      },
     },
   },
 } satisfies Prisma.EntrySelect;
@@ -23,7 +26,15 @@ type EntryBriefRow = Prisma.EntryGetPayload<{ select: typeof ENTRY_BRIEF_SELECT 
 export function toEntryBrief(entry: EntryBriefRow | null) {
   if (!entry) return null;
   const { competitor } = entry;
-  const players = competitor.player ? [competitor.player] : competitor.pair ? [competitor.pair.playerA, competitor.pair.playerB] : [];
+  const { team } = competitor;
+  // A team side lists its roster (busy badges, clubs); displayName is the team name.
+  const players = team
+    ? team.members.map((member) => member.player)
+    : competitor.player
+      ? [competitor.player]
+      : competitor.pair
+        ? [competitor.pair.playerA, competitor.pair.playerB]
+        : [];
   return {
     id: entry.id,
     seed: entry.seed,
@@ -32,6 +43,7 @@ export function toEntryBrief(entry: EntryBriefRow | null) {
     type: competitor.type,
     displayName: competitor.displayName,
     players,
+    team: team ? { id: team.id, slug: team.slug, name: team.name, club: team.club } : null,
   };
 }
 

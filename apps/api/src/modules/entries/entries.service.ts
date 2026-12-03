@@ -9,6 +9,8 @@ import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.j
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadEntryTagContext } from '../revalidation/public-tag-context.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
+import { teamReconfirmIssues } from '../teams/team-entry.service.js';
+import { clearUnstartedTieRows } from '../teams/team-tie-rows-cleanup.js';
 import type { CreateEntryBody, UpdateEntryBody } from './entry-dtos.js';
 import { EntryCreationService, issueSummary } from './entry-creation.service.js';
 import { EntryEligibilityService } from './entry-eligibility.service.js';
@@ -71,8 +73,11 @@ export class EntriesService {
           data.status = 'WITHDRAWN';
           data.seed = null;
         } else if (body.status === 'CONFIRMED' && entry.status === 'WITHDRAWN') {
-          const players = await this.eligibility.loadPlayers(tx, competitorPlayerIds(entry.competitor));
-          const issues = await this.eligibility.assess(tx, subEvent, players, id);
+          // A team has no player-count rule: its members are re-checked against the other teams, then capacity.
+          const issues =
+            subEvent.discipline.competitorKind === 'TEAM'
+              ? await teamReconfirmIssues(tx, this.eligibility, subEvent, id)
+              : await this.eligibility.assess(tx, subEvent, await this.eligibility.loadPlayers(tx, competitorPlayerIds(entry.competitor)), id);
           override = this.eligibility.resolveOverride(issues, body.overrideReason, role);
           data.status = 'CONFIRMED';
           if (override) data.eligibilityOverrideReason = override.reason;
@@ -122,6 +127,8 @@ export class EntriesService {
       throw new ConflictException({ code: 'ENTRY_IN_PUBLISHED_DRAW', message });
     }
     if (draft.length) warnings.push(DRAFT_DRAW_WARNING);
+    // Team ties of a draft draw: drop the withdrawn team's unstarted line-ups (no-op for singles/doubles).
+    for (const entryId of entryIds) await clearUnstartedTieRows(tx, entryId);
   }
 
   /** The published draw keeps the entry in its old stage's bracket, so the stage cannot change under it. */
