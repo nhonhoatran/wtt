@@ -149,6 +149,9 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'PUT /admin/entries/:entryId/team-captain': tags('entry.update'),
   'PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/umpire': none(UMPIRE),
   'PUT /admin/imports/:id/file': none(IMPORT),
+  'PUT /admin/matches/:id/lineup': tags('match.saveProgress'),
+  // A rubber save refreshes like a progress save; the rubber that decides the tie refreshes like a confirm.
+  'PUT /admin/matches/:id/rubbers/:number': tags('match.saveProgress', 'match.confirm'),
   'PUT /admin/matches/:id/umpire': none(UMPIRE),
   'PUT /admin/media/:id/content': none('upload body, nothing public until referenced'),
   'PUT /admin/ranking-rules/matrix': tags('rankingRules.write'),

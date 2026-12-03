@@ -14,6 +14,7 @@ import type { MatchActor } from './match-write-scope.js';
 import { assertResultEditable, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
+import { assertNotTie } from './tie-guards.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -29,6 +30,7 @@ export class MatchAmendService {
   amend(matchId: string, body: AmendScoresBody, actor: MatchActor) {
     return this.runner.run('match.amend', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, body.expectedVersion);
+      assertNotTie(m);
       if (m.status !== 'OFFICIAL') throw matchStateInvalid('Chỉ sửa tỷ số được trận đã chốt kết quả');
       assertResultEditable(m);
       const resultType = m.resultType as 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED';

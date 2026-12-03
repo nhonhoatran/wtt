@@ -18,6 +18,8 @@ export interface WriteOutcome {
   extra?: object;
   /** Non-blocking hints for the response (codes only). */
   warnings?: string[];
+  /** Tags of another mutation than the route's own, decided inside the write (a rubber confirm that decides its tie). */
+  mutation?: MatchMutation;
 }
 
 /** Runs a locked match write; the response detail is read in the committing transaction, then cache invalidation and ranking recompute are queued after commit. */
@@ -34,7 +36,7 @@ export class MatchWriteRunner {
         const outcome = await work(tx);
         return {
           data: await this.query.detail(matchId, tx),
-          tags: () => CACHE_TAGS[mutation](outcome.context),
+          tags: () => CACHE_TAGS[outcome.mutation ?? mutation](outcome.context),
           rankingSubEventIds: outcome.rankingSubEventIds,
           extra: outcome.extra,
           warnings: outcome.warnings,

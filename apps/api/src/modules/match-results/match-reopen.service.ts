@@ -15,6 +15,7 @@ import { matchSnapshot } from './match-snapshot.js';
 import type { MatchActor } from './match-write-scope.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
+import { clearReopenedTieRows, tieFormatOf, type ClearedTieRows } from './tie-guards.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -77,7 +78,10 @@ export class MatchReopenService {
       if (forced && !body.force) throw reopenBlocked(preview);
       if (forced && !canForceReopen(actor.role)) throw forceReopenAdminOnly();
 
-      const reset = await applyReopenCells(tx, impact.cells, matches);
+      // Later ties lose a side or their result: their line-ups and rubbers go with it (the reopened tie keeps its own).
+      const clearedTies = tieFormatOf(m) ? await clearReopenedTieRows(tx, impact.cells) : new Map<string, ClearedTieRows>();
+      // A reset tie has no Game rows: its audit keeps the rubbers and line-ups it lost instead.
+      const reset = (await applyReopenCells(tx, impact.cells, matches)).map((r) => ({ ...r, before: { ...r.before, ...clearedTies.get(r.matchId) } }));
       await tx.match.update({
         where: { id: m.id },
         data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, officialAt: null, officialById: null, amendedAt: null, amendedById: null, umpireUserId: null, version: { increment: 1 } },

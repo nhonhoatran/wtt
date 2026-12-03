@@ -23,6 +23,12 @@ describe('toAutoSide', () => {
   it('keeps the players of a confirmed entry', () => {
     expect(toAutoSide(confirmed, null).players).toEqual([{ id: 'p1', name: 'An' }]);
   });
+
+  it('gives a team side its whole roster', () => {
+    const team = { id: 'e2', status: 'CONFIRMED', competitor: { id: 'c2', teamId: 't1', player: null, pair: null } } as unknown as Entry;
+    const rosters = new Map([['t1', [{ id: 'p2', fullName: 'Bình' }, { id: 'p3', fullName: 'Chi' }]]]);
+    expect(toAutoSide(team, null, rosters).players).toEqual([{ id: 'p2', name: 'Bình' }, { id: 'p3', name: 'Chi' }]);
+  });
 });
 
 describe('autoRound', () => {

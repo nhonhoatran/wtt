@@ -42,7 +42,8 @@ describe('umpire writes only on own matches (real Postgres)', () => {
     operatorCookie = await kit.signIn(await kit.createUser({ role: 'RESULTS_OPERATOR' }));
     sf = await createSchedulingFixture(kit, adminCookie);
     tm = await scheduledMatchOnTable(kit, sf);
-    [matchC, matchD] = [sf.singles[2]!.id, sf.singles[3]!.id];
+    // Draws seed randomly, so matchB (the round-one sibling of matchA) may be any of singles[1..3]: C and D are the other two.
+    [matchC, matchD] = sf.singles.filter((s) => s.id !== tm.matchA && s.id !== tm.matchB).map((s) => s.id) as [string, string];
     for (const id of [matchC, matchD]) await kit.prisma.match.update({ where: { id }, data: { sessionId: tm.sessionId, tableId: tm.tableA } });
     umpA = await createUmpire(kit, 'Ump A');
     umpB = await createUmpire(kit, 'Ump B');

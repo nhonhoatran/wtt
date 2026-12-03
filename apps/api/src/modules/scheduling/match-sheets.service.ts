@@ -4,6 +4,7 @@ import { formatDateOnly } from '../events/date-only.js';
 import { MATCH_RESULT_INCLUDE, resolveMatchFormat } from '../matches/match-result-view.js';
 import { toEntryBrief } from '../matches/match-view.js';
 import { effectiveUmpires } from '../officials/effective-umpire.js';
+import { tieFormatOf } from '../public-competition/public-live-games.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 
@@ -12,6 +13,13 @@ const SHEET_INCLUDE = { ...MATCH_RESULT_INCLUDE, session: { select: { code: true
 const clubOf = (side: ReturnType<typeof toEntryBrief>) => [...new Set((side?.players ?? []).map((p) => p.club).filter((c): c is string => Boolean(c)))].join(' / ');
 
 const sideSheet = (side: ReturnType<typeof toEntryBrief>) => ({ name: side?.displayName ?? '', club: clubOf(side) });
+
+/** Rubber rows of a tie sheet (players are written in by hand from the line-ups): `A – X`, `BC – YZ`, or `Đôi` for the free pair; null for other matches. */
+const rubberRows = (teamFormat: string | null) =>
+  tieFormatOf(teamFormat)?.rubbers.map((r, i) => ({
+    number: i + 1,
+    label: r.side1.includes('D1') ? 'Đôi' : `${r.side1.join('')} – ${r.side2.join('')}`,
+  })) ?? null;
 
 @Injectable()
 export class MatchSheetsService {
@@ -65,6 +73,7 @@ export class MatchSheetsService {
         winBy: format.winBy,
         side1: sideSheet(toEntryBrief(m.side1Entry)),
         side2: sideSheet(toEntryBrief(m.side2Entry)),
+        rubbers: rubberRows(m.subEvent.teamFormat),
       };
     });
     return { data: { event, sheets, truncated: total > sheets.length } };

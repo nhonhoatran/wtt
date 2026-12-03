@@ -1,13 +1,35 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { calculateGroupStandings, type GroupMatchInput, type GroupScoringRuleInput, type GroupStandingsResult } from '@kamito/competition-engine';
+import { calculateGroupStandings, type GroupMatchInput, type GroupScoringRuleInput, type GroupStandingsResult, type TieInput } from '@kamito/competition-engine';
 import { lockGroups, type Draw, type Group, type Prisma } from '@kamito/db';
 import { tiebreakersSchema } from '@kamito/shared';
 import { conflict } from '../draws/draw-errors.js';
 import { loadDrawLocked } from '../draws/draw-lock.js';
 import { pickMatchFormat } from '../draws/round-format-view.js';
+import { rubberGames } from '../matches/tie-view.js';
+import { tieFormatOf } from '../public-competition/public-live-games.js';
 import { syncBestPlaced } from './best-placed-sync.js';
 
 type Tx = Prisma.TransactionClient;
+
+const OFFICIAL_RUBBERS = { where: { status: 'OFFICIAL' }, orderBy: { number: 'asc' }, select: { number: true, resultType: true, winnerSide: true, games: true } } as const;
+type RubberRow = { number: number; resultType: string | null; winnerSide: number | null; games: Prisma.JsonValue };
+
+/**
+ * Scoring input of a tie: its official rubbers numbered 1..n. The API never writes a DISQUALIFIED rubber
+ * (saveRubberBody allows NORMAL/RETIRED/WALKOVER), but the column is the shared ResultType enum, so a row could
+ * still hold one; it counts as a retirement (games kept, 32a contract) rather than being dropped from the table.
+ */
+function tieInput(rubberCount: number, rubbers: RubberRow[]): TieInput {
+  return {
+    rubberCount,
+    rubbers: rubbers.flatMap((r) => {
+      const winnerSide = r.winnerSide === 1 || r.winnerSide === 2 ? r.winnerSide : null;
+      const resultType = r.resultType === 'DISQUALIFIED' ? 'RETIRED' : r.resultType;
+      if (r.number < 1 || r.number > rubberCount || !winnerSide || (resultType !== 'NORMAL' && resultType !== 'WALKOVER' && resultType !== 'RETIRED')) return [];
+      return [{ resultType, winnerSide, games: rubberGames(r.games) }];
+    }),
+  };
+}
 
 export const groupNotFound = () => new NotFoundException({ code: 'GROUP_NOT_FOUND', message: 'Không tìm thấy bảng đấu' });
 
@@ -37,8 +59,8 @@ export class GroupStandingsService {
       include: {
         members: { select: { entryId: true, entry: { select: { status: true } } }, orderBy: { slot: 'asc' } },
         standings: { select: { entryId: true, manualRank: true } },
-        draw: { select: { advancePerGroup: true, matchFormat: true, subEvent: { select: { matchFormat: true, groupScoringRule: true } } } },
-        matches: { include: { games: { orderBy: { number: 'asc' } }, round: { select: { matchFormat: true } } } },
+        draw: { select: { advancePerGroup: true, matchFormat: true, subEvent: { select: { matchFormat: true, groupScoringRule: true, teamFormat: true } } } },
+        matches: { include: { games: { orderBy: { number: 'asc' } }, round: { select: { matchFormat: true } }, teamRubbers: OFFICIAL_RUBBERS } },
       },
     });
     if (!group) throw groupNotFound();
@@ -47,6 +69,7 @@ export class GroupStandingsService {
     const rule = draw.subEvent.groupScoringRule ?? (await tx.groupScoringRule.findFirst({ where: { isDefault: true, isActive: true } }));
     if (!rule) throw conflict('GROUP_RULE_MISSING', 'Nội dung chưa có luật tính điểm bảng');
 
+    const preset = tieFormatOf(draw.subEvent.teamFormat);
     const stored = Object.fromEntries(group.standings.filter((s) => s.manualRank !== null).map((s) => [s.entryId, s.manualRank as number]));
     const matches: GroupMatchInput[] = group.matches.map((m) => ({
       side1EntryId: m.side1EntryId as string,
@@ -57,6 +80,7 @@ export class GroupStandingsService {
       isVoided: m.isVoided,
       format: pickMatchFormat(m.round, draw, draw.subEvent),
       games: m.games.map((g) => ({ score1: g.score1, score2: g.score2 })),
+      ...(preset && { tie: tieInput(preset.rubbers.length, m.teamRubbers) }),
     }));
     const ruleInput: GroupScoringRuleInput = { ...rule, tiebreakers: tiebreakersSchema.parse(rule.tiebreakers) };
     return calculateGroupStandings({
@@ -87,6 +111,8 @@ export class GroupStandingsService {
         gamesAgainst: row.gamesAgainst,
         pointsFor: row.pointsFor,
         pointsAgainst: row.pointsAgainst,
+        rubbersFor: row.rubbersFor,
+        rubbersAgainst: row.rubbersAgainst,
         rank: row.rank,
         qualified: row.qualified,
         needsManualTiebreak: row.needsManualTiebreak,

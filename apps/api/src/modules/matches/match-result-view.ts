@@ -1,4 +1,5 @@
 import type { Prisma } from '@kamito/db';
+import type { TieView } from '@kamito/shared';
 import { pickMatchFormat } from '../draws/round-format-view.js';
 import type { MatchPeople } from './match-people.js';
 import { ENTRY_BRIEF_SELECT, toEntryBrief } from './match-view.js';
@@ -12,6 +13,8 @@ export const MATCH_RESULT_INCLUDE = {
     select: {
       code: true,
       name: true,
+      // Team sub-events only: the tie preset; a match of such a sub-event is a tie.
+      teamFormat: true,
       matchFormat: FORMAT_SELECT,
       discipline: { select: { id: true, code: true, name: true, colorHex: true } },
     },
@@ -49,6 +52,7 @@ export function toMatchResultItem(m: MatchResultRow, people: Pick<MatchPeople, '
     subEventCode: m.subEvent.code,
     subEventName: m.subEvent.name ?? m.subEvent.code,
     discipline: m.subEvent.discipline,
+    isTie: m.subEvent.teamFormat !== null,
     drawKind: m.draw.kind,
     roundCode: m.round.code,
     roundNumber: m.round.number,
@@ -77,8 +81,11 @@ export function toMatchResultItem(m: MatchResultRow, people: Pick<MatchPeople, '
   };
 }
 
-/** `officialBy` / `amendedBy` are staff display names behind plain id columns (so `resolveMatchPeople` looks them up); null when unknown or gone. */
-export function toMatchDetail(m: MatchDetailRow, people: MatchPeople) {
+/**
+ * `officialBy` / `amendedBy` are staff display names behind plain id columns (so `resolveMatchPeople` looks them up); null when unknown or gone.
+ * `tie` is the line-ups, rosters and rubbers of a team tie (`loadTieView`), null for other matches.
+ */
+export function toMatchDetail(m: MatchDetailRow, people: MatchPeople, tie: TieView | null = null) {
   return {
     ...toMatchResultItem(m, people),
     games: m.games,
@@ -86,5 +93,6 @@ export function toMatchDetail(m: MatchDetailRow, people: MatchPeople) {
     officialBy: people.officialBy,
     amendedAt: m.amendedAt?.toISOString() ?? null,
     amendedBy: people.amendedBy,
+    tie,
   };
 }

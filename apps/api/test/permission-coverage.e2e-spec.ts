@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PUBLIC_ACCOUNT_SEGMENT, PUBLIC_AUTH_SEGMENT } from '@kamito/shared';
 import { SsrInternalGuard } from '../src/common/guards/ssr-internal.guard.js';
 import { IS_PUBLIC, REQUIRED_PERMISSION, REQUIRES_SESSION } from '../src/modules/access-control/access-decorators.js';
+import { AdminMatchResultsController } from '../src/modules/match-results/admin-match-results.controller.js';
 import { AdminPlayerClaimsController } from '../src/modules/online-registration-admin/claims/admin-player-claims.controller.js';
 import { PublicSessionGuard } from '../src/modules/public-auth/public-session.guard.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
@@ -121,6 +122,13 @@ describe('permission coverage', () => {
     await kit.get('/api/v1/admin/officials', cookie).expect(200);
     await kit.write('put', '/api/v1/admin/matches/00000000-0000-4000-8000-000000000000/umpire', cookie, { userId: null }).expect(403);
     await kit.write('put', '/api/v1/admin/events/e/sessions/s/tables/t/umpire', cookie, { userId: null }).expect(403);
+  });
+
+  it('tie line-up and rubber routes need matches.update; UMPIRE scope and the amend right are checked by the service', async () => {
+    const permissionOf = (name: string) => Reflect.getMetadata(REQUIRED_PERMISSION, (AdminMatchResultsController.prototype as unknown as Record<string, object>)[name]!);
+    expect([permissionOf('saveLineup'), permissionOf('saveRubber')]).toEqual([{ resource: 'matches', action: 'update' }, { resource: 'matches', action: 'update' }]);
+    const cookie = await kit.signIn(await kit.createUser({ role: 'RESULTS_OPERATOR' }));
+    await kit.write('put', '/api/v1/admin/matches/00000000-0000-4000-8000-000000000000/lineup', cookie, { side: 1, slots: {}, expectedVersion: 0 }).expect(404);
   });
 
   it('every /admin route is gated by a permission, not only by a session', () => {

@@ -11,6 +11,7 @@ import { assertMayWrite, type MatchActor } from './match-write-scope.js';
 import { assertReady, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
+import { assertNotTie } from './tie-guards.js';
 
 @Injectable()
 export class MatchProgressService {
@@ -25,6 +26,7 @@ export class MatchProgressService {
     return this.runner.run('match.unStart', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, expectedVersion);
       await assertMayWrite(tx, m, actor);
+      assertNotTie(m);
       if (m.status !== 'LIVE') throw matchStateInvalid('Chỉ hủy bắt đầu được trận đang đấu');
       await tx.game.deleteMany({ where: { matchId } });
       await tx.match.update({ where: { id: m.id }, data: { status: 'SCHEDULED', startedAt: null, version: { increment: 1 } } });
@@ -40,6 +42,7 @@ export class MatchProgressService {
     return this.runner.run('match.saveProgress', matchId, async (tx) => {
       const m = await loadMatchLocked(tx, this.standings, matchId, body.expectedVersion);
       await assertMayWrite(tx, m, actor);
+      assertNotTie(m);
       // The first saved game starts a scheduled match; an empty save never does.
       const autoStart = m.status === 'SCHEDULED' && body.games.length > 0;
       if (m.status !== 'LIVE' && !autoStart) throw matchStateInvalid('Chỉ lưu tạm được trận đang đấu');

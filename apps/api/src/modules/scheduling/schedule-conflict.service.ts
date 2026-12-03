@@ -7,7 +7,7 @@ import { DURATION_SELECT, matchDurationMinutes } from './match-duration.js';
 import { computeScheduleConflicts, type ConflictSideInput, type ScheduleConflict } from './schedule-conflict.js';
 
 const PLAYER = { select: { id: true, fullName: true } } as const;
-const SIDE = { select: { competitor: { select: { player: PLAYER, pair: { select: { playerA: PLAYER, playerB: PLAYER } } } } } } as const;
+const SIDE = { select: { competitor: { select: { player: PLAYER, pair: { select: { playerA: PLAYER, playerB: PLAYER } }, team: { select: { members: { select: { player: PLAYER } } } } } } } } as const;
 
 const SCHEDULED_MATCH_SELECT = {
   id: true,
@@ -24,7 +24,8 @@ type ScheduledRow = Prisma.MatchGetPayload<{ select: typeof SCHEDULED_MATCH_SELE
 function toInput(m: ScheduledRow): ConflictSideInput {
   const players = [m.side1Entry, m.side2Entry].flatMap((entry) => {
     const c = entry?.competitor;
-    return c?.player ? [c.player] : c?.pair ? [c.pair.playerA, c.pair.playerB] : [];
+    // A team side counts its whole roster.
+    return c?.team ? c.team.members.map((m) => m.player) : c?.player ? [c.player] : c?.pair ? [c.pair.playerA, c.pair.playerB] : [];
   });
   return {
     matchId: m.id,

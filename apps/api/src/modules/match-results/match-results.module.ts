@@ -8,10 +8,12 @@ import { MatchProgressService } from './match-progress.service.js';
 import { MatchReopenService } from './match-reopen.service.js';
 import { MatchResultService } from './match-result.service.js';
 import { MatchWriteRunner } from './match-write-runner.js';
+import { TieLineupService } from './tie-lineup.service.js';
+import { TieRubberService } from './tie-rubber.service.js';
 
 @Module({
   imports: [MatchesModule, GroupsModule, RankingJobsModule],
   controllers: [AdminMatchResultsController],
-  providers: [MatchWriteRunner, MatchResultService, MatchProgressService, MatchAmendService, MatchReopenService],
+  providers: [MatchWriteRunner, MatchResultService, MatchProgressService, MatchAmendService, MatchReopenService, TieLineupService, TieRubberService],
 })
 export class MatchResultsModule {}

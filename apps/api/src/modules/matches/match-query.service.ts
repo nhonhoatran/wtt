@@ -10,6 +10,7 @@ import { matchNotFound } from '../match-results/match-result-errors.js';
 import { MATCH_DETAIL_INCLUDE, MATCH_RESULT_INCLUDE, toMatchDetail, toMatchResultItem, type MatchResultRow } from './match-result-view.js';
 import { resolveMatchPeople } from './match-people.js';
 import { MATCH_VIEW_INCLUDE, toMatchView } from './match-view.js';
+import { loadTieView } from './tie-view.js';
 
 const STATUSES = ['SCHEDULED', 'LIVE', 'OFFICIAL'];
 
@@ -127,6 +128,6 @@ export class MatchQueryService {
     const row = await client.match.findUnique({ where: { id }, include: MATCH_DETAIL_INCLUDE });
     if (!row) throw matchNotFound();
     const people = await resolveMatchPeople(client, [row], { names: true });
-    return toMatchDetail(row, people.get(row.id)!);
+    return toMatchDetail(row, people.get(row.id)!, await loadTieView(client, row));
   }
 }

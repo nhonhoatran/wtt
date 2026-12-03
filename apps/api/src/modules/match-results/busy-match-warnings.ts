@@ -7,13 +7,21 @@ type Tx = Prisma.TransactionClient;
 export const PLAYER_BUSY = 'PLAYER_BUSY';
 export const TABLE_BUSY = 'TABLE_BUSY';
 
-const SIDE_PLAYERS = { select: { competitor: { select: { playerId: true, pair: { select: { playerAId: true, playerBId: true } } } } } } as const;
-type SideRow = { competitor: { playerId: string | null; pair: { playerAId: string; playerBId: string } | null } } | null;
+const SIDE_PLAYERS = {
+  select: { competitor: { select: { playerId: true, pair: { select: { playerAId: true, playerBId: true } }, team: { select: { members: { select: { playerId: true } } } } } } },
+} as const;
+type SideRow = Prisma.EntryGetPayload<typeof SIDE_PLAYERS> | null;
 
+/** A team side counts its whole roster: who plays which rubber is not known in advance. */
 const playerIds = (sides: SideRow[]): string[] =>
-  sides.flatMap((s) => (s ? (s.competitor.pair ? [s.competitor.pair.playerAId, s.competitor.pair.playerBId] : s.competitor.playerId ? [s.competitor.playerId] : []) : []));
+  sides.flatMap((s) => {
+    const c = s?.competitor;
+    if (!c) return [];
+    if (c.team) return c.team.members.map((member) => member.playerId);
+    return c.pair ? [c.pair.playerAId, c.pair.playerBId] : c.playerId ? [c.playerId] : [];
+  });
 
-/** Non-blocking hints for a match that is going LIVE: a player already LIVE in the event, or a table that already has a LIVE match. Codes only. */
+/** Non-blocking hints for a match (or a tie's rubber) that is going LIVE: a player already LIVE in the event, or a table that already has a LIVE match. Codes only. */
 export async function busyMatchWarnings(tx: Tx, m: Pick<MatchDetailRow, 'id' | 'eventId' | 'tableId' | 'side1Entry' | 'side2Entry'>): Promise<string[]> {
   const live = await tx.match.findMany({
     where: { eventId: m.eventId, status: 'LIVE', id: { not: m.id } },

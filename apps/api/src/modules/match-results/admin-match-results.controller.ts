@@ -1,5 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
+import { saveLineupBody, saveRubberBody } from '@kamito/shared';
 import { parseBody } from '../../common/validation/parse-body.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
 import { RequireStepUp } from '../auth/auth-decorators.js';
@@ -10,6 +11,8 @@ import { MatchReopenService } from './match-reopen.service.js';
 import { MatchResultService } from './match-result.service.js';
 import { amendScoresBody, confirmMatchBody, reopenMatchBody, saveProgressBody, versionedMatchBody } from './match-result-dtos.js';
 import type { MatchActor } from './match-write-scope.js';
+import { TieLineupService } from './tie-lineup.service.js';
+import { TieRubberService } from './tie-rubber.service.js';
 
 const actorOf = (req: Request): MatchActor => {
   const { id, role } = requireAuthContext(req).user;
@@ -23,7 +26,23 @@ export class AdminMatchResultsController {
     private readonly progress: MatchProgressService,
     private readonly amendments: MatchAmendService,
     private readonly reopens: MatchReopenService,
+    private readonly lineups: TieLineupService,
+    private readonly rubbers: TieRubberService,
   ) {}
+
+  /** Team tie: one side's line-up (W7). */
+  @Put(':id/lineup')
+  @RequirePermission('matches', 'update')
+  saveLineup(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.lineups.save(id, parseBody(saveLineupBody, body), actorOf(req));
+  }
+
+  /** Team tie: save or confirm rubber `number` (1-based); re-confirming an official rubber needs matches.amend. */
+  @Put(':id/rubbers/:number')
+  @RequirePermission('matches', 'update')
+  saveRubber(@Param('id') id: string, @Param('number') number: string, @Body() body: unknown, @Req() req: Request) {
+    return this.rubbers.save(id, Number(number), parseBody(saveRubberBody, body), actorOf(req));
+  }
 
   @Post(':id/start')
   @HttpCode(200)
