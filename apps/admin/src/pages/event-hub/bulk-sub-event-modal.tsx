@@ -6,7 +6,7 @@ import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useCatalogRows, useCatalogSelect } from '../../resources/events/use-catalog-options';
 import { SubEventFormatFields } from './sub-event-format-fields';
 import { SubEventRankingField } from './sub-event-ranking-field';
-import { DEFAULT_SUB_EVENT_FORMAT, feeInputFormatter, feeInputParser, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
+import { DEFAULT_SUB_EVENT_FORMAT, feeExtraText, feeInputFormatter, feeInputParser, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
 import type { RankingListTarget } from './use-ranking-list-options';
 
 const DISCIPLINE_COLUMN_MIN_WIDTH = 180;
@@ -24,6 +24,7 @@ interface BulkValues {
   groupScoringRuleId?: string;
   rankingListId?: string;
   entryFeeVnd?: number | null;
+  teamFormat?: SubEventRecord['teamFormat'];
 }
 
 export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSubEventModalProps) {
@@ -57,6 +58,9 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
     });
   }, [items, disciplines.data]);
   const sharedKind = rankingTargets.length > 0 && new Set(rankingTargets.map((target) => target.kind)).size === 1;
+  // Only team disciplines picked: ask for the tie format, no ranking list (the API refuses a mix of team and other kinds).
+  const team = sharedKind && rankingTargets[0]!.kind === 'TEAM';
+  const mixedTeam = !sharedKind && rankingTargets.some((target) => target.kind === 'TEAM');
 
   const allIds = (disciplines.data ?? []).map((row) => row.id);
   const allPicked = allIds.length > 0 && pickedDisciplines.length === allIds.length;
@@ -69,7 +73,9 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
   };
 
   const submit = async () => {
-    const defaults = form.getFieldsValue();
+    // Runs the field rules first (the team tie format is required) so a missing value is marked on its field.
+    const defaults = await form.validateFields().catch(() => null);
+    if (!defaults) return;
     setSaving(true);
     setProblems([]);
     try {
@@ -81,7 +87,8 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
             format: defaults.format,
             matchFormatId: defaults.matchFormatId,
             groupScoringRuleId: defaults.format === 'GROUP_KNOCKOUT' ? defaults.groupScoringRuleId : undefined,
-            rankingListId: sharedKind ? defaults.rankingListId : undefined,
+            rankingListId: sharedKind && !team ? defaults.rankingListId : undefined,
+            teamFormat: team ? defaults.teamFormat : undefined,
             entryFeeVnd: defaults.entryFeeVnd ?? 0,
           },
         },
@@ -107,7 +114,7 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
       onOk={submit}
       okText={`Tạo ${items.length} nội dung`}
       cancelText="Hủy"
-      okButtonProps={{ disabled: items.length === 0, loading: saving }}
+      okButtonProps={{ disabled: items.length === 0 || mixedTeam, loading: saving }}
       afterClose={reset}
       width={640}
       destroyOnHidden
@@ -143,9 +150,13 @@ export function BulkSubEventModal({ eventId, open, onClose, onCreated }: BulkSub
           />
         </div>
         <Form form={form} layout="vertical" initialValues={{ format: DEFAULT_SUB_EVENT_FORMAT, entryFeeVnd: 0 }}>
-          <SubEventFormatFields form={form} />
-          <SubEventRankingField form={form} targets={rankingTargets} autoFill />
-          <Form.Item name="entryFeeVnd" label="Lệ phí mặc định" extra="Mỗi VĐV với nội dung đơn, mỗi cặp với nội dung đôi. Để 0 nếu miễn phí.">
+          <SubEventFormatFields form={form} team={team} />
+          {mixedTeam ? (
+            <Typography.Text type="secondary">Nội dung đồng đội cần tạo riêng, không chọn chung với nội dung đơn hoặc đôi.</Typography.Text>
+          ) : (
+            !team && <SubEventRankingField form={form} targets={rankingTargets} autoFill />
+          )}
+          <Form.Item name="entryFeeVnd" label="Lệ phí mặc định" extra={feeExtraText(team)}>
             <InputNumber min={0} max={ENTRY_FEE_MAX_VND} precision={0} suffix="đ" formatter={feeInputFormatter} parser={feeInputParser} style={{ width: '100%' }} />
           </Form.Item>
         </Form>

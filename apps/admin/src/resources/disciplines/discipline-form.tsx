@@ -1,6 +1,9 @@
 import { Form, Input, InputNumber, Select } from 'antd';
 import { CatalogCreatePage, CatalogEditPage, IsActiveField } from '../catalog-common/catalog-form-pages';
 import { ColorHexField } from '../catalog-common/color-hex-field';
+import { COMPETITOR_KIND_OPTIONS, GENDER_RULE_OPTIONS, type CompetitorKind, type GenderRule } from './discipline-labels';
+
+export { COMPETITOR_KIND_LABELS, COMPETITOR_KIND_OPTIONS, GENDER_RULE_LABELS, GENDER_RULE_OPTIONS } from './discipline-labels';
 
 export interface DisciplineRecord {
   id: string;
@@ -8,22 +11,11 @@ export interface DisciplineRecord {
   name: string;
   nameEn: string | null;
   colorHex: string | null;
-  competitorKind: 'SINGLES' | 'DOUBLES';
-  genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
+  competitorKind: CompetitorKind;
+  genderRule: GenderRule;
   order: number;
   isActive: boolean;
 }
-
-export const COMPETITOR_KIND_LABELS: Record<DisciplineRecord['competitorKind'], string> = { SINGLES: 'Đơn', DOUBLES: 'Đôi' };
-export const GENDER_RULE_LABELS: Record<DisciplineRecord['genderRule'], string> = {
-  MEN: 'Nam',
-  WOMEN: 'Nữ',
-  MIXED: 'Nam nữ phối hợp',
-  OPEN: 'Không phân biệt',
-};
-const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
-export const COMPETITOR_KIND_OPTIONS = toOptions(COMPETITOR_KIND_LABELS);
-export const GENDER_RULE_OPTIONS = toOptions(GENDER_RULE_LABELS);
 
 function DisciplineFields() {
   return (
@@ -40,7 +32,7 @@ function DisciplineFields() {
       <Form.Item name="colorHex" label="Màu trên lịch thi đấu" extra="Bỏ trống để dùng viền trung tính. Mã và tên nội dung vẫn luôn hiển thị.">
         <ColorHexField allowClear />
       </Form.Item>
-      <Form.Item name="competitorKind" label="Đơn hay đôi" rules={[{ required: true, message: 'Chọn đơn hoặc đôi' }]}>
+      <Form.Item name="competitorKind" label="Đơn, đôi hay đồng đội" rules={[{ required: true, message: 'Chọn đơn, đôi hoặc đồng đội' }]}>
         <Select options={COMPETITOR_KIND_OPTIONS} placeholder="Chọn" />
       </Form.Item>
       <Form.Item name="genderRule" label="Giới tính" rules={[{ required: true, message: 'Chọn quy định giới tính' }]}>

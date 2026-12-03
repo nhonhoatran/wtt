@@ -1,4 +1,5 @@
-import { formatVnd } from '@kamito/shared';
+import { formatVnd, TEAM_TIE_FORMAT_CODES, TEAM_TIE_FORMATS, type TeamTieFormatCode } from '@kamito/shared';
+import type { CompetitorKind } from '../../resources/disciplines/discipline-labels.ts';
 
 export type SubEventFormat = 'KNOCKOUT' | 'GROUP_KNOCKOUT';
 
@@ -16,7 +17,9 @@ export interface SubEventRecord {
   matchFormatId: string;
   groupScoringRuleId: string | null;
   rankingListId: string | null;
-  discipline: { id: string; code: string; name: string; competitorKind: 'SINGLES' | 'DOUBLES'; genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN' };
+  /** Tie preset of a TEAM sub-event; null for singles and doubles. */
+  teamFormat?: TeamTieFormatCode | null;
+  discipline: { id: string; code: string; name: string; competitorKind: CompetitorKind; genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN' };
   category: { id: string; code: string; name: string } | null;
   matchFormat: { id: string; name: string; bestOf: number; pointsPerGame: number; winBy: number };
   groupScoringRule: { id: string; name: string } | null;
@@ -34,8 +37,12 @@ export const SUB_EVENT_FORMAT_OPTIONS = (Object.keys(SUB_EVENT_FORMAT_LABELS) as
 /** Pre-selected when the form opens; the user can change it. */
 export const DEFAULT_SUB_EVENT_FORMAT: SubEventFormat = 'KNOCKOUT';
 
+/** Team tie presets as the sub-event form offers them; each label names the rubbers and their order. */
+export const TEAM_FORMAT_OPTIONS = TEAM_TIE_FORMAT_CODES.map((code) => ({ value: code, label: TEAM_TIE_FORMATS[code].label }));
+
 /** Lines under "Thể thức" in the list, in the order the edit form asks for them. */
-export const subEventFormatNotes = (row: Pick<SubEventRecord, 'hasQualifying'> & Partial<Pick<SubEventRecord, 'hasThirdPlaceMatch'>>): string[] => [
+export const subEventFormatNotes = (row: Pick<SubEventRecord, 'hasQualifying'> & Partial<Pick<SubEventRecord, 'hasThirdPlaceMatch' | 'teamFormat'>>): string[] => [
+  ...(row.teamFormat ? [TEAM_TIE_FORMATS[row.teamFormat].short] : []),
   ...(row.hasQualifying ? ['Có vòng loại'] : []),
   ...(row.hasThirdPlaceMatch ? ['Có tranh hạng Ba'] : []),
 ];
@@ -48,8 +55,14 @@ export const subEventsKey = (eventId: string) => ['admin-sub-events', eventId];
 export const matchFormatSummary = (format: Pick<SubEventRecord['matchFormat'], 'bestOf' | 'pointsPerGame' | 'winBy'>) =>
   `${format.bestOf} ván, ván ${format.pointsPerGame} điểm, cách biệt ${format.winBy}`;
 
-/** Unit next to an entry count: players for singles, pairs for doubles. */
-export const entryUnit = (kind: SubEventRecord['discipline']['competitorKind']) => (kind === 'DOUBLES' ? 'cặp' : 'VĐV');
+/** Unit next to an entry count: players for singles, pairs for doubles, teams for team events. */
+export const ENTRY_UNIT_LABELS: Record<CompetitorKind, string> = { SINGLES: 'VĐV', DOUBLES: 'cặp', TEAM: 'đội' };
+/** Title of the entry name column (entries table, standings). */
+export const ENTRY_NAME_TITLES: Record<CompetitorKind, string> = { SINGLES: 'VĐV', DOUBLES: 'Cặp', TEAM: 'Đội' };
+
+/** Hint under the fee field; the team unit is named only where it applies. */
+export const feeExtraText = (team: boolean) =>
+  `Mỗi VĐV với nội dung đơn, mỗi cặp với nội dung đôi${team ? ', mỗi đội với nội dung đồng đội' : ''}. Để 0 nếu miễn phí.`;
 
 export const SUB_EVENT_RULES_LOCKED_TEXT = 'Nội dung đã có bốc thăm nên không đổi được thể thức. Muốn đổi thể thức trận cho một vòng loại trực tiếp, chọn ở tab Bốc thăm.';
 const SUB_EVENT_DRAFT_HINT = ' Bấm “Xóa bản nháp” ở tab Bốc thăm rồi đổi thể thức.';

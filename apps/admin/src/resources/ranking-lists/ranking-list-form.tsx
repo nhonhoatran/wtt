@@ -1,6 +1,6 @@
 import { App, Form, Input, InputNumber, Radio, Select, Switch } from 'antd';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
-import { COMPETITOR_KIND_OPTIONS, GENDER_RULE_OPTIONS } from '../../pages/ranking/ranking-labels';
+import { RANKING_KIND_OPTIONS, GENDER_RULE_OPTIONS, type RankingKind } from '../../pages/ranking/ranking-labels';
 import { CatalogCreatePage, CatalogEditPage, IsActiveField } from '../catalog-common/catalog-form-pages';
 import { useCatalogSelect } from '../events/use-catalog-options';
 
@@ -9,7 +9,7 @@ export interface RankingListRecord {
   code: string;
   name: string;
   nameEn: string | null;
-  competitorKind: 'SINGLES' | 'DOUBLES';
+  competitorKind: RankingKind;
   genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
   categoryId: string | null;
   category: { id: string; code: string; name: string } | null;
@@ -36,7 +36,7 @@ function RankingListFields({ editing, categoryId }: { editing: boolean; category
         <Input />
       </Form.Item>
       <Form.Item name="competitorKind" label="Đơn / đôi" rules={[{ required: true, message: 'Chọn đơn hoặc đôi' }]}>
-        <Radio.Group options={COMPETITOR_KIND_OPTIONS} />
+        <Radio.Group options={RANKING_KIND_OPTIONS} />
       </Form.Item>
       <Form.Item name="genderRule" label="Giới tính" rules={[{ required: true, message: 'Chọn quy định giới tính' }]}>
         <Select options={GENDER_RULE_OPTIONS} placeholder="Chọn" />

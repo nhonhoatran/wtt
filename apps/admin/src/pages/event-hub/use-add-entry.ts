@@ -50,17 +50,25 @@ export function useAddEntry(subEventId: string, onAdded: () => Promise<unknown>)
 
   const addWithReason = (overrideReason: string) => (last.current ? send({ ...last.current, overrideReason }) : Promise.resolve(false));
 
-  const createPlayer = async (fullName: string, gender: Gender): Promise<PlayerLookupItem | null> => {
-    try {
-      const res = await apiFetch<{ data: PlayerLookupItem }>('/admin/players', { method: 'POST', body: { fullName, gender } });
-      message.success(`Đã tạo VĐV ${res.data.code} – ${res.data.fullName}`);
-      return res.data;
-    } catch (error) {
-      const text = error instanceof ApiError ? (Object.values(error.errors ?? {})[0] ?? error.message) : 'Không tạo được VĐV';
-      setFeedback({ messages: [text], overridable: false });
-      return null;
-    }
-  };
+  const createPlayer = (fullName: string, gender: Gender) => createLookupPlayer(message, fullName, gender, setFeedback);
 
   return { add, addWithReason, createPlayer, feedback, clearFeedback: () => setFeedback(null), saving };
+}
+
+/** Creates a player from the name typed in a lookup ("Tạo VĐV mới"); a refusal becomes feedback under the lookup. */
+export async function createLookupPlayer(
+  message: ReturnType<typeof App.useApp>['message'],
+  fullName: string,
+  gender: Gender,
+  setFeedback: (feedback: AddEntryFeedback) => void,
+): Promise<PlayerLookupItem | null> {
+  try {
+    const res = await apiFetch<{ data: PlayerLookupItem }>('/admin/players', { method: 'POST', body: { fullName, gender } });
+    message.success(`Đã tạo VĐV ${res.data.code} – ${res.data.fullName}`);
+    return res.data;
+  } catch (error) {
+    const text = error instanceof ApiError ? (Object.values(error.errors ?? {})[0] ?? error.message) : 'Không tạo được VĐV';
+    setFeedback({ messages: [text], overridable: false });
+    return null;
+  }
 }

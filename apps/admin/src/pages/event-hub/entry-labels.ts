@@ -1,4 +1,4 @@
-import { QUOTA_EXPORT_LABELS } from '@kamito/shared';
+import { QUOTA_EXPORT_LABELS, type TeamView } from '@kamito/shared';
 import type { Gender } from '../../resources/players/player-labels';
 import type { SubEventRecord } from './sub-event-labels';
 
@@ -8,7 +8,7 @@ export type QuotaType = 'DIRECT' | 'WILDCARD' | 'QUALIFIER';
 export type GenderRule = 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
 
 export interface EntrySubEvent extends SubEventRecord {
-  discipline: SubEventRecord['discipline'] & { competitorKind: 'SINGLES' | 'DOUBLES'; genderRule: GenderRule };
+  discipline: SubEventRecord['discipline'] & { genderRule: GenderRule };
 }
 
 export interface EntryPlayer {
@@ -32,7 +32,9 @@ export interface EntryRecord {
   rankingAtEntry: number | null;
   pointsAtEntry: number | null;
   createdAt: string;
-  competitor: { id: string; type: 'PLAYER' | 'PAIR'; displayName: string; players: EntryPlayer[] };
+  /** TEAM: displayName is the team name and players its members. */
+  competitor: { id: string; type: 'PLAYER' | 'PAIR' | 'TEAM'; displayName: string; players: EntryPlayer[] };
+  team: TeamView | null;
 }
 
 export interface EntryCount {
@@ -65,6 +67,18 @@ export const SESSION_QUERY_PARAM = 'session';
 export const SIDE_MENU_WIDTH = 260;
 
 export const isDoubles = (subEvent: EntrySubEvent) => subEvent.discipline.competitorKind === 'DOUBLES';
+export const isTeam = (subEvent: Pick<EntrySubEvent, 'discipline'>) => subEvent.discipline.competitorKind === 'TEAM';
+
+/** Team name/club inputs (add panel, rename): the API's 120-character limit and the add form's field widths. */
+export const TEAM_TEXT_MAX = 120;
+export const TEAM_NAME_INPUT_WIDTH = 340;
+export const TEAM_CLUB_INPUT_WIDTH = 220;
+
+/** Secondary line of a team row: roster size, then the captain when there is one. */
+export function teamRosterLine(team: TeamView): string {
+  const captain = team.members.find((member) => member.isCaptain);
+  return [`${team.members.length} VĐV`, captain && `Đội trưởng ${captain.fullName}`].filter(Boolean).join(' · ');
+}
 
 /** Lookup pre-filter: MEN → MALE, WOMEN → FEMALE; mixed and open sub-events search everyone. */
 export function genderForRule(rule: GenderRule): Gender | undefined {

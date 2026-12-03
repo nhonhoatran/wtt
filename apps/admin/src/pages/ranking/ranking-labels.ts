@@ -1,4 +1,11 @@
-export { COMPETITOR_KIND_LABELS, COMPETITOR_KIND_OPTIONS, GENDER_RULE_LABELS, GENDER_RULE_OPTIONS } from '../../resources/disciplines/discipline-form';
+import { toOptions } from '../../resources/disciplines/discipline-labels.ts';
+import type { CompetitorKind as RankingKind } from './ranking-rules-state.ts';
+
+export { GENDER_RULE_LABELS, GENDER_RULE_OPTIONS } from '../../resources/disciplines/discipline-labels.ts';
+/** Ranking lists and rules exist for singles and doubles only; team sub-events take no ranking points. */
+export type { RankingKind };
+export const RANKING_KIND_LABELS: Record<RankingKind, string> = { SINGLES: 'Đơn', DOUBLES: 'Đôi' };
+export const RANKING_KIND_OPTIONS = toOptions(RANKING_KIND_LABELS);
 
 export type PointsSource = 'AUTO' | 'MANUAL';
 export type SnapshotStatus = 'DRAFT' | 'PUBLISHED';

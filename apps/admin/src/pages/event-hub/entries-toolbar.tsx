@@ -6,13 +6,15 @@ interface EntriesToolbarProps {
   eventId: string;
   subEventId: string;
   canCreate: boolean;
+  /** Toggle label of the add panel: "Thêm VĐV", or "Thêm đội" for a team sub-event. */
+  addLabel: string;
   addOpen: boolean;
   importOpen: boolean;
   onToggleAdd: () => void;
   onToggleImport: () => void;
 }
 
-export function EntriesToolbar({ eventId, subEventId, canCreate, addOpen, importOpen, onToggleAdd, onToggleImport }: EntriesToolbarProps) {
+export function EntriesToolbar({ eventId, subEventId, canCreate, addLabel, addOpen, importOpen, onToggleAdd, onToggleImport }: EntriesToolbarProps) {
   const templateHref = apiUrl(`/admin/imports/template?eventId=${encodeURIComponent(eventId)}`);
   const exportHref = apiUrl(`/admin/exports/entries?${new URLSearchParams({ eventId, subEventId })}`);
   return (
@@ -29,7 +31,7 @@ export function EntriesToolbar({ eventId, subEventId, canCreate, addOpen, import
             Nhập từ Excel
           </Button>
           <Button type={addOpen ? 'default' : 'primary'} icon={<PlusOutlined />} aria-expanded={addOpen} onClick={onToggleAdd}>
-            Thêm VĐV
+            {addLabel}
           </Button>
         </>
       )}

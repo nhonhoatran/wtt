@@ -9,7 +9,7 @@ import { drawsOverviewKey, overallDrawState } from './draw-labels';
 import type { DrawRef } from './draw-types';
 import { SubEventFormatFields } from './sub-event-format-fields';
 import { SubEventRankingField } from './sub-event-ranking-field';
-import { feeInputFormatter, feeInputParser, subEventRulesLockedText, subEventTitle, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
+import { feeExtraText, feeInputFormatter, feeInputParser, subEventRulesLockedText, subEventTitle, type SubEventFormat, type SubEventRecord } from './sub-event-labels';
 
 interface SubEventEditModalProps {
   eventId: string;
@@ -32,6 +32,7 @@ interface EditValues {
   maxEntries?: number | null;
   entryFeeVnd?: number | null;
   rankingListId?: string | null;
+  teamFormat?: SubEventRecord['teamFormat'];
 }
 
 export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onClose, onSaved }: SubEventEditModalProps) {
@@ -39,6 +40,8 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
   const readOnly = Boolean(drawsLoading) || locked;
   // The 3P switch is read when the main draw is generated, so only a main draw freezes it (a group draw does not).
   const mainDrawExists = draws?.some((draw) => draw.kind === 'MAIN') ?? false;
+  // Team sub-events take a tie format and no ranking list or qualifying round (the API refuses both).
+  const team = subEvent?.discipline.competitorKind === 'TEAM';
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [form] = Form.useForm<EditValues>();
@@ -46,7 +49,7 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
 
   // A draw can appear while the modal is open; drop edits to rule fields that are now frozen.
   useEffect(() => {
-    if (locked) form.resetFields(['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying']);
+    if (locked) form.resetFields(['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying', 'teamFormat']);
   }, [form, locked]);
   useEffect(() => {
     if (mainDrawExists) form.resetFields(['hasThirdPlaceMatch']);
@@ -104,21 +107,25 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
           <Form.Item name="name" label="Tên hiển thị" extra="Để trống thì dùng tên theo nội dung và nhóm tuổi / trình độ.">
             <Input maxLength={200} />
           </Form.Item>
-          <SubEventFormatFields form={form} disabled={readOnly} />
-          <SubEventRankingField
-            form={form}
-            targets={[{ kind: subEvent.discipline.competitorKind, genderRule: subEvent.discipline.genderRule, categoryId: subEvent.category?.id ?? null }]}
-            current={subEvent.rankingList}
-          />
+          <SubEventFormatFields form={form} disabled={readOnly} team={team} />
+          {!team && (
+            <SubEventRankingField
+              form={form}
+              targets={[{ kind: subEvent.discipline.competitorKind, genderRule: subEvent.discipline.genderRule, categoryId: subEvent.category?.id ?? null }]}
+              current={subEvent.rankingList}
+            />
+          )}
           <Form.Item name="maxEntries" label="Số lượng tối đa" extra="Để trống nếu không giới hạn.">
             <InputNumber min={1} precision={0} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="entryFeeVnd" label="Lệ phí" extra="Mỗi VĐV với nội dung đơn, mỗi cặp với nội dung đôi. Để 0 nếu miễn phí.">
+          <Form.Item name="entryFeeVnd" label="Lệ phí" extra={feeExtraText(team)}>
             <InputNumber min={0} max={ENTRY_FEE_MAX_VND} precision={0} suffix="đ" formatter={feeInputFormatter} parser={feeInputParser} style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="hasQualifying" label="Có vòng loại" valuePropName="checked">
-            <Switch disabled={readOnly} />
-          </Form.Item>
+          {!team && (
+            <Form.Item name="hasQualifying" label="Có vòng loại" valuePropName="checked">
+              <Switch disabled={readOnly} />
+            </Form.Item>
+          )}
           <Form.Item name="hasThirdPlaceMatch" label="Có trận tranh hạng Ba" valuePropName="checked" extra={mainDrawExists ? 'Đã khóa vì nội dung đã có nhánh chính.' : 'Khóa khi nội dung đã có nhánh chính.'}>
             <Switch disabled={Boolean(drawsLoading) || mainDrawExists} />
           </Form.Item>

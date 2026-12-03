@@ -51,6 +51,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'match.forceReopen': 'Mở lại trận (bắt buộc)',
   'match.umpire.set': 'Phân trọng tài trận',
   'match.resetByReopen': 'Trận bị đặt lại do mở lại',
+  'match.lineup.save': 'Lưu thứ tự thi đấu',
+  'match.rubber.save': 'Lưu tỷ số trận con',
+  'match.rubber.confirm': 'Chốt trận con',
+  'team.update': 'Sửa thông tin đội',
+  'team.member.add': 'Thêm VĐV vào đội',
+  'team.member.remove': 'Bỏ VĐV khỏi đội',
+  'team.captain.set': 'Đổi đội trưởng',
   'import.create': 'Tải file Excel lên',
   'import.commit.request': 'Xác nhận nhập Excel',
   'import.revalidate': 'Kiểm tra lại file Excel',
@@ -104,6 +111,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   Draw: 'Bốc thăm',
   Entry: 'Đăng ký thi đấu',
   Player: 'Vận động viên',
+  Team: 'Đội',
 };
 
 /** Who did it: staff name, system, or a public visitor (id prefix only; no personal data in the log). */

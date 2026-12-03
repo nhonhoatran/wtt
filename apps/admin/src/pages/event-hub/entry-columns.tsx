@@ -4,8 +4,9 @@ import { Button, Flex, Space, Tag, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Link } from 'react-router';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
-import { ENTRY_STAGE_LABELS, ENTRY_STATUS_LABELS, QUOTA_LABELS, type EntryRecord, type EntrySubEvent } from './entry-labels';
+import { ENTRY_STAGE_LABELS, ENTRY_STATUS_LABELS, isTeam, QUOTA_LABELS, teamRosterLine, type EntryRecord, type EntrySubEvent } from './entry-labels';
 import { EntrySeedCell } from './entry-seed-cell';
+import { ENTRY_NAME_TITLES } from './sub-event-labels';
 
 interface EntryColumnsOptions {
   subEvent: EntrySubEvent;
@@ -14,12 +15,36 @@ interface EntryColumnsOptions {
   registerSeedInput: (entryId: string, element: HTMLInputElement | null) => void;
   moveSeedFocus: (entry: EntryRecord, backwards: boolean) => boolean;
   setStatus: (entry: EntryRecord, status: EntryRecord['status']) => Promise<void>;
+  /** Opens the roster dialog of a team entry. */
+  onRoster: (entry: EntryRecord) => void;
   onError: (error: unknown) => void;
 }
 
 const dim = (entry: EntryRecord) => (entry.status === 'WITHDRAWN' ? { color: 'inherit' } : undefined);
 
-export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, moveSeedFocus, setStatus, onError }: EntryColumnsOptions): ColumnsType<EntryRecord> {
+const playersCell = (entry: EntryRecord) => (
+  <Flex vertical>
+    {entry.competitor.players.map((player) => (
+      <span key={player.id}>
+        <Link to={`/players/${player.id}/edit`} style={dim(entry)}>
+          {player.fullName}
+        </Link>{' '}
+        <Typography.Text type="secondary">{[player.code, player.birthYear].filter(Boolean).join(' · ')}</Typography.Text>
+      </span>
+    ))}
+  </Flex>
+);
+
+/** Team row: the team name, then its roster size and captain on one secondary line. */
+const teamCell = (entry: EntryRecord) => (
+  <Flex vertical>
+    <span>{entry.competitor.displayName}</span>
+    {entry.team && <Typography.Text type="secondary">{teamRosterLine(entry.team)}</Typography.Text>}
+  </Flex>
+);
+
+export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, moveSeedFocus, setStatus, onRoster, onError }: EntryColumnsOptions): ColumnsType<EntryRecord> {
+  const team = isTeam(subEvent);
   const columns: ColumnsType<EntryRecord> = [
     {
       key: 'seed',
@@ -37,35 +62,28 @@ export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, 
     {
       key: 'displayName',
       dataIndex: ['competitor', 'displayName'],
-      title: subEvent.discipline.competitorKind === 'DOUBLES' ? 'Cặp' : 'VĐV',
+      title: ENTRY_NAME_TITLES[subEvent.discipline.competitorKind],
       sorter: true,
       defaultSortOrder: getDefaultSortOrder('displayName', sorters),
-      render: (_, entry) => (
-        <Flex vertical>
-          {entry.competitor.players.map((player) => (
-            <span key={player.id}>
-              <Link to={`/players/${player.id}/edit`} style={dim(entry)}>
-                {player.fullName}
-              </Link>{' '}
-              <Typography.Text type="secondary">{[player.code, player.birthYear].filter(Boolean).join(' · ')}</Typography.Text>
-            </span>
-          ))}
-        </Flex>
-      ),
+      render: (_, entry) => (team ? teamCell(entry) : playersCell(entry)),
     },
     {
       key: 'club',
       title: 'CLB',
-      render: (_, entry) => (
-        <Flex vertical>
-          {entry.competitor.players.map((player) => (
-            <span key={player.id}>{player.club ?? '—'}</span>
-          ))}
-        </Flex>
-      ),
+      render: (_, entry) =>
+        team ? (
+          (entry.team?.club ?? '—')
+        ) : (
+          <Flex vertical>
+            {entry.competitor.players.map((player) => (
+              <span key={player.id}>{player.club ?? '—'}</span>
+            ))}
+          </Flex>
+        ),
     },
-    { key: 'points', dataIndex: 'pointsAtEntry', title: 'Điểm xếp hạng', align: 'right', render: (points: number | null) => points ?? '—' },
   ];
+  // Team sub-events take no ranking points.
+  if (!team) columns.push({ key: 'points', dataIndex: 'pointsAtEntry', title: 'Điểm xếp hạng', align: 'right', render: (points: number | null) => points ?? '—' });
 
   if (subEvent.hasQualifying) {
     columns.push({
@@ -96,26 +114,42 @@ export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, 
     { key: 'notes', dataIndex: 'notes', title: 'Ghi chú', render: (notes: string | null) => notes ?? '—' },
   );
 
-  if (canUpdate) {
+  // Team rows always get "Thành viên" (read-only roles open the roster as a list); the status actions need canUpdate.
+  if (canUpdate || team) {
     columns.push({
       key: 'actions',
       title: 'Thao tác',
-      render: (_, entry) =>
-        entry.status === 'CONFIRMED' ? (
-          <ConfirmActionButton
-            label="Rút"
-            title={`Rút ${entry.competitor.displayName}?`}
-            content="Đăng ký vẫn nằm trong danh sách (hiện mờ) và khôi phục được."
-            okText="Rút"
-            danger
-            buttonProps={{ size: 'small' }}
-            onConfirm={() => setStatus(entry, 'WITHDRAWN')}
-          />
-        ) : (
-          <Button size="small" onClick={() => void setStatus(entry, 'CONFIRMED').catch(onError)}>
-            Khôi phục
+      render: (_, entry) => {
+        const roster = (
+          <Button size="small" onClick={() => onRoster(entry)} aria-label={`Thành viên: ${entry.competitor.displayName}`}>
+            Thành viên
           </Button>
-        ),
+        );
+        if (!canUpdate) return roster;
+        const statusAction =
+          entry.status === 'CONFIRMED' ? (
+            <ConfirmActionButton
+              label="Rút"
+              title={`Rút ${entry.competitor.displayName}?`}
+              content="Đăng ký vẫn nằm trong danh sách (hiện mờ) và khôi phục được."
+              okText="Rút"
+              danger
+              buttonProps={{ size: 'small' }}
+              onConfirm={() => setStatus(entry, 'WITHDRAWN')}
+            />
+          ) : (
+            <Button size="small" onClick={() => void setStatus(entry, 'CONFIRMED').catch(onError)}>
+              Khôi phục
+            </Button>
+          );
+        if (!team) return statusAction;
+        return (
+          <Space size="small">
+            {roster}
+            {statusAction}
+          </Space>
+        );
+      },
     });
   }
   return columns;

@@ -31,7 +31,7 @@ export function DisciplineList() {
         setFilters={setFilters}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo mã hoặc tên' },
-          { kind: 'select', field: 'competitorKind', placeholder: 'Đơn / đôi', options: COMPETITOR_KIND_OPTIONS },
+          { kind: 'select', field: 'competitorKind', placeholder: 'Đơn / đôi / đồng đội', options: COMPETITOR_KIND_OPTIONS },
           { kind: 'select', field: 'genderRule', placeholder: 'Giới tính', options: GENDER_RULE_OPTIONS },
           { kind: 'select', field: 'isActive', placeholder: 'Trạng thái', options: ACTIVE_FILTER_OPTIONS },
         ]}
@@ -45,7 +45,7 @@ export function DisciplineList() {
             {row.name}
           </Space>
         ))}
-        <Table.Column<DisciplineRecord> key="kind" title="Đơn / đôi" render={(_, row) => COMPETITOR_KIND_LABELS[row.competitorKind]} />
+        <Table.Column<DisciplineRecord> key="kind" title="Đơn / đôi / đồng đội" render={(_, row) => COMPETITOR_KIND_LABELS[row.competitorKind]} />
         <Table.Column<DisciplineRecord> key="gender" title="Giới tính" render={(_, row) => GENDER_RULE_LABELS[row.genderRule]} />
         {statusColumn<DisciplineRecord>()}
         {actionsColumn<DisciplineRecord>((row) => ({ resource: RESOURCE, name: row.name }))}

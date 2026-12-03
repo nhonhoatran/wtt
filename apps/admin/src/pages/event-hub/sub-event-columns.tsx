@@ -7,7 +7,7 @@ import { OVERALL_COLORS, OVERALL_LABELS, overallDrawState, overviewOf } from './
 import type { DrawOverviewRow } from './draw-types';
 import { SUB_EVENT_QUERY_PARAM, type EntryCount } from './entry-labels';
 import {
-  entryUnit,
+  ENTRY_UNIT_LABELS,
   matchFormatSummary,
   SUB_EVENT_FORMAT_LABELS,
   subEventFormatNotes,
@@ -87,7 +87,7 @@ export function subEventColumns(options: ColumnOptions): ColumnsType<SubEventRec
         if (!count) return '—';
         const label = `${count.confirmed}${row.maxEntries != null ? ` / ${row.maxEntries}` : ''}`;
         return (
-          <Tooltip title={`Xem danh sách đăng ký (${entryUnit(row.discipline.competitorKind)})`}>
+          <Tooltip title={`Xem danh sách đăng ký (${ENTRY_UNIT_LABELS[row.discipline.competitorKind]})`}>
             <Link to={tabLink(eventId, 'entries', row.id)}>{label}</Link>
           </Tooltip>
         );

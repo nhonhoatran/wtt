@@ -6,13 +6,15 @@ import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { AddEntryForm } from './add-entry-form';
+import { AddTeamEntryForm } from './add-team-entry-form';
 import { EntriesImportPanel } from './entries-import-panel';
 import { EntriesToolbar } from './entries-toolbar';
-import { entryCountsKey, type EntryCount, type EntrySubEvent } from './entry-labels';
+import { entryCountsKey, isTeam, type EntryCount, type EntryRecord, type EntrySubEvent } from './entry-labels';
 import { entriesResource, EntryTable } from './entry-table';
 import type { HubTabContext } from './hub-tab-context';
-import { subEventsKey, entryUnit } from './sub-event-labels';
+import { ENTRY_UNIT_LABELS, subEventsKey } from './sub-event-labels';
 import { SubEventPills, useSubEventParam } from './sub-event-pills';
+import { TeamRosterModal } from './team-roster-modal';
 
 const IMPORT_QUERY_PARAM = 'import';
 
@@ -23,6 +25,7 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
   const canOverride = useCan({ resource: 'tournaments', action: 'manage' }).data?.can ?? false;
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [rosterEntry, setRosterEntry] = useState<EntryRecord | null>(null);
   const subEvents = useQuery({
     queryKey: subEventsKey(event.id),
     queryFn: async () => (await apiFetch<{ data: EntrySubEvent[] }>(`/admin/events/${event.id}/sub-events`)).data,
@@ -84,7 +87,7 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
       setAddOpen(false);
     }
   };
-  const unit = entryUnit(selected.discipline.competitorKind);
+  const unit = ENTRY_UNIT_LABELS[selected.discipline.competitorKind];
 
   const panel = (
     <>
@@ -95,7 +98,18 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
           extra={<Button type="text" onClick={() => setAddOpen(false)}>Đóng (Esc)</Button>}
           onKeyDown={(keyEvent) => keyEvent.key === 'Escape' && !keyEvent.defaultPrevented && setAddOpen(false)}
         >
-          <AddEntryForm key={`add-${selected.id}`} subEvent={selected} canOverride={canOverride} onAdded={async () => refreshEntries()} />
+          {isTeam(selected) ? (
+            <AddTeamEntryForm
+              key={`add-${selected.id}`}
+              subEvent={selected}
+              onAdded={async (entry) => {
+                refreshEntries();
+                setRosterEntry(entry);
+              }}
+            />
+          ) : (
+            <AddEntryForm key={`add-${selected.id}`} subEvent={selected} canOverride={canOverride} onAdded={async () => refreshEntries()} />
+          )}
         </Card>
       )}
       {showImport && (
@@ -128,12 +142,14 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
         subEvent={selected}
         canUpdate={canUpdate}
         onCountsChanged={refreshCounts}
+        onRoster={setRosterEntry}
         panel={panel}
         toolbarActions={
           <EntriesToolbar
             eventId={event.id}
             subEventId={selected.id}
             canCreate={canCreate}
+            addLabel={isTeam(selected) ? 'Thêm đội' : 'Thêm VĐV'}
             addOpen={addOpen}
             importOpen={showImport}
             onToggleAdd={toggleAdd}
@@ -141,6 +157,7 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
           />
         }
       />
+      <TeamRosterModal entry={rosterEntry} subEvent={selected} canOverride={canOverride} readOnly={!canUpdate} onClose={() => setRosterEntry(null)} onChanged={refreshEntries} />
     </Flex>
   );
 }

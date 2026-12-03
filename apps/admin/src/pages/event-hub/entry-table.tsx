@@ -8,7 +8,7 @@ import { useListPageSize } from '../../providers/use-list-page-size';
 import { entryColumns } from './entry-columns';
 import { EntryBulkBar } from './entry-bulk-bar';
 import { ENTRY_STAGE_OPTIONS, ENTRY_STATUS_OPTIONS, QUOTA_OPTIONS, showWarnings, type EntryRecord, type EntrySubEvent, type EntryWriteResult } from './entry-labels';
-import { entryUnit } from './sub-event-labels';
+import { ENTRY_UNIT_LABELS } from './sub-event-labels';
 
 export const entriesResource = (subEventId: string) => `sub-events/${subEventId}/entries`;
 
@@ -17,13 +17,15 @@ interface EntryTableProps {
   canUpdate: boolean;
   /** Pill counts change with every status write. */
   onCountsChanged: () => Promise<unknown>;
+  /** Opens the roster dialog of a team entry. */
+  onRoster: (entry: EntryRecord) => void;
   /** Buttons shown on the right of the filter row. */
   toolbarActions?: ReactNode;
   /** Add form / import panel, shown between the filter row and the table. */
   panel?: ReactNode;
 }
 
-export function EntryTable({ subEvent, canUpdate, onCountsChanged, toolbarActions, panel }: EntryTableProps) {
+export function EntryTable({ subEvent, canUpdate, onCountsChanged, onRoster, toolbarActions, panel }: EntryTableProps) {
   const tableScroll = useTableScroll();
   const { token } = theme.useToken();
   const { message } = App.useApp();
@@ -80,7 +82,7 @@ export function EntryTable({ subEvent, canUpdate, onCountsChanged, toolbarAction
           }}
         />
       )}
-      <Card title={`Danh sách hiện có · ${total} ${entryUnit(subEvent.discipline.competitorKind)}`} styles={{ body: { padding: 0 } }}>
+      <Card title={`Danh sách hiện có · ${total} ${ENTRY_UNIT_LABELS[subEvent.discipline.competitorKind]}`} styles={{ body: { padding: 0 } }}>
         <Table<EntryRecord>
           {...tableProps}
           rowKey="id"
@@ -93,6 +95,7 @@ export function EntryTable({ subEvent, canUpdate, onCountsChanged, toolbarAction
             registerSeedInput: (id, element) => (element ? seedInputs.current.set(id, element) : seedInputs.current.delete(id)),
             moveSeedFocus,
             setStatus,
+            onRoster,
             onError: (error) => message.error(error instanceof ApiError ? error.message : 'Không thực hiện được'),
           })}
           rowSelection={canUpdate ? { selectedRowKeys: selected, onChange: setSelected, preserveSelectedRowKeys: true } : undefined}
