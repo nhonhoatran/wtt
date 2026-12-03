@@ -1,6 +1,6 @@
 # Phase 34b — Public: team names everywhere, tie page, team page, team lists (Group Z)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (14ca4e9) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-34b-public-team-names-tie-page-and-team-page.md`
 Blocked by: 34a (payloads). Parallel with: 32b, 33a (file-disjoint). Only Playwright runner in Z (real API on its own `_test` DB). Run ui-consistency (implementing → verifying) against `ui-consistency-checklist-w7.md` (B client), (J), (K), (L).
