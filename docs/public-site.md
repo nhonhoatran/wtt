@@ -1,5 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
+> Bổ sung 2026-12-03 (W7, P34a `a26b465`, P34b `14ca4e9`): tên đội trên mọi trang, trang trận đồng đội có trận con và đội hình (chỉ khi đã bắt đầu), trang đội `/events/:slug/teams/:teamSlug`. Xem [mục W7](#đội-và-trận-đồng-đội-w7-p34b).
 > Bổ sung 2026-12-02 (W5, P27e): bảng suất tốt nhất ở cuối trang bảng đấu, trận tranh hạng Ba dưới chung kết trên nhánh (điện thoại: chip riêng; khi in: cùng tờ chung kết), nhãn đường đi của trận và copy vi/en. Xem [mục Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
 > Bổ sung 2026-12-01 (W3, P19–P20): trận kế tiếp và theo dõi VĐV trên hồ sơ và `/players`; lịch thi đấu của tôi và báo đổi giờ/bàn trên `/account`; giờ tiếng Việt in `dd/MM HH:mm`. Xem [mục Trận kế tiếp và theo dõi](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) và [mục Tài khoản: trận của tôi](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
 > Bổ sung 2026-12-01 (W3, P18): tự làm mới trang giải đang diễn ra, bảng TV `/events/:slug/board`, Refresh khi bị giới hạn tốc độ; xem [mục Tự làm mới và bảng TV](#tự-làm-mới-và-bảng-tv-w3-p18). Dải kết quả làm mới khi bắt đầu/lưu/hủy trận (W3, P16).
@@ -24,6 +25,7 @@
 - [Tài khoản: trận của tôi và báo đổi lịch (W3, P20)](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20)
 - [Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e)
 - [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
+- [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -114,6 +116,7 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/events/:slug/groups` | — | — | Chỉ chuyển hướng |
 | `/events/:slug/players/:subEventCode` | `stage`, `page` | `getEntries` | Danh sách VĐV |
 | `/events/:slug/players` | — | — | Chỉ chuyển hướng |
+| `/events/:slug/teams/:teamSlug` | — | `getTeam` | Trang đội (W7). Xem [Đội và trận đồng đội](#đội-và-trận-đồng-đội-w7-p34b) |
 | `/rankings` | `kind` (`singles`, `doubles`) | `getRankings` | Top N theo bảng đang bật, N lấy từ setting |
 | `/rankings/:listCode` | `q`, `club`, `page` | `getRankingList` | Kỳ đã công bố mới nhất, giữ hạng gốc khi lọc; `q` có → không cache |
 | `/players` | `q`, `gender`, `club`, `page`, `sort=name|rank` | `getPlayerList` | Chỉ hồ sơ đang hoạt động, công khai và chưa gộp; `q` có → không cache. Đầu trang có chip VĐV đang theo dõi (theo trình duyệt) |
@@ -594,6 +597,20 @@ Các khóa khác đang dùng: `groups.group` (“Bảng {code}”), `groups.qual
 - Chỉ có tên. Không có e-mail, không có liên kết tài khoản. Không chọn từ danh sách người dùng.
 - Trọng tài (`UMPIRE`) không bao giờ hiện trên site công khai. Không module công khai nào đọc trường trọng tài của trận hay bàn.
 - Admin nhập ở form giải. Nguồn: `apps/api/src/modules/public-events/public-event-detail.query.ts`, `apps/client/src/components/events/event-quick-info.tsx`.
+
+## Đội và trận đồng đội (W7, P34b)
+
+API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-detail.ts`, `public-team-page.query.ts`, `toSide`). Client (P34b, `14ca4e9`): `components/matches/{tie-rubbers-table,tie-lineups}.tsx`, `components/teams/`, route `events/[slug]/teams/[teamSlug]`. Nghiệp vụ: [match-results](./match-results.md#trận-đồng-đội-w7).
+- **Tên đội ở mọi nơi.** `PublicSide.team` (`slug`, `name`, `nameEn`, `club`) có giá trị cho bên là đội, và `players` rỗng. Nhánh, thẻ trận, bảng trận, BXH bảng, danh sách đăng ký, scoreboard (một avatar chữ đầu của đội), dải kết quả và bảng TV chỉ in tên đội, không in danh sách thành viên. Ô nhánh, thẻ, bảng trận, BXH và danh sách đăng ký link tới trang đội.
+- **Tỷ số:** `games1/games2` của trận đồng đội là số trận con thắng. Khi `LIVE`, tính từ trận con `OFFICIAL`. Trận đồng đội không có ván (`games: []`). Chú thích "Tính theo số trận thắng".
+- **Trang trận đồng đội** (`/events/:slug/matches/:matchNo`): `PublicMatchDetail.tie` (`null` với trận đơn, đôi). Bảng "Các trận": mỗi trận con theo thể thức (ô chữ `A – X`, đôi là "Đôi"), VĐV, tỷ số, người thắng; trận con không đấu sau khi đã đủ đa số ghi "Không thi đấu". Mục "Thứ tự thi đấu" liệt kê đội hình hai bên.
+- **Đội hình chỉ công khai khi trận đã bắt đầu**, tức khi có ít nhất một trận con rời `SCHEDULED`. Trước đó API trả `lineups: null` và mọi trận con có `side1Players`/`side2Players` rỗng; trận xử thắng cả đội (không trận con nào đấu) cũng vậy. Client có lớp chặn thứ hai: chỉ in VĐV trận con khi `lineups` khác `null`. API chỉ giữ dòng đội hình của người còn là thành viên đội.
+- **Tên VĐV** trong trận con, đội hình và danh sách đội theo cùng quy tắc tên công khai như các bên (tên hiển thị, link hồ sơ chỉ khi hồ sơ công khai). Không có năm sinh, SĐT, e-mail.
+- **Trang đội** (`GET /public/events/:slug/teams/:teamSlug` → `PublicTeamPage`): tên đội và nội dung, CLB, bảng thành viên có đánh dấu "Đội trưởng", "Các trận đồng đội" (thẻ trận công khai của đội theo lịch). Đội của giải chưa công bố, của giải khác hoặc không ở trạng thái xác nhận: `{data: null}`, client trả 404. Tag: `event-<slug>` và `schedule-<slug>` (`PUBLIC_TEAM_PAGE_TAGS`, `getTeam` dùng đúng hai tag này), policy `matchday`, không tự làm mới.
+- **BXH bảng** có cột "Trận con" (`rubbersFor`/`rubbersAgainst`), tiêu đề cột tên là "Đội". **Tab đăng ký** của nội dung đồng đội liệt kê đội (sắp theo tên đội), đếm "{n} đội". Thẻ nội dung và tổng quan đếm đội. Tìm trận theo tên đội (không theo tên thành viên).
+- **Không có:** trang hay số trận riêng cho trận con, trận con trong hồ sơ VĐV, suất tốt nhất cho nội dung đồng đội.
+- **Cache:** đổi tên đội gửi `team.update` (thêm `schedule-<slug>`, `match-<slug>-<n>` của các trận của đội và `results-strip`); thành viên và đội trưởng gửi `entry.update`; lưu trận con làm mới `schedule-<slug>`, nên trang đội cũng mới. Chi tiết: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
+- **W8:** link đội ở hộp vô địch, tổng quan và lịch theo bàn; trang đội đã rút (hiện 404 dù nhánh còn link); dòng danh sách thành viên trên tab đăng ký; sắp và tìm tên đội có dấu ("Đ" xếp sau "z").
 
 ## Dữ liệu và cache
 

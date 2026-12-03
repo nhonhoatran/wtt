@@ -17,6 +17,7 @@
 - [Dữ liệu](./architecture-data-and-media.md#dữ-liệu)
 - [Upload ảnh (phase 04)](./architecture-data-and-media.md#upload-ảnh-phase-04)
 - [Vận động viên và đăng ký (phase 05)](./architecture-players-and-imports.md#vận-động-viên-và-đăng-ký-phase-05)
+- [Nội dung đồng đội (W7)](./architecture-players-and-imports.md#nội-dung-đồng-đội-w7): đội, thành viên, [trận con](./match-results.md#trận-đồng-đội-w7), [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03)
 - [Bốc thăm và vòng bảng (phase 06)](./architecture-competition-and-public.md#bốc-thăm-và-vòng-bảng-phase-06)
 - [Nhập, lịch và revalidate (phase 07)](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07)
 - [Site công khai (phase 08)](./architecture-competition-and-public.md#site-công-khai-phase-08)

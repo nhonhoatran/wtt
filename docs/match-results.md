@@ -1,5 +1,6 @@
 # Nhập, chốt, sửa và mở lại tỷ số (phase 07)
 
+> Bổ sung 2026-12-03 (W7, P32b `de2fd32`): trận đồng đội nhập theo đội hình và trận con, tự chốt khi đủ đa số. Xem [Trận đồng đội (W7)](#trận-đồng-đội-w7). Drawer trận đồng đội của admin (P33b) chưa xong.
 > Cập nhật: 2026-12-01 (W3: P17 cảnh báo bận khi bắt đầu trận, `startedAt` trong danh sách; P22 nhập trên điện thoại, panel xung đột 409, `officialBy`/`officialAt`) · 2026-11-30 (nhóm D: lưu ván tự bắt đầu trận, bản nháp, làm mới danh sách; nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`7691364`, `1a538fb`, `4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
 > Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
@@ -16,6 +17,7 @@
 - [Sửa tỷ số đã chốt](#sửa-tỷ-số-đã-chốt)
 - [Mở lại trận](#mở-lại-trận)
 - [Trọng tài (W6)](#trọng-tài-w6)
+- [Trận đồng đội (W7)](#trận-đồng-đội-w7)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Revalidate cache công khai](#revalidate-cache-công-khai)
 - [Màn hình nhập tỷ số](#màn-hình-nhập-tỷ-số)
@@ -75,6 +77,8 @@ Base `/api/v1/admin/matches`. Thành công `{data: <chi tiết trận>, warnings
 | `POST /matches/:id/amend-scores` | `matches.amend` | `{expectedVersion, games, reason}` | Sửa tỷ số trận `OFFICIAL`, không đổi người thắng |
 | `GET /matches/:id/reopen-preview` | `matches.reopen` | — | Xem trước ảnh hưởng. Chỉ đọc |
 | `POST /matches/:id/reopen` | `matches.reopen` + step-up | `{expectedVersion, reason, force?, expectedBlockingIds?}` | Mở lại trận `OFFICIAL` |
+| `PUT /matches/:id/lineup` | `matches.update` | `{expectedVersion, side, slots}` | Đội hình một bên của trận đồng đội (W7) |
+| `PUT /matches/:id/rubbers/:number` | `matches.update` (chốt cần thêm `matches.confirm`) | `{expectedVersion, games, resultType, winnerSide?, confirm}` | Lưu hoặc chốt trận con thứ `number` (W7) |
 
 Chi tiết body:
 - `resultType`: `NORMAL`, `WALKOVER`, `RETIRED`, `DISQUALIFIED`. `winnerSide`: `1` hoặc `2` (1 = `side1`), bắt buộc với các loại không `NORMAL`.
@@ -234,6 +238,70 @@ Quy tắc:
 
 Nguồn: `packages/db/prisma/migrations/20261203090000_add_match_officials/`, `apps/api/src/modules/officials/` (`umpire-assignment.service.ts`, `effective-umpire.ts`), `apps/api/src/modules/match-results/match-write-scope.ts`.
 
+## Trận đồng đội (W7)
+
+Một trận đồng đội là một `Match` có hai bên là đội. Kết quả nhập theo từng trận con (`TeamRubber`), không theo ván. `games1/games2` của trận là số trận con thắng. Mô hình dữ liệu và thể thức: [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03). Đội và danh sách thành viên: [Nội dung đồng đội](./architecture-players-and-imports.md#nội-dung-đồng-đội-w7).
+
+Nguồn: `apps/api/src/modules/match-results/` (`tie-lineup.service.ts`, `tie-rubber.service.ts`, `tie-guards.ts`, `match-official-apply.ts`), `apps/api/src/modules/matches/tie-view.ts`, `packages/shared/src/{team-tie-formats,team-tie-score,team-contract}.ts`.
+
+Cả hai route dùng cùng guard với ghi trận: `matches.update`, phạm vi trọng tài W6 (trọng tài hiệu lực của trận đồng đội, kiểm trong khóa), `expectedVersion` của **trận đồng đội**. Mỗi lần ghi tăng `Match.version` đúng một lần. Response là chi tiết trận như mọi route ghi.
+
+### Đội hình
+
+`PUT /matches/:id/lineup` thay đội hình của một bên (ô bỏ trống bị xóa). Bàn nhập hoặc trọng tài của trận nhập trong drawer.
+- Chỉ trận đồng đội (422 `NOT_A_TEAM_ENTRY`), chưa `OFFICIAL` (409 `TIE_DECIDED`), đủ hai bên (409 `MATCH_NOT_READY`).
+- Ô phải thuộc thể thức của bên đó, VĐV phải là thành viên của đội, một VĐV chỉ một ô đơn, `D1` khác `D2` (422 `LINEUP_INVALID`, `fields["slots.<ô>"]`). Thành viên được đọc `FOR SHARE` dưới khóa trận, nên thao tác bỏ thành viên đồng thời phải chờ.
+- Ô đã dùng trong một trận con đã bắt đầu (`LIVE` hoặc `OFFICIAL`) không đổi được: 409 `LINEUP_SLOT_LOCKED`. Lưu một phần được: cặp đôi tự do (`D1`, `D2`) nhập ngay trước trận con đôi.
+- Mỗi lần lưu tạo các dòng `TeamRubber` còn thiếu (`SCHEDULED`). Đội hình rỗng của cả hai bên không tạo trận con.
+- Audit `match.lineup.save` (ô trước và sau). Tag như `match.saveProgress`.
+
+### Trận con
+
+`PUT /matches/:id/rubbers/:number`, `number` từ 1 đến số trận con của thể thức (khác: 404 `RUBBER_NOT_FOUND`).
+- Trận con chơi theo thứ tự: lưu hoặc chốt trận con `n` cần mọi trận con trước đó đã `OFFICIAL` (409 `RUBBER_OUT_OF_ORDER`). Cần đủ VĐV hai bên của trận con theo đội hình (409 `LINEUP_MISSING`).
+- `confirm: false` (lưu tạm): kiểm như `save-progress`. Trận con thành `LIVE` (kể cả với danh sách ván rỗng), trận đồng đội `SCHEDULED` thành `LIVE`. Lần đầu trận con bắt đầu thì trả cảnh báo bận như `start` (bận tính theo cả danh sách đội). Trận con đã chốt không lưu tạm được (409 `MATCH_STATE_INVALID`). Audit `match.rubber.save`.
+- `confirm: true`: cần thêm `matches.confirm` (403 `FORBIDDEN`). `validateMatchScore` với thể thức trận của nội dung. `resultType` của trận con: `NORMAL`, `RETIRED`, `WALKOVER` (không có `DISQUALIFIED`). Trọng tài không chốt `WALKOVER` (403 `RESULT_TYPE_NOT_ALLOWED`), và chốt `RETIRED` cần trận con đang `LIVE` có điểm. Audit `match.rubber.confirm` kèm tỷ số trận đồng đội.
+- Chốt lại một trận con đã `OFFICIAL` (sau khi mở lại trận đồng đội) cần `matches.amend` (403 `FORBIDDEN`).
+
+### Quyết định trận đồng đội
+
+- Khi một đội đủ đa số (`tieMajority` = số trận con / 2 + 1), trận đồng đội tự thành `OFFICIAL` qua `applyOfficialResult`, cùng đường với `confirm` thường: `resultType = NORMAL`, đóng băng trọng tài, đẩy người thắng và người thua như chốt thường, tính lại BXH bảng, đưa nội dung vào hàng xếp hạng (worker bỏ qua nội dung đồng đội: không có điểm xếp hạng). Audit `match.confirm` với `via: "rubbers"`. Tag như `match.confirm`.
+- Trận con `LIVE` còn lại lúc quyết định được trả về `SCHEDULED` (ghi trong `resetRubbers` của audit). Trận con chưa đấu hiện `NOT_PLAYED` ("Không thi đấu").
+- Sau khi đã quyết định, mọi ghi trận con chưa `OFFICIAL` và mọi lưu đội hình trả 409 `TIE_DECIDED` ("Mở lại trận để sửa").
+- Chưa quyết định: `games1/games2` của trận cập nhật theo số trận con đã thắng sau mỗi lần chốt.
+
+### Thao tác trận thường trên trận đồng đội
+
+| Thao tác | Kết quả |
+|---|---|
+| `start`, `un-start`, `save-progress`, `amend-scores` | 409 `TIE_USE_RUBBERS` |
+| `confirm` `NORMAL` hoặc `RETIRED` | 409 `TIE_USE_RUBBERS` |
+| `confirm` `WALKOVER` hoặc `DISQUALIFIED` (xử thắng cả đội) | Chỉ khi chưa có trận con nào rời `SCHEDULED`, và không có ván (422 `VALIDATION_FAILED`, `fields.games`). Đội hình đã nhập vẫn giữ nhưng không công khai |
+| `reopen`, `reopen-preview` | Như trận thường, xem dưới |
+
+### Mở lại
+
+- Trận đồng đội được mở lại về `LIVE` và **giữ nguyên trận con**. Sửa sai bằng cách chốt lại đúng trận con sai (cần `matches.amend`). Nếu đa số vẫn còn sau khi mở lại, cách đóng lại duy nhất là chốt lại một trận con đã `OFFICIAL`. Lần chốt quyết định kế tiếp áp kết quả và đẩy người thắng lại.
+- Trận phía sau mất một bên (`CLEAR_SIDE`): đội hình chưa đấu của bên đó bị xóa. Trận phía sau bị reset khi cưỡng chế (`RESET_RESULT`): xóa mọi đội hình và trận con, và lưu chúng trong `before.rubbers` và `before.lineups` của audit `match.resetByReopen`.
+- Rút, thay entry và bỏ thành viên cũng xóa đội hình chưa đấu liên quan và tăng `version` trận (xem [thứ tự khóa W7](./architecture-data-and-media.md#thứ-tự-khóa-w7)).
+
+### Lịch, phiếu và BXH
+
+- Thời lượng dự kiến của trận đồng đội = `estimatedMinutes` × số trận con của thể thức. Cảnh báo bận, xung đột lịch và xếp lịch tự động coi cả danh sách đội là VĐV của trận. Fingerprint xếp lịch tự động lên v4 (thêm danh sách đội). Xem [scheduling](./scheduling.md#trận-đồng-đội-w7).
+- Phiếu trận đồng đội có `rubbers: [{number, label}]` (nhãn `A – X`, `BC – YZ`, `Đôi`) và không có lưới ván.
+- BXH bảng đồng đội: chỉ trận con `OFFICIAL` 1..n được tính, ghi `rubbersFor`/`rubbersAgainst`. Thứ tự ITTF: điểm trận đồng đội; giữa các đội bằng điểm thì điểm đối đầu, tỷ số trận con, ván, điểm. Không có vòng loại và suất tốt nhất cho nội dung đồng đội v1.
+- Chi tiết trận admin có `isTie` (danh sách) và `tie` (`TieView`: thể thức, đa số, tỷ số, `nextRubber`, đội hình, `lockedSlots`, danh sách hai đội có `hasPlayed`, trận con theo thể thức).
+
+### Giới hạn v1 (quyết định của lead, ứng viên W8)
+
+- Không có hủy bắt đầu trận con: một trận con đã `LIVE` chỉ trở về `SCHEDULED` khi trận đồng đội được quyết định.
+- Không sửa được VĐV sai trong đội hình của trận con đã bắt đầu.
+- Sau mở lại, bàn đóng lại trận bằng cách chốt lại một trận con (drawer P33b cho người có quyền sửa).
+- Sau mở lại và đổi kết quả, trận con `OFFICIAL` nằm sau điểm quyết định mới vẫn được ghi và tính vào BXH.
+- Trận đồng đội vừa mở lại có `games1/games2` = `null` tới lần chốt trận con kế tiếp, nên danh sách admin không hiện tỷ số.
+
+Drawer trận đồng đội trong admin (P33b): _đang làm, chưa ghi tài liệu._
+
 ## Khóa và đồng thời
 
 Thứ tự khóa của mọi thao tác trận (`match-lock.ts`), khớp với lịch và sửa nhánh:
@@ -249,6 +317,8 @@ Riêng `reopen` (`loadMatchLockedAcrossDraws`): khóa **mọi nhánh** của n�
 
 Luồng nhập tỷ số không khóa `Player`. Đọc tên VĐV để tạo tag là đọc thường.
 
+Trận đồng đội (W7) dùng cùng thứ tự. Ghi danh sách đội lấy sub-event → entry → các trận của đội; ghi trận không bao giờ lấy khóa sub-event hay entry khi đang giữ khóa trận. Chi tiết: [thứ tự khóa W7](./architecture-data-and-media.md#thứ-tự-khóa-w7).
+
 - `MATCH_WRITE_TIMEOUT_MS` = 30 giây cho transaction nhập tỷ số, vì phải khóa nhiều dòng. Việc đọc chi tiết trận trả về cũng nằm trong transaction này, nên nằm trong cùng giới hạn.
 - Hai người cùng chốt một trận với cùng `expectedVersion`: người vào sau nhận 409 `MATCH_VERSION_CONFLICT` kèm `currentVersion`. Có e2e cho trường hợp này (`apps/api/test/match-concurrency.e2e-spec.ts`).
 - Tranh chấp khóa (Postgres `40P01`, `40001`, Prisma `P2034`) → 409 `CONCURRENT_UPDATE_RETRY`, thông báo "thử lại".
@@ -262,6 +332,8 @@ Tag do `CACHE_TAGS` (`apps/api/src/modules/revalidation/cache-tags.ts`) dựng t
 |---|---|
 | `match.start`, `match.unStart`, `match.saveProgress` | `event-<slug>`, `schedule-<slug>`, `draw-<slug>-<code>`, `match-<slug>-<n>` của trận và các trận bị chạm tới, `groups-<slug>-<code>` nếu là trận bảng, `player-<slug>` của VĐV hai phía |
 | `match.confirm`, `match.amend`, `match.reopen` | Như trên, cộng `results-strip`. `match.reopen` gồm mọi trận bị chạm tới (trận kế được reset) |
+
+Trận đồng đội (W7): lưu đội hình, lưu trận con và chốt trận con chưa quyết định gửi tag `match.saveProgress`; trận con quyết định trận đồng đội gửi `match.confirm`. Bên là đội không góp slug VĐV (hồ sơ VĐV chưa liệt kê trận con).
 
 Quy tắc:
 - Enqueue chạy sau commit, không nằm trong transaction. Lỗi enqueue (Redis lỗi, quá 2 giây) không làm hỏng thao tác đã commit. API trả kèm `warnings: ["PUBLIC_REFRESH_DELAYED"]`.
@@ -353,8 +425,16 @@ Khi lưu bị 409 (`MATCH_VERSION_CONFLICT`), panel so hai bản:
 | `ADVANCEMENT_CONFLICT` | 409 | Ô trận kế đã có VĐV khác |
 | `CONCURRENT_UPDATE_RETRY` | 409 | Tranh chấp khóa (deadlock, serialization, quá `lock_timeout`) |
 | `DB_BUSY_RETRY` | 503 | Hết chỗ trong pool, hoặc truy vấn quá `statement_timeout` (SQLSTATE 57014). Kèm `Retry-After: 2`. Thử lại sau vài giây (W3, P16) |
+| `NOT_A_TEAM_ENTRY` | 422 | Route đội hình hoặc trận con trên trận không phải đồng đội (W7) |
+| `TIE_USE_RUBBERS` | 409 | Thao tác trận thường trên trận đồng đội, hoặc xử thắng cả đội khi đã có trận con bắt đầu (W7) |
+| `TIE_DECIDED` | 409 | Trận đồng đội đã phân thắng thua; mở lại để sửa (W7) |
+| `LINEUP_INVALID` | 422 | Ô không thuộc thể thức, VĐV không thuộc đội, trùng VĐV đơn, `D1` = `D2`. Kèm `fields["slots.<ô>"]` (W7) |
+| `LINEUP_SLOT_LOCKED` | 409 | Đổi VĐV của ô đã thi đấu (W7) |
+| `LINEUP_MISSING` | 409 | Chưa đủ đội hình cho trận con (W7) |
+| `RUBBER_OUT_OF_ORDER` | 409 | Trận con trước chưa chốt (W7) |
+| `RUBBER_NOT_FOUND` | 404 | Số trận con ngoài thể thức (W7) |
 
-Nguồn: `match-result-errors.ts`, `match-result-dtos.ts`, `scheduling-errors.ts`, `draw-errors.ts`.
+Nguồn: `match-result-errors.ts`, `match-result-dtos.ts`, `tie-guards.ts`, `scheduling-errors.ts`, `draw-errors.ts`.
 
 Filter lỗi chỉ giữ các khóa chi tiết trong whitelist `DETAIL_KEYS` (`common/filters/http-exception.filter.ts`): `currentVersion`, `preview`, và các khóa khác của nhánh. `preview` là khóa mới của phase 07.
 

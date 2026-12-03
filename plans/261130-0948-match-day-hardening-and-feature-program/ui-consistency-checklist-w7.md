@@ -156,7 +156,7 @@ Against the match page (106 lines) and its pieces (level 3).
 - [ ] player profile: a rubber row shows opponent and partner as today, plus one `.sub` line "Đội: {team}". It never uses the `partner` label "Đồng đội:" (vi.json:435), which means doubles partner (Q4).
 - [ ] values: new CSS only through tokens (`var(--…)`), on the base of 4. Order letters use the seed-chip bundle:
   - `--radius-button`, `--color-surface-muted`, `--color-text-muted`, 11px / 600;
-  - it exists by copy in group-standings, bracket-cell and match-scoreboard [T11] (Q1);
+  - it exists by copy in group-standings, bracket-cell and match-table [T11] (Q1); match-scoreboard's `.seed` is a different bundle (`--color-surface`, `--color-data`, 700, uppercase) and is not one of the copies;
   - do not copy group-standings' `margin-right: 6px` (off the base; nearest 4 or 8).
 - [ ] not copied: the roster joined by " / " as a name, `slice(0, 2)` avatars for teams, `MatchScoreTable` on the tie.
 
@@ -171,7 +171,7 @@ Against the match page (106 lines) and its pieces (level 3).
 - **T8** (client) `sideName\(|<SidePlayers|sideClubs\(` → 33 in 17 files.
 - **T9** (client) `match-score-table.module.css` importers → 3 (match-score-table, entry-table, ranking-points-by-round-table); `<ScrollRegion` 10 files; `<table` 13 files.
 - **T10** (client) `<EmptyState` → 22 files.
-- **T11** (client) `.seed {` → 3 CSS modules (group-standings, bracket-cell, match-scoreboard), same radius/surface/size bundle, margins differ (6px, 4px bottom, none).
+- **T11** (client) `.seed {` → 4 CSS modules. Three share the radius/surface/size bundle (`--radius-button`, `--color-surface-muted`, `--color-text-muted`, 11px / 600): group-standings, bracket-cell and match-table; margins differ (group-standings `margin-right: 6px`, the other two none). match-scoreboard's `.seed` is not part of the bundle (`--color-surface`, `--color-data`, 700, uppercase, `margin-bottom: 4px`). The P34b tie module (`tie-rubbers-table.module.css`) is the fourth copy of the bundle (corrected after P34b review).
 - **T12** (repo) `TEAM|[Đđ]ồng đội|isTeam|teamName`, then `lượt|đội hình|thứ tự ra sân|\bđội\b` → in code and copy:
   - "Đồng đội" means the **doubles partner**: admin 3 (online-registration-labels ×2, registration-partner-review), client vi.json 8 (registration form + profile "Đồng đội:");
   - team events appear only in the roadmap/plan as "đồng đội";

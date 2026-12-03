@@ -1,5 +1,6 @@
 # Kiến trúc: vận động viên, đăng ký và import
 
+> Bổ sung 2026-12-03 (W7, P31b `56a1c1e`, P33a `e144604`): [Nội dung đồng đội](#nội-dung-đồng-đội-w7), gồm API đội, danh sách thành viên và màn admin.
 > Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
 > Mục đích: mô hình VĐV và đăng ký, module API, kiểm tra đăng ký, import Excel, thứ tự khóa, gộp VĐV và quyền xem dữ liệu cá nhân (phase 05).
 > Xem tổng quan: [system-architecture.md](./system-architecture.md)
@@ -16,7 +17,7 @@ Nguồn: `packages/db/prisma/schema/players-and-entries.prisma`, `imports.prisma
 |---|---|---|
 | `Player` | Hồ sơ VĐV. `code` = tiền tố + sequence `player_code_seq`; `slug`; `normalizedName` dùng khớp/tìm | `code`, `slug` unique; `mergedIntoId` trỏ hồ sơ giữ lại. `phone`, `email`, `birthDate` riêng tư. Consent 2026-11-27: source default hồ sơ mới ẩn; migration chỉ ALTER DEFAULT, không backfill row cũ; rollout kiểm riêng |
 | `Pair` | Cặp đôi gồm hai VĐV khác nhau | CHECK `playerAId < playerBId`; unique `(playerAId, playerBId)` |
-| `Competitor` | Đơn vị được đăng ký, `PLAYER` hoặc `PAIR`. Entry và sau này là trận đấu trỏ vào đây, không trỏ thẳng vào Player/Pair | CHECK: đúng cột khớp `type` được điền. `displayName` làm mới trong cùng transaction khi đổi tên hoặc gộp |
+| `Competitor` | Đơn vị được đăng ký, `PLAYER`, `PAIR` hoặc `TEAM` (W7, cột `teamId`, xem [Nội dung đồng đội](#nội-dung-đồng-đội-w7)). Entry và sau này là trận đấu trỏ vào đây, không trỏ thẳng vào Player/Pair | CHECK: đúng cột khớp `type` được điền. `displayName` làm mới trong cùng transaction khi đổi tên hoặc gộp |
 | `Entry` | Đăng ký của một competitor vào một nội dung | unique `(subEventId, competitorId)`; unique `(subEventId, stage, seed)` (nhiều NULL không xung đột). `status` CONFIRMED/WITHDRAWN; `stage` MAIN/QUALIFYING; `quotaType` DIRECT/WILDCARD/QUALIFIER; `eligibilityOverrideReason` |
 | `ImportJob` | Một lượt import file Excel của một giải | `fileSha256`, `status`, bộ đếm dòng, `attemptNo`, `overrideReason`, `fileDeletedAt` |
 | `ImportRow` | Một dòng của lượt import | khóa `(importJobId, rowNo)`; `status` VALID/ERROR/NEEDS_CONFIRM/COMMITTED; `decisions` (JSON, chọn VĐV cho từng slot: `{"1": "<playerId>" \| "NEW"}`) |
@@ -131,6 +132,8 @@ Mọi nơi ghi entry và gộp VĐV lấy khóa theo cùng thứ tự, nên khô
 
 Gộp VĐV sau khi khóa đọc lại tập nội dung bị ảnh hưởng. Nếu tập đã đổi, trả 409 `MERGE_RETRY`.
 
+W7: ghi danh sách đội lấy dòng `SubEvent`, rồi dòng `Entry` của đội (`FOR UPDATE`), rồi các trận của đội theo id tăng dần. Thứ tự chung là sub-event → entry → match. Xem [thứ tự khóa W7](./architecture-data-and-media.md#thứ-tự-khóa-w7).
+
 Phase 06 chèn `Draw` và `Group` sau `SubEvent`, trước `Player`. Xem [Bốc thăm và vòng bảng](./architecture-competition-and-public.md#bốc-thăm-và-vòng-bảng-phase-06). Phase 07 thêm `EventSession` và `Match` sau `Group`, xem [Nhập tỷ số, lịch và revalidate](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07).
 
 ### Gộp VĐV
@@ -172,3 +175,69 @@ Hành động "VĐV trong giải" trong hub giải mở một drawer để tra c
 - Bảng `EventCheckIn` có khóa chính `(eventId, playerId)`, cột `checkedInAt` và `checkedInById`. Mỗi lần đổi ghi audit `event.checkIn` (nhãn "Điểm danh VĐV"); `present: false` xóa thời điểm điểm danh.
 - Điểm danh không đổi trận, nhánh hay lịch, và không gửi tag cache công khai (route có nhãn `none` trong bảng phủ route).
 - Migration `20261201100000_add_event_check_ins`: tạo bảng mới, hai khóa ngoại tới `Event` và `Player`. Khóa ngoại giữ khóa ngắn trên hai bảng này; chạy ngoài giờ thi đấu. Rollback: `DROP TABLE "EventCheckIn"`.
+
+## Nội dung đồng đội (W7)
+
+Nguồn: `apps/api/src/modules/teams/` (`admin-teams.controller.ts`, `team-entry.service.ts`, `team-roster.service.ts`, `team-slug.ts`, `team-tie-rows-cleanup.ts`, `team-view.ts`), `apps/api/src/modules/sub-events/sub-event-team-rules.ts`, `apps/admin/src/pages/event-hub/` (`add-team-entry-form.tsx`, `team-roster-modal.tsx`, `team-roster-rows.tsx`, `team-member-add-row.tsx`, `team-rename-form.tsx`, `use-team-roster.ts`). Bảng và migration: [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03). Nhập kết quả: [match-results](./match-results.md#trận-đồng-đội-w7).
+
+Môn có `competitorKind = TEAM` ("Đồng đội") tạo nội dung đồng đội. Mỗi đội là một `Team`, một `Competitor` loại `TEAM` và đúng một `Entry`, tạo cùng lúc. BTC thêm đội và thành viên từ hồ sơ VĐV. Không có đăng ký trực tuyến và không có import Excel cho nội dung đồng đội.
+
+### Quy tắc của nội dung
+
+| Quy tắc | Lỗi (422, `fields` theo trường) |
+|---|---|
+| Môn đồng đội cần `teamFormat` | `TEAM_FORMAT_REQUIRED` |
+| Môn đơn hoặc đôi không nhận `teamFormat` | `TEAM_FORMAT_NOT_ALLOWED` |
+| Không gắn bảng xếp hạng (không có điểm xếp hạng) | `TEAM_RANKING_NOT_SUPPORTED` |
+| Không có vòng loại | `TEAM_QUALIFYING_NOT_SUPPORTED` |
+| Không có suất tốt nhất giữa các bảng (tham số bốc thăm) | `TEAM_BEST_PLACED_NOT_SUPPORTED` |
+
+- Kiểm khi tạo, tạo hàng loạt (lỗi ở `defaults.*`) và sửa (giá trị sau PATCH). `teamFormat` khóa cùng các luật khác khi nội dung đã có nhánh.
+- Gợi ý hạt giống trả "không có" cho nội dung đồng đội.
+- Đổi `competitorKind` của môn đang có nội dung dùng: 409 `DISCIPLINE_IN_USE`.
+- Thêm VĐV lẻ vào nội dung đồng đội (`POST /admin/sub-events/:id/entries`, duyệt đăng ký): 422 `USE_TEAM_ENTRY`. Đăng ký trực tuyến ẩn nội dung đồng đội; gửi thẳng trả 422 `TEAM_REGISTRATION_UNSUPPORTED`. Dòng import vào nội dung đồng đội bị từ chối (`TEAM_IMPORT_UNSUPPORTED`), và file mẫu import không liệt kê nội dung đồng đội.
+
+### API đội
+
+Cả năm route cần `tournaments.update`.
+
+| Route | Body | Ghi chú | Tag cache |
+|---|---|---|---|
+| `POST /admin/sub-events/:subEventId/team-entries` | `{name, nameEn?, club?}` | Tạo đội, competitor và entry. Áp `maxEntries` như mọi entry (422 `ENTRY_INELIGIBLE`, issue `CAPACITY`, không ghi đè). Nội dung không phải đồng đội: 422 `NOT_A_TEAM_ENTRY`. Audit `entry.create` | `entry.create` |
+| `PATCH /admin/entries/:entryId/team` | `{name?, nameEn?, club?}` | Đổi tên và CLB. **Slug không đổi**, nên link công khai giữ nguyên. Không đổi gì thì không ghi audit. Audit `team.update` | `team.update` |
+| `POST /admin/entries/:entryId/team-members` | `{playerId, overrideReason?}` | Thêm thành viên. Lỗi xem dưới. Audit `team.member.add` (kèm lý do và issue) | `entry.update` |
+| `DELETE /admin/entries/:entryId/team-members/:playerId` | — | Bỏ thành viên, bỏ luôn vai đội trưởng. Xóa ô của người đó trong đội hình trận chưa đấu. Audit `team.member.remove` | `entry.update` |
+| `PUT /admin/entries/:entryId/team-captain` | `{playerId \| null}` | Đội trưởng phải là thành viên (422 `VALIDATION_FAILED`, `fields.playerId`). Audit `team.captain.set` | `entry.update` |
+
+Lỗi khi thêm hoặc bỏ thành viên:
+
+| Code | HTTP | Khi nào |
+|---|---|---|
+| `TEAM_FULL` | 409 | Đội đã đủ số VĐV tối đa của thể thức |
+| `TEAM_MEMBER_TAKEN` | 409 | VĐV đã ở đội khác của cùng nội dung (kể cả đội đã rút), hoặc đã ở đội này. Một đội mỗi VĐV mỗi nội dung |
+| `TEAM_MEMBER_NOT_ELIGIBLE` | 422 | Giới tính hoặc tuổi không hợp với nội dung (kiểm như đăng ký đơn cho từng người). `issues` không có cờ `overridable`; ADMIN gửi lại kèm `overrideReason` (3–500 ký tự). Lý do chỉ nằm trong audit |
+| `TEAM_MEMBER_HAS_PLAYED` | 409 | VĐV có tên trong đội hình của một trận đồng đội đã có trận con bắt đầu |
+| `OVERRIDE_FORBIDDEN` | 403 | Người không phải ADMIN gửi `overrideReason` (như đăng ký thường) |
+| `TEAM_MEMBER_NOT_FOUND` | 404 | VĐV không có trong đội (danh sách cũ) |
+| `TEAM_FORMAT_REQUIRED` | 422 | Nội dung chưa chọn thể thức đồng đội |
+| `VALIDATION_FAILED` | 422 | `playerId` sai hoặc VĐV đã gộp, `fields.playerId` |
+
+- Số VĐV tối đa lấy từ thể thức (bảng thể thức ở [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03)). Số tối thiểu chỉ là gợi ý trên màn admin, API không chặn.
+- Slug đội: `slugifyVietnamese(name)`, chỉ `[a-z0-9-]`, duy nhất toàn hệ thống, thêm `-2`, `-3` khi trùng; tên không có chữ hoặc số thì dùng `team`. Hai lần tạo đồng thời trùng slug ở hai nội dung khác nhau thì transaction chạy lại (tối đa 3 lần).
+- Rút đội rồi xác nhận lại (`PATCH /admin/entries/:id {status: CONFIRMED}`): không kiểm số người; kiểm thành viên không nằm ở đội khác của nội dung, rồi kiểm sức chứa.
+- Rút, thay entry trong nhánh và bỏ thành viên xóa đội hình của các trận chưa có trận con nào bắt đầu, và tăng `version` của các trận đó. Thay entry chỉ dọn các trận nó viết lại; trận đã bắt đầu thì từ chối bằng `POSITION_ALREADY_PLAYED`.
+- `EntryView` có `team` (`TeamView`: slug, tên, CLB, đội trưởng, thành viên với `isCaptain`, `hasPlayed`); `players` của entry đội là danh sách thành viên. Xuất Excel ghi tên đội, CLB và thành viên. Tìm VĐV trong giải và điểm danh tính cả thành viên đội.
+- Gộp VĐV: thành viên và đội trưởng chuyển sang hồ sơ đích; đội có cả hai chỉ giữ một dòng. Hai hồ sơ ở hai đội của cùng nội dung: `SAME_SUB_EVENT`. Hai hồ sơ cùng có tên trong đội hình một trận đồng đội: `SAME_TIE_LINEUP` ("Cả hai hồ sơ đều có trong đội hình một trận đồng đội"). Tên competitor của đội không đổi khi gộp.
+
+### Màn admin (P33a)
+
+- **Danh mục môn:** loại có thêm "Đồng đội". Bảng xếp hạng và quy tắc điểm chỉ nhận đơn và đôi.
+- **Form nội dung:** với môn đồng đội có ô bắt buộc "Thể thức đồng đội" (bốn thể thức, sau "Thể thức trận"); "Thể thức trận" ghi "Áp dụng cho từng trận trong trận đồng đội."; ẩn bảng xếp hạng và vòng loại. Ghi chú nội dung hiện tóm tắt thể thức. Modal tạo hàng loạt chỉ nhận môn đồng đội riêng: chọn lẫn đơn hoặc đôi thì nút OK tắt và có dòng giải thích.
+- **Tab đăng ký của nội dung đồng đội:** nút trên thanh công cụ là "Thêm đội". Panel thêm có "Tên đội", "CLB (không bắt buộc)" và nút "Thêm đội"; thêm xong thì mở ngay hộp thành viên của đội mới. Mỗi hàng là một đội, dòng phụ "{n} VĐV · Đội trưởng {tên}", không có cột điểm. Hàng nào cũng có nút "Thành viên".
+- **Hộp "Thành viên · {tên đội}":** dòng "Cần {min}–{max} VĐV theo thể thức."; danh sách đánh số (tên, mã · năm sinh, thẻ "Đội trưởng"); "Đặt làm đội trưởng"; nút bỏ (tắt kèm tooltip khi VĐV đã thi đấu); ô tìm VĐV (lọc theo giới tính của môn, tạo VĐV mới được) với nút "Thêm vào đội"; khi đủ thì "Đã đủ {max} VĐV". Mỗi thao tác là một lần ghi riêng. Lỗi hiện dưới ô tìm; với ADMIN, lỗi không hợp lệ có "Vẫn thêm (cần lý do)". Danh sách cũ (404, 409 đã thi đấu, đội trưởng không còn là thành viên) được đồng bộ lại, và bảng phía sau được làm mới.
+- **Đổi tên:** link "Đổi tên đội" trong hộp mở hai ô tên và CLB, "Lưu" tắt khi không đổi gì, lỗi hiện ngay dưới ô.
+- **Chỉ đọc:** người không có `tournaments.update` (ví dụ `RESULTS_OPERATOR`, `CHIEF_REFEREE`) vẫn mở được hộp "Thành viên" để xem danh sách, nhưng không có đổi tên, đội trưởng, bỏ hay thêm.
+- **Nhật ký thao tác:** nhãn "Sửa thông tin đội", "Thêm VĐV vào đội", "Bỏ VĐV khỏi đội", "Đổi đội trưởng", "Lưu thứ tự thi đấu", "Lưu tỷ số trận con", "Chốt trận con"; thực thể "Đội".
+- **Drawer trận đồng đội trong màn nhập tỷ số (P33b):** _đang làm, chưa ghi tài liệu._
+
+Để W8: tiêu đề cột "Số VĐV/cặp", bỏ đội trưởng (API có `playerId: null`, UI chưa có), dòng danh sách thành viên trên tab đăng ký công khai, Esc khi đang đổi tên.

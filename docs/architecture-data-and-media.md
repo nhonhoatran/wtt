@@ -1,5 +1,6 @@
 # Kiến trúc: dữ liệu và media
 
+> Bổ sung 2026-12-03 (W7): bảng đội và trận đồng đội, [Migration W7](#migration-w7-2026-12-03) kèm rollback và thứ tự khóa.
 > Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
 > Mục đích: mô hình dữ liệu và migration, danh mục cấu hình, giải và nội dung thi đấu, mô hình ảnh, upload ảnh (phase 04).
 > Xem tổng quan: [system-architecture.md](./system-architecture.md)
@@ -37,8 +38,10 @@ Migration theo thứ tự:
 28. `packages/db/prisma/migrations/20261201130000_add_registration_proposed_partner` (W4, P25a: bốn cột nullable `partnerFullName`, `partnerGender`, `partnerBirthDate`, `partnerClub` trên `Registration`, và CHECK `Registration_partner_shape_check`; không đổi dữ liệu cũ. Rollback: [vận hành thanh toán](./registration-payments.md#rollback))
 29. `packages/db/prisma/migrations/20261201140000_add_registration_questions` (W4, P26a: `Event.registrationQuestions` JSONB `NOT NULL` mặc định `[]`, `Registration.answers` JSONB nullable, và hai CHECK mảng tối đa 10 phần tử. CHECK quét bảng dưới khóa `ACCESS EXCLUSIVE` trên `Event` và `Registration`: chạy ngoài giờ thi đấu. Rollback: [vận hành thanh toán](./registration-payments.md#rollback), mất mọi đáp án đã lưu)
 30. `packages/db/prisma/migrations/20261202150000_add_knockout_formats` (W5, P27a: cột, enum và CHECK của thể thức đi tiếp và tranh hạng Ba; chi tiết và rollback ở [Migration W5](#migration-w5-2026-12-02))
+31. `packages/db/prisma/migrations/20261203090000_add_match_officials` (W6, P30a: vai trò trọng tài, trọng tài theo bàn và theo trận, `amendedAt`/`amendedById`; chi tiết và rollback ở [Migration W6](#migration-w6-2026-12-02))
+32. `packages/db/prisma/migrations/20261203100000_add_team_events` (W7, P31a: giá trị enum `TEAM`, bảng `Team`, `TeamMember`, `TeamTieLineup`, `TeamRubber`, cột `Competitor.teamId`, `SubEvent.teamFormat`, `GroupStanding.rubbersFor/rubbersAgainst`; chi tiết và rollback ở [Migration W7](#migration-w7-2026-12-03))
 
-Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `online-registration.prisma` (`Registration`, `PlayerClaim`, cột thanh toán, cột đối tác tự nhập và `answers`; `Event.registrationQuestions` nằm trong `tournament-event.prisma`).
+Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `teams.prisma` (W7: đội, thành viên, đội hình và trận con), `online-registration.prisma` (`Registration`, `PlayerClaim`, cột thanh toán, cột đối tác tự nhập và `answers`; `Event.registrationQuestions` nằm trong `tournament-event.prisma`).
 
 **`AppSetting`** — chỉ giá trị nghiệp vụ và tham số vận hành. Key, zod schema và default nằm trong `@kamito/shared` (`app-setting-registry.ts`).
 
@@ -96,7 +99,7 @@ Các bảng danh mục do admin quản lý. Quy ước chung:
 | `Tier` | `code` unique | `logoMediaId`, `backgroundMediaId` → `MediaAsset` (SetNull). `colorHex`, `order` |
 | `EventType` | `code` unique; index `tierId` | `tierId` → `Tier` (Restrict). Logo và nền → `MediaAsset` (SetNull) |
 | `Category` | `code` unique | `kind` (`AGE`, `SKILL`, `OPEN`), `minAge`, `maxAge` |
-| `Discipline` | `code` unique | `competitorKind` (`SINGLES`, `DOUBLES`), `genderRule` (`MEN`, `WOMEN`, `MIXED`, `OPEN`) |
+| `Discipline` | `code` unique | `competitorKind` (`SINGLES`, `DOUBLES`, `TEAM` từ W7; không đổi được khi đã có nội dung dùng môn, 409 `DISCIPLINE_IN_USE`), `genderRule` (`MEN`, `WOMEN`, `MIXED`, `OPEN`) |
 | `MatchFormat` | Partial unique index `MatchFormat_single_default` trên `isDefault` (chỉ một dòng `true`) | `bestOf`, `pointsPerGame`, `winBy`, `estimatedMinutes` |
 | `GroupScoringRule` | Partial unique index `GroupScoringRule_single_default` trên `isDefault` | Điểm thắng/thua/walkover/chưa xong, `unfinishedMatchScoring`, `awardedGamePoints`, `tiebreakers` JSON. `withdrawalPolicy` nullable (`null` vẫn chặn rút); G1 duyệt `KEEP_PLAYED_RESULTS` ngày 2026-11-27 cho seed mới, không ghi đè rule cũ |
 | `Venue` | — | `address`, `city`, `mapUrl` (https) |
@@ -109,7 +112,7 @@ Partial unique index không biểu diễn được trong Prisma schema, nên n�
 | Model | Khóa và ràng buộc | Ghi chú |
 |---|---|---|
 | `Event` | `slug` unique; index `startDate`, `eventTypeId`, `venueId` | `eventTypeId`, `venueId` → Restrict. `startDate`, `endDate` kiểu DATE. `timezone` (IANA). `publishStatus` (`DRAFT`, `PUBLISHED`), `publishedAt`, `isCancelled`, `isFeatured`. `ticketUrl` và `showTicket`. `bannerMediaId` → `MediaAsset` (SetNull). `summary`, `summaryEn`, `infoBody`, `infoBodyEn` (HTML đã sanitize), `showInfoTab` |
-| `SubEvent` | `(eventId, code)` unique | `eventId` → `Event` (Cascade, nhưng API chặn xóa giải đang có nội dung thi đấu). `disciplineId`, `categoryId`, `matchFormatId`, `groupScoringRuleId` → Restrict. `format` (`KNOCKOUT`, `GROUP_KNOCKOUT`), `hasQualifying`, `maxEntries`, `order` |
+| `SubEvent` | `(eventId, code)` unique | `eventId` → `Event` (Cascade, nhưng API chặn xóa giải đang có nội dung thi đấu). `disciplineId`, `categoryId`, `matchFormatId`, `groupScoringRuleId` → Restrict. `format` (`KNOCKOUT`, `GROUP_KNOCKOUT`), `hasQualifying`, `maxEntries`, `order`. `teamFormat` (W7): mã thể thức đồng đội, bắt buộc với môn `TEAM`, cấm với môn khác |
 
 Lifecycle của giải (sắp diễn ra, đang diễn ra, đã kết thúc, đã hủy) **không lưu cột**. Suy ra từ `startDate`, `endDate`, `timezone` của giải và `isCancelled`. Lọc danh sách theo lifecycle tính "hôm nay" theo múi giờ của từng giải (`lifecycle-filter.ts`).
 
@@ -330,3 +333,94 @@ Sau đó mới triển khai code cũ.
 
 - **Giới hạn khi lùi code:** cột mới bị bỏ kéo theo mất trọng tài theo bàn và theo trận, và mất `amendedAt`/`amendedById`. Nhật ký thao tác (`session.umpire.set`, `match.umpire.set`) vẫn còn.
 - **Trước bước 0 không lùi code:** code cũ không đọc được tài khoản có vai trò mới. Cột mới thì code cũ bỏ qua được, nên chỉ riêng việc thêm cột không chặn lùi code.
+
+## Migration W7 (2026-12-03)
+
+Một migration, chỉ thêm: `20261203100000_add_team_events` (phase 31a). Nghiệp vụ: [đăng ký đội](./architecture-players-and-imports.md#nội-dung-đồng-đội-w7), [trận đồng đội](./match-results.md#trận-đồng-đội-w7), [site công khai](./public-site.md#đội-và-trận-đồng-đội-w7-p34b).
+
+Thiết kế: **một trận đồng đội (tie) là một `Match` bình thường**, hai bên là entry của hai đội, `games1/games2` là số trận con thắng. Nhờ vậy nhánh, bảng, lịch, trọng tài, mở lại và trang nhánh công khai dùng lại nguyên. **Trận con (rubber) là dòng `TeamRubber`, không phải `Match`.** VĐV của từng trận con không lưu, mà suy ra từ đội hình (`TeamTieLineup`) và thể thức (`TEAM_TIE_FORMATS`).
+
+| Thay đổi | Chi tiết |
+|---|---|
+| Enum | `CompetitorKind` và `CompetitorType` thêm `TEAM`. Migration không dùng giá trị mới trong cùng transaction (55P04): CHECK so `"type"::text` |
+| `Team` | `id`, `slug` (unique, ASCII, không đổi khi đổi tên), `name`, `nameEn`, `club`, `captainPlayerId` (FK `Player`, `SET NULL`), `createdAt`, `updatedAt` |
+| `TeamMember` | PK `(teamId, playerId)`. FK `Team` `CASCADE`, FK `Player` `RESTRICT`. Index `playerId` |
+| `TeamTieLineup` | PK `(matchId, side, slot)`, `playerId`. FK `Match` `CASCADE`, FK `Player` `RESTRICT`. CHECK `side IN (1, 2)`. Ô (`slot`) theo thể thức: `A/B/C`, `X/Y/Z`, `D1/D2` (đôi tự do) |
+| `TeamRubber` | `matchId` + `number` (unique, CHECK `>= 1`), `status` (`MatchStatus`), `resultType`, `winnerSide` (CHECK `NULL` hoặc 1, 2), `games1`, `games2`, `games` (JSONB `[{score1, score2}]`), `startedAt`, `officialAt`, `officialById`. FK `Match` `CASCADE`. Chỉ lưu kết quả |
+| `Competitor` | cột `teamId` (unique, FK `Team` `RESTRICT`). CHECK `Competitor_type_matches_reference` thay bằng bản ba nhánh: `PLAYER` cần `playerId`, `PAIR` cần `pairId`, `TEAM` cần `teamId`, các cột còn lại `NULL` |
+| `SubEvent` | cột `teamFormat TEXT` (mã thể thức, xem dưới) |
+| `GroupStanding` | cột `rubbersFor`, `rubbersAgainst` (`INTEGER NOT NULL DEFAULT 0`) |
+
+Thể thức (`packages/shared/src/team-tie-formats.ts`), số VĐV mỗi đội theo thể thức:
+
+| Mã | Thứ tự trận con | Số VĐV |
+|---|---|---|
+| `FIVE_SINGLES` | A-X, B-Y, C-Z, A-Y, B-X | 3–5 |
+| `FOUR_SINGLES_ONE_DOUBLES` | A-X, B-Y, đôi, A-Y, B-X | 2–4 |
+| `DOUBLES_FIRST_FOUR_SINGLES` | BC-YZ, A-X, C-Z, A-Y, B-X | 3–4 |
+| `SINGLES_DOUBLES_SINGLES` | A-X, đôi, B-Y | 2–3 |
+
+- Trận con dùng thể thức trận của nội dung. Trận đồng đội dừng khi một đội đủ đa số (`tieMajority`); trận con còn lại là trạng thái suy ra `NOT_PLAYED` ("Không thi đấu"), không phải giá trị `MatchStatus` mới (`team-tie-score.ts`).
+- Seed chỉ cho dev: môn `MT`, `WT`, `XT` và luật bảng "Đồng đội (ITTF)" (2/1/0/0, tiebreak `HEAD_TO_HEAD_POINTS`, `HEAD_TO_HEAD_RUBBER_RATIO`, `HEAD_TO_HEAD_GAME_RATIO`, `HEAD_TO_HEAD_POINT_RATIO`, `DRAW_OF_LOTS`). Production không có các môn này: BTC tự tạo trong admin.
+- Hai tiêu chí mới trong `tiebreakers`: `RUBBER_RATIO` và `HEAD_TO_HEAD_RUBBER_RATIO`.
+
+### Thứ tự khóa W7
+
+Mọi ghi liên quan đến đội đi theo **sub-event → entry → match**:
+- Ghi danh sách đội (thêm, bỏ thành viên, đội trưởng, đổi tên), rút và thay entry: khóa `SubEvent`, rồi entry của đội (`lockTeamEntry`), rồi các trận của đội theo id tăng dần (`lockEntryTies`) trước khi dọn đội hình chưa đấu.
+- Ghi trận đồng đội (đội hình, trận con, chốt, mở lại): `loadMatchLocked` (`match-lock.ts`) như mọi trận (SubEvent → Draw → Group → Match). Lưu đội hình đọc `TeamMember` với `FOR SHARE` dưới khóa trận.
+- Không bao giờ lấy khóa sub-event hay entry khi đang giữ khóa trận. Mọi thao tác đều xếp hàng ở dòng `SubEvent`, nên không có vòng chờ.
+- Dọn đội hình tăng `Match.version` của trận bị chạm, nên drawer đang mở phải tải lại.
+
+### Vận hành
+
+- **Thời điểm:** chạy ngoài giờ thi đấu với `lock_timeout` ngắn. Đổi CHECK trên `Competitor` quét bảng dưới khóa `ACCESS EXCLUSIVE`; FK mới trên `Match` và `Player` lấy khóa ngắn.
+- **Thứ tự deploy:** migration, rồi api và worker, rồi client và admin. Lùi code chỉ an toàn khi chưa có môn "Đồng đội" nào: code cũ không đọc được giá trị `TEAM` và từ chối hai tiêu chí trận con. Nếu đã có, chạy bước 0 dưới đây trước.
+- **Bản gợi ý xếp lịch** tạo trước deploy (fingerprint v3) bị 409 `AUTO_SCHEDULE_STALE` một lần (W7 dùng v4). BTC chạy lại preview.
+- **Kiểm chứng:** reviewer 31a đã chạy bước 0 trong một transaction (có nội dung đồng đội, entry và luật dùng tiêu chí trận con) sau khi sửa thứ tự xóa (Draw → Match → Entry trước, để tránh 23503). Gate W7 chưa chạy rehearsal trên DB `_test` riêng.
+
+### Rollback W7
+
+Chạy trong một transaction, rồi mới triển khai code cũ. Bản gốc, mỗi câu một dòng, là khối comment cuối `migrations/20261203100000_add_team_events/migration.sql`.
+
+**Bước 0 (chỉ khi đã có dòng TEAM, sau khi BTC xác nhận).** Xóa nhánh (kéo theo vòng, trận, đội hình, trận con), trận, entry, nội dung, competitor và môn đồng đội; bỏ hai tiêu chí trận con khỏi luật bảng (luật "Đồng đội (ITTF)" giữ các tiêu chí còn lại):
+
+```sql
+DELETE FROM "Draw" WHERE "subEventId" IN (SELECT s."id" FROM "SubEvent" s JOIN "Discipline" d ON d."id" = s."disciplineId" WHERE d."competitorKind"::text = 'TEAM');
+DELETE FROM "Match" WHERE "subEventId" IN (SELECT s."id" FROM "SubEvent" s JOIN "Discipline" d ON d."id" = s."disciplineId" WHERE d."competitorKind"::text = 'TEAM');
+DELETE FROM "Entry" WHERE "subEventId" IN (SELECT s."id" FROM "SubEvent" s JOIN "Discipline" d ON d."id" = s."disciplineId" WHERE d."competitorKind"::text = 'TEAM') OR "competitorId" IN (SELECT "id" FROM "Competitor" WHERE "type"::text = 'TEAM');
+DELETE FROM "SubEvent" WHERE "id" IN (SELECT s."id" FROM "SubEvent" s JOIN "Discipline" d ON d."id" = s."disciplineId" WHERE d."competitorKind"::text = 'TEAM');
+DELETE FROM "Competitor" WHERE "type"::text = 'TEAM';
+DELETE FROM "Discipline" WHERE "competitorKind"::text = 'TEAM';
+UPDATE "GroupScoringRule" SET "tiebreakers" = (SELECT jsonb_agg(c) FROM jsonb_array_elements("tiebreakers") c WHERE c #>> '{}' NOT IN ('RUBBER_RATIO', 'HEAD_TO_HEAD_RUBBER_RATIO')) WHERE "tiebreakers" ?| array['RUBBER_RATIO', 'HEAD_TO_HEAD_RUBBER_RATIO'];
+```
+
+**Bước 1 (schema):**
+
+```sql
+DROP TABLE "TeamRubber";
+DROP TABLE "TeamTieLineup";
+ALTER TABLE "Competitor" DROP CONSTRAINT "Competitor_type_matches_reference";
+ALTER TABLE "Competitor" DROP CONSTRAINT "Competitor_teamId_fkey";
+DROP INDEX "Competitor_teamId_key";
+ALTER TABLE "Competitor" DROP COLUMN "teamId";
+DROP TABLE "TeamMember";
+DROP TABLE "Team";
+ALTER TABLE "SubEvent" DROP COLUMN "teamFormat";
+ALTER TABLE "GroupStanding" DROP COLUMN "rubbersFor", DROP COLUMN "rubbersAgainst";
+ALTER TYPE "CompetitorType" RENAME TO "CompetitorType_old";
+CREATE TYPE "CompetitorType" AS ENUM ('PLAYER', 'PAIR');
+ALTER TABLE "Competitor" ALTER COLUMN "type" TYPE "CompetitorType" USING "type"::text::"CompetitorType";
+DROP TYPE "CompetitorType_old";
+ALTER TYPE "CompetitorKind" RENAME TO "CompetitorKind_old";
+CREATE TYPE "CompetitorKind" AS ENUM ('SINGLES', 'DOUBLES');
+ALTER TABLE "Discipline" ALTER COLUMN "competitorKind" TYPE "CompetitorKind" USING "competitorKind"::text::"CompetitorKind";
+ALTER TABLE "RankingList" ALTER COLUMN "competitorKind" TYPE "CompetitorKind" USING "competitorKind"::text::"CompetitorKind";
+ALTER TABLE "RankingPointsRule" ALTER COLUMN "competitorKind" TYPE "CompetitorKind" USING "competitorKind"::text::"CompetitorKind";
+DROP TYPE "CompetitorKind_old";
+ALTER TABLE "Competitor" ADD CONSTRAINT "Competitor_type_matches_reference" CHECK (
+  ("type" = 'PLAYER' AND "playerId" IS NOT NULL AND "pairId" IS NULL) OR ("type" = 'PAIR' AND "pairId" IS NOT NULL AND "playerId" IS NULL));
+DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261203100000_add_team_events';
+```
+
+- **Mất khi lùi:** mọi đội, thành viên, đội hình, trận con và cột trận con của BXH bảng. Nhật ký thao tác (`team.*`, `match.lineup.save`, `match.rubber.*`) vẫn còn.

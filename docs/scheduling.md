@@ -1,5 +1,6 @@
 # Xếp lịch thi đấu (phase 07, đợt 2)
 
+> Bổ sung 2026-12-03 (W7): thời lượng, xung đột và phiếu của [trận đồng đội](#trận-đồng-đội-w7), fingerprint v4.
 > Cập nhật: 2026-11-30 · Trạng thái: áp dụng xếp tự động một lượt ghi (`239bfa7`, mục [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng)); phase 07 đã commit (`4c7124b`, `a356255`, `f3c78ce`, `07f2500`, `856cac9`), chưa deploy staging. Phase 08 đã bổ sung lịch công khai (`GET /public/events/:slug/schedule`) và bản in lịch trong working tree; API tích hợp 24 test/3 spec đạt; Playwright lịch 5 đạt/1 bỏ qua có chủ đích (PDF mobile).
 > Nguồn đối chiếu: `apps/api/src/modules/{sessions,scheduling,exports}/`, `apps/api/src/modules/matches/match-query.service.ts`, `packages/db/prisma/schema/sessions.prisma`, `packages/shared/src/tournament-settings.ts`, `apps/admin/src/pages/event-hub/` (tab "Lịch & kết quả").
 > Hợp đồng API theo màn admin: [plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md). Tài liệu này là bản mô tả hành vi thực tế; khi hai bên lệch thì code thắng.
@@ -230,6 +231,8 @@ Sau commit gửi tag `schedule.update`. Các gán ghi `scheduleVersion + 1` và 
 
 Bản gợi ý tạo trước khi deploy v3 (`algorithm: 2`) nên bị 409 `AUTO_SCHEDULE_STALE` đúng một lần. BTC chạy lại preview rồi apply. Không có ghi dở dang.
 
+**Fingerprint v4** (`algorithm: 4`, từ W7 P32b) băm thêm danh sách thành viên các đội và thời lượng trận đồng đội. Bản gợi ý tạo trước deploy W7 bị STALE một lần như trên. Danh sách đội được đọc bằng một lệnh riêng, không cùng snapshot với trận; ghi danh sách đội không lấy khóa lịch, nhưng fingerprint bắt được thay đổi khi apply.
+
 Trường hợp trả 409 `AUTO_SCHEDULE_STALE`. Không ghi gì, transaction rollback:
 
 | Trường hợp | Ví dụ |
@@ -249,6 +252,15 @@ Nguồn: `scheduling/auto-schedule-data.ts` (`autoRound`), `auto-schedule-engine
 
 - Trận 3P (vòng mã `3P`) được sắp sau hai bán kết và trước chung kết khi xếp thứ tự. Vòng 3P có số sắp xếp bằng số vòng − 1,5. Số này chỉ là khóa sắp xếp, không hiện ra.
 - Chung kết không bắt đầu sớm hơn lúc kết thúc trận 3P khi trận 3P đã được xếp trong cùng kế hoạch. Đây là quy tắc mềm. Nếu 3P chưa xếp được (ví dụ cả hai người thua bán kết đã rút), 3P không chặn chung kết. Khi cả hai người thua đã rút, trận 3P được giải phóng khỏi lịch (xem [Giải phóng ô lịch](#giải-phóng-ô-lịch)).
+
+### Trận đồng đội (W7)
+
+Nguồn: `scheduling/match-duration.ts`, `auto-schedule-data.ts`, `schedule-conflict.service.ts`, `match-sheets.service.ts`.
+
+- Thời lượng một trận đồng đội = `estimatedMinutes` của thể thức trận × số trận con của thể thức đồng đội (trường hợp xấu nhất, mọi trận con đều đấu). BTC chỉnh ước lượng ở thể thức trận. Một trận đồng đội chiếm một bàn.
+- Bên là đội tính cả danh sách thành viên là VĐV của trận: nghỉ tối thiểu, xung đột VĐV, cảnh báo bận.
+- Phiếu trận của trận đồng đội có `rubbers: [{number, label}]` (nhãn `A – X`, `BC – YZ`, `Đôi`), không có lưới ván; trận đơn và đôi có `rubbers: null`. Trang in admin hiển thị phần này cùng drawer P33b (chưa xong).
+- Nhập kết quả trận đồng đội: [match-results](./match-results.md#trận-đồng-đội-w7).
 
 ## Giải phóng ô lịch
 

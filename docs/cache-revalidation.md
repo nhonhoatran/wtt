@@ -1,5 +1,6 @@
 # Revalidate cache công khai
 
+> Bổ sung 2026-12-03 (W7): mutation `team.update`, route đội và trận đồng đội, tag của trang đội.
 > Cập nhật: 2026-12-01 · W3 (P16): tag vòng đời trận bỏ `event-*`, thêm `players-list`, lịch gửi tag VĐV; thêm gộp lượt đọc API phía client (single-flight). Phase 11 thêm cache tags cho CMS; kiểm thử local và UI admin/công khai với API mẫu đã đạt. Chưa áp migration, chạy E2E dùng DB thật hoặc deploy staging. Các phần phase 07–10 đã có trong lịch sử và ghi chú bên dưới.
 > Nguồn đối chiếu: `apps/api/src/modules/revalidation/` (`cache-tags.ts`, `route-tag-coverage.ts`, `revalidation-enqueue.service.ts`), `apps/api/test/cache-tags-coverage.e2e-spec.ts`, `packages/shared/src/{public-cache-tags,public-cache-tag-sets,revalidate-job-options,with-timeout}.ts`, `apps/worker/src/{revalidate-worker,publishing-worker,processors/revalidate-processor,processors/publishing-processors}.ts`, `apps/worker/src/import/import-revalidate-tags.ts`, `apps/admin/src/api/write-warnings.ts`.
 > Tổng quan kiến trúc: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Cách thêm route mới: [code-standards](./code-standards.md#route-ghi-admin-mới-phải-đăng-ký-tag).
@@ -71,6 +72,8 @@ Tag được dựng từ `publicCacheTags` (`packages/shared/src/public-cache-ta
 
 Tham số chỉ để xem (`round`, `round<nhánh>` ở trang nhánh đấu; `ranking` ở trang chủ) không đi vào `toQuery`, khóa cache hay tag: server luôn lấy cùng một bản bracket/trang chủ rồi chọn phần hiển thị. Trang trận lấy thêm bracket hoặc bảng đấu của đúng nội dung cho cột bên và "Đường đến trận này", dùng cùng hàm và tag `draw-*`/`groups-*` với hai trang đó, nên chốt trận làm mới cả ba. Tag `events` còn phủ `subEvent.*` (thẻ giải hiển thị nội dung) và bàn đổi tên (`venueTable.write`) làm mới trang trận, nhánh, bảng đấu và hồ sơ VĐV liên quan.
 
+Trang đội công khai (W7, `GET /public/events/:slug/teams/:teamSlug`) không có tag riêng: dùng `event-<slug>` và `schedule-<slug>` (`PUBLIC_TEAM_PAGE_TAGS` trong `cache-tags.ts`; client `getTeam` dùng đúng hai tag này). Tiến độ trận con làm mới `schedule-<slug>`; kết quả, đăng ký, tên thành viên, nhánh và hiển thị làm mới `event-<slug>`. Bên là đội không góp `player-*` vào tag trận.
+
 Entry dùng `entryChangeTags` (`packages/shared/src/public-cache-tag-sets.ts`): tag giải, `draw-*`, `groups-*` của các nội dung bị ảnh hưởng, `players` khi có VĐV mới, và `player-*` của các VĐV liên quan. Hàm này dùng chung cho API và worker.
 
 Phase 10: mọi loader ngữ cảnh VĐV gửi cả `Player.slug` cũ và `publicPlayerSlug(id)` dạng `p-<UUID>`. Áp cho entry, sửa/gộp VĐV, chốt/sửa trận, thay đổi nhánh, công bố kỳ và commit import. Trang bảng/hồ sơ còn dùng tag chung `players`, `rankings`, `events`, `settings` theo `apps/client/src/lib/public-data.ts`, nên đổi quyền công khai/tên/ảnh, gỡ giải nguồn hoặc đổi tuổi/top N không giữ dữ liệu cũ tới hết TTL. Phạm vi breakdown kiểm bằng `eventId` nội bộ ổn định, không tin slug được tái sử dụng; snapshot cũ thiếu id che nhãn/link, vẫn giữ điểm/ngày.
@@ -92,7 +95,8 @@ Phase 10: mọi loader ngữ cảnh VĐV gửi cả `Player.slug` cũ và `publi
 | Giải | `event.publish`, `event.unpublish`, `event.cancel`, `event.uncancel` | Như `event.update`, cộng `results-strip` và các `match-*` của giải |
 | `event.refresh` | Mọi tag của giải, gồm `player-*` của VĐV trong giải (nút "Làm mới trang công khai") |
 | Nội dung thi đấu | `subEvent.create`, `subEvent.update`, `subEvent.delete` | `events` (thẻ giải hiển thị nội dung), `event-*`, `schedule-*`, `draw-*`, `groups-*` |
-| Đăng ký | `entry.create`, `entry.update`, `entry.bulk` | Giải, `draw-*`, `groups-*`, `player-*` của VĐV liên quan |
+| Đăng ký | `entry.create`, `entry.update`, `entry.bulk` | Giải, `draw-*`, `groups-*`, `player-*` của VĐV liên quan. Tạo đội, thêm, bỏ thành viên và đổi đội trưởng (W7) cũng dùng nhóm này: trang đội và số VĐV nằm dưới `event-<slug>` |
+| Đội (W7) | `team.update` | Đổi tên đội: như `entry.update` (không có `player-*`), cộng `schedule-<slug>`, `match-<slug>-<n>` của mọi trận có đội và `results-strip`, vì tên đội in trên mọi thẻ trận. Ngữ cảnh: `loadTeamTagContext` |
 | VĐV | `player.create` | `players-list`, `player-*` của VĐV mới. Không gửi `players` (tag danh sách VĐV là `players-list`) |
 | VĐV | `player.update`, `player.merge` | `players`, `rankings`, `player-*`, và tag giải và nội dung có đăng ký của VĐV |
 | Danh mục | `tier.write`, `eventType.write`, `venue.write` | `events`, `event-*` của các giải dùng mục đó |
@@ -136,12 +140,13 @@ Bảng dưới đây liệt kê route theo mutation (cột "route") và theo lý
 | `group.standings` | `PATCH /admin/groups/:id/manual-ranks`, `POST /admin/groups/:id/recompute` |
 | `match.start` | `POST /admin/matches/:id/start` |
 | `match.unStart` | `POST /admin/matches/:id/un-start` |
-| `match.saveProgress` | `POST /admin/matches/:id/save-progress` |
-| `match.confirm` | `POST /admin/matches/:id/confirm` |
+| `match.saveProgress` | `POST /admin/matches/:id/save-progress`, `PUT /admin/matches/:id/lineup` (W7), `PUT /admin/matches/:id/rubbers/:number` (W7, trận con chưa quyết định trận đồng đội) |
+| `match.confirm` | `POST /admin/matches/:id/confirm`, `PUT /admin/matches/:id/rubbers/:number` (W7, trận con quyết định trận đồng đội) |
 | `match.amend` | `POST /admin/matches/:id/amend-scores` |
 | `match.reopen` | `POST /admin/matches/:id/reopen` |
-| `entry.create` | `POST /admin/sub-events/:id/entries`, `POST /admin/registrations/:id/approve` (duyệt đăng ký trực tuyến) |
-| `entry.update` | `PATCH /admin/entries/:id` |
+| `entry.create` | `POST /admin/sub-events/:id/entries`, `POST /admin/registrations/:id/approve` (duyệt đăng ký trực tuyến), `POST /admin/sub-events/:subEventId/team-entries` (W7) |
+| `entry.update` | `PATCH /admin/entries/:id`, `POST /admin/entries/:entryId/team-members`, `DELETE /admin/entries/:entryId/team-members/:playerId`, `PUT /admin/entries/:entryId/team-captain` (W7) |
+| `team.update` | `PATCH /admin/entries/:entryId/team` (W7) |
 | `entry.bulk` | `POST /admin/entries/bulk` |
 | `player.create` | `POST /admin/players`, `POST /admin/player-claims/:id/create-player`, `POST /admin/registrations/:id/approve` khi body có `partner: { create }` (VĐV riêng tư, `noindex`; tag được gửi khi approve tạo VĐV, không gửi khi approve chỉ gắn `playerId`) |
 | `player.update` | `PATCH /admin/players/:id` |

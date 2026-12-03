@@ -1,7 +1,40 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-02. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-03. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-03 — W7 nội dung đồng đội: đội, danh sách thành viên, trận con, BXH đồng đội, admin và site công khai (31a–34b; 33b đang làm)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (Session 6, lead chọn phương án A của Q1–Q8). Commit: `dfc7aa1` (31a), `56a1c1e` (31b), `54ba3d4` (32a), `a26b465` (34a), `de2fd32` (32b), `e144604` (33a), `14ca4e9` (34b). **33b (drawer trận đồng đội trong admin) đang làm. Cổng W7 chưa chạy.**
+
+### Thêm
+- **Dữ liệu** (31a): giá trị `TEAM` cho môn và competitor; bảng `Team`, `TeamMember`, `TeamTieLineup`, `TeamRubber`; `SubEvent.teamFormat`; `GroupStanding.rubbersFor/rubbersAgainst`. Bốn thể thức: 5 đơn (A-X, B-Y, C-Z, A-Y, B-X), 4 đơn 1 đôi, đôi trước 4 đơn, đơn-đôi-đơn. Một trận đồng đội là một `Match`; trận con là dòng `TeamRubber`. Chi tiết: [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03).
+- **API đội** (31b): tạo đội, đổi tên (slug giữ nguyên), thêm và bỏ thành viên, đội trưởng. Số VĐV tối đa theo thể thức, kiểm giới tính và tuổi từng người (ADMIN ghi đè có lý do), một đội mỗi VĐV mỗi nội dung, không bỏ được người đã thi đấu. Nội dung đồng đội cần thể thức, không gắn bảng xếp hạng, không vòng loại, không suất tốt nhất. Chi tiết: [Nội dung đồng đội](./architecture-players-and-imports.md#nội-dung-đồng-đội-w7).
+- **BXH bảng đồng đội** (32a): điểm trận đồng đội; giữa các đội bằng điểm thì điểm đối đầu, tỷ số trận con, ván, điểm (ITTF). Tiêu chí mới `RUBBER_RATIO`, `HEAD_TO_HEAD_RUBBER_RATIO`.
+- **Nhập trận đồng đội** (32b): `PUT /admin/matches/:id/lineup` và `PUT /admin/matches/:id/rubbers/:number`. Trận con theo thứ tự, trận đồng đội tự chốt khi đủ đa số và đẩy người thắng; trận con còn lại "Không thi đấu". Thời lượng xếp lịch × số trận con, xung đột theo danh sách đội, phiếu trận có dòng trận con. Chi tiết: [match-results](./match-results.md#trận-đồng-đội-w7).
+- **Admin** (33a): loại "Đồng đội" ở danh mục môn, ô "Thể thức đồng đội" ở nội dung, "Thêm đội", hộp "Thành viên" (thêm, bỏ, đội trưởng, "Đổi tên đội"), bản chỉ đọc cho người không có quyền sửa, nhãn audit.
+- **Site công khai** (34a, 34b): tên đội thay danh sách thành viên ở mọi nơi; trang trận đồng đội có bảng trận con và "Thứ tự thi đấu" (chỉ khi đã bắt đầu); trang đội `/events/:slug/teams/:teamSlug`; cột "Trận con" ở BXH bảng. Chi tiết: [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b).
+- **Cache:** mutation `team.update` cho đổi tên đội. Chi tiết: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
+
+### Đổi
+- Khối chốt kết quả được tách thành `applyOfficialResult` (`match-official-apply.ts`), dùng chung cho chốt thường và trận con quyết định. Không đổi hành vi đơn, đôi.
+- `start`, `un-start`, `save-progress`, `amend-scores` và chốt `NORMAL`/`RETIRED` trên trận đồng đội trả 409 `TIE_USE_RUBBERS`. Xử thắng cả đội chỉ trước khi có trận con bắt đầu, không kèm ván.
+- Đổi loại đơn/đôi/đồng đội của môn đang được dùng bị từ chối (409 `DISCIPLINE_IN_USE`).
+- Gộp VĐV chuyển thành viên và đội trưởng; từ chối khi hai hồ sơ cùng có trong đội hình một trận (`SAME_TIE_LINEUP`).
+- Fingerprint xếp lịch tự động lên v4.
+
+### Breaking và lưu ý
+- Một migration: `20261203100000_add_team_events` (chỉ thêm). Chạy ngoài giờ thi đấu với `lock_timeout` (đổi CHECK trên `Competitor` quét bảng). Lùi code chỉ an toàn khi chưa có môn đồng đội; nếu có, chạy bước 0 của [rollback W7](./architecture-data-and-media.md#rollback-w7) trước.
+- Production không có môn `MT`, `WT`, `XT` (seed chỉ cho dev). BTC tạo môn và luật bảng "Đồng đội (ITTF)" trong admin.
+- Bản gợi ý xếp lịch tự động tạo trước deploy bị `AUTO_SCHEDULE_STALE` một lần.
+- Thứ tự khóa W7: sub-event → entry → match. Ghi trận không lấy khóa sub-event hay entry khi đang giữ khóa trận.
+- Giới hạn v1 (ứng viên W8): không hủy bắt đầu trận con; không sửa VĐV sai của trận con đã bắt đầu; sau mở lại, đóng trận bằng cách chốt lại một trận con; trận con `OFFICIAL` sau điểm quyết định mới vẫn được tính; trận vừa mở lại không hiện tỷ số tới lần chốt trận con kế tiếp; không có điểm xếp hạng, đăng ký trực tuyến, import Excel và trận con trên hồ sơ VĐV cho nội dung đồng đội.
+
+### Kiểm chứng
+- Review từng phase, mục "Lead follow-up" trong `plans/261130-0948-match-day-hardening-and-feature-program/reports/code-reviewer-261203-p{31a,31b,32a,32b,33a,34a,34b}-*.md`, và kiểm UI phần mới của 33a (`ui-verify-261203-p33a-roster-additions.md`).
+- Kết quả sau vòng sửa, mỗi phase một DB `_test` riêng: 31a e2e 70/70, shared 318, worker 128, client 371; 32a engine 366; 31b API e2e 240/240; 34a 163/163; 32b hồi quy 302/302; 33a admin unit 233/233, browser 39/39; 34b client unit 380/380, print 9/9, team-events 14/14.
+- Lần cập nhật tài liệu này đối chiếu với code trên `main` (`57a9738`), không chạy test, không chạy `validate-docs.cjs`.
+- Chưa kiểm: cổng W7 (hồi quy toàn bộ, rehearsal rollback trên DB `_test`), spec làm mới trang trận và trang đội từ một lần chốt trận con thật (việc của cổng W7), drawer 33b.
 
 ## 2026-12-02 — W6 officials: trọng tài, tổng trọng tài, phân trọng tài, sửa tỷ số, tổng trọng tài trên site (30a–30f); đủ sáu phase trên `main` (đã commit, cổng W6 đang chạy, chưa xanh)
 
