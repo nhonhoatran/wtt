@@ -31,7 +31,8 @@ export function pageCsp(incoming: Headers, env: CspEnvironment = process.env) {
     "script-src-attr 'none'",
     // Tier colors and the contact honeypot currently use style attributes.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    // blob: lets the receipt downscale decode the visitor's chosen file through <img> (URL.createObjectURL); only this document can mint one.
+    "img-src 'self' data: blob: https:",
     "font-src 'self'",
     `connect-src 'self'${collector ? ` ${collector}` : ''}`,
     `frame-src ${frames.length ? frames.join(' ') : "'none'"}`,

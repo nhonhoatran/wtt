@@ -44,6 +44,10 @@ describe('page CSP configuration', () => {
     expect(videoFrameOrigins("evil.test,youtube.com; script-src *")).toEqual([]);
     expect(pageCsp(new Headers(), { ...production, VIDEO_EMBED_HOSTS: '' }).value).toContain("frame-src 'none'");
   });
+
+  it('lets images load from same-document blob URLs (receipt downscale decodes the chosen file through one)', () => {
+    expect(pageCsp(new Headers(), production).value.split('; ')).toContain("img-src 'self' data: blob: https:");
+  });
 });
 
 describe('error tracking collector in connect-src', () => {
