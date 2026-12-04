@@ -1,6 +1,6 @@
 # Nhập, chốt, sửa và mở lại tỷ số (phase 07)
 
-> Bổ sung 2026-12-03 (W7, P32b `de2fd32`): trận đồng đội nhập theo đội hình và trận con, tự chốt khi đủ đa số. Xem [Trận đồng đội (W7)](#trận-đồng-đội-w7). Drawer trận đồng đội của admin (P33b) chưa xong.
+> Bổ sung 2026-12-03 (W7, P32b `de2fd32`): trận đồng đội nhập theo đội hình và trận con, tự chốt khi đủ đa số. Xem [Trận đồng đội (W7)](#trận-đồng-đội-w7). Drawer trận đồng đội của admin (P33b): [Drawer trận đồng đội](#drawer-trận-đồng-đội-admin-p33b).
 > Cập nhật: 2026-12-01 (W3: P17 cảnh báo bận khi bắt đầu trận, `startedAt` trong danh sách; P22 nhập trên điện thoại, panel xung đột 409, `officialBy`/`officialAt`) · 2026-11-30 (nhóm D: lưu ván tự bắt đầu trận, bản nháp, làm mới danh sách; nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`7691364`, `1a538fb`, `4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
 > Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
@@ -285,6 +285,54 @@ Cả hai route dùng cùng guard với ghi trận: `matches.update`, phạm vi t
 - Trận phía sau mất một bên (`CLEAR_SIDE`): đội hình chưa đấu của bên đó bị xóa. Trận phía sau bị reset khi cưỡng chế (`RESET_RESULT`): xóa mọi đội hình và trận con, và lưu chúng trong `before.rubbers` và `before.lineups` của audit `match.resetByReopen`.
 - Rút, thay entry và bỏ thành viên cũng xóa đội hình chưa đấu liên quan và tăng `version` trận (xem [thứ tự khóa W7](./architecture-data-and-media.md#thứ-tự-khóa-w7)).
 
+### Drawer trận đồng đội (admin, P33b)
+
+Nguồn: `apps/admin/src/pages/results/` — `match-score-drawer.tsx` mở `TieDrawerBody` khi trận có `tie`; còn lại là drawer trận thường. Các file của tie: `tie-drawer-body.tsx`, `tie-lineup-editor.tsx`, `tie-rubbers-table.tsx`, `tie-rubber-score-panel.tsx`, `use-tie-actions.ts`, `tie-rubber-labels.ts`.
+
+| Khối (từ trên xuống) | Nội dung |
+|---|---|
+| Tỷ số đội | Hai đội, số trận con thắng; caption "Tính theo số trận thắng" |
+| Thứ tự thi đấu | Hai cột, mỗi đội một ô "Chọn VĐV" cho từng vị trí và nút "Lưu thứ tự thi đấu" |
+| Bảng trận con | Một dòng mỗi trận con: số, thứ tự (`A – X`, `Đôi`), VĐV hai bên, trạng thái, tỷ số, nút "Nhập" hoặc "Xem" |
+| Panel trận con | Chỉ một trận mở cùng lúc: lưới ván, ô người thắng, nút "Lưu" và "Chốt trận {số}" |
+| Thao tác cả đội | "Cả đội không đấu đủ…" và "Mở lại" |
+
+Trạng thái trận con: "Chưa đấu", "Đang đấu", "Đã chốt", và "Không thi đấu" khi trận con còn lại sau khi đội đã quyết định.
+
+**Quyền và điều kiện**
+- Nhập được khi có `matches.update`, trận chưa `OFFICIAL`, trận không ngoài phạm vi người đang đăng nhập (`ForeignMatchAlert`), và hai bên đã đủ. Đội hình sửa bằng `matches.update`; ghi ván cần `matches.confirm`.
+- Trận con `OFFICIAL` chỉ nhập lại khi trận đồng đội chưa quyết định và có `matches.amend` (sau mở lại).
+- Người không đủ quyền chỉ xem: trận con hiện tỷ số và "Người thắng: …" dạng chữ, không có nút.
+- "Mở lại" hiện khi trận `OFFICIAL` và có `matches.reopen`. Sau khi mở lại, drawer tải lại và báo "Chốt lại một trận con để đóng trận đồng đội" (khi đã đủ đa số và người dùng có `matches.amend`).
+
+**Thứ tự thi đấu**
+- Mỗi vị trí đơn chọn một VĐV trong danh sách đội. Một VĐV không được chọn cho hai vị trí đơn hoặc hai nửa của đôi (`D1`, `D2`, hiện là "Đôi 1", "Đôi 2"); VĐV đã chọn ở vị trí khác bị ẩn khỏi danh sách.
+- Vị trí đã khóa (`lockedSlots`) hiện tên và không sửa được.
+- "Lưu thứ tự thi đấu" chỉ bật khi có thay đổi; ghi xong báo "Đã lưu thứ tự thi đấu". Ghi gửi `{side, slots, expectedVersion}`.
+- Chưa đủ VĐV đơn của hai bên: "Nhập thứ tự thi đấu của hai đội trước khi nhập tỷ số". Thứ tự chưa lưu chặn trận con chưa đấu: "Lưu thứ tự thi đấu trước khi nhập trận con mới".
+- Trận con kế tiếp là đôi chưa có cặp: "Chọn cặp đôi (Đôi 1, Đôi 2) của hai đội trước trận {số}". Trận đó không mở panel nhập.
+
+**Nhập trận con**
+- Trận con chơi theo thứ tự: chỉ trận kế tiếp (`nextRubber`) hoặc trận đang `LIVE` mở được để nhập.
+- "Lưu" ghi tạm (`confirm: false`), báo "Đã lưu tạm"; tắt khi không có thay đổi hoặc còn ván thiếu điểm một bên.
+- "Chốt trận {số}" mở hộp "Xác nhận kết quả?" (nút "Xác nhận"), rồi báo "Đã chốt trận {số}".
+- Mở trận khác khi còn tỷ số chưa lưu: hộp "Bỏ tỷ số đang nhập?" với nút "Bỏ và chuyển trận". Chỉ bản nháp tỷ số bị bỏ; thứ tự chưa lưu vẫn nằm trong ô chọn.
+- Chốt trận con không quyết định: drawer **ở lại trận đồng đội** và mở trận con kế tiếp. `onConfirmed` không được gọi.
+- Chốt trận con quyết định: trận đồng đội thành `OFFICIAL`, báo "Đã chốt trận đồng đội {a}–{b}", và chỉ lúc đó `onConfirmed` được gọi (drawer đóng, như trận thường). Đây là chỗ lệch có chủ ý so với spec phase 33b.
+- Panel "Trận không đấu đủ…" chỉ có loại `RETIRED` và `WALKOVER`, ghi với `confirm: true`. Hộp tên hai bên là VĐV của trận con.
+- "Cả đội không đấu đủ…" chỉ có loại `WALKOVER` và `DISQUALIFIED`. Chỉ hiện khi chưa trận con nào `LIVE` hoặc `OFFICIAL`, chưa có ván, không có panel trận con đang mở, và người dùng không phải người chỉ được gán trận.
+
+**Lỗi và xung đột**
+- Ghi bị 409 `MATCH_VERSION_CONFLICT`: alert "Trận vừa được cập nhật bởi người khác" với nút "Tải lại" (bỏ bản nháp và tải bản mới nhất). Trong hộp "Trận không đấu đủ…" thì thông báo hiện ngay trong hộp.
+- Lỗi khác: toast với câu của API.
+- Mất phản hồi khi ghi: client đọc lại trận, nếu bản mới cho thấy ghi đã có hiệu lực thì coi là thành công.
+- Trận ghi từ thiết bị khác khi panel còn bản nháp: "Trận đã được cập nhật trên thiết bị khác; bản nháp chưa lưu vẫn được giữ lại." kèm "Tải lại, bỏ bản nháp".
+- Rời drawer khi còn thứ tự hoặc tỷ số chưa lưu: hộp "Bỏ tỷ số đang nhập?" với nội dung theo phần chưa lưu (tỷ số, thứ tự, hoặc cả hai).
+
+**BXH và phiếu** (tóm tắt, chi tiết ở các mục dưới)
+- Card nhóm đồng đội có cột "Trận con" (`rubbersFor-rubbersAgainst`) sau "Thắng-Thua". Card suất tốt nhất không có cột này.
+- Phiếu in của trận đồng đội: bảng một dòng mỗi trận con (cột Trận, Thứ tự, Ván 1…n để trống, Thắng để trống) và dòng "Thứ tự thi đấu: A ____ / X ____ …".
+
 ### Lịch, phiếu và BXH
 
 - Thời lượng dự kiến của trận đồng đội = `estimatedMinutes` × số trận con của thể thức. Cảnh báo bận, xung đột lịch và xếp lịch tự động coi cả danh sách đội là VĐV của trận. Fingerprint xếp lịch tự động lên v4 (thêm danh sách đội). Xem [scheduling](./scheduling.md#trận-đồng-đội-w7).
@@ -299,8 +347,6 @@ Cả hai route dùng cùng guard với ghi trận: `matches.update`, phạm vi t
 - Sau mở lại, bàn đóng lại trận bằng cách chốt lại một trận con (drawer P33b cho người có quyền sửa).
 - Sau mở lại và đổi kết quả, trận con `OFFICIAL` nằm sau điểm quyết định mới vẫn được ghi và tính vào BXH.
 - Trận đồng đội vừa mở lại có `games1/games2` = `null` tới lần chốt trận con kế tiếp, nên danh sách admin không hiện tỷ số.
-
-Drawer trận đồng đội trong admin (P33b): _đang làm, chưa ghi tài liệu._
 
 ## Khóa và đồng thời
 

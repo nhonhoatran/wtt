@@ -238,6 +238,6 @@ Lỗi khi thêm hoặc bỏ thành viên:
 - **Đổi tên:** link "Đổi tên đội" trong hộp mở hai ô tên và CLB, "Lưu" tắt khi không đổi gì, lỗi hiện ngay dưới ô.
 - **Chỉ đọc:** người không có `tournaments.update` (ví dụ `RESULTS_OPERATOR`, `CHIEF_REFEREE`) vẫn mở được hộp "Thành viên" để xem danh sách, nhưng không có đổi tên, đội trưởng, bỏ hay thêm.
 - **Nhật ký thao tác:** nhãn "Sửa thông tin đội", "Thêm VĐV vào đội", "Bỏ VĐV khỏi đội", "Đổi đội trưởng", "Lưu thứ tự thi đấu", "Lưu tỷ số trận con", "Chốt trận con"; thực thể "Đội".
-- **Drawer trận đồng đội trong màn nhập tỷ số (P33b):** _đang làm, chưa ghi tài liệu._
+- **Drawer trận đồng đội trong màn nhập tỷ số (P33b):** `TieDrawerBody` (trận có `tie`) gồm thứ tự thi đấu, bảng trận con và panel của một trận con. Hành vi chi tiết ở [Drawer trận đồng đội](./match-results.md#drawer-trận-đồng-đội-admin-p33b). Card bảng đồng đội có cột "Trận con"; phiếu in có bảng trận con.
 
 Để W8: tiêu đề cột "Số VĐV/cặp", bỏ đội trưởng (API có `playerId: null`, UI chưa có), dòng danh sách thành viên trên tab đăng ký công khai, Esc khi đang đổi tên.

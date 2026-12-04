@@ -259,7 +259,7 @@ Nguồn: `scheduling/match-duration.ts`, `auto-schedule-data.ts`, `schedule-conf
 
 - Thời lượng một trận đồng đội = `estimatedMinutes` của thể thức trận × số trận con của thể thức đồng đội (trường hợp xấu nhất, mọi trận con đều đấu). BTC chỉnh ước lượng ở thể thức trận. Một trận đồng đội chiếm một bàn.
 - Bên là đội tính cả danh sách thành viên là VĐV của trận: nghỉ tối thiểu, xung đột VĐV, cảnh báo bận.
-- Phiếu trận của trận đồng đội có `rubbers: [{number, label}]` (nhãn `A – X`, `BC – YZ`, `Đôi`), không có lưới ván; trận đơn và đôi có `rubbers: null`. Trang in admin hiển thị phần này cùng drawer P33b (chưa xong).
+- Phiếu trận của trận đồng đội có `rubbers: [{number, label}]` (nhãn `A – X`, `BC – YZ`, `Đôi`), không có lưới ván; trận đơn và đôi có `rubbers: null`. Trang in admin (`match-sheets-print-page.tsx`) hiển thị phần này thành bảng: một dòng mỗi trận con, cột `Ván 1` đến `Ván n` theo số ván của thể thức (để trống), cột "Thắng" để trống, và dòng "Thứ tự thi đấu" với ô trống để BTC ghi thứ tự từng đội.
 - Nhập kết quả trận đồng đội: [match-results](./match-results.md#trận-đồng-đội-w7).
 
 ## Giải phóng ô lịch
