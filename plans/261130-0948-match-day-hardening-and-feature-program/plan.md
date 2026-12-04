@@ -203,7 +203,7 @@ Groups X → Y → Z → AA, at most 3 at once (Y, Z). 31a runs alone: one addit
 | # | Phase | Group | Status |
 |---|---|---|---|
 | 35a | [Admin match-day correctness](phase-35a-admin-match-day-correctness.md) | AB | done on branch w8/p35a (2689b29, a39f593), reviewed, not landed |
-| 35b | [Admin shared helpers and list cleanup](phase-35b-admin-shared-helpers.md) | AB | done on branch w8/p35b (40aed7d), review pending, not landed; API LIKE-escaping (req 5) not done |
+| 35b | [Admin shared helpers and list cleanup](phase-35b-admin-shared-helpers.md) | AB | done on branch w8/p35b (40aed7d), reviewed, not landed; API LIKE-escaping (req 5) not done |
 | 36a | [Committed-write tails: content and media](phase-36a-committed-write-tails-content-and-media.md) | AC | done on branch w8/p36a (dc5af19, 8f617a7), reviewed, not landed |
 | 36b | [Committed-write tails: entries and competition](phase-36b-committed-write-tails-entries-and-competition.md) | AC | done on branch w8/p36b (86bc977), reviewed, not landed |
 | 36c | [Committed-write tails: ranking and scheduling](phase-36c-committed-write-tails-ranking-scheduling.md) | AC | done on branch w8/p36c (9eb3d2b, fa9b5dc), reviewed, not landed |
