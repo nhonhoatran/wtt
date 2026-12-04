@@ -5,7 +5,7 @@ import { useConfirmAction } from '../../components/confirm-action-button';
 import { DrawParamsStep, paramFieldsFor } from './draw-params-step';
 import { DrawSeedsStep } from './draw-seeds-step';
 import { drawSummaryText } from './draw-summary-text';
-import { DRAW_KIND_LABELS, mainEntryCount, THIRD_PLACE_MIN_ENTRIES, thirdPlaceTooSmall } from './draw-labels';
+import { DRAW_KIND_LABELS, mainEntryCount, MAX_GROUP_SIZE, THIRD_PLACE_MIN_ENTRIES, thirdPlaceTooSmall } from './draw-labels';
 import type { DrawKind, DrawParams } from './draw-types';
 import type { EntrySubEvent } from './entry-labels';
 import { toPreviewBody, useDrawPreview, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
@@ -140,7 +140,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
             groupCount={preview?.groupCount ?? preview?.params.groupCount}
             onChange={onParamsChange}
           />
-          {resetFromDraft && <Alert type="warning" showIcon message="Số bảng của bản nháp làm một bảng vượt 20 VĐV; đã tính lại theo số VĐV mỗi bảng mặc định." />}
+          {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}
           {thirdPlaceHint && <Alert type="warning" showIcon message={thirdPlaceHint} />}
         </>
       )}
