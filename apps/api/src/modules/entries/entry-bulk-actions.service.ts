@@ -3,12 +3,10 @@ import { lockSubEvent } from '@kamito/db';
 import { playerSettings } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadEntryTagContext, loadPlayerIdsOfEntries } from '../revalidation/public-tag-context.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import type { BulkEntriesBody } from './entry-dtos.js';
 import { EntryEligibilityService } from './entry-eligibility.service.js';
@@ -20,12 +18,11 @@ import { entryAuditFields } from './entry-view.js';
 export class EntryBulkActionsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly eligibility: EntryEligibilityService,
     private readonly entries: EntriesService,
     private readonly settings: AppSettingsService,
-    private readonly ranking: RankingEnqueueService,
-    private readonly revalidation: RevalidationEnqueueService,
   ) {}
 
   async apply(body: BulkEntriesBody) {
@@ -38,10 +35,8 @@ export class EntryBulkActionsService {
     if (subEventIds.size > 1) throw fieldError('ids', 'Chỉ thao tác hàng loạt trên các entry của cùng một nội dung');
     const subEventId = [...subEventIds][0]!;
 
-    let rankingDirty: string[] = [];
-    let changedIds: string[] = [];
     try {
-      const result = await this.prisma.$transaction(async (tx) => {
+      const result = await this.committed.run(async (tx) => {
         await lockSubEvent(tx, subEventId);
         const subEvent = await this.eligibility.loadSubEvent(tx, subEventId);
         const rows = await tx.entry.findMany({ where: { id: { in: ids } } });
@@ -79,18 +74,17 @@ export class EntryBulkActionsService {
             tx,
           );
         }
-        changedIds = changes.map((change) => change.row.id);
-        if (body.action === 'withdraw' && changes.length) rankingDirty = await markRankingDirty(tx, [subEventId]);
-        return { data: { updated: changes.length }, warnings };
+        const changedIds = changes.map((change) => change.row.id);
+        return {
+          data: { updated: changes.length },
+          warnings,
+          rankingSubEventIds: body.action === 'withdraw' && changes.length ? [subEventId] : [],
+          ...(changedIds.length > 0 && {
+            tags: async () => CACHE_TAGS['entry.bulk'](await loadEntryTagContext(this.prisma, subEventId, await loadPlayerIdsOfEntries(this.prisma, changedIds))),
+          }),
+        };
       });
-      result.warnings.push(...(await this.ranking.enqueueRecompute(rankingDirty)));
-      if (changedIds.length > 0) {
-        const refresh = await this.revalidation.enqueue(async () =>
-          CACHE_TAGS['entry.bulk'](await loadEntryTagContext(this.prisma, subEventId, await loadPlayerIdsOfEntries(this.prisma, changedIds))),
-        );
-        result.warnings.push(...refresh);
-      }
-      return result;
+      return { ...result, warnings: result.warnings ?? [] };
     } catch (error) {
       throw mapSeedConflict(error, undefined);
     }

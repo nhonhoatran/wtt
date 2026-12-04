@@ -1,12 +1,10 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { lockSubEvent, Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS, type CacheTagMutation } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { BulkSubEventsBody, CreateSubEventBody, UpdateSubEventBody } from './sub-event-dtos.js';
 import { assertFeeAllowed } from './sub-event-fee-guard.js';
 import { resolveFormat } from './sub-event-format.js';
@@ -20,9 +18,8 @@ import { assertTeamRules, teamRuleValuesAfterUpdate } from './sub-event-team-rul
 export class SubEventsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
-    private readonly ranking: RankingEnqueueService,
-    private readonly revalidation: RevalidationEnqueueService,
     private readonly settings: AppSettingsService,
   ) {}
 
@@ -46,13 +43,12 @@ export class SubEventsService {
     await assertRankingListFits(this.prisma, body.rankingListId, [item!.disciplineId]);
     await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd');
     try {
-      const row = await this.prisma.$transaction(async (tx) => {
+      return await this.committed.run(async (tx) => {
         const order = body.order ?? (await nextOrder(tx, eventId));
         const row = await tx.subEvent.create({ data: singleCreateData(eventId, item!, format, body, order), include: SUB_EVENT_INCLUDE });
         await this.audit.record({ action: 'subEvent.create', entity: 'SubEvent', entityId: row.id, after: { eventId, code: row.code, format: row.format } }, tx);
-        return row;
+        return { data: row, tags: () => this.publicTags('subEvent.create', eventId, [row.code]) };
       });
-      return this.withRefresh({ data: row }, 'subEvent.create', eventId, [row.code]);
     } catch (error) {
       throw mapDuplicate(error, [item!.code]);
     }
@@ -73,7 +69,7 @@ export class SubEventsService {
     if (conflicts.length) throw duplicateCodes(conflicts);
 
     try {
-      const result = await this.prisma.$transaction(async (tx) => {
+      return await this.committed.run(async (tx) => {
         const start = await nextOrder(tx, eventId);
         const { hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat } = body.defaults;
         const ids: string[] = [];
@@ -89,9 +85,8 @@ export class SubEventsService {
           tx,
         );
         const data = await tx.subEvent.findMany({ where: { id: { in: ids } }, orderBy: { order: 'asc' }, include: SUB_EVENT_INCLUDE });
-        return { data, total: data.length, page: 1, pageSize: data.length };
+        return { data, extra: { total: data.length, page: 1, pageSize: data.length }, tags: () => this.publicTags('subEvent.create', eventId, codes) };
       });
-      return this.withRefresh(result, 'subEvent.create', eventId, codes);
     } catch (error) {
       throw mapDuplicate(error, codes);
     }
@@ -103,15 +98,13 @@ export class SubEventsService {
     await assertTeamRules(this.prisma, [current.disciplineId], teamRuleValuesAfterUpdate(current, body));
     if (listChanged) await assertRankingListFits(this.prisma, body.rankingListId, [current.disciplineId]);
     await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd', current.entryFeeVnd);
-    let dirty: string[] = [];
-    const row = await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       // Same lock order as draw generation, so an edit and a first draw cannot interleave.
       await lockSubEvent(tx, id);
       const locked = await tx.subEvent.findUnique({ where: { id } });
       if (!locked) throw new NotFoundException({ code: 'SUB_EVENT_NOT_FOUND', message: 'Sub-event not found' });
       const data = await resolveRuleUpdate(tx, locked, body);
       const row = await tx.subEvent.update({ where: { id }, data, include: SUB_EVENT_INCLUDE });
-      if (listChanged) dirty = await markRankingDirty(tx, [id]);
       await this.audit.record(
         {
           action: 'subEvent.update',
@@ -122,16 +115,14 @@ export class SubEventsService {
         },
         tx,
       );
-      return row;
+      return { data: row, rankingSubEventIds: listChanged ? [id] : [], tags: () => this.publicTags('subEvent.update', eventId, [current.code, row.code]) };
     });
-    const warnings = await this.ranking.enqueueRecompute(dirty);
-    return this.withRefresh({ data: row, ...(warnings.length > 0 && { warnings }) }, 'subEvent.update', eventId, [current.code, row.code]);
   }
 
   // Phase 06+ will also refuse deletion once draws or matches exist.
   async remove(eventId: string, id: string) {
     const current = await this.requireSubEvent(eventId, id);
-    await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       if ((await tx.entry.count({ where: { subEventId: id } })) > 0) {
         throw new ConflictException({ code: 'SUB_EVENT_HAS_ENTRIES', message: 'Nội dung đã có đăng ký, không xóa được' });
       }
@@ -143,18 +134,14 @@ export class SubEventsService {
         throw new ConflictException({ code: 'EVENT_PUBLISHED', message: 'Giải đã công bố, hãy hủy công bố trước khi xóa nội dung thi đấu' });
       }
       await this.audit.record({ action: 'subEvent.delete', entity: 'SubEvent', entityId: id, before: { eventId, code: current.code } }, tx);
+      return { data: { id }, tags: () => this.publicTags('subEvent.delete', eventId, [current.code]) };
     });
-    return this.withRefresh({ data: { id } }, 'subEvent.delete', eventId, [current.code]);
   }
 
-  /** Attaches the public-refresh warning to an already committed result. */
-  private async withRefresh<T extends object>(result: T, mutation: SubEventMutation, eventId: string, subEventCodes: string[]): Promise<T & { warnings?: string[] }> {
-    const refresh = await this.revalidation.enqueue(async () => {
-      const event = await this.prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { slug: true } });
-      return CACHE_TAGS[mutation]({ eventSlug: event.slug, subEventCodes: [...new Set(subEventCodes)] });
-    });
-    const warnings = [...('warnings' in result ? (result.warnings as string[]) : []), ...refresh];
-    return warnings.length > 0 ? { ...result, warnings } : result;
+  /** Read after commit, inside the runner's fail-soft tail. */
+  private async publicTags(mutation: SubEventMutation, eventId: string, subEventCodes: string[]) {
+    const event = await this.prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { slug: true } });
+    return CACHE_TAGS[mutation]({ eventSlug: event.slug, subEventCodes: [...new Set(subEventCodes)] });
   }
 
   private async requireEvent(eventId: string) {

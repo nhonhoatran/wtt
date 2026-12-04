@@ -68,9 +68,13 @@ export class PlayerCreationService {
     return { id: row.id, slug: row.slug };
   }
 
-  /** Call after the transaction committed; returns revalidation warnings. */
+  tags(slug: string): string[] {
+    return CACHE_TAGS['player.create']({ playerSlugs: [slug], events: [] });
+  }
+
+  /** For callers that run their own transaction (registration approval, claim approval); returns revalidation warnings. */
   afterCommit(slug: string): Promise<string[]> {
-    return this.revalidation.enqueue(() => CACHE_TAGS['player.create']({ playerSlugs: [slug], events: [] }));
+    return this.revalidation.enqueue(() => this.tags(slug));
   }
 }
 

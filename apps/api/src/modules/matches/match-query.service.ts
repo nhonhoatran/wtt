@@ -70,8 +70,8 @@ export class MatchQueryService {
   ) {}
 
   /** One joined query; ordered the way the bracket and round-robin screens read them. */
-  async listForDraw(drawId: string, extraWhere: Prisma.MatchWhereInput = {}) {
-    const rows = await this.prisma.match.findMany({
+  async listForDraw(drawId: string, extraWhere: Prisma.MatchWhereInput = {}, db: Pick<Prisma.TransactionClient, 'match'> = this.prisma) {
+    const rows = await db.match.findMany({
       where: { drawId, ...extraWhere },
       include: MATCH_VIEW_INCLUDE,
       orderBy: [{ round: { scopeKey: 'asc' } }, { round: { number: 'asc' } }, { orderInRound: 'asc' }],

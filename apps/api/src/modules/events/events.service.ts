@@ -3,11 +3,10 @@ import { Prisma } from '@kamito/db';
 import { isValidSlug, slugifyVietnamese, tournamentSettings } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { markEventRankingDirty } from '../ranking-jobs/ranking-event-dirty-marker.js';
 import { CACHE_TAGS, type CacheTagMutation } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { loadEventMatchNos, loadSubEventCodes } from '../revalidation/public-tag-context.js';
 import { SCHEDULE_TX_TIMEOUT_MS } from '../scheduling/schedule-tx.js';
 import { reconvertSessionsTimezone } from '../sessions/session-timezone.js';
@@ -24,10 +23,9 @@ import { issuedQuestionIds } from './registration-question-ids.js';
 export class EventsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly settings: AppSettingsService,
-    private readonly ranking: RankingEnqueueService,
-    private readonly revalidation: RevalidationEnqueueService,
   ) {}
 
   async create(body: CreateEventBody) {
@@ -36,13 +34,11 @@ export class EventsService {
     const timezone = body.timezone ?? (await this.settings.get(tournamentSettings.defaultTimezone));
     const data = { ...toEventFields(body, { timezone }), slug, timezone } as Prisma.EventUncheckedCreateInput;
     try {
-      const created = await this.prisma.$transaction(async (tx) => {
+      return await this.committed.run(async (tx) => {
         const row = await tx.event.create({ data, include: EVENT_RELATIONS });
         await this.audit.record({ action: 'event.create', entity: 'Event', entityId: row.id, after: auditSnapshot(row) }, tx);
-        return row;
+        return { data: toEventView(row), tags: () => this.publicTags('event.create', row.id, [row.slug]) };
       });
-      const warnings = await this.refreshPublic('event.create', created.id, [created.slug]);
-      return { data: toEventView(created), ...(warnings.length > 0 && { warnings }) };
     } catch (error) {
       if (isUniqueViolation(error)) throw await this.slugTaken(slug);
       throw error;
@@ -72,16 +68,17 @@ export class EventsService {
     if (!diff) return { data: toEventView(current) };
     const data = Object.fromEntries(Object.entries(fields).filter(([key]) => key in diff.after));
     try {
-      let dirty: string[] = [];
-      let retimed: number[] = [];
-      const updated = await this.prisma.$transaction(async (tx) => {
+      return await this.committed.run(async (tx) => {
         const row = await tx.event.update({ where: { id }, data, include: EVENT_RELATIONS });
         await this.audit.record({ action: 'event.update', entity: 'Event', entityId: id, ...diff }, tx);
-        if ('endDate' in diff.after || 'eventTypeId' in diff.after) dirty = await markEventRankingDirty(tx, id);
-        if ('timezone' in diff.after) retimed = await reconvertSessionsTimezone(tx, id, current.timezone, row.timezone);
-        return row;
+        const dirty = 'endDate' in diff.after || 'eventTypeId' in diff.after ? await markEventRankingDirty(tx, id) : [];
+        const retimed = 'timezone' in diff.after ? await reconvertSessionsTimezone(tx, id, current.timezone, row.timezone) : [];
+        return {
+          data: toEventView(row),
+          rankingSubEventIds: dirty,
+          tags: () => this.publicTags('event.update', id, [...new Set([current.slug, row.slug])], retimed),
+        };
       }, { timeout: SCHEDULE_TX_TIMEOUT_MS });
-      return this.withRanking(toEventView(updated), dirty, 'event.update', [...new Set([current.slug, updated.slug])], retimed);
     } catch (error) {
       if (isUniqueViolation(error) && body.slug) throw await this.slugTaken(body.slug, id);
       throw error;
@@ -106,7 +103,7 @@ export class EventsService {
 
   async remove(id: string) {
     const current = await this.findOrThrow(id);
-    await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       const { count } = await tx.event.deleteMany({ where: { id, publishStatus: 'DRAFT', subEvents: { none: {} } } });
       if (count === 0) {
         throw new ConflictException({
@@ -119,39 +116,30 @@ export class EventsService {
         });
       }
       await this.audit.record({ action: 'event.delete', entity: 'Event', entityId: id, before: auditSnapshot(current) }, tx);
+      return { data: { id }, tags: () => this.publicTags('event.delete', id, [current.slug]) };
     });
-    const warnings = await this.refreshPublic('event.delete', id, [current.slug]);
-    return { data: { id }, ...(warnings.length > 0 && { warnings }) };
   }
 
   /** Idempotent state flip; a no-op writes nothing and audits nothing. */
   private async change(id: string, action: EventMutation, data: Prisma.EventUncheckedUpdateInput, isNoop: (row: EventRow) => boolean) {
     const current = await this.findOrThrow(id);
     if (isNoop(current)) return { data: toEventView(current) };
-    let dirty: string[] = [];
-    const updated = await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       const row = await tx.event.update({ where: { id }, data, include: EVENT_RELATIONS });
       await this.audit.record({ action, entity: 'Event', entityId: id, before: statusSnapshot(current), after: statusSnapshot(row) }, tx);
-      if (row.isCancelled !== current.isCancelled) dirty = await markEventRankingDirty(tx, id);
-      return row;
+      const dirty = row.isCancelled !== current.isCancelled ? await markEventRankingDirty(tx, id) : [];
+      return { data: toEventView(row), rankingSubEventIds: dirty, tags: () => this.publicTags(action, id, [row.slug]) };
     });
-    return this.withRanking(toEventView(updated), dirty, action, [updated.slug]);
   }
 
-  private async withRanking(view: ReturnType<typeof toEventView>, dirty: string[], mutation: EventMutation, slugs: string[], matchNos?: number[]) {
-    const warnings = [...(await this.ranking.enqueueRecompute(dirty)), ...(await this.refreshPublic(mutation, view.id, slugs, matchNos))];
-    return { data: view, ...(warnings.length > 0 && { warnings }) };
-  }
-
-  private refreshPublic(mutation: EventMutation, eventId: string, eventSlugs: string[], retimedMatchNos?: number[]) {
-    return this.revalidation.enqueue(async () =>
-      CACHE_TAGS[mutation]({
-        eventSlugs,
-        subEventCodes: await loadSubEventCodes(this.prisma, eventId),
-        ...(VISIBILITY_MUTATIONS.has(mutation) && { matchNos: await loadEventMatchNos(this.prisma, eventId) }),
-        ...(retimedMatchNos?.length && { matchNos: retimedMatchNos }),
-      }),
-    );
+  /** Read after commit, inside the runner's fail-soft tail. */
+  private async publicTags(mutation: EventMutation, eventId: string, eventSlugs: string[], retimedMatchNos?: number[]) {
+    return CACHE_TAGS[mutation]({
+      eventSlugs,
+      subEventCodes: await loadSubEventCodes(this.prisma, eventId),
+      ...(VISIBILITY_MUTATIONS.has(mutation) && { matchNos: await loadEventMatchNos(this.prisma, eventId) }),
+      ...(retimedMatchNos?.length && { matchNos: retimedMatchNos }),
+    });
   }
 
   private async findOrThrow(id: string) {

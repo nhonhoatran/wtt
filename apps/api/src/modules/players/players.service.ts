@@ -3,11 +3,11 @@ import { Prisma, refreshCompetitorNames, type Player } from '@kamito/db';
 import { cleanPersonName, normalizePersonName, stripDiacritics, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { assertReadyMedia } from '../../common/crud/ready-media.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { booleanFilter, enumFilter, invalidQuery, prismaListQuery, type ListSpec } from '../../common/crud/prisma-list-query.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadPlayerTagContext } from '../revalidation/public-tag-context.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { CreatePlayerBody, LookupQuery, UpdatePlayerBody } from './player-dtos.js';
 import { resolveBirth } from './player-birth.js';
 import { mapPlayerSlugConflict, PlayerCreationService } from './player-creation.service.js';
@@ -41,8 +41,8 @@ function searchWhere(q: string | undefined): PlayerWhere {
 export class PlayersService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
-    private readonly revalidation: RevalidationEnqueueService,
     private readonly creation: PlayerCreationService,
   ) {}
 
@@ -59,13 +59,13 @@ export class PlayersService {
     return { ...page, data: page.data.map((player) => toPlayerListItem(player, counts.get(player.id) ?? 0, role)) };
   }
 
-  async get(id: string, role: UserRoleName) {
-    const player = await this.prisma.player.findUnique({
+  async get(id: string, role: UserRoleName, db: Pick<Prisma.TransactionClient, 'player' | 'entry'> = this.prisma) {
+    const player = await db.player.findUnique({
       where: { id },
       include: { mergedInto: { select: { id: true, code: true, fullName: true } }, _count: { select: { pairsAsA: true, pairsAsB: true } } },
     });
     if (!player) throw notFound();
-    const counts = await countEntriesByPlayer(this.prisma, [id]);
+    const counts = await countEntriesByPlayer(db, [id]);
     return toPlayerDetail(
       player,
       { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto },
@@ -92,11 +92,14 @@ export class PlayersService {
 
   async create(body: CreatePlayerBody, role: UserRoleName) {
     const prepared = await this.creation.prepare(body);
-    const created = await this.prisma.$transaction((tx) => this.creation.createInTx(tx, body, prepared)).catch((error: unknown) => {
-      throw mapPlayerSlugConflict(error);
-    });
-    const warnings = await this.creation.afterCommit(created.slug);
-    return { data: await this.get(created.id, role), ...(warnings.length > 0 && { warnings }) };
+    return this.committed
+      .run(async (tx) => {
+        const created = await this.creation.createInTx(tx, body, prepared);
+        return { data: await this.get(created.id, role, tx), tags: () => this.creation.tags(created.slug) };
+      })
+      .catch((error: unknown) => {
+        throw mapPlayerSlugConflict(error);
+      });
   }
 
   async update(id: string, body: UpdatePlayerBody, role: UserRoleName) {
@@ -106,7 +109,8 @@ export class PlayersService {
     if (body.photoMediaId && body.photoMediaId !== current.photoMediaId) await assertReadyMedia(this.prisma, { photoMediaId: body.photoMediaId });
     const data = this.buildUpdate(current, body);
 
-    await this.prisma.$transaction(async (tx) => {
+    const showsOnEventPages = PUBLIC_SIDE_FIELDS.some((key) => data[key] !== undefined && data[key] !== current[key]);
+    return this.committed.run(async (tx) => {
       const fresh = await tx.player.findUniqueOrThrow({ where: { id } });
       if (fresh.mergedIntoId) throw merged();
       const row = await tx.player.update({ where: { id }, data });
@@ -114,13 +118,11 @@ export class PlayersService {
       if (renamed) await refreshCompetitorNames(tx, id);
       const { before, after, changed } = diffFields(auditFields(fresh), auditFields(row));
       if (changed) await this.audit.record({ action: 'player.update', entity: 'Player', entityId: id, before, after }, tx);
+      return {
+        data: await this.get(id, role, tx),
+        tags: async () => CACHE_TAGS['player.update'](showsOnEventPages ? await loadPlayerTagContext(this.prisma, [id]) : { playerSlugs: [current.slug], events: [] }),
+      };
     });
-    const showsOnEventPages = PUBLIC_SIDE_FIELDS.some((key) => data[key] !== undefined && data[key] !== current[key]);
-    const warnings = await this.revalidation.enqueue(async () => {
-      const context = showsOnEventPages ? await loadPlayerTagContext(this.prisma, [id]) : { playerSlugs: [current.slug], events: [] };
-      return CACHE_TAGS['player.update'](context);
-    });
-    return { data: await this.get(id, role), ...(warnings.length > 0 && { warnings }) };
   }
 
   private buildUpdate(current: Player, body: UpdatePlayerBody): Prisma.PlayerUncheckedUpdateInput {

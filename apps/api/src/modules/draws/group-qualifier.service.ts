@@ -3,12 +3,12 @@ import { Injectable } from '@nestjs/common';
 import { deriveMatches, fillGroupPlaces } from '@kamito/competition-engine';
 import { isStructureLocked, lockGroups, type Group, type Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { loadBestPlaced, type BestPlacedTable, type GroupOverride } from '../groups/best-placed-loader.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { releaseScheduleSlots } from '../scheduling/release-schedule-slots.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { FIRST_ROUND_REMATCH, fillBestPlaced, type BestPlacedFill } from './best-placed-fill.js';
 import { syncDerivedMatches } from './draw-derived-sync.js';
 import { conflict, invalid, runEngine, structureLocked } from './draw-errors.js';
@@ -27,9 +27,9 @@ const notFinal = (table: BestPlacedTable, why: string, extra: Record<string, unk
 export class GroupQualifierService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly standings: GroupStandingsService,
-    private readonly revalidation: RevalidationEnqueueService,
   ) {}
 
   /**
@@ -66,7 +66,7 @@ export class GroupQualifierService {
    * when the draw has best-placed slots, the BEST_PLACED slots with the best entries of the next place.
    */
   async place(drawId: string, expectedVersion: number) {
-    const placed = await this.prisma.$transaction(
+    return this.committed.run(
       async (tx) => {
         const draw = await loadDrawLocked(tx, drawId, expectedVersion);
         const subEvent = await tx.subEvent.findUniqueOrThrow({ where: { id: draw.subEventId }, select: { format: true } });
@@ -132,12 +132,14 @@ export class GroupQualifierService {
           tx,
         );
         const entryIds = [...entryByPlace.values(), ...(fill?.bestPlaced.map((b) => b.entryId) ?? [])];
-        return { result: { data: toDrawSummary(updated, await isStructureLocked(tx, drawId)) }, published: draw.status === 'PUBLISHED', entryIds, warnings };
+        return {
+          data: toDrawSummary(updated, await isStructureLocked(tx, drawId)),
+          warnings,
+          // A draft draw has no public pages yet.
+          ...(draw.status === 'PUBLISHED' && { tags: async () => CACHE_TAGS['draw.placeQualifiers'](await loadPlacementTagContext(this.prisma, drawId, entryIds)) }),
+        };
       },
       { timeout: 30_000 },
     );
-    const withWarnings = (extra: string[]) => (placed.warnings.length + extra.length > 0 ? { ...placed.result, warnings: [...placed.warnings, ...extra] } : placed.result);
-    if (!placed.published) return withWarnings([]);
-    return withWarnings(await this.revalidation.enqueue(async () => CACHE_TAGS['draw.placeQualifiers'](await loadPlacementTagContext(this.prisma, drawId, placed.entryIds))));
   }
 }

@@ -6,10 +6,10 @@ import { type Tx, notFound } from '../../common/crud/catalog-crud.js';
 import { isUniqueViolation, rethrowForeignKeyAsInUse } from '../../common/crud/delete-guard.js';
 import { booleanFilter, prismaListQuery } from '../../common/crud/prisma-list-query.js';
 import { fieldError } from '../../common/validation/parse-body.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PaginationQueryShape } from '@kamito/shared';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadVenueTableTagContext } from '../revalidation/public-tag-context.js';
 
@@ -35,7 +35,7 @@ export class VenueTablesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly settings: AppSettingsService,
-    private readonly revalidation: RevalidationEnqueueService,
+    private readonly committed: CommittedWriteRunner,
   ) {}
 
   async list(venueId: string, query: PaginationQueryShape) {
@@ -55,22 +55,16 @@ export class VenueTablesService {
     );
   }
 
-  async update(venueId: string, tableId: string, input: object) {
+  /** Table labels and codes appear on public match cards, brackets, groups and schedule filters. */
+  async updateRefreshed(venueId: string, tableId: string, input: object) {
     return this.withDuplicateCheck(() =>
-      this.prisma.$transaction(async (tx) => {
+      this.committed.run(async (tx) => {
         const before = await this.requireTable(tx, venueId, tableId);
         const row = await tx.venueTable.update({ where: { id: tableId }, data: { ...input } });
         await this.audit.record({ action: 'venueTable.update', entity: 'VenueTable', entityId: tableId, before, after: row }, tx);
-        return row;
+        return { data: row, tags: async () => CACHE_TAGS['venueTable.write'](await loadVenueTableTagContext(this.prisma, tableId)) };
       }),
     );
-  }
-
-  /** Table labels and codes appear on public match cards, brackets, groups and schedule filters. */
-  async updateRefreshed(venueId: string, tableId: string, input: object) {
-    const data = await this.update(venueId, tableId, input);
-    const warnings = await this.revalidation.enqueue(async () => CACHE_TAGS['venueTable.write'](await loadVenueTableTagContext(this.prisma, tableId)));
-    return warnings.length ? { data, warnings } : { data };
   }
 
   async remove(venueId: string, tableId: string): Promise<{ id: string }> {

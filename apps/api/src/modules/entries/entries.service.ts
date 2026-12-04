@@ -3,12 +3,10 @@ import { competitorPlayerIds, entriesInLockedDraw, lockSubEvent, type Prisma } f
 import type { UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadEntryTagContext } from '../revalidation/public-tag-context.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { teamReconfirmIssues } from '../teams/team-entry.service.js';
 import { clearUnstartedTieRows } from '../teams/team-tie-rows-cleanup.js';
 import type { CreateEntryBody, UpdateEntryBody } from './entry-dtos.js';
@@ -23,27 +21,27 @@ type Tx = Prisma.TransactionClient;
 export class EntriesService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly eligibility: EntryEligibilityService,
-    private readonly ranking: RankingEnqueueService,
-    private readonly revalidation: RevalidationEnqueueService,
     private readonly creation: EntryCreationService,
   ) {}
 
   async create(subEventId: string, body: CreateEntryBody, role: UserRoleName) {
     try {
-      const created = await this.prisma.$transaction((tx) => this.creation.createInTx(tx, subEventId, body, role));
-      return { data: created.view, warnings: await this.creation.afterCommit(created) };
+      const result = await this.committed.run(async (tx) => {
+        const created = await this.creation.createInTx(tx, subEventId, body, role);
+        return { data: created.view, rankingSubEventIds: created.rankingDirty, tags: () => this.creation.tags(created) };
+      });
+      return { ...result, warnings: result.warnings ?? [] };
     } catch (error) {
       throw mapSeedConflict(error, body.seed);
     }
   }
 
   async update(id: string, body: UpdateEntryBody, role: UserRoleName) {
-    let rankingDirty: string[] = [];
-    const changed: { subEventId: string; playerIds: string[] }[] = [];
     try {
-      const result = await this.prisma.$transaction(async (tx) => {
+      const result = await this.committed.run(async (tx) => {
         const probe = await tx.entry.findUnique({ where: { id }, select: { subEventId: true } });
         if (!probe) throw entryNotFound();
         await lockSubEvent(tx, probe.subEventId);
@@ -87,8 +85,6 @@ export class EntriesService {
           return { data: toEntryView(await tx.entry.findUniqueOrThrow({ where: { id }, include: ENTRY_INCLUDE })), warnings };
         }
         const row = await tx.entry.update({ where: { id }, data, include: ENTRY_INCLUDE });
-        changed.push({ subEventId: entry.subEventId, playerIds: competitorPlayerIds(entry.competitor) });
-        if (data.status) rankingDirty = await markRankingDirty(tx, [entry.subEventId]);
         const before = entryAuditFields(entry);
         const after = entryAuditFields(row);
         const keys = (Object.keys(after) as (keyof typeof after)[]).filter((key) => before[key] !== after[key]);
@@ -105,18 +101,18 @@ export class EntriesService {
         if (override) {
           await this.audit.record({ action: 'entry.override', entity: 'Entry', entityId: id, reason: override.reason, after: { issues: issueSummary(override.issues) } }, tx);
         }
-        return { data: toEntryView(row), warnings };
+        const playerIds = competitorPlayerIds(entry.competitor);
+        return {
+          data: toEntryView(row),
+          warnings,
+          rankingSubEventIds: data.status ? [entry.subEventId] : [],
+          tags: async () => CACHE_TAGS['entry.update'](await loadEntryTagContext(this.prisma, entry.subEventId, playerIds)),
+        };
       });
-      result.warnings.push(...(await this.ranking.enqueueRecompute(rankingDirty)));
-      if (changed[0]) result.warnings.push(...(await this.refreshPublic('entry.update', changed[0].subEventId, changed[0].playerIds)));
-      return result;
+      return { ...result, warnings: result.warnings ?? [] };
     } catch (error) {
       throw mapSeedConflict(error, body.seed);
     }
-  }
-
-  private refreshPublic(mutation: 'entry.create' | 'entry.update', subEventId: string, playerIds: string[]) {
-    return this.revalidation.enqueue(async () => CACHE_TAGS[mutation](await loadEntryTagContext(this.prisma, subEventId, playerIds)));
   }
 
   /** Withdrawing from a published draw would break the bracket; a draft draw only needs a redraw. */

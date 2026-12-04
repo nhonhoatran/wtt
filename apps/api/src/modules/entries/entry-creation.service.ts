@@ -82,10 +82,15 @@ export class EntryCreationService {
     return { view: toEntryView(row), rankingDirty, playerIds: body.playerIds, subEventId };
   }
 
-  /** After commit: ranking recompute + public cache refresh; returns admin-visible warnings. */
+  /** Public tags of a created entry; read after commit. */
+  async tags(result: EntryCreationResult): Promise<string[]> {
+    return CACHE_TAGS['entry.create'](await loadEntryTagContext(this.prisma, result.subEventId, result.playerIds));
+  }
+
+  /** For callers that run their own transaction (registration approval): ranking recompute + public refresh; returns admin-visible warnings. */
   async afterCommit(result: EntryCreationResult): Promise<string[]> {
     const warnings = await this.ranking.enqueueRecompute(result.rankingDirty);
-    warnings.push(...(await this.revalidation.enqueue(async () => CACHE_TAGS['entry.create'](await loadEntryTagContext(this.prisma, result.subEventId, result.playerIds)))));
+    warnings.push(...(await this.revalidation.enqueue(() => this.tags(result))));
     return warnings;
   }
 }

@@ -1,14 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { isStructureLocked, lockDraw, type Draw, type Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { ReplaceEntryBody, UnpublishBody, WithdrawEntryBody } from './draw-dtos.js';
 import { conflict, invalid, notPublished, structureLocked } from './draw-errors.js';
-import { executeOperation, type RawImpact } from './draw-impact.js';
+import { executeOperation, operationView, type OperationOutcome, type RawImpact } from './draw-impact.js';
 import { bumpVersion, loadDrawLocked } from './draw-lock.js';
 import { replaceEntryAtPosition } from './draw-replace-entry.js';
 import { loadDrawTagContext } from './draw-tag-context.js';
@@ -25,26 +23,30 @@ type Tx = Prisma.TransactionClient;
 export class DrawPostPublishService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly groupWithdrawal: GroupWithdrawalService,
-    private readonly revalidation: RevalidationEnqueueService,
-    private readonly ranking: RankingEnqueueService,
   ) {}
 
   /**
-   * Runs the operation, then (unless dry run) drops the draw and match pages it changed and, for result-affecting edits,
-   * queues a ranking recompute. `entryIds` must be read before the edit: a replaced entry no longer sits at its position afterwards.
+   * Runs the operation in one transaction (a dry run rolls it back). A real run drops the draw and match pages it changed and, for
+   * result-affecting edits, marks the sub-event dirty in the same commit and queues a ranking recompute afterwards.
+   * `entryIds` must be read before the edit: a replaced entry no longer sits at its position afterwards.
    */
-  private async withRefresh<T extends object>(drawId: string, dryRun: boolean | undefined, mutation: 'draw.unpublish' | 'draw.postPublishEdit', entryIds: () => Promise<string[]>, run: () => Promise<T>) {
-    const affected = dryRun ? [] : await entryIds();
-    const result = await run();
-    if (dryRun) return result;
-    const warnings = await this.revalidation.enqueue(async () => CACHE_TAGS[mutation](await loadDrawTagContext(this.prisma, drawId, { matches: 'subEvent', entryIds: affected })));
-    if (mutation === 'draw.postPublishEdit') {
-      const draw = await this.prisma.draw.findUnique({ where: { id: drawId }, select: { subEventId: true } });
-      if (draw) warnings.push(...(await this.ranking.enqueueRecompute([draw.subEventId])));
-    }
-    return warnings.length > 0 ? { ...result, warnings } : result;
+  private async operate(drawId: string, dryRun: boolean | undefined, mutation: 'draw.unpublish' | 'draw.postPublishEdit', entryIds: () => Promise<string[]>, work: (tx: Tx) => Promise<OperationOutcome>) {
+    if (dryRun) return executeOperation(this.prisma, true, work);
+    const affected = await entryIds();
+    return this.committed.run(
+      async (tx) => {
+        const outcome = await work(tx);
+        return {
+          data: (await operationView(tx, outcome)).data,
+          ...(mutation === 'draw.postPublishEdit' && { rankingSubEventIds: [outcome.draw.subEventId] }),
+          tags: async () => CACHE_TAGS[mutation](await loadDrawTagContext(this.prisma, drawId, { matches: 'subEvent', entryIds: affected })),
+        };
+      },
+      { timeout: 30_000 },
+    );
   }
 
   private async openPublished(tx: Tx, drawId: string, expectedVersion: number): Promise<Draw> {
@@ -55,7 +57,6 @@ export class DrawPostPublishService {
 
   private async finish(tx: Tx, draw: Draw, action: string, reason: string | undefined, impacts: RawImpact[], extra: object = {}) {
     const updated = await bumpVersion(tx, draw.id);
-    await markRankingDirty(tx, [draw.subEventId]);
     await this.audit.record(
       { action, entity: 'Draw', entityId: draw.id, reason, before: drawAuditFields(draw), after: { version: updated.version, ...extra, impacts } },
       tx,
@@ -64,7 +65,7 @@ export class DrawPostPublishService {
   }
 
   unpublish(drawId: string, body: UnpublishBody) {
-    return this.withRefresh(drawId, body.dryRun, 'draw.unpublish', async () => [], () => executeOperation(this.prisma, body.dryRun, async (tx) => {
+    return this.operate(drawId, body.dryRun, 'draw.unpublish', async () => [], async (tx) => {
       const draw = await this.openPublished(tx, drawId, body.expectedVersion);
       if (await isStructureLocked(tx, drawId)) throw structureLocked();
       if (draw.kind === 'GROUP' && (await tx.draw.count({ where: { subEventId: draw.subEventId, kind: 'MAIN' } }))) {
@@ -85,7 +86,7 @@ export class DrawPostPublishService {
         tx,
       );
       return { draw: updated, impacts };
-    }));
+    });
   }
 
   replaceEntry(drawId: string, body: ReplaceEntryBody) {
@@ -93,16 +94,16 @@ export class DrawPostPublishService {
       const position = await this.prisma.bracketPosition.findFirst({ where: { id: body.positionId, drawId }, select: { entryId: true } });
       return position?.entryId ? [position.entryId, body.newEntryId] : [body.newEntryId];
     };
-    return this.withRefresh(drawId, body.dryRun, 'draw.postPublishEdit', affected, () => executeOperation(this.prisma, body.dryRun, async (tx) => {
+    return this.operate(drawId, body.dryRun, 'draw.postPublishEdit', affected, async (tx) => {
       const draw = await this.openPublished(tx, drawId, body.expectedVersion);
       if (draw.kind === 'GROUP') throw invalid('KIND_NOT_ALLOWED', 'Vòng bảng không có vị trí để thay VĐV');
       const impacts = await replaceEntryAtPosition(tx, draw, body.positionId, body.newEntryId);
       return this.finish(tx, draw, 'draw.replaceEntry', body.reason, impacts, { positionId: body.positionId, newEntryId: body.newEntryId });
-    }));
+    });
   }
 
   withdrawEntry(drawId: string, body: WithdrawEntryBody) {
-    return this.withRefresh(drawId, body.dryRun, 'draw.postPublishEdit', async () => [body.entryId], () => executeOperation(this.prisma, body.dryRun, async (tx) => {
+    return this.operate(drawId, body.dryRun, 'draw.postPublishEdit', async () => [body.entryId], async (tx) => {
       const draw = await this.openPublished(tx, drawId, body.expectedVersion);
       const entry = await tx.entry.findUnique({ where: { id: body.entryId }, select: { status: true, subEventId: true } });
       if (!entry || entry.subEventId !== draw.subEventId) throw invalid('ENTRY_NOT_IN_DRAW', 'VĐV không nằm trong nhánh này');
@@ -116,7 +117,7 @@ export class DrawPostPublishService {
       const impacts = await this.withdrawFromDraw(tx, draw, body.entryId);
       if (draw.kind === 'QUALIFYING') impacts.push(...(await this.cascadeToMain(tx, draw, body.entryId)));
       return this.finish(tx, draw, 'draw.withdrawEntry', body.reason, impacts, { entryId: body.entryId });
-    }));
+    });
   }
 
   private withdrawFromDraw(tx: Tx, draw: Draw, entryId: string): Promise<RawImpact[]> {

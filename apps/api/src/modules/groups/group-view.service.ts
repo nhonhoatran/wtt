@@ -46,10 +46,11 @@ export class GroupViewService {
     return groups.map((g) => toGroupView(g, draw, matches));
   }
 
-  async forGroup(groupId: string) {
-    const group = await this.prisma.group.findUnique({ where: { id: groupId }, include: { ...GROUP_INCLUDE, draw: { include: DRAW_INCLUDE } } });
+  /** Pass the transaction client to build the view from rows the caller just wrote. */
+  async forGroup(groupId: string, db: Pick<Prisma.TransactionClient, 'group' | 'match'> = this.prisma) {
+    const group = await db.group.findUnique({ where: { id: groupId }, include: { ...GROUP_INCLUDE, draw: { include: DRAW_INCLUDE } } });
     if (!group) throw groupNotFound();
-    const matches = await this.matches.listForDraw(group.drawId, { groupId });
+    const matches = await this.matches.listForDraw(group.drawId, { groupId }, db);
     const { draw, ...row } = group;
     return { drawId: group.drawId, ...toGroupView(row, draw, matches) };
   }

@@ -1,15 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import type { ManualRanksBody } from '../draws/draw-dtos.js';
 import { conflict, invalid } from '../draws/draw-errors.js';
 import { loadDrawTagContext } from '../draws/draw-tag-context.js';
 import { assertGroupNotPlaced } from '../draws/groups-placed-guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { GroupStandingsService } from './group-standings.service.js';
 import { GroupViewService } from './group-view.service.js';
 
@@ -23,11 +21,10 @@ const rankOf = (rows: { entryId: string; rank: number | null }[]) => rows.map((r
 export class GroupAdminService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly standings: GroupStandingsService,
     private readonly views: GroupViewService,
-    private readonly ranking: RankingEnqueueService,
-    private readonly revalidation: RevalidationEnqueueService,
   ) {}
 
   private async storedState(tx: Tx, groupId: string) {
@@ -40,7 +37,7 @@ export class GroupAdminService {
 
   /** `ranks` replaces all manual ranks of the group and must cover exactly the tied blocks it settles. */
   async setManualRanks(groupId: string, body: ManualRanksBody) {
-    const dirty = await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       const { draw, group } = await this.standings.lockForWrite(tx, groupId);
       await assertGroupNotPlaced(tx, draw.subEventId, groupId, GROUPS_PLACED_MESSAGE);
       if (group.version !== body.expectedVersion) {
@@ -64,13 +61,12 @@ export class GroupAdminService {
         },
         tx,
       );
-      return markRankingDirty(tx, [draw.subEventId]);
+      return this.settled(tx, groupId, draw);
     });
-    return this.respond(groupId, dirty);
   }
 
   async recompute(groupId: string) {
-    const dirty = await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       const { draw, group } = await this.standings.lockForWrite(tx, groupId);
       await assertGroupNotPlaced(tx, draw.subEventId, groupId, GROUPS_PLACED_MESSAGE);
       const before = await this.storedState(tx, groupId);
@@ -85,15 +81,16 @@ export class GroupAdminService {
         },
         tx,
       );
-      return markRankingDirty(tx, [draw.subEventId]);
+      return this.settled(tx, groupId, draw);
     });
-    return this.respond(groupId, dirty);
   }
 
-  private async respond(groupId: string, dirty: string[]) {
-    const { drawId } = await this.prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { drawId: true } });
-    const refresh = await this.revalidation.enqueue(async () => CACHE_TAGS['group.standings'](await loadDrawTagContext(this.prisma, drawId)));
-    const warnings = [...refresh, ...(await this.ranking.enqueueRecompute(dirty))];
-    return { data: await this.views.forGroup(groupId), ...(warnings.length > 0 && { warnings }) };
+  /** The response view comes from the transaction's rows; only the tag lookup runs after commit. */
+  private async settled(tx: Tx, groupId: string, draw: { id: string; subEventId: string }) {
+    return {
+      data: await this.views.forGroup(groupId, tx),
+      rankingSubEventIds: [draw.subEventId],
+      tags: async () => CACHE_TAGS['group.standings'](await loadDrawTagContext(this.prisma, draw.id)),
+    };
   }
 }

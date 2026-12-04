@@ -39,6 +39,12 @@ export interface OperationOutcome {
   impacts: RawImpact[];
 }
 
+/** Response view of a finished operation, built from the transaction's rows. */
+export async function operationView(tx: Tx, { draw, impacts }: OperationOutcome) {
+  const hydrated = await hydrateImpacts(tx, impacts);
+  return { data: { draw: toDrawSummary(draw, await isStructureLocked(tx, draw.id)), impacts: hydrated }, hydrated };
+}
+
 class DryRunAbort extends Error {
   constructor(readonly impacts: Awaited<ReturnType<typeof hydrateImpacts>>) {
     super('dry run');
@@ -54,10 +60,9 @@ export async function executeOperation(prisma: PrismaService, dryRun: boolean | 
   try {
     return await prisma.$transaction(
       async (tx) => {
-        const { draw, impacts } = await work(tx);
-        const hydrated = await hydrateImpacts(tx, impacts);
+        const { data, hydrated } = await operationView(tx, await work(tx));
         if (dryRun) throw new DryRunAbort(hydrated);
-        return { data: { draw: toDrawSummary(draw, await isStructureLocked(tx, draw.id)), impacts: hydrated } };
+        return { data };
       },
       { timeout: 30_000 },
     );

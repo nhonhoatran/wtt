@@ -1,12 +1,11 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { findOrCreateCompetitor, lockPlayersForUpdate, lockSubEventsInOrder, orderPairIds, refreshCompetitorNames, type Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RANKING_SNAPSHOT_REBUILD_SUGGESTED, RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
+import { RANKING_SNAPSHOT_REBUILD_SUGGESTED } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadPlayerTagContext } from '../revalidation/public-tag-context.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { MergeBody } from './player-dtos.js';
 import { lockAccountLinkRows, moveAccountLinks } from './player-merge-account-links.js';
 import { affectedSubEventIds, analyseMerge, toPreviewView } from './player-merge-preview.js';
@@ -17,9 +16,8 @@ type Tx = Prisma.TransactionClient;
 export class PlayerMergeService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
-    private readonly ranking: RankingEnqueueService,
-    private readonly revalidation: RevalidationEnqueueService,
   ) {}
 
   async preview(targetId: string, sourceId: string) {
@@ -28,7 +26,7 @@ export class PlayerMergeService {
 
   async merge(body: MergeBody) {
     const { targetId, sourceId, reason } = body;
-    const { data, rankingDirty, rebuildSuggested } = await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       // Lock order: sub-events by id, then players by id (same as entry writers).
       const members = [targetId, sourceId];
       const planned = await affectedSubEventIds(tx, members);
@@ -61,7 +59,6 @@ export class PlayerMergeService {
       const { claimMoves, registrationMoves } = await moveAccountLinks(tx, targetId, sourceId);
       await refreshCompetitorNames(tx, targetId);
       const rebuildSuggested = await this.moveRankingRows(tx, targetId, sourceId);
-      const rankingDirty = await markRankingDirty(tx, planned);
       await tx.player.update({ where: { id: sourceId }, data: { mergedIntoId: targetId, mergedAt: new Date(), isActive: false } });
 
       await this.audit.record(
@@ -75,12 +72,13 @@ export class PlayerMergeService {
         },
         tx,
       );
-      return { data: { targetId, sourceId, movedEntries: movedEntryIds.length, movedPairs: pairMoves.length, movedTeams: teamMoves.length }, rankingDirty, rebuildSuggested };
+      return {
+        data: { targetId, sourceId, movedEntries: movedEntryIds.length, movedPairs: pairMoves.length, movedTeams: teamMoves.length },
+        rankingSubEventIds: planned,
+        warnings: rebuildSuggested ? [RANKING_SNAPSHOT_REBUILD_SUGGESTED] : [],
+        tags: async () => CACHE_TAGS['player.merge'](await loadPlayerTagContext(this.prisma, [targetId, sourceId])),
+      };
     });
-    const warnings = await this.ranking.enqueueRecompute(rankingDirty);
-    warnings.push(...(await this.revalidation.enqueue(async () => CACHE_TAGS['player.merge'](await loadPlayerTagContext(this.prisma, [targetId, sourceId])))));
-    if (rebuildSuggested) warnings.push(RANKING_SNAPSHOT_REBUILD_SUGGESTED);
-    return { data, ...(warnings.length > 0 && { warnings }) };
   }
 
   /**
