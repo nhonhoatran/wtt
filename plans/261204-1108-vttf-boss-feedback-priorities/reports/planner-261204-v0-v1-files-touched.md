@@ -1,0 +1,36 @@
+# V0–V1 files touched (input for the cross-wave ownership matrix)
+
+Date 2026-12-04, base `main` af3e7ed. Paths relative to `f:/wtt`. "Create" files do not exist yet; everything else verified to exist.
+
+## Order and parallelism
+- V0 (phase 00) picks first. V1 develops in worktrees from the landed SHA; merges after the W8 gate is GREEN.
+- V1-A: **01a ∥ 01d**. V1-B: **01c** (after 01a). V1-C: **01b** (after 01c). 01d is file-disjoint from 01a/01b/01c.
+- Reason for the 01a → 01c → 01b chain: all three edit `public-site-contract.ts`, `public-site.query.ts`, `public-site.e2e-spec.ts`; 01c and 01b both edit `site-header.tsx`; 01a and 01c both edit `tests/e2e/support/content-settings.ts`; 01a and 01b both edit `public-site-display-settings.ts`/`docs/public-site.md`.
+
+## Phase 00 — land W8 (no hand edits)
+- Arrives with picks: 245 files (+5034/−1099), incl. `apps/admin/src/pages/settings-page.tsx`, `apps/api/src/modules/draws/draw-format-rules.ts`, `packages/competition-engine/src/types.ts`, `packages/shared/src/media/media-contract.ts`, `apps/client/src/i18n/{vi,en}.json`, docs (`code-standards`, `draws-and-groups`, `architecture-data-and-media`, `deployment-guide`, `match-results`, `registration-payments`, `development-roadmap`). These overlap V1 (01d, 01b, 01c) → V1 must branch from the landed SHA.
+- Create: `plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-<yymmdd>-w8-regression-gate.md`, `test-results/gate-w8-<yymmdd>/`.
+
+## Phase 01a — match summary/path switches
+- Modify: `packages/shared/src/public-site-display-settings.ts`, `packages/shared/src/public-site-contract.ts`, `packages/shared/src/public-site-display-settings.test.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `apps/api/test/public-site.e2e-spec.ts`, `apps/client/src/lib/load-match-context.ts`, `apps/client/src/app/[locale]/events/[slug]/matches/[matchNo]/page.tsx`, `apps/client/tests/e2e/support/content-settings.ts`, `apps/client/tests/e2e/event-pages.spec.ts`, `docs/public-site.md`
+- Create: `plans/261204-1108-vttf-boss-feedback-priorities/ui-consistency-checklist-p01a.md`
+
+## Phase 01b — VTTF brand, logo, favicon
+- Modify: `packages/shared/src/public-site-display-settings.ts`, `packages/shared/src/app-setting-definition.ts`, `packages/shared/src/media/media-contract.ts`, `packages/shared/src/public-site-contract.ts`, `packages/shared/src/public-site-display-settings.test.ts`, `packages/ui-tokens/src/index.ts`, `apps/api/src/modules/settings/admin-settings.controller.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `apps/api/test/public-site.e2e-spec.ts`, `apps/client/src/lib/site-display.ts`, `apps/client/src/components/layout/site-header.tsx`, `apps/client/src/components/layout/header.module.css`, `apps/client/src/proxy.ts`, `apps/client/tests/unit/proxy.test.ts`, `apps/client/tests/e2e/site-chrome-and-seo.spec.ts`, `apps/admin/index.html`, `apps/admin/src/pages/settings-field.tsx`, `apps/admin/src/layout/admin-layout.tsx`, `apps/admin/src/layout/admin-sider.tsx`, `docs/public-site.md`
+- Create: `packages/ui-tokens/src/brand-mark.ts`, `packages/ui-tokens/src/brand-mark.test.ts`, `scripts/generate-brand-icons.mjs`, `scripts/generate-brand-icons.test.mjs`, `apps/client/src/app/icon.svg`, `apps/client/src/app/apple-icon.png`, `apps/client/src/app/favicon.ico` (fallback location `apps/client/src/app/[locale]/` for the first two), `apps/admin/public/favicon.svg`, `apps/api/test/site-logo-setting.e2e-spec.ts`, `plans/261204-1108-vttf-boss-feedback-priorities/ui-consistency-checklist-p01b.md`
+
+## Phase 01c — public accounts master switch
+- Modify: `packages/shared/src/public-auth-settings.ts`, `packages/shared/src/public-site-contract.ts`, `packages/shared/src/public-account-contract.ts`, `packages/shared/src/public-auth-contract.ts`, `apps/api/src/modules/public-auth/public-auth.controller.ts`, `apps/api/src/modules/public-auth/public-auth.module.ts`, `apps/api/src/modules/public-account/common/public-account-route.decorator.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `apps/api/test/public-site.e2e-spec.ts`, `apps/client/src/app/[locale]/layout.tsx`, `apps/client/src/components/layout/site-header.tsx`, `apps/client/src/components/events/event-registration-cta.tsx`, `apps/client/src/app/[locale]/events/[slug]/page.tsx`, `apps/client/src/app/[locale]/sign-up/page.tsx`, `apps/client/src/app/[locale]/sign-in/page.tsx`, `apps/client/src/app/[locale]/verify-email/page.tsx`, `apps/client/src/app/[locale]/forgot-password/page.tsx`, `apps/client/src/app/[locale]/reset-password/page.tsx`, `apps/client/src/app/[locale]/account/page.tsx`, `apps/client/src/app/[locale]/account/register/[eventSlug]/page.tsx`, `apps/client/src/lib/public-auth/auth-action-runner.ts`, `apps/client/src/i18n/vi.json`, `apps/client/src/i18n/en.json`, `apps/client/tests/e2e/support/content-settings.ts`, `docs/public-site.md`
+- Create: `apps/api/src/modules/public-auth/public-accounts-open.guard.ts`, `apps/api/test/public-accounts-switch.e2e-spec.ts`, `apps/client/src/lib/public-accounts-open.ts`, `apps/client/src/components/auth/public-accounts-closed-notice.tsx`, `apps/client/tests/e2e/public-accounts-switch.spec.ts`, `plans/261204-1108-vttf-boss-feedback-priorities/ui-consistency-checklist-p01c.md`
+
+## Phase 01d — group size cap 20
+- Modify: `packages/competition-engine/src/group-allocation.ts`, `packages/competition-engine/src/draw-preview.ts`, `packages/competition-engine/src/group-allocation.test.ts`, `packages/competition-engine/src/draw-preview.test.ts`, `packages/competition-engine/src/round-robin-generator.test.ts`, `packages/shared/src/tournament-settings.ts`, `apps/api/src/modules/draws/draw-dtos.ts`, `apps/api/src/modules/draws/draw-format-rules.ts`, `apps/api/src/modules/draws/draw-format-rules.test.ts`, `apps/api/test/draws.e2e-spec.ts`, `apps/admin/src/pages/event-hub/draw-labels.ts`, `apps/admin/src/pages/event-hub/draw-params-step.tsx`, `apps/admin/test/draw-labels.test.mjs`, `docs/draws-and-groups.md`
+- Create: `packages/shared/src/tournament-settings.test.ts`, `plans/261204-1108-vttf-boss-feedback-priorities/ui-consistency-checklist-p01d.md`
+
+## Cross-wave hot spots (for V2+ planners)
+- `packages/competition-engine/src/{group-allocation.ts,draw-preview.ts}`, `apps/api/src/modules/draws/{draw-dtos.ts,draw-format-rules.ts}`, `apps/admin/src/pages/event-hub/{draw-params-step.tsx,draw-labels.ts}`: 01d then V2b/2c.
+- `packages/shared/src/public-site-contract.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `apps/api/test/public-site.e2e-spec.ts`: 01a → 01c → 01b; later V4a/V5 if they add site-level flags.
+- `apps/client/src/i18n/{vi,en}.json`: 01c only in V1; one client-copy phase per group afterwards.
+- `apps/client/src/app/[locale]/events/[slug]/matches/[matchNo]/page.tsx`: 01a, later V4a (livestream link) and V4c.
+- `packages/shared/src/media/media-contract.ts`, `admin-settings.controller.ts`, `settings-field.tsx`, `app-setting-definition.ts`: 01b only; V3b (`payment.memoPrefix`) adds a setting but should not need these.
+- 261130 phase 38 (team/officials) overlaps V2a/V2e areas; phase 40 overlaps V1 client loaders and V4 public pages (see phase 00).
