@@ -54,7 +54,7 @@ function renderEditor(editor: AppSettingEditor, settingKey: string, label: strin
     case 'social-links':
       return <SocialLinksSettingEditor platforms={editor.platforms} maxItems={editor.maxItems} />;
     case 'media':
-      return <MediaUploadField purpose={editor.purpose} hint="PNG/JPG/WebP, nền trong hoặc trắng" />;
+      return <MediaUploadField purpose={editor.purpose} hint={editor.hint} />;
   }
 }
 
@@ -72,7 +72,7 @@ function describeDefault(item: SettingView): string {
   if (editor.kind === 'nav-items') {
     return (defaultValue as { key: string }[]).map((item) => editor.options.find((option) => option.value === item.key)?.label ?? item.key).join(', ');
   }
-  if (editor.kind === 'media') return 'Để trống (hiện kiểu logo đã chọn)';
+  if (editor.kind === 'media') return editor.emptyLabel ?? 'Để trống';
   if (editor.kind === 'social-links') return (defaultValue as unknown[]).length === 0 ? 'Không có liên kết' : `${(defaultValue as unknown[]).length} liên kết`;
   return String(defaultValue);
 }

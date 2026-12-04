@@ -61,6 +61,10 @@ export interface SocialLinksSettingEditor {
 export interface MediaSettingEditor {
   kind: 'media';
   purpose: string;
+  /** Sentence shown under the picker. */
+  hint?: string;
+  /** What "Mặc định" reads when the default is empty. */
+  emptyLabel?: string;
 }
 
 export type AppSettingEditor =

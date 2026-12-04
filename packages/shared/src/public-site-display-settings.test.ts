@@ -125,7 +125,7 @@ describe('site.logoMediaId and site.logoStyle', () => {
     expect(findAppSetting('site.logoMediaId')).toBe(def);
     expect(def.group).toBe('display');
     expect(def.defaultValue).toBeNull();
-    expect(def.editor).toEqual({ kind: 'media', purpose: 'site-logo' });
+    expect(def.editor).toMatchObject({ kind: 'media', purpose: 'site-logo' });
     expect(MEDIA_PURPOSES).toContain('site-logo');
     expect(def.schema.safeParse(null).success).toBe(true);
     expect(def.schema.safeParse('3f2b8c1e-5a4d-4c6e-9b7a-1d2e3f4a5b6c').success).toBe(true);
