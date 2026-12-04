@@ -31,12 +31,14 @@ export function SessionGrid({ eventId, timeZone, session, canUpdate, board }: Se
   const matches = useSessionGridMatches(eventId, session.id, session.date === todayInZone(timeZone));
   const { picked, setPicked } = board;
   const gridMatches = matches.data?.data;
+  const truncated = matches.data?.truncated;
   useEffect(() => {
     if (!gridMatches) return;
-    const next = reconcilePick(picked, gridMatches);
-    if (next.dropped) void message.warning(`Trận #${next.dropped.matchNo} không còn xếp lịch được nữa, đã bỏ chọn`);
+    const next = reconcilePick(picked, gridMatches, { sessionId: session.id, truncated });
+    if (next.reason === 'gone') void message.warning(`Trận #${next.dropped?.matchNo} không còn trong buổi này, đã bỏ chọn`);
+    else if (next.dropped) void message.warning(`Trận #${next.dropped.matchNo} không còn xếp lịch được nữa, đã bỏ chọn`);
     if (next.picked !== picked) setPicked(next.picked);
-  }, [gridMatches, picked, setPicked, message]);
+  }, [gridMatches, truncated, session.id, picked, setPicked, message]);
 
   if (matches.isLoading) return <Skeleton active />;
   // A failed refresh keeps the grid it already has; only a grid that never loaded shows the error.

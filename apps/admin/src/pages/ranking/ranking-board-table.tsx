@@ -28,7 +28,7 @@ export function RankingBoardTable({ snapshotId, hasPrevious }: { snapshotId: str
   const { token } = theme.useToken();
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useTable<BoardRow>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<BoardRow>({
     resource: `ranking-snapshots/${snapshotId}/rows`,
     syncWithLocation: true,
     pagination: { pageSize },
@@ -41,12 +41,16 @@ export function RankingBoardTable({ snapshotId, hasPrevious }: { snapshotId: str
 
   useEffect(() => setText(applied), [applied]);
   useEffect(() => {
-    if (debounced !== applied) setFilters([{ field: 'q', operator: 'eq', value: debounced || undefined }], 'merge');
+    if (debounced !== applied) {
+      setCurrentPage(1);
+      setFilters([{ field: 'q', operator: 'eq', value: debounced || undefined }], 'merge');
+    }
     // Only a settled keystroke pushes a filter, and only when it differs from what is applied.
   }, [debounced]);
 
   const reset = () => {
     setText('');
+    setCurrentPage(1);
     setFilters([], 'replace');
   };
 
@@ -68,7 +72,10 @@ export function RankingBoardTable({ snapshotId, hasPrevious }: { snapshotId: str
               checked={onlyChanged}
               disabled={!hasPrevious}
               aria-label="Chỉ hiện VĐV có thay đổi"
-              onChange={(checked) => setFilters([{ field: 'changed', operator: 'eq', value: checked ? 'true' : undefined }], 'merge')}
+              onChange={(checked) => {
+                setCurrentPage(1);
+                setFilters([{ field: 'changed', operator: 'eq', value: checked ? 'true' : undefined }], 'merge');
+              }}
             />
             <Typography.Text>Chỉ hiện VĐV có thay đổi</Typography.Text>
           </Flex>

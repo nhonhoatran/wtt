@@ -8,7 +8,7 @@ import { scheduleKey, type ScheduleMatch } from './schedule-types';
 
 /**
  * All matches of one session; the grid and the status bar read the same cached query.
- * `live` (today's session, nothing picked) adds a background refresh every 15 s and on tab focus;
+ * `live` (today's session; a picked match does not pause it, see reconcilePick) adds a background refresh every 15 s and on tab focus;
  * a polled 401 then stops it and asks for the password once.
  */
 export function useSessionGridMatches(eventId: string, sessionId: string, live = false) {

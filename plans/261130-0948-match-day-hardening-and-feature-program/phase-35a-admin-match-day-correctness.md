@@ -42,7 +42,7 @@ Focused and package checks pass; filter changes cannot leave the operator on an 
 
 Status: implemented on branch `w8/p35a`.
 
-1. **Error codes.** `auto-schedule-errors.ts` maps apply failures: `AUTO_SCHEDULE_STALE` discards the preview and refreshes; `CONCURRENT_UPDATE_RETRY` keeps the preview, shows a warning-styled retry notice (no stale wording, no refresh); other 409s keep the old discard-and-refresh handling; other errors only show their message. Apply now uses `useApiMutation` (step-up, re-login).
+1. **Error codes.** `auto-schedule-errors.ts` maps apply failures: `AUTO_SCHEDULE_STALE` discards the preview and refreshes; `CONCURRENT_UPDATE_RETRY` keeps the preview, shows a warning-styled retry notice (no stale wording, no refresh); other 409s keep the old discard-and-refresh handling; other errors only show their message. Apply now uses `useApiMutation` (re-login; the apply call has no step-up).
 2. **Session grid.** The 15 s refresh no longer pauses while a match is picked. Local UI state: the pick (`picked`) and `busy`. Server-derived: rows, slots, versions, conflicts. `reconcilePick` (schedule-pick.ts) swaps the pick for the fresh copy of the same match, so conflicts recompute and the next move sends the version on screen; a pick whose match is no longer SCHEDULED is dropped with a message. The unscheduled panel is not polled; the server's version check still guards its picks.
 3. **Page reset.** `ListFilterBar` takes a required `setCurrentPage` and calls it on every filter change and on clear; all list screens pass it (the event list's lifecycle tabs too). The inbox's own workaround was removed.
 4. **Wording.** `PAYMENT_NOT_CONFIRMED` says "Chưa xác nhận đã nhận tiền" in the API and the tooltip (matches the "Đã nhận tiền" button).

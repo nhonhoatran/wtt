@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { App } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch } from '../../api/http-client';
+import { ApiError, apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
 import { matchesKey } from '../results/match-types';
 import { scheduleKey, sessionsKey, type ScheduleMatch, type ScheduleResponse } from './schedule-types';
@@ -46,18 +46,24 @@ export function useScheduleBoard(eventId: string) {
     [queryClient, eventId],
   );
 
-  // Step-up, re-login, error toast, success text and warnings come from useApiMutation. A success reloads through its
+  // Re-login, error toast, success text and warnings come from useApiMutation. A success reloads through its
   // invalidation keys; a failure reloads below, because stale-version, occupied-slot and retry errors mean the screen is out of date.
   const [reloading, setReloading] = useState(false);
   const { run, busy: writing } = useApiMutation<SlotWrite, ScheduleResponse>({
-    call: ({ match, body }) =>
-      apiFetch<ScheduleResponse>(`/admin/matches/${match.id}/schedule`, { method: 'PATCH', body: { ...body, expectedScheduleVersion: match.scheduleVersion } }),
+    call: async ({ match, body }) => {
+      try {
+        const res = await apiFetch<ScheduleResponse>(`/admin/matches/${match.id}/schedule`, { method: 'PATCH', body: { ...body, expectedScheduleVersion: match.scheduleVersion } });
+        // Shown with the success toast, before the refetch.
+        const conflictCount = res.data.conflicts?.length ?? 0;
+        if (conflictCount > 0) void message.warning(`Trận #${match.matchNo} đang trùng lịch (${conflictCount} cảnh báo)`);
+        return res;
+      } catch (error) {
+        // Anything that is not an API answer keeps this screen's own wording.
+        throw error instanceof ApiError ? error : new ApiError(0, 'SCHEDULE_FAILED', 'Không xếp lịch được');
+      }
+    },
     successText: (_, { doneText }) => doneText,
     invalidate: [scheduleKey(eventId), sessionsKey(eventId), matchesKey(eventId)],
-    onSuccess: (res, { match }) => {
-      const conflictCount = res.data.conflicts?.length ?? 0;
-      if (conflictCount > 0) void message.warning(`Trận #${match.matchNo} đang trùng lịch (${conflictCount} cảnh báo)`);
-    },
   });
 
   const busy = writing || reloading;

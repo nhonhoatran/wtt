@@ -5,7 +5,7 @@ import { reconcilePick } from '../src/pages/event-hub/schedule-pick.ts';
 const match = (patch = {}) => ({ id: 'm1', matchNo: 1, status: 'SCHEDULED', sessionId: 's1', tableId: 't1', orderInSession: 1, scheduleVersion: 3, conflicts: [], ...patch });
 
 test('no selection stays empty', () => {
-  assert.deepEqual(reconcilePick(null, [match()]), { picked: null, dropped: null });
+  assert.deepEqual(reconcilePick(null, [match()]), { picked: null, dropped: null, reason: null });
 });
 
 test('an unchanged refresh keeps the very same pick object', () => {
@@ -34,5 +34,21 @@ test('a pick that is not in the refreshed grid (still unscheduled) is left alone
 
 test('a match that started meanwhile ends the selection and says which match', () => {
   const live = match({ status: 'LIVE' });
-  assert.deepEqual(reconcilePick(match(), [live]), { picked: null, dropped: live });
+  assert.deepEqual(reconcilePick(match(), [live]), { picked: null, dropped: live, reason: 'not-scheduled' });
+});
+
+const here = { sessionId: 's1' };
+
+test('a pick placed in this session that is missing from a complete grid is dropped as gone', () => {
+  const picked = match();
+  assert.deepEqual(reconcilePick(picked, [match({ id: 'other' })], here), { picked: null, dropped: picked, reason: 'gone' });
+});
+
+test('a missing match proves nothing when the grid was truncated, is unscheduled, or belongs to another session', () => {
+  const placed = match();
+  assert.equal(reconcilePick(placed, [], { ...here, truncated: true }).picked, placed);
+  const unscheduled = match({ sessionId: null, tableId: null, orderInSession: null });
+  assert.equal(reconcilePick(unscheduled, [], here).picked, unscheduled);
+  const elsewhere = match({ sessionId: 's2' });
+  assert.equal(reconcilePick(elsewhere, [], here).picked, elsewhere);
 });

@@ -39,7 +39,7 @@ export function ImportPreviewTable({ job, editable, onDecided }: ImportPreviewTa
   const { token } = theme.useToken();
   const pageSize = useListPageSize();
   const [tab, setTab] = useState(() => firstTab(job));
-  const { tableProps, searchFormProps, setFilters, tableQuery } = useTable<ImportRow>({
+  const { tableProps, searchFormProps, setFilters, setCurrentPage, tableQuery } = useTable<ImportRow>({
     resource: `imports/${job.id}/rows`,
     syncWithLocation: false,
     pagination: { pageSize },
@@ -48,6 +48,7 @@ export function ImportPreviewTable({ job, editable, onDecided }: ImportPreviewTa
 
   const changeTab = (key: string) => {
     setTab(key);
+    setCurrentPage(1);
     setFilters(statusFilter(key), 'replace');
   };
   const decided = () => {

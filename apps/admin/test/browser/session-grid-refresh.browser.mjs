@@ -87,6 +87,19 @@ test('a picked match that started meanwhile ends the selection with a message', 
   } finally { await page.close(); }
 });
 
+test('a picked match that left the session ends the selection with a message', { timeout: 60_000 }, async () => {
+  const { page, state, refresh } = await setup();
+  try {
+    await page.getByRole('button', { name: /#1 · MS/ }).click();
+    await expect(page.getByText('Đang chọn trận #1')).toBeVisible();
+    state.rows = [match({ id: 'm9', matchNo: 9, tableId: 'table-2', orderInSession: 1 })]; // match 1 was moved to another session
+    await refresh();
+    await expect(page.getByText('Trận #1 không còn trong buổi này, đã bỏ chọn')).toBeVisible();
+    await expect(page.getByText('Đang chọn trận #1')).toHaveCount(0);
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
 test('a successful move shows its text, the conflict warning and the API warnings, then re-reads the grid', { timeout: 60_000 }, async () => {
   const { page, state } = await setup();
   try {
