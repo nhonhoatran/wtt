@@ -826,6 +826,7 @@
       "RECEIPT_INVALID": "Không gửi được ảnh này. Hãy chọn ảnh khác.",
       "PAYMENT_NOT_AWAITING": "Đăng ký này không còn chờ chuyển khoản.",
       "PAYMENT_UNAVAILABLE": "Chưa thể nhận lệ phí cho nội dung này lúc này. Vui lòng thử lại sau.",
+      "SERVICE_UNAVAILABLE": "Hệ thống đang bận. Vui lòng thử lại sau ít phút.",
       "generic": "Có lỗi xảy ra. Vui lòng thử lại."
     }
   }

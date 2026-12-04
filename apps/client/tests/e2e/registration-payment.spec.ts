@@ -1,12 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect } from './support/content-fixture';
-import { BANK, attachNoisePhoto, registerSingles, trackPostedFiles, signInToAccount, test, type RegistrationPaymentWorld } from './support/registration-payment-world';
+import { attachNoisePhoto, trackPostedFiles } from './support/receipt-photo-helpers';
+import { BANK, registerSingles, signInToAccount, test, type RegistrationPaymentWorld } from './support/registration-payment-world';
 // A real 1x1 PNG: the browser decodes and re-encodes it, so the upload goes through the same canvas path as a photo.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const card = (page: Page, text: string) => page.getByRole('article').filter({ hasText: text });
-const FEE = '150.000 đ';
-const FILE_LABEL = 'Ảnh chuyển khoản (không bắt buộc)';
+const FEE = '150.000 đ'; const FILE_LABEL = 'Ảnh chuyển khoản (không bắt buộc)';
 const NO_QR = { name: 'Mã QR chuyển khoản' };
 
 /** The first dialog's message; the dialog is dismissed so nothing is cancelled. */

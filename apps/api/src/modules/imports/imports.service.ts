@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ImportStatus, type ImportJob } from '@kamito/db';
 import { BYTES_PER_MEGABYTE, effectiveLimit, importSettings, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
+import { IMPORT_FILE_PREFIX } from '@kamito/shared/media';
 import type { ObjectStorage } from '@kamito/shared/object-storage';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -54,7 +55,7 @@ export class ImportsService {
     const id = randomUUID();
     const job = await this.prisma.$transaction(async (tx) => {
       const created = await tx.importJob.create({
-        data: { id, eventId: body.eventId, fileKey: `private/imports/${id}.xlsx`, fileName: body.fileName, fileSize: body.fileSize, createdById: actor.id },
+        data: { id, eventId: body.eventId, fileKey: `${IMPORT_FILE_PREFIX}${id}.xlsx`, fileName: body.fileName, fileSize: body.fileSize, createdById: actor.id },
       });
       await this.audit.record({ action: 'import.create', entity: 'ImportJob', entityId: id, after: { eventId: body.eventId, fileName: body.fileName }, actorUserId: actor.id }, tx);
       return created;

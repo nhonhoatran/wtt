@@ -83,3 +83,50 @@ describe('S3ObjectStorage incoming bucket', () => {
     split.destroy();
   });
 });
+
+describe('S3ObjectStorage list', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lists the receipt prefix in the private bucket, pages with StartAfter, and drops keys outside the prefix', async () => {
+    const seen: Record<string, unknown>[] = [];
+    vi.spyOn(S3Client.prototype, 'send').mockImplementation((async (command: { input: Record<string, unknown> }) => {
+      seen.push(command.input);
+      return command.input.StartAfter === undefined
+        ? { Contents: [{ Key: 'private/payment-receipts/r1/a', Size: 1, LastModified: new Date(1) }], IsTruncated: true }
+        : { Contents: [{ Key: 'private/payment-receipts/r1/b', Size: 2 }, { Key: 'private/payment-receipts/r10/c', Size: 3 }], IsTruncated: false };
+    }) as never);
+    const storage = new S3ObjectStorage({ ...config, incomingBucket: 'private' });
+    const found = await storage.list('private/payment-receipts/r1/', { limit: 10 });
+    expect(found.map((item) => item.key)).toEqual(['private/payment-receipts/r1/a', 'private/payment-receipts/r1/b']);
+    expect(seen.map((input) => [input.Bucket, input.Prefix, input.StartAfter])).toEqual([
+      ['private', 'private/payment-receipts/r1/', undefined],
+      ['private', 'private/payment-receipts/r1/', 'private/payment-receipts/r1/a'],
+    ]);
+    storage.destroy();
+  });
+
+  it('refuses to list receipts without a private bucket (fail closed)', async () => {
+    const storage = new S3ObjectStorage(config);
+    await expect(storage.list('private/payment-receipts/', { limit: 5 })).rejects.toThrow(/private bucket/);
+    storage.destroy();
+  });
+});
+
+describe('S3ObjectStorage imports routing', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps private/imports/ in the main bucket by default and moves it to the private bucket only when importsPrivate is on', async () => {
+    const calls = recordCalls();
+    const key = 'private/imports/j1.xlsx';
+    const before = new S3ObjectStorage({ ...config, incomingBucket: 'private' });
+    await before.stat(key);
+    const after = new S3ObjectStorage({ ...config, incomingBucket: 'private', importsPrivate: true });
+    await after.put(key, Buffer.from('x'));
+    await after.stat(key);
+    await after.delete(key);
+    await after.put('public/x', Buffer.from('x'));
+    expect(calls.map((call) => call.bucket)).toEqual(['main', 'private', 'private', 'private', 'main']);
+    before.destroy();
+    after.destroy();
+  });
+});

@@ -24,7 +24,7 @@ export interface ReceiptRetentionResult {
 }
 
 /** Error name and message with any receipt key masked: keys name a registration and must not reach the logs. */
-function failureReason(error: unknown): string {
+export function failureReason(error: unknown): string {
   const { code } = safeErrorSummary(error);
   const name = error instanceof Error ? error.name : 'Error';
   const message = error instanceof Error ? error.message.replace(/private\/payment-receipts\/\S*/g, '<receipt-key>') : '';

@@ -73,6 +73,7 @@ pnpm --filter @kamito/client test:e2e
 
 | Mục | Nội dung | Nguồn |
 |---|---|---|
+| Lưu trữ biên lai | Spec biên lai (`registration-payment.spec.ts`) dừng ngay với lỗi setup rõ ràng nếu không có kho riêng tư: dùng `STORAGE_DRIVER=local` (nên dùng cho cổng), hoặc `s3` với `S3_INCOMING_BUCKET` khác `S3_BUCKET`. Không còn chờ hết 90 giây | `apps/client/tests/e2e/support/receipt-storage-guard.ts` |
 | Điều kiện | Stack dev đang chạy (Postgres 5433, Redis 6380, xem [Chạy dev local](#chạy-dev-local)). `.env` ở root có đủ biến | `apps/client/playwright.config.ts` |
 | Trước khi chạy | Dùng `DATABASE_URL` process-only trỏ tới PostgreSQL local có tên DB kết thúc `_test`; đặt `MIGRATE_CONFIRM_TARGET` khớp chính xác `host:port/database`, kiểm bằng `pnpm db:print-target`. Fixture từ chối đích dev trong root `.env` | `scripts/print-db-target.mjs`, `tests/e2e/support/test-database-target.ts` |
 | Web server | Mặc định API source cổng `API_PORT` (3000), Next dev cổng `E2E_CLIENT_PORT` (3001). `E2E_NEXT_MODE=start` chạy Next production; `E2E_API_MODE=dist` chạy API đã build. `CI=1` không tái dùng server cũ | `playwright.config.ts` |
@@ -208,6 +209,7 @@ Quy tắc:
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | api, worker | có khi `STORAGE_DRIVER=s3` | Service account chỉ có quyền trên bucket mục tiêu (và trên `S3_INCOMING_BUCKET` nếu khai) |
 | `S3_BUCKET` | api, worker | có khi `STORAGE_DRIVER=s3` | Bucket chứa ảnh đã xử lý (`public/`) |
 | `S3_INCOMING_BUCKET` | api, worker | có trước sự kiện có lệ phí đầu tiên | Bucket **riêng tư**, khác `S3_BUCKET`, cho cả api và worker. Chứa `incoming/` và biên lai `private/payment-receipts/`. Trống: `incoming/` nằm chung `S3_BUCKET` và biên lai bị từ chối (fail closed). Xem [Bucket công khai](#bucket-công-khai) |
+| `S3_IMPORTS_PRIVATE` | api, worker | không | Mặc định `false`. `true`: file import (`private/imports/`) nằm ở `S3_INCOMING_BUCKET` thay vì `S3_BUCKET`. Chỉ bật sau khi chạy [runbook chuyển file import](#chuyển-file-import-sang-bucket-riêng). Bật mà thiếu `S3_INCOMING_BUCKET` (hoặc trùng `S3_BUCKET`) thì api và worker không khởi động |
 | `S3_FORCE_PATH_STYLE` | api, worker | không | Mặc định `true` |
 | `S3_PRESIGN_ENDPOINT`, `S3_PUBLIC_BASE_URL` | api | không | Không dùng: thiết kế upload (b) đã chọn (2026-11-12). Còn trong compose và `.env.example`; gỡ ở lần dọn env |
 | `AUTH_SECRET` | api | có | ≥ 32 ký tự, riêng từng môi trường |
@@ -298,7 +300,24 @@ Biên lai thanh toán (`private/payment-receipts/`) luôn nằm ở `S3_INCOMING
 
 - Bucket riêng tư, khác `S3_BUCKET`, và api và worker dùng cùng biến. Thiếu biến thì người đăng ký không tải được biên lai (503), còn worker ghi một cảnh báo mỗi lần dọn biên lai.
 - Lifecycle rule (nếu bật) chỉ áp cho prefix `incoming/`. Không đặt rule cho `private/payment-receipts/`: ứng dụng tự xóa biên lai 30 ngày sau ngày kết thúc giải.
-- Import Excel vẫn ở `private/imports/` trong `S3_BUCKET`.
+- Import Excel mặc định vẫn ở `private/imports/` trong `S3_BUCKET` (không phải ranh giới riêng tư). Để chuyển sang bucket riêng: [Chuyển file import sang bucket riêng](#chuyển-file-import-sang-bucket-riêng).
+- Worker còn quét biên lai mồ côi mỗi lần chạy job dọn media: xem [registration-payments.md](./registration-payments.md#lưu-giữ-biên-lai).
+
+### Chuyển file import sang bucket riêng
+
+Chỉ cần khi `STORAGE_DRIVER=s3`, `S3_BUCKET` cho đọc công khai và `S3_INCOMING_BUCKET` đã có. Khóa không đổi (`private/imports/<id>.xlsx`); bucket suy ra từ cấu hình, nên "con trỏ" là cờ `S3_IMPORTS_PRIVATE`, không có cột DB nào cần sửa. Bật cờ khi file chưa chuyển thì job đang chờ báo `FILE_DELETED` (người dùng tải lại): vì vậy phải làm theo thứ tự dưới đây.
+
+Công cụ: `node scripts/move-private-imports.mjs` (cần build `packages/shared`, cùng biến `S3_*` với api). Mặc định chỉ liệt kê. `--apply` sao chép và kiểm. `--remove-source` (kèm `--apply`) xóa khóa cũ chỉ sau khi bản sao khớp kích thước và SHA-256 và bucket đích không đọc được ẩn danh. `--rollback` đảo chiều. Lỗi từng file được ghi và lệnh thoát mã 2; chạy lại là tiếp tục, vì trạng thái nằm ở hai bucket.
+
+1. **Chuẩn bị (không ảnh hưởng người dùng).** Xác nhận `S3_INCOMING_BUCKET` riêng tư (không policy public-read) và service account có quyền đọc, ghi, xóa, liệt kê trên cả hai bucket. Chạy dry-run và ghi lại số file:
+   `node scripts/move-private-imports.mjs`
+2. **Sao chép trước (vẫn chạy bình thường).** `node scripts/move-private-imports.mjs --apply`. Khóa cũ còn nguyên. Kiểm `failed: 0`.
+3. **Drain.** Báo admin ngừng tải import. Chờ không còn job `AWAITING_UPLOAD`, `VALIDATING`, `COMMITTING` (trang Import, hoặc đếm trong bảng `ImportJob`). Job `VALIDATED` chưa chốt vẫn dùng được vì file đã được sao chép.
+4. **Chuyển nốt.** Chạy lại `--apply --remove-source` để sao chép phần mới và xóa bản cũ sau khi kiểm. Dry-run lần nữa phải báo `found: 0` (không còn gì ở bucket chính).
+5. **Bật cờ.** Đặt `S3_IMPORTS_PRIVATE=true` cho api và worker, khởi động lại cả hai. Kiểm: tải một file import thử, xác thực, rồi xóa; khóa nằm trong `S3_INCOMING_BUCKET` và URL ẩn danh trả 403 hoặc 404.
+6. **Rollback.** Đặt lại `S3_IMPORTS_PRIVATE=false`, khởi động lại, rồi `node scripts/move-private-imports.mjs --rollback --apply --remove-source` (cùng cách kiểm, đảo chiều). Chưa xóa gì ở bước 2 nên nếu dừng trước bước 4 thì chỉ cần không bật cờ.
+
+Hạn chế: chưa thử với S3 thật (đã diễn tập trên storage local bằng `moveObjects`, xem test `move-objects.test.ts`). Chạy trên staging trước. Không xóa bucket cũ hay đổi policy khi chưa xong bước 4.
 
 Bucket chỉ cho đọc công khai prefix `public/` thì không cần biến này.
 
@@ -781,6 +800,8 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 23 | Phase 12 chưa nghiệm thu trên staging: CSP enforce, hiệu năng/axe/tải, E2E toàn luồng, rollback/restore | Phase 12 | Lighthouse/axe local ngày 2026-11-20 đã có bằng chứng; tiếp tục cổng [ra mắt](#cổng-nghiệm-thu-ra-mắt-phase-12) trên môi trường phát hành, không dùng local để đóng staging |
 | 24 | Tài khoản người xem: SMTP production, SPF/DKIM/DMARC, trang `chinh-sach-bao-mat`, migration `20261128130000_add_public_auth` và `20261128140000_public_auth_expiry_indexes`, env mới trên staging chưa làm | [Cổng tài khoản người xem](#cổng-tài-khoản-người-xem) | Làm theo cổng trước khi mở đăng ký |
 | 25 | ~~Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`~~. Đã đóng 2026-11-30 bằng job `client-e2e` (lượt GitHub đầu tiên còn chờ) | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Còn mở, không thuộc CI: CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản. Quyết định sau khi có dữ liệu staging |
+| 27 | Chuyển file import sang bucket riêng (`S3_IMPORTS_PRIVATE`) chưa chạy trên S3 thật | [Chuyển file import](#chuyển-file-import-sang-bucket-riêng) | Diễn tập trên staging, rồi production theo runbook |
+| 28 | Dọn dữ liệu cá nhân của đăng ký `PENDING` không bao giờ được quyết định và VĐV mới (`NEW_PROFILE`) của đối tác/người nhận: **chưa làm, chờ chủ sở hữu chọn số ngày và mốc thời gian**. Không có purge, không migration | plan 261130 phase 39 | Ghi quyết định rồi mới viết job và test trên DB `_test` |
 | 26 | Kết nối DB production: pooler có đứng giữa không, `max_connections`, số replica API (plan Q3). Quyết định `API_DB_POOL_MAX` và việc chuyển ba timeout sang role | Phase 03 (`plans/261130-0948-match-day-hardening-and-feature-program`) | Trả lời trước staging; làm [checklist kết nối database](#checklist-kết-nối-database) |
 
 ## Liên quan

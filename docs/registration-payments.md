@@ -227,6 +227,9 @@ Job dọn media (`cleanup-expired-intents`, chạy theo `MEDIA_CLEANUP_INTERVAL_
 - Chỉ xóa khóa bắt đầu bằng `private/payment-receipts/`. Khóa khác bị bỏ qua và ghi cảnh báo.
 - Tối đa 200 dòng mỗi lần.
 - Dòng đã đóng tiền vẫn giữ `paidAt`, `paidById` và các trường tiền. Chỉ mất biên lai.
+- **Quét biên lai mồ côi** (`sweepOrphanReceipts`, cùng job): liệt kê `private/payment-receipts/`, theo thư mục `<id đăng ký>/`. Với mỗi thư mục có id hợp lệ: xóa mọi object không phải `receiptKey` hiện tại của dòng, hoặc xóa hết nếu dòng đã mất (xóa cascade, crash sau khi tải lên). Object trẻ hơn 1 giờ không đụng (lượt tải có thể sắp commit). Dấu `/` cuối prefix là ranh giới: id `abc` không bao giờ xóa `abc1/`; thư mục không có dạng UUID bị bỏ qua. Mỗi lần đọc 500 khóa và nhớ con trỏ trong tiến trình, nên prefix lớn được quét dần. Chỉ đọc DB, không bao giờ đổi trạng thái đăng ký; lỗi lưu trữ chỉ được đếm và thử lại lần sau. Xóa object vẫn tách khỏi hủy đăng ký.
+- Tải lên có ngân sách lưu trữ 3,5 giây (nằm trong `API_FETCH_TIMEOUT_MS` 5 giây của client). Vượt ngân sách: 503 `SERVICE_UNAVAILABLE`, chưa ghi `receiptKey`; object đến muộn bị xóa ngay khi ghi xong, quét mồ côi là lưới an toàn.
+- **Chưa làm (chờ quyết định):** dọn dữ liệu cá nhân của đăng ký `PENDING` không bao giờ được quyết định và của VĐV mới (`NEW_PROFILE`) của đối tác/người nhận (ngày sinh, giới tính). Chủ sở hữu chưa chọn số ngày và mốc thời gian (ngày tạo, ngày kết thúc giải hay mốc khác); không có job, không migration.
 - Lỗi lưu trữ (ví dụ worker thiếu `S3_INCOMING_BUCKET`) được đếm là lỗi, không làm sập job. Mỗi lần có lỗi ghi một cảnh báo. Log chỉ có id và số đếm; khóa biên lai được che.
 
 ## Khóa

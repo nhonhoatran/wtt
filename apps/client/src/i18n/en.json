@@ -826,6 +826,7 @@
       "RECEIPT_INVALID": "This receipt could not be sent. Please choose another image.",
       "PAYMENT_NOT_AWAITING": "This registration is no longer awaiting a transfer.",
       "PAYMENT_UNAVAILABLE": "The fee for this competition cannot be accepted right now. Please try again later.",
+      "SERVICE_UNAVAILABLE": "The service is busy right now. Please try again in a few minutes.",
       "generic": "Something went wrong. Please try again."
     }
   }

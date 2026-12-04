@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { OBJECT_STORAGE } from '../../storage/object-storage.provider.js';
 import { visitorError } from '../common/visitor-errors.js';
 import { receiptMimeMatches } from './receipt-image-sniff.js';
+import { RECEIPT_STORAGE_BUDGET_MS, StorageDeadlineError, withDeadline } from './receipt-storage-deadline.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
 import { RegistrationPaymentContextService } from './registration-payment-context.service.js';
 
@@ -42,16 +43,23 @@ export class RegistrationReceiptService {
     await this.assertUploadable(this.prisma, id, userId);
 
     const key = receiptKeyFor(id, randomUUID());
+    // Store and read back within one budget (the client gives up at 5 s): past it nothing is recorded, and the object is removed
+    // as soon as the slow write settles, so a receipt is never accepted without its object.
+    const stored = this.storeAndVerify(req, res, key, mime);
     let size: number;
     try {
-      size = await receiveUpload(req, res, this.storage, { key, declaredMime: mime, maxBytes: PAYMENT_RECEIPT_MAX_BYTES });
+      ({ size } = await withDeadline(stored, RECEIPT_STORAGE_BUDGET_MS));
     } catch (error) {
+      if (error instanceof StorageDeadlineError) {
+        void stored.then(() => this.discard(key), () => this.discard(key));
+        this.logger.warn(`receipt storage over ${RECEIPT_STORAGE_BUDGET_MS} ms for registration ${id}`);
+        throw visitorError('SERVICE_UNAVAILABLE');
+      }
       await this.discard(key);
       throw this.asVisitorError(error);
     }
 
     try {
-      if (!receiptMimeMatches(await this.storage.get(key), mime)) throw visitorError('RECEIPT_INVALID');
       const { view, replacedKey } = await this.prisma.$transaction(async (tx) => {
         const owned = await ownedPlayerIds(tx, userId);
         if (!(await lockRegistrationForUpdate(tx, id))) throw visitorError('REGISTRATION_NOT_FOUND');
@@ -70,6 +78,13 @@ export class RegistrationReceiptService {
       await this.discard(key);
       throw error;
     }
+  }
+
+  /** Streams the body into storage, then checks the stored bytes really are the declared image type. */
+  private async storeAndVerify(req: Request, res: Response, key: string, mime: string): Promise<{ size: number }> {
+    const size = await receiveUpload(req, res, this.storage, { key, declaredMime: mime, maxBytes: PAYMENT_RECEIPT_MAX_BYTES });
+    if (!receiptMimeMatches(await this.storage.get(key), mime)) throw visitorError('RECEIPT_INVALID');
+    return { size };
   }
 
   /** Visible to the caller (registrant or owner of a named player), AWAITING and before the due time; otherwise 404 or 409. */

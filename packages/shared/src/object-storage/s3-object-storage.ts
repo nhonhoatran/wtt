@@ -3,6 +3,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -10,8 +11,8 @@ import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Writable } from 'node:stream';
 import { byteLimit } from './byte-limit.js';
-import { INCOMING_PREFIX, PAYMENT_RECEIPT_PREFIX } from '../media/media-contract.js';
-import { assertSafeKey, type ObjectStorage, type PutOptions } from './object-storage.js';
+import { IMPORT_FILE_PREFIX, INCOMING_PREFIX, PAYMENT_RECEIPT_PREFIX } from '../media/media-contract.js';
+import { assertSafeKey, assertSafePrefix, type ListOptions, type ObjectStorage, type PutOptions, type StoredObjectInfo } from './object-storage.js';
 
 export interface S3StorageConfig {
   endpoint: string;
@@ -21,6 +22,8 @@ export interface S3StorageConfig {
   bucket: string;
   /** Private bucket for incoming/ and payment receipt objects (receipts are refused without it); unset keeps them in `bucket`. */
   incomingBucket?: string;
+  /** Also keep import workbooks (private/imports/) in `incomingBucket`. Off until the existing objects were moved. */
+  importsPrivate?: boolean;
   forcePathStyle: boolean;
 }
 
@@ -55,6 +58,7 @@ export class S3ObjectStorage implements ObjectStorage {
       if (!this.config.incomingBucket) throw new Error('payment receipts need the private bucket (S3_INCOMING_BUCKET)');
       return this.config.incomingBucket;
     }
+    if (this.config.importsPrivate && this.config.incomingBucket && key.startsWith(IMPORT_FILE_PREFIX)) return this.config.incomingBucket;
     return this.config.incomingBucket && key.startsWith(INCOMING_PREFIX) ? this.config.incomingBucket : this.config.bucket;
   }
 
@@ -83,6 +87,23 @@ export class S3ObjectStorage implements ObjectStorage {
       if (name === 'NotFound' || name === 'NoSuchKey' || $metadata?.httpStatusCode === 404) return null;
       throw error;
     }
+  }
+
+  async list(prefix: string, { limit, startAfter }: ListOptions): Promise<StoredObjectInfo[]> {
+    assertSafePrefix(prefix);
+    const Bucket = this.bucketFor(prefix);
+    const found: StoredObjectInfo[] = [];
+    let cursor = startAfter;
+    const cap = Math.max(1, limit);
+    while (found.length < cap) {
+      const page = await this.client.send(new ListObjectsV2Command({ Bucket, Prefix: prefix, StartAfter: cursor, MaxKeys: Math.min(1000, cap - found.length) }));
+      for (const item of page.Contents ?? []) {
+        if (item.Key?.startsWith(prefix)) found.push({ key: item.Key, size: item.Size ?? 0, lastModified: item.LastModified ?? new Date(0) });
+      }
+      if (!page.IsTruncated || !page.Contents?.length) break;
+      cursor = page.Contents[page.Contents.length - 1]!.Key;
+    }
+    return found;
   }
 
   async delete(key: string): Promise<void> {

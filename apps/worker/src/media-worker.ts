@@ -7,6 +7,7 @@ import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { readSetting } from './read-setting.js';
 import { cleanupExpiredIntents, cleanupStuckProcessing } from './processors/media-intent-cleanup-processor.js';
+import { sweepOrphanReceipts } from './processors/payment-receipt-orphan-sweep.js';
 import { cleanupExpiredReceipts } from './processors/payment-receipt-retention.js';
 import { failProcessing, processImage, type MediaProcessorDeps } from './processors/media-image-processor.js';
 import type { WorkerActivity } from './worker-activity.js';
@@ -40,6 +41,8 @@ export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: Pri
     { name: MEDIA_CLEANUP_JOB, opts: { removeOnComplete: { count: 10 }, removeOnFail: { count: 50 } } },
   );
 
+  // Resumes the orphan receipt sweep where the last run stopped; lost on restart, which only means starting from the top again.
+  let orphanCursor: string | undefined;
   const worker = new Worker(
     QueueName.Media,
     async (job: Job<{ mediaId?: string }>) => {
@@ -47,7 +50,9 @@ export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: Pri
         const expired = await cleanupExpiredIntents(deps);
         const stuck = await cleanupStuckProcessing(deps);
         const receipts = await cleanupExpiredReceipts({ prisma, storage: deps.storage, logger });
-        return { expired, stuck, receipts };
+        const orphans = await sweepOrphanReceipts({ prisma, storage: deps.storage, logger, startAfter: orphanCursor });
+        orphanCursor = orphans.next;
+        return { expired, stuck, receipts, orphans };
       }
       if (job.name === MEDIA_PROCESS_JOB && job.data.mediaId) return { outcome: await processImage(deps, job.data.mediaId) };
       throw new Error(`unknown media job: ${job.name}`);

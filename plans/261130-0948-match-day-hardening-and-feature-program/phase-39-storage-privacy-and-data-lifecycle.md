@@ -1,6 +1,6 @@
 # Phase 39 — Storage privacy and data lifecycle (Group AF)
 
-**Status: pending** · **Schema migration: conditional** · **Risk: high; do data lifecycle work only after retention semantics are recorded.**
+**Status: partially completed (safe parts, W8 cook 2026-12-04; retention deferred)** · **Schema migration: none** · **Risk: high; do data lifecycle work only after retention semantics are recorded.**
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-39-storage-privacy-and-data-lifecycle.md`
 
@@ -36,3 +36,15 @@ Object deletion and personal-data erasure are irreversible. Do not run productio
 ## Exit criteria
 
 Safe receipt cleanup and timeout are tested. Private imports ship only with verified move/runbook. Retention remains explicitly deferred if no duration decision is recorded.
+
+## Implementation notes (2026-12-04, branch `w8/p39`)
+
+Done (safe parts):
+- **Receipt orphan cleanup.** `ObjectStorage.list(prefix, {limit, startAfter})` (local and S3; the prefix must end in `/`, so `abc/` never matches `abc1/`). Worker `sweepOrphanReceipts` runs in the media cleanup job: per `<registration id>/` folder it deletes every object the row does not name, or all of them when the row is gone (cascade, crash after upload). Skips objects younger than 1 h, folders whose name is not a UUID, and keys outside the folder. Read-only on the DB; a storage or DB error is a counted failure and never changes a registration. Resumable cursor, 500 keys per run. Tests: real Postgres + local storage (stale sibling, row gone, idempotent re-run, neighbour prefix incl. `<id>1/`, storage failure then retry, paging). The retention processor test was moved onto a shared `ReceiptTestWorld` helper.
+- **Receipt e2e fail-fast.** `assertReceiptStorageConfigured` (same rule as the API's `hasPrivateStorage`) runs first in the `pay` fixture and throws a clear setup error; unit-tested. Spec/world split: bank-lock helpers and photo helpers moved to their own support files (spec 199 lines, world 111). Gate guidance: use `STORAGE_DRIVER=local`.
+- **Upload timeout.** Storage phase (stream into storage + read-back sniff) has a 3.5 s budget (client gives up at 5 s). Over budget: 503 `SERVICE_UNAVAILABLE` (new localized copy), no `receiptKey` written, the late object is deleted as soon as the slow write settles; the sweep is the safety net. Spec: `public-account-registration-receipt-slow-storage.e2e-spec.ts`.
+- **Private imports.** Rehearsal passed on local storage (`moveObjects`: copy, size+SHA-256 verify, privacy hook, remove source only after verification, resumable, rollback by swapping stores). Routing change shipped **opt-in**: `S3_IMPORTS_PRIVATE=true` keeps `private/imports/` in `S3_INCOMING_BUCKET` (boot fails if the private bucket is missing or equals `S3_BUCKET`). Default stays off so deploying the code moves nothing. Runbook: `docs/deployment-guide.md` ("Chuyển file import sang bucket riêng"); tool `scripts/move-private-imports.mjs` (dry-run default, `--apply`, `--remove-source`, `--rollback`). The key is unchanged, so no DB pointer rewrite is needed; the flag is the pointer.
+
+Deferred (explicit gate, not implemented): retention purge of never-decided `PENDING` registrations and erasure of `NEW_PROFILE` partner/claimant birth date and gender. The owner has not chosen a duration or a time origin (creation date, event end, other). No job, no migration, no tests until recorded.
+
+Not verified: S3 move against a real bucket (staging rehearsal first); client receipt e2e not run locally (needs the full dev stack and ports shared with other agents).

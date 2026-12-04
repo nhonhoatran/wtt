@@ -27,7 +27,7 @@ export async function fullUiWorkers(): Promise<void> {
   const timeout = Number(process.env.E2E_FULL_UI_WORKER_TIMEOUT_MS ?? 1800000);
   if ([...Object.values(limits), timeout].some((value) => !Number.isSafeInteger(value) || value <= 0)) throw new Error('Worker ceilings and lifetime must be positive integers');
   const prisma = createPrismaClient({ connectionString: process.env.DATABASE_URL! });
-  const storage = createObjectStorage({ STORAGE_DRIVER: 'local', UPLOAD_LOCAL_DIR: storagePath, S3_FORCE_PATH_STYLE: true });
+  const storage = createObjectStorage({ STORAGE_DRIVER: 'local', UPLOAD_LOCAL_DIR: storagePath, S3_FORCE_PATH_STYLE: true, S3_IMPORTS_PRIVATE: false });
   const options = { prefix: guard.prefix, connection: { url: process.env.REDIS_URL! } };
   const queues = Object.fromEntries([QueueName.Import, QueueName.Ranking, QueueName.Revalidate].map((name) => [name, new Queue(name, options)]));
   for (const [name, queue] of Object.entries(queues)) queue.on('error', (error) => { failures.push({ queue: name, message: error.message }); });

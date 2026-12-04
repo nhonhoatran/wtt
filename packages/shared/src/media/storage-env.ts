@@ -13,6 +13,8 @@ export const storageEnvShape = {
   S3_SECRET_ACCESS_KEY: requiredString.optional(),
   S3_BUCKET: requiredString.optional(),
   S3_INCOMING_BUCKET: requiredString.optional(),
+  /** Keep uploaded import workbooks (private/imports/) in S3_INCOMING_BUCKET. Turn on only after the drain/move runbook has moved the existing objects. */
+  S3_IMPORTS_PRIVATE: booleanString.default(false),
   S3_FORCE_PATH_STYLE: booleanString.default(true),
 };
 
@@ -27,6 +29,9 @@ const S3_REQUIRED = ['S3_ENDPOINT', 'S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_
 
 export function refineStorageEnv(env: StorageEnv, ctx: z.RefinementCtx): void {
   if (env.STORAGE_DRIVER !== 's3') return;
+  if (env.S3_IMPORTS_PRIVATE && (!env.S3_INCOMING_BUCKET || env.S3_INCOMING_BUCKET === env.S3_BUCKET)) {
+    ctx.addIssue({ code: 'custom', path: ['S3_IMPORTS_PRIVATE'], message: 'needs S3_INCOMING_BUCKET set to a private bucket different from S3_BUCKET' });
+  }
   for (const name of S3_REQUIRED) {
     if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'missing (required when STORAGE_DRIVER=s3)' });
   }

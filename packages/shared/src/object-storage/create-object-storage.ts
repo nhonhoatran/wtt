@@ -30,6 +30,7 @@ export function createObjectStorage(env: StorageEnv): ObjectStorage {
     secretAccessKey: S3_SECRET_ACCESS_KEY,
     bucket: S3_BUCKET,
     incomingBucket: env.S3_INCOMING_BUCKET,
+    importsPrivate: env.S3_IMPORTS_PRIVATE,
     forcePathStyle: env.S3_FORCE_PATH_STYLE,
   });
 }
