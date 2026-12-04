@@ -1,4 +1,4 @@
-import { DrawParamsError, MIN_GROUP_SIZE, resolveGroupCount } from '@kamito/competition-engine';
+import { DrawParamsError, MAX_GROUP_SIZE, MIN_GROUP_SIZE, resolveGroupCount } from '@kamito/competition-engine';
 import { invalid } from './draw-errors.js';
 
 /** Group-stage format checks, run before the engine so the wizard shows Vietnamese text. */
@@ -12,6 +12,9 @@ export function assertGroupFormat(input: {
   const { entryCount, advancePerGroup, bestPlacedCount } = input;
   const groups = resolveGroupCount(entryCount, input.groupCount, input.groupSize);
   if (groups < 1) return; // the engine owns the "no groups" message
+  if (Math.ceil(entryCount / groups) > MAX_GROUP_SIZE) {
+    throw invalid('GROUP_TOO_LARGE', `Mỗi bảng tối đa ${MAX_GROUP_SIZE} VĐV. Tăng số bảng hoặc giảm số VĐV mỗi bảng.`);
+  }
   const smallest = Math.floor(entryCount / groups);
   // Groups below the minimum size keep the engine's own NOT_ENOUGH_ENTRIES refusal.
   if (smallest < MIN_GROUP_SIZE) return;

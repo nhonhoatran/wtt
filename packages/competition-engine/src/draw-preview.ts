@@ -1,5 +1,5 @@
 import { bracketSize, splitEvenly } from './bracket-size.js';
-import { MIN_GROUP_SIZE } from './group-allocation.js';
+import { MAX_GROUP_SIZE, MIN_GROUP_SIZE } from './group-allocation.js';
 import { DrawParamsError } from './types.js';
 
 export interface DrawPreviewParams {
@@ -69,6 +69,10 @@ export function previewDraw(params: DrawPreviewParams): DrawPreview {
   const smallestGroup = Math.floor(entryCount / groupCount);
   if (smallestGroup < MIN_GROUP_SIZE) {
     throw new DrawParamsError('NOT_ENOUGH_ENTRIES', `${entryCount} entries make groups smaller than ${MIN_GROUP_SIZE}`);
+  }
+  const largestGroup = Math.ceil(entryCount / groupCount);
+  if (largestGroup > MAX_GROUP_SIZE) {
+    throw new DrawParamsError('INVALID_PARAMS', `Groups hold at most ${MAX_GROUP_SIZE} entries, got ${largestGroup}`);
   }
   if (advance >= smallestGroup) {
     throw new DrawParamsError('INVALID_PARAMS', `${advance} advancing places need groups of more than ${advance} entries, got ${smallestGroup}`);

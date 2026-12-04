@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, bestPlacedTitle, mainEntryCount, roundTitle, sideSourceLabel, thirdPlaceTooSmall } from '../src/pages/event-hub/draw-labels.ts';
+import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, MAX_GROUP_SIZE, MIN_GROUP_SIZE, bestPlacedTitle, mainEntryCount, roundTitle, sideSourceLabel, thirdPlaceTooSmall } from '../src/pages/event-hub/draw-labels.ts';
 import { drawSummaryText, drawViewSummaryText } from '../src/pages/event-hub/draw-summary-text.ts';
 
 test('qualifying decider is named, other qualifying rounds use the round number', () => {
@@ -75,4 +75,9 @@ test('the summary of an existing draw reads the stored best-placed count and the
   assert.match(drawViewSummaryText('GROUP', { groups, advancePerGroup: 2, bestPlacedCount: 1 }), /2 đi tiếp mỗi bảng · 1 hạng 3 tốt nhất$/);
   assert.doesNotMatch(drawViewSummaryText('GROUP', { groups, advancePerGroup: 2, bestPlacedCount: null }), /tốt nhất/);
   assert.match(drawViewSummaryText('MAIN', { size: 8, positions: [], rounds: [{ code: '3P' }] }), /nhánh 8 · có tranh hạng Ba$/);
+});
+
+test('group size bounds mirror the engine (3..20)', () => {
+  assert.equal(MIN_GROUP_SIZE, 3);
+  assert.equal(MAX_GROUP_SIZE, 20);
 });

@@ -10,6 +10,8 @@ export const DRAW_LOCKED_LABEL = 'Đã khóa';
 
 // Mirrors MIN_GROUP_SIZE in @kamito/competition-engine (structural, not a business value).
 export const MIN_GROUP_SIZE = 3;
+// Mirrors MAX_GROUP_SIZE in @kamito/competition-engine.
+export const MAX_GROUP_SIZE = 20;
 
 /** From the winner alone up to the first four of a group (the API refuses a number the smallest group cannot give). */
 export const ADVANCE_PER_GROUP_OPTIONS = [

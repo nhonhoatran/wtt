@@ -5,6 +5,16 @@ import { DrawParamsError } from './types.js';
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `P${i + 1}`);
 const pairKey = (a?: string, b?: string) => [a, b].sort().join('-');
 
+describe('round robin of 20 (largest group)', () => {
+  it('has 19 rounds, 190 matches and every pair once', () => {
+    const schedule = generateRoundRobin('A', ids(20));
+    expect(schedule.rounds).toHaveLength(19);
+    expect(schedule.matches).toHaveLength(190);
+    const keys = schedule.matches.map((m) => pairKey(m.side1EntryId, m.side2EntryId));
+    expect(new Set(keys).size).toBe(190);
+  });
+});
+
 describe.each([3, 4, 5, 6])('round robin of %i', (n) => {
   const schedule = generateRoundRobin('A', ids(n));
 

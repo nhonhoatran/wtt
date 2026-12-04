@@ -3,6 +3,7 @@ import type { Rng } from './seeded-random.js';
 import { DrawParamsError, type DrawEntry } from './types.js';
 
 export const MIN_GROUP_SIZE = 3;
+export const MAX_GROUP_SIZE = 20;
 const MAX_GROUPS = 26;
 
 export interface GroupMemberSlot {
@@ -27,6 +28,9 @@ export function groupSizes(entryCount: number, groupCount: number): number[] {
   const sizes = splitEvenly(entryCount, groupCount);
   if ((sizes.at(-1) ?? 0) < MIN_GROUP_SIZE) {
     throw new DrawParamsError('NOT_ENOUGH_ENTRIES', `${entryCount} entries make groups smaller than ${MIN_GROUP_SIZE}`);
+  }
+  if ((sizes[0] ?? 0) > MAX_GROUP_SIZE) {
+    throw new DrawParamsError('INVALID_PARAMS', `Groups hold at most ${MAX_GROUP_SIZE} entries, got ${sizes[0]}`);
   }
   return sizes;
 }

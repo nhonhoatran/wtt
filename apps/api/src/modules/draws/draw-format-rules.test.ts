@@ -40,6 +40,12 @@ describe('assertGroupFormat', () => {
     expect(refusal(() => assertGroupFormat({ entryCount: 12, groupSize: 4, advancePerGroup: 4, bestPlacedCount: 0 }))?.code).toBe('ADVANCE_TOO_LARGE');
   });
 
+  it('refuses a largest group above 20 in Vietnamese, also from an explicit group count', () => {
+    const got = refusal(() => assertGroupFormat({ entryCount: 45, groupCount: 2, advancePerGroup: 2, bestPlacedCount: 0 }));
+    expect(got).toEqual({ code: 'GROUP_TOO_LARGE', message: 'Mỗi bảng tối đa 20 VĐV. Tăng số bảng hoặc giảm số VĐV mỗi bảng.' });
+    expect(refusal(() => assertGroupFormat({ entryCount: 40, groupCount: 2, advancePerGroup: 2, bestPlacedCount: 0 }))).toBeNull();
+  });
+
   it('leaves groups below the minimum size to the engine', () => {
     expect(refusal(() => assertGroupFormat({ entryCount: 4, groupCount: 2, advancePerGroup: 2, bestPlacedCount: 0 }))).toBeNull();
   });

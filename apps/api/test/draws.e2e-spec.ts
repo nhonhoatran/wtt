@@ -272,6 +272,17 @@ describe('draws and matches (real Postgres)', () => {
     expect(new Set(matchNos.map((m) => m.matchNo)).size).toBe(9);
   });
 
+  it('caps a group at 20 entries: groupSize above 20 fails validation, a group count that makes 21 is refused', async () => {
+    await players.addEntries(sub('WD'), 9, 12); // 21 entries in total
+    const tooBig = await post(`/sub-events/${sub('WD')}/draws/preview`, { kind: 'GROUP', groupSize: 21 }).expect(422);
+    expect(tooBig.body.error.code).toBe('VALIDATION_FAILED');
+    expect(JSON.stringify(tooBig.body.error)).toContain('groupSize');
+    const oneGroup = await post(`/sub-events/${sub('WD')}/draws/preview`, { kind: 'GROUP', groupCount: 1 }).expect(422);
+    expect(oneGroup.body.error.code).toBe('GROUP_TOO_LARGE');
+    expect((await generate('WD', { kind: 'GROUP', groupCount: 1 }).expect(422)).body.error.code).toBe('GROUP_TOO_LARGE');
+    await post(`/sub-events/${sub('WD')}/draws/preview`, { kind: 'GROUP', groupCount: 2 }).expect(200);
+  });
+
   describe('qualifying', () => {
     let qualifyingId: string;
     let mainId: string;
