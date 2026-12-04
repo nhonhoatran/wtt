@@ -12,6 +12,7 @@ for (const width of [360, 390]) {
       const toggle = page.getByRole('switch', { name: 'Nhập nhanh' });
       await toggle.click();
       await drawer(page).locator('.ant-segmented').first().getByText('An Nguyễn').click();
+      await expect(cell(page, 0, 1)).toBeFocused();
       await type(page, '9');
       await toggle.click();
       await page.getByRole('textbox', { name: 'Ván 1: điểm An Nguyễn' }).fill('9');
@@ -29,13 +30,19 @@ for (const width of [360, 390]) {
       await expect(page.getByRole('switch', { name: 'Nhập nhanh' })).toBeChecked();
       const winner = (index, name) => drawer(page).locator('.ant-segmented').nth(index).getByText(name).click();
       await winner(0, 'An Nguyễn');
+      await expect(cell(page, 0, 1)).toBeFocused();
       await type(page, '9');
+      await expect(drawer(page).getByText(/11.{1}9/)).toBeVisible();
       await page.keyboard.press('Enter');
-      expect(await page.evaluate(() => document.activeElement?.closest('.ant-segmented') === document.querySelectorAll('.ant-segmented')[1])).toBe(true);
+      await expect.poll(() => page.evaluate(() => document.activeElement?.closest('.ant-segmented') === document.querySelectorAll('.ant-segmented')[1])).toBe(true);
       await winner(1, 'An Nguyễn');
+      await expect(cell(page, 1, 1)).toBeFocused();
       await type(page, '7');
+      await expect(cell(page, 1, 1)).toHaveValue('7');
+      await expect(drawer(page).getByText(/11.{1}7/)).toBeVisible();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('dialog').filter({ hasText: 'Xác nhận kết quả?' })).toBeVisible();
+      await expect(drawer(page).getByText(/11.{1}7/)).toBeVisible();
       await expect(cell(page, 1, 1)).toHaveAttribute('aria-invalid', 'false');
       await context.close();
     });

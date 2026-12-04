@@ -8,7 +8,8 @@ import { browserStorage, clearStoredDraft, sweepExpiredDrafts } from './match-dr
 import { MatchDrawerBody } from './match-drawer-body';
 import type { MatchNavigation } from './match-navigation';
 import { matchDetailKey, type MatchDetail } from './match-types';
-import { DISCARD_CONTENT, DISCARD_TITLE, useDrawerBackGuard } from './use-drawer-back-guard';
+import { TieDrawerBody } from './tie-drawer-body';
+import { DISCARD_CONTENT, DISCARD_TITLE, TIE_BOTH_DISCARD_CONTENT, TIE_DISCARD_CONTENT, TIE_LINEUP_DISCARD_CONTENT, useDrawerBackGuard } from './use-drawer-back-guard';
 
 /** Wide enough for the grid beside the list on a desktop, full screen on a phone. */
 const DRAWER_WIDTH = 'min(720px, 100vw)';
@@ -31,22 +32,35 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
   const confirmAction = useConfirmAction();
   const queryClient = useQueryClient();
   const dirty = useRef(false);
+  const dirtySources = useRef(new Set<'score' | 'lineup'>());
   useEffect(() => sweepExpiredDrafts(browserStorage()), []);
-  const setDirty = useCallback((value: boolean) => {
-    dirty.current = value;
+  const setDirty = useCallback((value: boolean, source: 'score' | 'lineup' = 'score') => {
+    if (value) dirtySources.current.add(source);
+    else dirtySources.current.delete(source);
+    dirty.current = dirtySources.current.size > 0;
   }, []);
   // A closed or switched match is no longer dirty, even when its body went away without saying so.
   useEffect(
     () => () => {
       dirty.current = false;
+      dirtySources.current.clear();
     },
     [matchId],
   );
+  // A tie's rubber panel saves with "Lưu", a match with "Lưu nháp"; the cached detail says which is open.
+  const discardContent = () => {
+    if (!queryClient.getQueryData<MatchDetail>(matchDetailKey(matchId))?.tie) return DISCARD_CONTENT;
+    const hasScore = dirtySources.current.has('score');
+    const hasLineup = dirtySources.current.has('lineup');
+    if (hasScore && hasLineup) return TIE_BOTH_DISCARD_CONTENT;
+    return hasLineup ? TIE_LINEUP_DISCARD_CONTENT : TIE_DISCARD_CONTENT;
+  };
   useDrawerBackGuard(
     () => dirty.current,
     () => {
       if (matchId) clearStoredDraft(browserStorage(), matchId);
     },
+    discardContent,
   );
   const detail = useQuery({
     queryKey: matchDetailKey(matchId),
@@ -75,7 +89,7 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
     if (!dirty.current) return proceed();
     confirmAction({
       title: DISCARD_TITLE,
-      content: DISCARD_CONTENT,
+      content: discardContent(),
       okText,
       danger: true,
       onConfirm: async () => {
@@ -105,7 +119,8 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
     <Drawer open={matchId !== null} onClose={close} width={DRAWER_WIDTH} title={title} styles={{ body: { padding: 0 } }} destroyOnHidden>
       {detail.isError && <Result status="error" title="Không tải được trận" extra={<Button onClick={() => void reload()}>Tải lại</Button>} />}
       {detail.isLoading && <Skeleton active style={{ padding: token.paddingLG }} />}
-      {match && !foreign && <MatchDrawerBody key={match.id} detail={match} timeZone={timeZone} onDirtyChange={setDirty} onStarted={onStarted} onConfirmed={onConfirmed} onReload={reload} />}
+      {match && !foreign && match.tie && <TieDrawerBody key={match.id} detail={match} tie={match.tie} timeZone={timeZone} onDirtyChange={setDirty} onConfirmed={onConfirmed} onReload={reload} />}
+      {match && !foreign && !match.tie && <MatchDrawerBody key={match.id} detail={match} timeZone={timeZone} onDirtyChange={setDirty} onStarted={onStarted} onConfirmed={onConfirmed} onReload={reload} />}
     </Drawer>
   );
 }

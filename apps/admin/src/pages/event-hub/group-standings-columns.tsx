@@ -13,17 +13,30 @@ export interface StandingsRow {
   qualified: boolean;
   /** Ordered by an automatic lot (best-placed rows only). */
   byLot?: boolean;
+  /** Rubbers won and lost (team group rows). */
+  rubbersFor?: number;
+  rubbersAgainst?: number;
+}
+
+interface StandingsColumnsOptions<T> {
+  /** Title of the name column, from the entry kind (VĐV / Cặp / Đội). */
+  nameTitle: string;
+  /** Columns only one of the two tables has (the best-placed card adds "Bảng"). */
+  afterName?: ColumnsType<T>;
+  /** Team events: "Trận con" (rubbers won-lost) after "Thắng-Thua". */
+  rubbers?: boolean;
 }
 
 /**
- * The standings table of a group card and of the best-placed card: Hạng · VĐV (+ tags) · [extra] · Trận · Thắng-Thua · Ván · Điểm.
- * `afterName` slots in columns that only one of the two tables has (the best-placed card adds "Bảng").
+ * The standings table of a group card and of the best-placed card: Hạng · {name} (+ tags) · [extra] · Trận · Thắng-Thua · [Trận con] · Ván · Điểm.
+ * `afterName` slots in columns that only one of the two tables has.
  */
-export function standingsColumns<T extends StandingsRow>(nameOf: (row: T) => string, afterName: ColumnsType<T> = []): ColumnsType<T> {
+export function standingsColumns<T extends StandingsRow>(nameOf: (row: T) => string, { nameTitle, afterName = [], rubbers = false }: StandingsColumnsOptions<T>): ColumnsType<T> {
+  const rubberColumns: ColumnsType<T> = rubbers ? [{ title: 'Trận con', align: 'right', render: (_, row) => `${row.rubbersFor ?? 0}-${row.rubbersAgainst ?? 0}` }] : [];
   return [
     { title: 'Hạng', width: 56, render: (_, row) => row.rank ?? '—' },
     {
-      title: 'VĐV',
+      title: nameTitle,
       render: (_, row) => (
         <>
           {nameOf(row)} {row.qualified && <Tag color="green">Đi tiếp</Tag>}
@@ -34,6 +47,7 @@ export function standingsColumns<T extends StandingsRow>(nameOf: (row: T) => str
     ...afterName,
     { title: 'Trận', align: 'right', dataIndex: 'played' },
     { title: 'Thắng-Thua', align: 'right', render: (_, row) => `${row.won}-${row.lost}` },
+    ...rubberColumns,
     { title: 'Ván', align: 'right', render: (_, row) => `${row.gamesFor}-${row.gamesAgainst}` },
     { title: 'Điểm', align: 'right', dataIndex: 'matchPoints' },
   ];

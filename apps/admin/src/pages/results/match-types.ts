@@ -1,4 +1,4 @@
-import type { MatchUmpireView } from '@kamito/shared';
+import type { MatchUmpireView, TieView } from '@kamito/shared';
 
 export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'OFFICIAL';
 export type MatchResultType = 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED';
@@ -50,6 +50,8 @@ export interface MatchListItem {
   umpire: MatchUmpireView | null;
   /** Whether the signed-in user may enter a result on this match (umpires: only their own). */
   canEnter: boolean;
+  /** A team tie: its score is the rubbers won. Older cached responses may not carry it. */
+  isTie?: boolean;
 }
 
 export interface MatchDetail extends MatchListItem {
@@ -60,6 +62,8 @@ export interface MatchDetail extends MatchListItem {
   /** Last score amendment; null when never amended. */
   amendedAt: string | null;
   amendedBy: { name: string } | null;
+  /** Line-ups, rosters and rubbers of a team tie; null (missing in older payloads) for other matches. */
+  tie?: TieView | null;
 }
 
 export interface MatchWriteResponse {

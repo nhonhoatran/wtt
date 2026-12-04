@@ -10,6 +10,7 @@ import { MatchSheetQr } from './match-sheet-qr';
 import { DAY_QUERY_PARAM, SESSION_QUERY_PARAM } from './entry-labels';
 import styles from './match-sheets-print.module.css';
 import { sessionsKey, tableLabel, timeInZone, type SessionRecord } from './schedule-types';
+import { TieSheetRubbers, type SheetRubber } from './tie-sheet-rubbers';
 import { TruncatedNotice } from './truncated-notice';
 import { BackLink } from '../../components/back-link';
 
@@ -17,8 +18,9 @@ import { BackLink } from '../../components/back-link';
 const SHEET_PAGE_MARGIN = '10mm';
 const PAGE_RULE = `@page { size: A4 portrait; margin: ${SHEET_PAGE_MARGIN}; }`;
 
-// Best-of-7 sheets use shorter score rows so the signature line still fits the half page.
+// Best-of-7 sheets and tie sheets (a row per rubber plus the order line) use shorter rows so the signature line still fits the half page.
 const DENSE_FROM_BEST_OF = 5;
+const isDense = (sheet: Sheet) => sheet.bestOf > DENSE_FROM_BEST_OF || Boolean(sheet.rubbers);
 
 interface SheetSide {
   name: string;
@@ -43,6 +45,8 @@ interface Sheet {
   winBy: number;
   side1: SheetSide;
   side2: SheetSide;
+  /** A team tie's rubbers; null (missing in older payloads) for other matches. */
+  rubbers?: SheetRubber[] | null;
 }
 
 interface SheetsResponse {
@@ -58,7 +62,7 @@ const sideCell = (side: SheetSide) => (
 
 function MatchSheet({ sheet, timeZone, eventId }: { sheet: Sheet; timeZone: string; eventId: string }) {
   return (
-    <section className={sheet.bestOf > DENSE_FROM_BEST_OF ? `${styles.matchSheet} ${styles.denseSheet}` : styles.matchSheet}>
+    <section className={isDense(sheet) ? `${styles.matchSheet} ${styles.denseSheet}` : styles.matchSheet}>
       <div className={styles.sheetQr}>
         <MatchSheetQr eventId={eventId} matchId={sheet.matchId} matchNo={sheet.matchNo} />
       </div>
@@ -78,24 +82,28 @@ function MatchSheet({ sheet, timeZone, eventId }: { sheet: Sheet; timeZone: stri
           </>
         )}
       </dl>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Ván</th>
-            <th scope="col">{sideCell(sheet.side1)}</th>
-            <th scope="col">{sideCell(sheet.side2)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: sheet.bestOf }, (_, index) => (
-            <tr key={index}>
-              <th scope="row">Ván {index + 1}</th>
-              <td />
-              <td />
+      {sheet.rubbers ? (
+        <TieSheetRubbers rubbers={sheet.rubbers} bestOf={sheet.bestOf} side1={sheet.side1} side2={sheet.side2} />
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Ván</th>
+              <th scope="col">{sideCell(sheet.side1)}</th>
+              <th scope="col">{sideCell(sheet.side2)}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {Array.from({ length: sheet.bestOf }, (_, index) => (
+              <tr key={index}>
+                <th scope="row">Ván {index + 1}</th>
+                <td />
+                <td />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <p className={styles.sheetNote}>
         Thắng ván khi đạt {sheet.pointsPerGame} điểm, hơn đối thủ {sheet.winBy} điểm.
       </p>

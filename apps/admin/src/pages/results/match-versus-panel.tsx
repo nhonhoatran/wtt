@@ -8,6 +8,8 @@ interface MatchVersusPanelProps {
   games2: number;
   /** Whether any valid game exists; otherwise the centre shows dashes. */
   scored: boolean;
+  /** How the centre score is counted; a tie counts rubbers won. */
+  caption?: string;
 }
 
 const clubsOf = (side: EntryBrief | null): string => [...new Set((side?.players ?? []).map((player) => player.club).filter(Boolean))].join(' · ');
@@ -29,7 +31,7 @@ function Side({ side, align }: { side: EntryBrief | null; align: 'left' | 'right
   );
 }
 
-export function MatchVersusPanel({ side1, side2, games1, games2, scored }: MatchVersusPanelProps) {
+export function MatchVersusPanel({ side1, side2, games1, games2, scored, caption = 'Tự động tính theo các ván hợp lệ' }: MatchVersusPanelProps) {
   const { token } = theme.useToken();
   return (
     <Flex align="center" gap="middle" style={{ padding: token.padding, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG }}>
@@ -39,7 +41,7 @@ export function MatchVersusPanel({ side1, side2, games1, games2, scored }: Match
           {scored ? `${games1} – ${games2}` : '– –'}
         </Typography.Text>
         <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-          Tự động tính theo các ván hợp lệ
+          {caption}
         </Typography.Text>
       </Flex>
       <Side side={side2} align="right" />

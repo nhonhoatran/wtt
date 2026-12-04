@@ -8,7 +8,7 @@ import { useAssignedOnly, useMyRole } from './match-viewer-scope';
 import { gamesSummary } from './score-draft';
 import type { ConfirmBody, MatchProblem } from './use-match-actions';
 
-type AbandonType = Exclude<MatchResultType, 'NORMAL'>;
+export type AbandonType = Exclude<MatchResultType, 'NORMAL'>;
 const ABANDON_TYPES: AbandonType[] = ['WALKOVER', 'RETIRED', 'DISQUALIFIED'];
 const isAbandon = (type: MatchResultType): type is AbandonType => type !== 'NORMAL';
 
@@ -23,12 +23,14 @@ interface MatchAbandonModalProps {
   onReload: () => void;
   onCancel: () => void;
   onSubmit: (body: ConfirmBody) => void;
+  /** Narrows the choices further (a rubber has no disqualification; a whole team only walks over or is disqualified). */
+  allowed?: readonly AbandonType[];
 }
 
-export function MatchAbandonModal({ open, detail, games, busy, problem, onReload, onCancel, onSubmit }: MatchAbandonModalProps) {
+export function MatchAbandonModal({ open, detail, games, busy, problem, onReload, onCancel, onSubmit, allowed = ABANDON_TYPES }: MatchAbandonModalProps) {
   const role = useMyRole();
   // The types this role may enter, minus a normal result; the first one is the default (retired for an umpire).
-  const types = role ? resultTypesFor(role).filter(isAbandon) : ABANDON_TYPES;
+  const types = (role ? resultTypesFor(role).filter(isAbandon) : ABANDON_TYPES).filter((type) => allowed.includes(type));
   const [picked, setPicked] = useState<AbandonType | undefined>();
   const resultType = picked && types.includes(picked) ? picked : (types[0] ?? 'WALKOVER');
   const [winnerSide, setWinnerSide] = useState<1 | 2 | undefined>();

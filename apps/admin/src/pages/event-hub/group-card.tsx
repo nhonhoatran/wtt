@@ -2,7 +2,9 @@ import { Alert, App, Button, Card, Flex, Table, Tag, theme, Typography } from 'a
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import type { CompetitorKind } from '../../resources/disciplines/discipline-labels.ts';
 import { standingsColumns } from './group-standings-columns';
+import { ENTRY_NAME_TITLES } from './sub-event-labels';
 import { GroupMemberList, type MemberSwapControl } from './group-member-list';
 import { GroupSchedule } from './group-schedule';
 import type { EntryBrief, GroupRecord, GroupStanding } from './draw-types';
@@ -10,6 +12,8 @@ import type { DrawCall } from './use-draw-call';
 
 interface GroupCardProps {
   group: GroupRecord;
+  /** Names the entry column; a team group also shows rubbers won-lost. */
+  kind: CompetitorKind;
   canUpdate: boolean;
   canWithdraw: boolean;
   /** Draft preview shows the member list; a published group shows the standings table. */
@@ -24,7 +28,7 @@ interface GroupCardProps {
   onWithdraw: (entry: EntryBrief) => void;
 }
 
-export function GroupCard({ group, canUpdate, canWithdraw, draft, flaggedIds, swap, call, report, onChanged, onTiebreak, onWithdraw }: GroupCardProps) {
+export function GroupCard({ group, kind, canUpdate, canWithdraw, draft, flaggedIds, swap, call, report, onChanged, onTiebreak, onWithdraw }: GroupCardProps) {
   const { message } = App.useApp();
   const { token } = theme.useToken();
   const [recomputing, setRecomputing] = useState(false);
@@ -33,7 +37,7 @@ export function GroupCard({ group, canUpdate, canWithdraw, draft, flaggedIds, sw
   const needsTiebreak = standings.some((row) => row.needsManualTiebreak);
   const flagged = flaggedIds.size > 0;
   const columns: ColumnsType<GroupStanding> = [
-    ...standingsColumns<GroupStanding>((row) => entries.get(row.entryId)?.displayName ?? '—'),
+    ...standingsColumns<GroupStanding>((row) => entries.get(row.entryId)?.displayName ?? '—', { nameTitle: ENTRY_NAME_TITLES[kind], rubbers: kind === 'TEAM' }),
     ...(canWithdraw
       ? [
           {

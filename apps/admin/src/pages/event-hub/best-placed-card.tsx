@@ -3,21 +3,25 @@ import { useMemo } from 'react';
 import { bestPlacedTitle } from './draw-labels';
 import type { BestPlacedData, BestPlacedRow } from './best-placed-types';
 import type { GroupRecord } from './draw-types';
+import type { CompetitorKind } from '../../resources/disciplines/discipline-labels.ts';
 import { standingsColumns } from './group-standings-columns';
+import { ENTRY_NAME_TITLES } from './sub-event-labels';
 
 interface BestPlacedCardProps {
   data: BestPlacedData;
   groups: GroupRecord[];
+  /** Names the entry column (team sub-events have no best-placed seats). */
+  kind: CompetitorKind;
 }
 
 /** Under the group cards: who is best across the groups for the place right after those who advance. */
-export function BestPlacedCard({ data, groups }: BestPlacedCardProps) {
+export function BestPlacedCard({ data, groups, kind }: BestPlacedCardProps) {
   const names = useMemo(() => new Map(groups.flatMap((group) => group.members.map((member) => [member.entryId, member.entry.displayName] as const))), [groups]);
   // Tags only mean something once every group is done; before that the order can still move.
   const rows = useMemo(() => data.rows.map((row) => (data.final ? row : { ...row, qualified: false, byLot: false })), [data.rows, data.final]);
   const columns = useMemo(
-    () => standingsColumns<BestPlacedRow>((row) => names.get(row.entryId) ?? '—', [{ title: 'Bảng', render: (_, row) => row.group }]),
-    [names],
+    () => standingsColumns<BestPlacedRow>((row) => names.get(row.entryId) ?? '—', { nameTitle: ENTRY_NAME_TITLES[kind], afterName: [{ title: 'Bảng', render: (_, row) => row.group }] }),
+    [names, kind],
   );
   const sizes = new Set(groups.map((group) => group.members.length));
 

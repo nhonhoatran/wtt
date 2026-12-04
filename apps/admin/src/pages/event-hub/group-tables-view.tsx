@@ -1,6 +1,7 @@
 import { Alert, App, Empty, Grid, theme } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import type { CompetitorKind } from '../../resources/disciplines/discipline-labels.ts';
 import type { EntryBrief, GroupRecord, GroupsData } from './draw-types';
 import { BestPlacedCard } from './best-placed-card';
 import { GroupCard } from './group-card';
@@ -12,6 +13,8 @@ import type { DrawCall } from './use-draw-call';
 
 interface GroupTablesViewProps {
   data: GroupsData;
+  /** The sub-event's competitor kind: names the standings' entry column; a team adds rubbers won-lost. */
+  kind: CompetitorKind;
   canUpdate: boolean;
   call: DrawCall;
   report: (error: unknown) => void;
@@ -22,7 +25,7 @@ interface GroupTablesViewProps {
 const NO_FLAGS: ReadonlySet<string> = new Set();
 
 /** Few small groups per draw, so cards are unpaged (an explained exception to server-side lists). Draft: 4 / 2 / 1 columns; published tables need more room. */
-export function GroupTablesView({ data, canUpdate, call, report, onChanged, onWithdraw }: GroupTablesViewProps) {
+export function GroupTablesView({ data, kind, canUpdate, call, report, onChanged, onWithdraw }: GroupTablesViewProps) {
   const [tiebreak, setTiebreak] = useState<GroupRecord | null>(null);
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
@@ -91,6 +94,7 @@ export function GroupTablesView({ data, canUpdate, call, report, onChanged, onWi
           <GroupCard
             key={group.id}
             group={group}
+            kind={kind}
             canUpdate={canUpdate}
             canWithdraw={canUpdate && data.status === 'PUBLISHED'}
             draft={draft}
@@ -106,7 +110,7 @@ export function GroupTablesView({ data, canUpdate, call, report, onChanged, onWi
       </div>
       {!draft && data.bestPlaced && (
         <div style={{ marginTop: token.margin }}>
-          <BestPlacedCard data={data.bestPlaced} groups={data.groups} />
+          <BestPlacedCard data={data.bestPlaced} groups={data.groups} kind={kind} />
         </div>
       )}
       <ManualTiebreakModal group={tiebreak} call={call} onClose={() => setTiebreak(null)} onSaved={onChanged} />
