@@ -45,3 +45,11 @@ All migrated writes preserve response contracts, successful commits no longer fa
 - **Media complete**: status move and `media.complete` audit now commit together (the audit was after the enqueue and could 500 a queued job). The queue enqueue stays a fail-hard step, not a fail-soft tail: failure reverts to AWAITING_UPLOAD in a transaction that records `media.complete.revert`, then 503 `QUEUE_UNAVAILABLE`. A repeat complete keeps its 409 `NOT_AWAITING_UPLOAD`.
 - **Import validate/revalidate/commit**: `imports.service.ts` untouched; tests added for revalidate and commit outage (validate was covered by `queue-producers-redis-down-revert`).
 - **Tests**: `test/content-committed-tails.e2e-spec.ts`, `test/media-import-committed-tails.e2e-spec.ts`; unit kits now build a real runner over the mocked prisma.
+
+### Review follow-up and known limits
+
+- Media complete revert is now best-effort: a failed revert is logged and the client still gets 503 (the stuck PROCESSING row is left to the cleanup sweep). Admin label added for `media.complete.revert`.
+- Worker `processImage` only deletes the upload when its READY update matched a row; a reverted complete keeps the upload so it can be retried.
+- Import `commit` and `revalidate` now write their audit in the same transaction as the status move.
+- **Known limit (M4):** if the revert matches no row (worker or sweep already moved it), the client still gets 503 although the asset may be READY.
+- **Known limit (M8):** media update reads its before-image without a row lock, so under concurrent edits the audit `before` can be stale (pre-existing).

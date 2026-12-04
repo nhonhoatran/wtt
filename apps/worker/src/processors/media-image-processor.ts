@@ -88,7 +88,7 @@ export async function processImage(deps: MediaProcessorDeps, mediaId: string): P
       written.push(variant.key);
     }
     const largest = variants.at(-1)!;
-    await deps.prisma.mediaAsset.updateMany({
+    const updated = await deps.prisma.mediaAsset.updateMany({
       where: { id: asset.id, status: MediaStatus.PROCESSING },
       data: {
         status: MediaStatus.READY,
@@ -101,6 +101,11 @@ export async function processImage(deps: MediaProcessorDeps, mediaId: string): P
         height: largest.height,
       },
     });
+    if (updated.count === 0) {
+      // The row left PROCESSING (a reverted complete): drop the variants and keep the upload so the admin can complete again.
+      await Promise.allSettled(written.map((key) => deps.storage.delete(key)));
+      return 'skipped';
+    }
     final = true;
     return 'ready';
   } catch (error) {

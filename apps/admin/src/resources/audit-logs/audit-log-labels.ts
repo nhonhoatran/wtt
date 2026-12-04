@@ -71,6 +71,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'contactMessage.update': 'Xử lý tin nhắn liên hệ',
   'media.create': 'Tạo ảnh tải lên',
   'media.complete': 'Hoàn tất tải ảnh',
+  'media.complete.revert': 'Hoàn tác hoàn tất tải ảnh (hàng đợi lỗi)',
   'media.update': 'Sửa ảnh',
   'sponsor.reorder': 'Đổi thứ tự nhà tài trợ',
   'user.create': 'Tạo tài khoản',

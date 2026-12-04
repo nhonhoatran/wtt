@@ -3,16 +3,16 @@ import { randomUUID } from 'node:crypto';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import type { ObjectStorage } from '@kamito/shared/object-storage';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AuditService } from '../src/common/audit/audit.service.js';
 import { CommittedWriteRunner } from '../src/common/write/committed-write-runner.js';
 import { ImportQueue } from '../src/modules/imports/import-queue.js';
 import { ImportsService } from '../src/modules/imports/imports.service.js';
 import { MediaQueue } from '../src/modules/media/media-queue.js';
-import { MediaService } from '../src/modules/media/media.service.js';
 import { CACHE_TAGS } from '../src/modules/revalidation/cache-tags.js';
 import { PUBLIC_REFRESH_DELAYED } from '../src/modules/revalidation/revalidation-enqueue.service.js';
 import { OBJECT_STORAGE } from '../src/modules/storage/object-storage.provider.js';
 import { buildXlsx, cleanupImportData, createImportEvent, storeJob, type ImportEventFixture } from './support/import-test-kit.js';
-import { deleteMedia, noisyJpeg, useTempUploadDir } from './support/media-test-kit.js';
+import { deleteMedia, mediaQueue, noisyJpeg, useTempUploadDir } from './support/media-test-kit.js';
 import { openRevalidateQueue, removeOwn, tagsSince } from './support/revalidate-queue-probe.js';
 
 const MEDIA = '/api/v1/admin/media';
@@ -32,7 +32,7 @@ describe('media and import writes: committed once, queue tails bounded and rever
   const startedAt = Date.now();
   const revalidateQueue = openRevalidateQueue();
   const deadImport = new ImportQueue(DEAD_ENV);
-  const deadMedia = new MediaQueue(DEAD_ENV);
+  const probe = mediaQueue();
   const mediaIds: string[] = [];
   const audits = (entityId: string) => kit.prisma.auditLog.findMany({ where: { entityId }, select: { action: true }, orderBy: { createdAt: 'asc' } }).then((rows) => rows.map((row) => row.action));
   const swapQueue = (service: object, queue: object) => {
@@ -65,7 +65,9 @@ describe('media and import writes: committed once, queue tails bounded and rever
   }, 90_000);
   afterAll(async () => {
     vi.restoreAllMocks();
-    await Promise.allSettled([deadImport.onModuleDestroy(), deadMedia.onModuleDestroy()]);
+    await Promise.allSettled([deadImport.onModuleDestroy()]);
+    for (const id of mediaIds) await (await probe.getJob(`media-${id}`))?.remove().catch(() => undefined);
+    await probe.close();
     await kit.prisma.auditLog.deleteMany({ where: { entityId: { in: mediaIds } } });
     await deleteMedia(kit.prisma, mediaIds);
     await cleanupImportData(kit.prisma, [fixture.eventId], tag);
@@ -102,24 +104,26 @@ describe('media and import writes: committed once, queue tails bounded and rever
     expect((await kit.prisma.mediaAsset.findUniqueOrThrow({ where: { id } })).altText).toBe(`Tail ${tag}`);
   });
 
-  it('media complete: audits with the status move, and a repeat is a 409 that neither re-queues nor re-audits', async () => {
+  it('media complete: audits with the status move, and a repeat is a 409 with no second audit', async () => {
     const id = await uploaded();
     const res = await kit.write('post', `${MEDIA}/${id}/complete`, admin).expect(200);
     expect(res.body.data.status).toBe('PROCESSING');
+    expect(await probe.getJob(`media-${id}`)).toBeTruthy();
     const again = await kit.write('post', `${MEDIA}/${id}/complete`, admin).expect(409);
     expect(again.body.error.code).toBe('NOT_AWAITING_UPLOAD');
     expect((await audits(id)).filter((action) => action === 'media.complete')).toHaveLength(1);
   });
 
-  it('media complete: a queue failure after a slow rejection returns 503, restores the status, audits the revert, and a retry then succeeds', async () => {
+  it('media complete: a hanging BullMQ add hits the 2 s enqueue timeout, returns 503 within 3 s, restores the status and audits both steps', async () => {
     const id = await uploaded();
-    const slowDead = { enqueueProcessing: async () => { await new Promise((resolve) => setTimeout(resolve, 200)); throw new Error('queue rejected'); } };
-    const restore = swapQueue(kit.app.get(MediaService), slowDead);
+    const spy = vi.spyOn(kit.app.get(MediaQueue)['queue' as never] as { add: () => Promise<unknown> }, 'add').mockReturnValue(new Promise(() => undefined));
     try {
+      const started = Date.now();
       const res = await kit.write('post', `${MEDIA}/${id}/complete`, admin).expect(503);
+      expect(Date.now() - started).toBeLessThan(FAIL_FAST_MS);
       expect(res.body.error.code).toBe('QUEUE_UNAVAILABLE');
     } finally {
-      restore();
+      spy.mockRestore();
     }
     expect((await kit.prisma.mediaAsset.findUniqueOrThrow({ where: { id } })).status).toBe('AWAITING_UPLOAD');
     expect(await audits(id)).toEqual(expect.arrayContaining(['media.complete', 'media.complete.revert']));
@@ -127,18 +131,37 @@ describe('media and import writes: committed once, queue tails bounded and rever
     expect(retry.body.data.status).toBe('PROCESSING');
   });
 
-  it('media complete with Redis down: bounded 503 and the asset is back to AWAITING_UPLOAD', async () => {
+  it('media complete: a failing revert audit is logged and the client still gets 503', async () => {
     const id = await uploaded();
-    const restore = swapQueue(kit.app.get(MediaService), deadMedia);
+    const queue = vi.spyOn(kit.app.get(MediaQueue)['queue' as never] as { add: () => Promise<unknown> }, 'add').mockRejectedValue(new Error('queue rejected'));
+    const record = kit.app.get(AuditService).record.bind(kit.app.get(AuditService));
+    const audit = vi.spyOn(kit.app.get(AuditService), 'record').mockImplementation(async (entry, tx) => {
+      if (entry.action === 'media.complete.revert') throw new Error('audit unavailable');
+      return record(entry, tx);
+    });
     try {
-      const started = Date.now();
       const res = await kit.write('post', `${MEDIA}/${id}/complete`, admin).expect(503);
-      expect(Date.now() - started).toBeLessThan(FAIL_FAST_MS);
       expect(res.body.error.code).toBe('QUEUE_UNAVAILABLE');
     } finally {
-      restore();
+      audit.mockRestore();
+      queue.mockRestore();
     }
-    expect((await kit.prisma.mediaAsset.findUniqueOrThrow({ where: { id } })).status).toBe('AWAITING_UPLOAD');
+    // The audited revert rolled back as a whole; the stuck row is left to the cleanup sweep.
+    expect((await kit.prisma.mediaAsset.findUniqueOrThrow({ where: { id } })).status).toBe('PROCESSING');
+    expect(await audits(id)).not.toContain('media.complete.revert');
+  });
+
+  it('import revalidate: an audit failure rolls the status move back, so the job is not stuck in VALIDATING', async () => {
+    const id = await importJob('FAILED');
+    const before = await kit.prisma.importJob.findUniqueOrThrow({ where: { id } });
+    const audit = vi.spyOn(kit.app.get(AuditService), 'record').mockRejectedValueOnce(new Error('audit unavailable'));
+    try {
+      await kit.write('post', `${IMPORTS}/${id}/validate`, admin).expect(500);
+    } finally {
+      audit.mockRestore();
+    }
+    const after = await kit.prisma.importJob.findUniqueOrThrow({ where: { id } });
+    expect({ status: after.status, attemptNo: after.attemptNo }).toEqual({ status: 'FAILED', attemptNo: before.attemptNo });
   });
 
   it.each([

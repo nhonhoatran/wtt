@@ -1,6 +1,6 @@
-import { ConflictException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { MediaStatus, type MediaAsset } from '@kamito/db';
-import { tournamentSettings } from '@kamito/shared';
+import { safeErrorSummary, tournamentSettings } from '@kamito/shared';
 import { effectiveMaxImageBytes, incomingKeyFor } from '@kamito/shared/media';
 import type { ObjectStorage } from '@kamito/shared/object-storage';
 import type { Request, Response } from 'express';
@@ -22,6 +22,8 @@ import { receiveUpload } from './media-upload-stream.js';
 
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -111,13 +113,14 @@ export class MediaService {
     try {
       await this.queue.enqueueProcessing(id);
     } catch {
-      await this.revertCompletion(actorId, id);
+      // The 503 is the answer either way; a failed revert is logged and left to the cleanup sweep.
+      await this.revertCompletion(actorId, id).catch((error) => this.logger.error({ msg: 'media complete revert failed', mediaId: id, err: safeErrorSummary(error) }));
       throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'Hàng đợi xử lý ảnh chưa sẵn sàng, thử lại sau' });
     }
     return toMediaView({ ...asset, status: MediaStatus.PROCESSING }, this.publicBaseUrl());
   }
 
-  /** Puts the asset back to AWAITING_UPLOAD (only while this request's PROCESSING state stands) and records why the earlier media.complete audit no longer holds. */
+  /** Puts the asset back to AWAITING_UPLOAD (only while the row is still PROCESSING) and records why the earlier media.complete audit no longer holds. */
   private async revertCompletion(actorId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const reverted = await tx.mediaAsset.updateMany({ where: { id, status: MediaStatus.PROCESSING }, data: { status: MediaStatus.AWAITING_UPLOAD } });

@@ -48,7 +48,7 @@ describe('content writes: committed once, public refresh is a fail-soft tail (re
     expect(await auditCount('sponsor.update', id)).toBe(2);
   });
 
-  it('keeps a delete successful with a warning when the tag builder fails, and the retry finds nothing to delete', async () => {
+  it('keeps a delete successful with a warning when the refresh tail throws after building its tags, and the retry finds nothing to delete', async () => {
     const video = await cms.create('videos', { slug: `tail-${cms.tag}`, title: `Tail ${cms.tag}`, url: 'https://youtu.be/Abcdef_1234' });
     const spy = vi.spyOn(cms.kit.app.get(RevalidationEnqueueService), 'enqueue').mockImplementation(async (build) => { await build(); throw new Error('boom after build'); });
     const removed = await cms.write('delete', `videos/${video.id}`).expect(200);

@@ -106,13 +106,16 @@ export class ImportsService {
     if (job.fileDeletedAt) throw new ConflictException({ code: 'FILE_DELETED', message: 'File import đã bị xóa do quá hạn lưu, hãy tải lên lại' });
     if (!retry && !job.validRows && !body.overrideReason) throw new ConflictException({ code: 'NOTHING_TO_COMMIT', message: 'Không có dòng hợp lệ để nhập' });
 
-    const moved = await this.prisma.importJob.updateMany({
-      where: { id, status: job.status },
-      data: { status: ImportStatus.COMMITTING, attemptNo: { increment: 1 }, overrideReason: body.overrideReason ?? null, failureReason: null, finishedAt: null },
+    // The status move and its audit row commit together, so an audit failure cannot leave the job stuck without a queued job.
+    const current = await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.importJob.updateMany({
+        where: { id, status: job.status },
+        data: { status: ImportStatus.COMMITTING, attemptNo: { increment: 1 }, overrideReason: body.overrideReason ?? null, failureReason: null, finishedAt: null },
+      });
+      if (moved.count === 0) throw new ConflictException({ code: 'NOT_COMMITTABLE', message: 'Lượt import vừa được xử lý ở nơi khác' });
+      await this.audit.record({ action: 'import.commit.request', entity: 'ImportJob', entityId: id, reason: body.overrideReason, actorUserId: actor.id }, tx);
+      return tx.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
     });
-    if (moved.count === 0) throw new ConflictException({ code: 'NOT_COMMITTABLE', message: 'Lượt import vừa được xử lý ở nơi khác' });
-    const current = await this.prisma.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
-    await this.audit.record({ action: 'import.commit.request', entity: 'ImportJob', entityId: id, reason: body.overrideReason, actorUserId: actor.id });
     await this.enqueueOrRevert(id, { from: ImportStatus.COMMITTING, to: job.status, attemptNo: current.attemptNo }, () => this.queue.enqueueCommit(id, current.attemptNo));
     return this.get(id);
   }
@@ -124,13 +127,15 @@ export class ImportsService {
     if ((await this.prisma.importRow.count({ where: { importJobId: id, status: 'COMMITTED' } })) > 0) {
       throw new ConflictException({ code: 'HAS_COMMITTED_ROWS', message: 'Đã có dòng được nhập, không kiểm tra lại được' });
     }
-    const moved = await this.prisma.importJob.updateMany({
-      where: { id, status: job.status },
-      data: { status: ImportStatus.VALIDATING, attemptNo: { increment: 1 }, failureReason: null, finishedAt: null, fileSha256: null, totalRows: null },
+    const current = await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.importJob.updateMany({
+        where: { id, status: job.status },
+        data: { status: ImportStatus.VALIDATING, attemptNo: { increment: 1 }, failureReason: null, finishedAt: null, fileSha256: null, totalRows: null },
+      });
+      if (moved.count === 0) throw new ConflictException({ code: 'NOT_REVALIDATABLE', message: 'Lượt import vừa được xử lý ở nơi khác' });
+      await this.audit.record({ action: 'import.revalidate', entity: 'ImportJob', entityId: id, actorUserId: actor.id }, tx);
+      return tx.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
     });
-    if (moved.count === 0) throw new ConflictException({ code: 'NOT_REVALIDATABLE', message: 'Lượt import vừa được xử lý ở nơi khác' });
-    const current = await this.prisma.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
-    await this.audit.record({ action: 'import.revalidate', entity: 'ImportJob', entityId: id, actorUserId: actor.id });
     await this.enqueueOrRevert(id, { from: ImportStatus.VALIDATING, to: job.status, attemptNo: current.attemptNo }, () => this.queue.enqueueValidate(id, current.attemptNo));
     return this.get(id);
   }

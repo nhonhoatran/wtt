@@ -131,6 +131,20 @@ describe('processImage', () => {
     expect(await storage.stat(asset.incomingKey)).not.toBeNull();
   });
 
+  it('keeps the upload and drops its variants when the row was reverted while processing', async () => {
+    const asset = await addAsset(await noisyJpeg(300, 200));
+    const real = deps.prisma.mediaAsset as unknown as { updateMany: (args: unknown) => Promise<unknown> };
+    const updateMany = real.updateMany.bind(real);
+    real.updateMany = async (args) => {
+      asset.status = MediaStatus.AWAITING_UPLOAD; // the API reverted the completion after the worker read the row
+      return updateMany(args);
+    };
+    expect(await processImage(deps, asset.id)).toBe('skipped');
+    expect(asset.status).toBe(MediaStatus.AWAITING_UPLOAD);
+    expect(await storage.stat(asset.incomingKey)).not.toBeNull();
+    expect(await filesUnder(dir, 'public')).toEqual([]);
+  });
+
   it('keeps the upload for a retry when storage fails, then settles it via failProcessing', async () => {
     const asset = await addAsset(await noisyJpeg(800, 600));
     const realPut = storage.put.bind(storage);

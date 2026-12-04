@@ -84,5 +84,7 @@ describe('import and media start with Redis down: 503 QUEUE_UNAVAILABLE and stat
       restore();
     }
     expect((await kit.prisma.mediaAsset.findUniqueOrThrow({ where: { id } })).status).toBe('AWAITING_UPLOAD');
+    const actions = (await kit.prisma.auditLog.findMany({ where: { entityId: id }, select: { action: true } })).map((row) => row.action);
+    expect(actions).toEqual(expect.arrayContaining(['media.complete', 'media.complete.revert']));
   });
 });
