@@ -3,11 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuditService } from '../src/common/audit/audit.service.js';
 import { API_ENV } from '../src/common/config/app-config.module.js';
 import type { ApiEnv } from '../src/common/config/env-schema.js';
+import { CommittedWriteRunner } from '../src/common/write/committed-write-runner.js';
 import { fillBestPlaced } from '../src/modules/draws/best-placed-fill.js';
 import { GroupQualifierService } from '../src/modules/draws/group-qualifier.service.js';
 import { toPositionData } from '../src/modules/draws/draw-position-io.js';
 import { GroupStandingsService } from '../src/modules/groups/group-standings.service.js';
 import { loadBestPlaced } from '../src/modules/groups/best-placed-loader.js';
+import { RankingEnqueueService } from '../src/modules/ranking-jobs/ranking-enqueue.service.js';
 import { RevalidationEnqueueService } from '../src/modules/revalidation/revalidation-enqueue.service.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import { BestPlacedKit, ladder, type GroupInfo } from './support/best-placed-kit.js';
@@ -60,7 +62,7 @@ describe.runIf(process.env.API_TIMING === '1')('placement and assignBestPlaced o
 
   it('records placement elapsed ms and statement count', async () => {
     const main = await kit.prisma.draw.findUniqueOrThrow({ where: { id: mainId } });
-    const service = new GroupQualifierService(counting as never, new AuditService(counting as never), kit.app.get(GroupStandingsService), kit.app.get(RevalidationEnqueueService));
+    const service = new GroupQualifierService(counting as never, new CommittedWriteRunner(counting as never, kit.app.get(RevalidationEnqueueService), kit.app.get(RankingEnqueueService)), new AuditService(counting as never), kit.app.get(GroupStandingsService));
     // A placed bracket holds entries, not group slots, so one state allows one placement: n = 1 per run (run the spec again for another sample).
     queries.length = 0;
     const t0 = performance.now();
