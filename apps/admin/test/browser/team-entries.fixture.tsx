@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from 'antd';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
+import { StepUpProvider } from '../../src/components/step-up-modal';
 import { BulkSubEventModal } from '../../src/pages/event-hub/bulk-sub-event-modal';
 import { EntriesTab } from '../../src/pages/event-hub/entries-tab';
 import type { EntrySubEvent } from '../../src/pages/event-hub/entry-labels';
@@ -39,9 +40,11 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <App>
         <Refine dataProvider={dataProvider} accessControlProvider={accessControlProvider} options={{ disableTelemetry: true }}>
+          <StepUpProvider>
           {query.get('case') === 'modal' && <SubEventEditModal eventId="e1" subEvent={teamSubEvent} draws={[]} onClose={noop} onSaved={noop} />}
           {query.get('case') === 'bulk' && <BulkSubEventModal eventId="e1" open onClose={noop} onCreated={noop} />}
           {query.get('case') === 'entries' && <EntriesCase />}
+          </StepUpProvider>
         </Refine>
       </App>
     </BrowserRouter>

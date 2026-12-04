@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Button, Empty, Flex, Result, Skeleton, Tag, Typography } from 'antd';
+import { Alert, App, Button, Empty, Flex, Skeleton, Tag, Typography } from 'antd';
 import { useMemo, useState, type ReactNode } from 'react';
 import { apiFetch } from '../../api/http-client';
 import { AdminBracketView, type CellActionTarget } from './admin-bracket-view';
@@ -15,6 +15,8 @@ import type { EntrySubEvent } from './entry-labels';
 import { GroupTablesView } from './group-tables-view';
 import { findSameClubGroups, sameClubSummary } from './same-club-groups';
 import { useDrawCall } from './use-draw-call';
+import { LoadError } from '../../components/load-error';
+import { StatusTag } from '../../components/status-tag';
 
 interface DrawPanelProps {
   subEvent: EntrySubEvent;
@@ -74,7 +76,7 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
   }
   if (view.isLoading) return <Skeleton active />;
   if (view.isError || !view.data) {
-    return <Result status="error" title={`Không tải được ${title.toLowerCase()}`} extra={<Button onClick={() => view.refetch()}>Thử lại</Button>} />;
+    return <LoadError title={`Không tải được ${title.toLowerCase()}`} onRetry={() => view.refetch()} />;
   }
 
   const data = view.data;
@@ -94,7 +96,7 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
       {heading(
         drawViewSummaryText(kind, data),
         <>
-          <Tag color={DRAW_STATUS_COLORS[data.status]}>{DRAW_STATUS_LABELS[data.status]}</Tag>
+          <StatusTag status={data.status} labels={DRAW_STATUS_LABELS} colors={DRAW_STATUS_COLORS} />
           {data.locked && <Tag color="blue">{DRAW_LOCKED_LABEL}</Tag>}
         </>,
       )}

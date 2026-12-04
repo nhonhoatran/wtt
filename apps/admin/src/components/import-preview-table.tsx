@@ -1,5 +1,5 @@
 import { useTable } from '@refinedev/antd';
-import { Flex, Table, Tabs, Tag, Typography, theme } from 'antd';
+import { Flex, Table, Tabs, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { useListPageSize } from '../providers/use-list-page-size';
 import {
@@ -16,6 +16,7 @@ import { importFixHint } from '../resources/imports/import-fix-hints';
 import { ImportRowDecisionSelect } from './import-row-decision-select';
 import { useTableScroll } from './use-table-scroll';
 import { FormInstanceHost } from './form-instance-host';
+import { StatusTag } from './status-tag';
 
 const ALL_TAB = 'ALL';
 /** Long validation messages wrap inside this width instead of stretching a phone-width table. */
@@ -98,7 +99,7 @@ export function ImportPreviewTable({ job, editable, onDecided }: ImportPreviewTa
         <Table.Column<ImportRow>
           dataIndex="status"
           title="Trạng thái"
-          render={(status: ImportRowStatus) => <Tag color={ROW_STATUS_COLORS[status]}>{ROW_STATUS_LABELS[status]}</Tag>}
+          render={(status: ImportRowStatus) => <StatusTag status={status} labels={ROW_STATUS_LABELS} colors={ROW_STATUS_COLORS} />}
         />
         <Table.Column<ImportRow> key="subEvent" title="Mã nội dung" render={(_, row) => row.data.subEventCode || '—'} />
         <Table.Column<ImportRow>

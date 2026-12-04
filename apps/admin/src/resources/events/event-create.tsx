@@ -2,7 +2,7 @@ import { PAYMENT_DEADLINE_HOURS } from '@kamito/shared';
 import { useForm } from '@refinedev/antd';
 import { Create } from '../../components/crud-page';
 import { useQuery } from '@tanstack/react-query';
-import { App, Button, Form, Result, Skeleton } from 'antd';
+import { App, Form, Skeleton } from 'antd';
 import { useNavigate } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
@@ -10,6 +10,7 @@ import { toEventPayload, type EventFormValues } from './event-form-values';
 import { EventFormSections } from './event-form-sections';
 import { toFieldErrors } from './registration-question-drafts';
 import { EVENT_FORM_MAX_WIDTH, type EventRecord } from './event-labels';
+import { LoadError } from '../../components/load-error';
 
 interface EventDefaults {
   timezone: string;
@@ -42,7 +43,7 @@ export function EventCreate() {
 
   if (defaults.isLoading) return <Skeleton active />;
   if (defaults.isError || !defaults.data) {
-    return <Result status="error" title="Không tải được dữ liệu mặc định" extra={<Button onClick={() => defaults.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được dữ liệu mặc định" onRetry={() => defaults.refetch()} />;
   }
 
   return (

@@ -1,9 +1,10 @@
 import { HolderOutlined } from '@ant-design/icons';
 import { useDraggable } from '@dnd-kit/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Empty, Flex, Input, Pagination, Select, Skeleton, Typography, theme } from 'antd';
+import { Button, Card, Empty, Flex, Input, Pagination, Select, Skeleton, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '../../components/use-debounced-value';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import { sideName } from '../results/match-types';
@@ -14,6 +15,7 @@ import { matchDragId, type ScheduleBoard } from './session-grid-cell';
 import { subEventsKey, subEventTitle, type SubEventRecord } from './sub-event-labels';
 import { useRoundOptions } from './use-round-options';
 import { scheduleDisciplineColor } from './schedule-discipline-colors';
+import { LoadError } from '../../components/load-error';
 
 function UnscheduledItem({ match, board, canUpdate }: { match: ScheduleMatch; board: ScheduleBoard; canUpdate: boolean }) {
   const { token } = theme.useToken();
@@ -78,12 +80,8 @@ export function UnscheduledPanel({ eventId, board, canUpdate }: { eventId: strin
     queryKey: [...scheduleKey(eventId), 'unscheduled', page, pageSize, q, subEventId, roundIds],
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const params = new URLSearchParams({ page: String(page), sort: 'matchNo:asc', 'filter[unscheduled]': 'true', 'filter[status]': 'SCHEDULED' });
-      if (pageSize) params.set('pageSize', String(pageSize));
-      if (q) params.set('q', q);
-      if (subEventId) params.set('filter[subEventId]', subEventId);
-      if (roundIds) params.set('filter[roundId]', roundIds);
-      return apiFetch<{ data: ScheduleMatch[]; total: number; pageSize: number }>(`/admin/events/${eventId}/matches?${params}`);
+      const url = adminListUrl(`/admin/events/${eventId}/matches`, { page, pageSize, sort: 'matchNo:asc', q, filters: { unscheduled: true, status: 'SCHEDULED', subEventId, roundId: roundIds } });
+      return apiFetch<{ data: ScheduleMatch[]; total: number; pageSize: number }>(url);
     },
   });
 
@@ -126,7 +124,7 @@ export function UnscheduledPanel({ eventId, board, canUpdate }: { eventId: strin
         />
         <Input.Search allowClear placeholder="Tên VĐV hoặc số trận" value={search} onChange={(event) => reset(setSearch)(event.target.value)} />
         {matches.isError && (
-          <Alert type="warning" showIcon message="Không tải được danh sách trận." action={<Button size="small" onClick={() => matches.refetch()}>Thử lại</Button>} />
+          <LoadError inline type="warning" title="Không tải được danh sách trận." onRetry={() => matches.refetch()} />
         )}
         {matches.isLoading ? (
           <Skeleton active />

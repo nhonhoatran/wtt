@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import type { VenueTableRecord } from '../../resources/venues/venue-table-modals';
 
@@ -12,9 +13,8 @@ export function useVenueTables(venueId: string | null | undefined) {
     queryFn: async () => {
       const rows: VenueTableRecord[] = [];
       for (let page = 1; ; page += 1) {
-        const params = new URLSearchParams({ 'filter[isActive]': 'true', sort: 'order:asc', page: String(page) });
-        if (pageSize) params.set('pageSize', String(pageSize));
-        const res = await apiFetch<{ data: VenueTableRecord[]; total: number }>(`/admin/venues/${venueId}/tables?${params}`);
+        const url = adminListUrl(`/admin/venues/${venueId}/tables`, { page, pageSize, sort: 'order:asc', filters: { isActive: true } });
+        const res = await apiFetch<{ data: VenueTableRecord[]; total: number }>(url);
         rows.push(...res.data);
         if (res.data.length === 0 || rows.length >= res.total) return rows.sort((a, b) => a.order - b.order);
       }

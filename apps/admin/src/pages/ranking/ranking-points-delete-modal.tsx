@@ -1,9 +1,10 @@
-import { Alert, App, Flex, Form, Input, Modal, Typography, theme } from 'antd';
+import { Alert, App, Flex, Form, Modal, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useStepUp } from '../../components/step-up-modal';
 import { RANKING_REASON_MAX_LENGTH, RANKING_REASON_MIN_LENGTH } from '@kamito/shared';
+import { AuditReasonField } from '../../components/audit-reason-field';
 
 export interface DeletablePoints {
   id: string;
@@ -73,15 +74,7 @@ export function RankingPointsDeleteModal({ target, onClose, onDeleted }: Props) 
           Xóa {target?.points} điểm của {target?.playerLabel}? Không hoàn tác được.
         </Typography.Text>
         <Form layout="vertical">
-          <Form.Item
-            label="Lý do xóa"
-            required
-            extra="Ghi vào nhật ký thao tác."
-            validateStatus={reasonError || (reason && tooShort) ? 'error' : undefined}
-            help={reasonError ?? (reason && tooShort ? `Lý do tối thiểu ${RANKING_REASON_MIN_LENGTH} ký tự` : undefined)}
-          >
-            <Input.TextArea rows={2} autoFocus maxLength={RANKING_REASON_MAX_LENGTH} value={reason} onChange={(event) => setReason(event.target.value)} />
-          </Form.Item>
+          <AuditReasonField label="Lý do xóa" autoFocus value={reason} onChange={setReason} min={RANKING_REASON_MIN_LENGTH} max={RANKING_REASON_MAX_LENGTH} serverError={reasonError} />
         </Form>
       </Flex>
     </Modal>

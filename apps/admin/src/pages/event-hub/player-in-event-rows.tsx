@@ -8,6 +8,7 @@ import { DRAW_KIND_LABELS, DRAW_STATUS_COLORS, DRAW_STATUS_LABELS } from './draw
 import { ENTRY_STAGE_LABELS, ENTRY_STATUS_LABELS } from './entry-labels';
 import type { EventPlayerOverview, PlayerEntryRow, PlayerOpenMatch, PlayerSlotRow } from './use-player-in-event';
 import { timeInZone } from './schedule-types';
+import { StatusTag } from '../../components/status-tag';
 
 interface PlayerInEventRowsProps {
   overview: EventPlayerOverview;
@@ -106,7 +107,7 @@ export function PlayerInEventRows({ overview, timeZone, canEditEntries, canScore
             <Row
               key={`${slot.drawId}-${slot.positionId ?? slot.groupId}-${slot.entryId}`}
               main={slotText(slot, entry)}
-              meta={<Tag color={DRAW_STATUS_COLORS[slot.drawStatus]} style={{ marginInlineEnd: 0 }}>{DRAW_STATUS_LABELS[slot.drawStatus]}</Tag>}
+              meta={<StatusTag status={slot.drawStatus} labels={DRAW_STATUS_LABELS} colors={DRAW_STATUS_COLORS} style={{ marginInlineEnd: 0 }} />}
               actions={
                 canEditEntries && published && entry.status === 'CONFIRMED' ? (
                   <Button size="small" danger aria-label={`${label}: ${slotText(slot, entry)}`} onClick={() => onSlotAction(slot, entry)}>
@@ -127,9 +128,7 @@ export function PlayerInEventRows({ overview, timeZone, canEditEntries, canScore
                 <span>
                   <strong>#{match.matchNo}</strong> · {match.subEventCode}
                 </span>
-                <Tag color={MATCH_STATUS_COLORS[match.status]} style={{ marginInlineEnd: 0 }}>
-                  {MATCH_STATUS_LABELS[match.status]}
-                </Tag>
+                <StatusTag status={match.status} labels={MATCH_STATUS_LABELS} colors={MATCH_STATUS_COLORS} style={{ marginInlineEnd: 0 }} />
               </Flex>
             }
             meta={matchMeta(match, timeZone)}

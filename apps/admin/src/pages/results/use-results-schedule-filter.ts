@@ -1,28 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { readStoredChoice, writeStoredChoice } from '../../components/stored-choice';
 import { sessionsKey, tableLabel, type SessionRecord } from '../event-hub/schedule-types';
 
 const TABLE_STORAGE_PREFIX = 'kamito.admin.results.tableId.';
 
 const storageKey = (eventId: string) => `${TABLE_STORAGE_PREFIX}${eventId}`;
-
-const readStoredTable = (eventId: string): string | undefined => {
-  try {
-    return localStorage.getItem(storageKey(eventId)) ?? undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-const writeStoredTable = (eventId: string, tableId: string | undefined) => {
-  try {
-    if (tableId) localStorage.setItem(storageKey(eventId), tableId);
-    else localStorage.removeItem(storageKey(eventId));
-  } catch {
-    // Storage blocked: the choice just is not remembered.
-  }
-};
 
 type TimedSession = SessionRecord & { startsAt: string };
 
@@ -56,7 +40,7 @@ export function useResultsScheduleFilter(eventId: string | undefined, ongoing: b
     return [...unique.values()].sort((a, b) => a.order - b.order).map((table) => ({ value: table.tableId, label: tableLabel(table) }));
   }, [session, sessions]);
 
-  const wantedTable = tableChoice && tableChoice.eventId === eventId ? tableChoice.id : eventId ? readStoredTable(eventId) : undefined;
+  const wantedTable = tableChoice && tableChoice.eventId === eventId ? tableChoice.id : eventId ? readStoredChoice(storageKey(eventId)) : undefined;
   const tableId = tables.some((option) => option.value === wantedTable) ? wantedTable : undefined;
 
   return {
@@ -68,7 +52,7 @@ export function useResultsScheduleFilter(eventId: string | undefined, ongoing: b
     setTable: (id: string | undefined) => {
       if (!eventId) return;
       setTableChoice({ eventId, id });
-      writeStoredTable(eventId, id);
+      writeStoredChoice(storageKey(eventId), id);
     },
   };
 }

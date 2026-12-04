@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { requestRelogin } from '../../api/relogin-request';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '../../components/use-debounced-value';
 import { useListPageSize } from '../../providers/use-list-page-size';
@@ -50,13 +51,8 @@ export function useResultsList(event: PickerEvent) {
   });
 
   const fetchPage = async (target: number, options: FetchOptions = {}): Promise<MatchPage> => {
-    const params = new URLSearchParams({ page: String(target), pageSize: String(pageSize), sort, 'filter[status]': status, include: 'none' });
-    if (q) params.set('q', q);
-    if (subEventId) params.set('filter[subEventId]', subEventId);
-    if (sessionId) params.set('filter[sessionId]', sessionId);
-    if (tableId) params.set('filter[tableId]', tableId);
-    if (umpireId) params.set('filter[umpireId]', umpireId);
-    return apiFetch<MatchPage>(`/admin/events/${eventId}/matches?${params}`, options);
+    const url = adminListUrl(`/admin/events/${eventId}/matches`, { page: target, pageSize, sort, q, filters: { status, subEventId, sessionId, tableId, umpireId }, extra: { include: 'none' } });
+    return apiFetch<MatchPage>(url, options);
   };
 
   // Polling stops on a lost session; such a 401 is never retried (the re-login modal is the way forward).

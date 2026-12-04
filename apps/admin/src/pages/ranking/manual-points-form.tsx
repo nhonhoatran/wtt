@@ -1,4 +1,4 @@
-import { Alert, App, Button, DatePicker, Form, Input, InputNumber, Modal, Select, Skeleton } from 'antd';
+import { App, DatePicker, Form, Input, InputNumber, Modal, Select, Skeleton } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
@@ -10,6 +10,7 @@ import { DATE_ONLY_FORMAT, DISPLAY_DATE_FORMAT } from '../../resources/events/ev
 import { useCatalogSelect } from '../../resources/events/use-catalog-options';
 import type { PlayerLookupItem } from '../../resources/players/player-labels';
 import { useRankingDateContext } from './use-ranking-date-context';
+import { LoadError } from '../../components/load-error';
 
 interface FormValues {
   rankingListId?: string;
@@ -89,7 +90,7 @@ export function ManualPointsForm({ open, onClose, onCreated, defaultListId }: Pr
       afterClose={() => setReady(false)}
       destroyOnHidden
     >
-      {dateContext.isError && <Alert type="error" showIcon message="Không tải được ngày nghiệp vụ" action={<Button size="small" onClick={() => void dateContext.refetch()}>Thử lại</Button>} />}
+      {dateContext.isError && <LoadError inline title="Không tải được ngày nghiệp vụ" onRetry={() => dateContext.refetch()} />}
       {!today && !dateContext.isError && <Skeleton active />}
       {today && <Form form={form} layout="vertical" initialValues={{ earnedAt: dayjs(today), rankingListId: defaultListId }} onFinish={submit} preserve={false}
         onValuesChange={(_, values: FormValues) => setReady(Boolean(values.rankingListId && values.player && values.points && values.earnedAt && values.reason?.trim()))}>

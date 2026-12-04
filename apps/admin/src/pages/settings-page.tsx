@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { App, Badge, Button, Card, Flex, Form, Result, Skeleton, Tabs, Typography } from 'antd';
+import { App, Badge, Button, Card, Flex, Form, Skeleton, Tabs, Typography } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ApiError, apiFetch } from '../api/http-client';
 import { useUnsavedGuard } from './ranking/ranking-rules-unsaved-guard';
 import { SettingField, type SettingValue, type SettingView } from './settings-field';
+import { LoadError } from '../components/load-error';
 
 interface SettingsResponse {
   data: SettingView[];
@@ -49,7 +50,7 @@ export function SettingsPage() {
 
   if (isLoading) return <Skeleton active />;
   if (isError || !data) {
-    return <Result status="error" title="Không tải được cài đặt" extra={<Button onClick={() => refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được cài đặt" onRetry={() => refetch()} />;
   }
 
   /** Returns the values as the API stored them (it trims text), so the form can show what was saved. */

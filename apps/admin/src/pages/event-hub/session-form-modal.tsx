@@ -2,7 +2,7 @@ import { App, DatePicker, Form, Input, Modal, Select, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
-import { showWarnings } from '../../api/write-warnings';
+import { useApiMutation } from '../../api/use-api-mutation';
 import { SortableListField } from '../../components/sortable-list-field';
 import { DISPLAY_DATE_FORMAT, TIME_FORMAT, type EventRecord } from '../../resources/events/event-labels';
 import { useCatalogSelect } from '../../resources/events/use-catalog-options';
@@ -38,7 +38,6 @@ const toTime = (value: string | null) => (value ? dayjs(value, TIME_FORMAT) : nu
 export function SessionFormModal({ event, session, defaultDate, onClose, onSaved }: SessionFormModalProps) {
   const [form] = Form.useForm<SessionFormValues>();
   const { message } = App.useApp();
-  const [saving, setSaving] = useState(false);
   const venueId = Form.useWatch('venueId', form);
   const venues = useCatalogSelect('venues', { selected: venueId });
   const tables = useVenueTables(venueId);
@@ -66,10 +65,22 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
     form.setFieldsValue({ tableIds: tables.data.map((table) => table.id) });
   }, [tables.data, venueId, seededVenue, form]);
 
+  const save = useApiMutation<Record<string, unknown>, SessionWrite>({
+    call: (body) =>
+      session
+        ? apiFetch<SessionWrite>(`/admin/events/${event.id}/sessions/${session.id}`, { method: 'PATCH', body })
+        : apiFetch<SessionWrite>(`/admin/events/${event.id}/sessions`, { method: 'POST', body }),
+    successText: session ? 'Đã lưu buổi thi đấu' : 'Đã thêm buổi thi đấu',
+    toastErrors: false,
+    onError: ({ error, text }) => {
+      const fields = error instanceof ApiError ? error.errors : undefined;
+      if (fields) form.setFields(Object.entries(fields).map(([name, message]) => ({ name: name as keyof SessionFormValues, errors: [message] })));
+      else message.error(error instanceof ApiError ? text : 'Không lưu được buổi thi đấu');
+    },
+  });
+
   const submit = async (values: SessionFormValues) => {
-    setSaving(true);
-    try {
-      const body = {
+    const body = {
         date: values.date.format(API_DATE_FORMAT),
         code: values.code.trim(),
         name: values.name?.trim() || null,
@@ -78,19 +89,8 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
         venueId: values.venueId,
         tableIds: values.tableIds,
       };
-      const res = session
-        ? await apiFetch<SessionWrite>(`/admin/events/${event.id}/sessions/${session.id}`, { method: 'PATCH', body })
-        : await apiFetch<SessionWrite>(`/admin/events/${event.id}/sessions`, { method: 'POST', body });
-      message.success(session ? 'Đã lưu buổi thi đấu' : 'Đã thêm buổi thi đấu');
-      showWarnings(message, res.warnings);
-      onSaved(res.data);
-    } catch (error) {
-      const fields = error instanceof ApiError ? error.errors : undefined;
-      if (fields) form.setFields(Object.entries(fields).map(([name, text]) => ({ name: name as keyof SessionFormValues, errors: [text] })));
-      else message.error(error instanceof ApiError ? error.message : 'Không lưu được buổi thi đấu');
-    } finally {
-      setSaving(false);
-    }
+    const res = await save.run(body);
+    if (res) onSaved(res.data);
   };
 
   return (
@@ -101,7 +101,7 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
       cancelText="Hủy"
       onCancel={onClose}
       onOk={() => form.submit()}
-      confirmLoading={saving}
+      confirmLoading={save.busy}
       destroyOnHidden
       width={640}
     >

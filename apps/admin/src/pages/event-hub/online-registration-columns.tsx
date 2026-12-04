@@ -12,11 +12,11 @@ import {
   registrationFlagColor,
   registrationFlagLabel,
   visibleFlags,
-  type OnlineRegistrationStatus,
 } from './online-registration-labels';
 import { RegistrationPaymentActions } from './registration-payment-actions';
 import { RegistrationPaymentCell } from './registration-payment-cell';
 import type { RegistrationDecision } from './use-online-registrations';
+import { StatusTag } from '../../components/status-tag';
 
 export interface RegistrationColumnHandlers {
   onDecide: (registration: AdminRegistrationRow, decision: RegistrationDecision) => void;
@@ -107,7 +107,7 @@ export function registrationColumns(handlers: RegistrationColumnHandlers, showPa
       render: (_, row) => (
         <Flex vertical>
           <span>
-            <Tag color={REGISTRATION_STATUS_COLORS[row.status as OnlineRegistrationStatus]}>{REGISTRATION_STATUS_LABELS[row.status as OnlineRegistrationStatus] ?? row.status}</Tag>
+            <StatusTag status={row.status} labels={REGISTRATION_STATUS_LABELS} colors={REGISTRATION_STATUS_COLORS} />
           </span>
           <Typography.Text type="secondary">{dateTime(row.reviewedAt ?? row.createdAt)}</Typography.Text>
         </Flex>

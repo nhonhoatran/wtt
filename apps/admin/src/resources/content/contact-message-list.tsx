@@ -7,6 +7,7 @@ import { ListFilterBar } from '../../components/list-filter-bar';
 import { useTableScroll } from '../../components/use-table-scroll';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import { CONTACT_STATUS_COLORS, CONTACT_STATUS_LABELS, CONTACT_STATUS_OPTIONS, dateTime, type ContactMessageRecord } from './content-labels';
+import { StatusTag } from '../../components/status-tag';
 
 export function ContactMessageList() {
   const { message } = App.useApp();
@@ -31,12 +32,12 @@ export function ContactMessageList() {
         <Table.Column<ContactMessageRecord> dataIndex="organization" title="Tổ chức" render={(value) => value ?? '—'} />
         <Table.Column<ContactMessageRecord> dataIndex="message" title="Nội dung" ellipsis width={240} />
         <Table.Column<ContactMessageRecord> dataIndex="createdAt" title="Gửi lúc" sorter render={dateTime} />
-        <Table.Column<ContactMessageRecord> dataIndex="status" title="Trạng thái" render={(status: ContactMessageRecord['status']) => <Tag color={CONTACT_STATUS_COLORS[status]}>{CONTACT_STATUS_LABELS[status]}</Tag>} />
+        <Table.Column<ContactMessageRecord> dataIndex="status" title="Trạng thái" render={(status: ContactMessageRecord['status']) => <StatusTag status={status} labels={CONTACT_STATUS_LABELS} colors={CONTACT_STATUS_COLORS} />} />
         <Table.Column<ContactMessageRecord> key="actions" title="Thao tác" render={(_, row) => <Space><Button size="small" onClick={() => setSelected(row)}>Mở</Button></Space>} />
       </Table>
     </List>
     <Drawer title="Tin nhắn liên hệ" open={Boolean(selected)} onClose={() => setSelected(null)} width={560}>
-      {selected && <Flex vertical gap="middle"><Descriptions column={1} bordered size="small"><Descriptions.Item label="Người gửi">{selected.name}</Descriptions.Item><Descriptions.Item label="Email">{selected.email}</Descriptions.Item><Descriptions.Item label="Số điện thoại">{selected.phone ?? '—'}</Descriptions.Item><Descriptions.Item label="Tổ chức">{selected.organization ?? '—'}</Descriptions.Item><Descriptions.Item label="Thời gian">{dateTime(selected.createdAt)}</Descriptions.Item><Descriptions.Item label="Trạng thái"><Tag color={CONTACT_STATUS_COLORS[selected.status]}>{CONTACT_STATUS_LABELS[selected.status]}</Tag></Descriptions.Item></Descriptions><div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.message}</div><Space wrap><Button disabled={selected.status === 'READ'} onClick={() => void changeStatus(selected, 'READ')}>Đánh dấu đã đọc</Button><Button disabled={selected.status === 'ARCHIVED'} onClick={() => void changeStatus(selected, 'ARCHIVED')}>Lưu trữ</Button></Space></Flex>}
+      {selected && <Flex vertical gap="middle"><Descriptions column={1} bordered size="small"><Descriptions.Item label="Người gửi">{selected.name}</Descriptions.Item><Descriptions.Item label="Email">{selected.email}</Descriptions.Item><Descriptions.Item label="Số điện thoại">{selected.phone ?? '—'}</Descriptions.Item><Descriptions.Item label="Tổ chức">{selected.organization ?? '—'}</Descriptions.Item><Descriptions.Item label="Thời gian">{dateTime(selected.createdAt)}</Descriptions.Item><Descriptions.Item label="Trạng thái"><StatusTag status={selected.status} labels={CONTACT_STATUS_LABELS} colors={CONTACT_STATUS_COLORS} /></Descriptions.Item></Descriptions><div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{selected.message}</div><Space wrap><Button disabled={selected.status === 'READ'} onClick={() => void changeStatus(selected, 'READ')}>Đánh dấu đã đọc</Button><Button disabled={selected.status === 'ARCHIVED'} onClick={() => void changeStatus(selected, 'ARCHIVED')}>Lưu trữ</Button></Space></Flex>}
     </Drawer>
   </>;
 }

@@ -1,4 +1,4 @@
-import type { PublicBracketMatch, PublicBracketRound, PublicSide, PublicSideSource } from '@kamito/shared';
+import { todayInTimezone, type PublicBracketMatch, type PublicBracketRound, type PublicSide, type PublicSideSource } from '@kamito/shared';
 
 export interface NextMatch {
   matchNo: number;
@@ -8,7 +8,7 @@ export interface NextMatch {
 
 /** Calendar day (YYYY-MM-DD) of an instant in the event time zone. */
 export function localDay(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+  return todayInTimezone(timeZone, new Date(iso));
 }
 
 /** Earliest scheduled day of a round, or null while none of its matches has a time. */

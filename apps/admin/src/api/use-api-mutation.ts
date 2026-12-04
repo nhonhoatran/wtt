@@ -21,6 +21,8 @@ export interface ApiMutationOptions<V, D> {
   /** After an unknown outcome (offline, timeout, conflict): return the saved record if the write landed, else undefined. */
   reconcile?: (values: V, problem: ApiProblem) => Promise<D | undefined>;
   onSuccess?: (data: D, values: V) => unknown;
+  /** After a failure, once any toast is shown: for screens that react to a specific code or put `problem.error.errors` on a field. */
+  onError?: (problem: ApiProblem, values: V) => unknown;
 }
 
 export interface ApiMutation<V, D> {
@@ -86,7 +88,13 @@ export function useApiMutation<V, D>(options: ApiMutationOptions<V, D>): ApiMuta
       try {
         result = await mutation.mutateAsync(values);
       } catch (error) {
-        if (options.toastErrors !== false) void message.error(problemOf(error, options.messages).text);
+        const failure = problemOf(error, options.messages);
+        if (options.toastErrors !== false) void message.error(failure.text);
+        try {
+          await options.onError?.(failure, values);
+        } catch (callbackError) {
+          console.error('useApiMutation: onError callback failed', callbackError);
+        }
         return null;
       }
       const { data, landed } = result;

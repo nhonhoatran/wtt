@@ -1,15 +1,17 @@
 import { useForm } from '@refinedev/antd';
 import { Create, Edit } from '../../components/crud-page';
-import { Alert, App, Button, Flex, Form, Result, Skeleton } from 'antd';
+import { Alert, App, Flex, Form, Skeleton } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useUnsavedGuard } from '../../pages/ranking/ranking-rules-unsaved-guard';
+import { writeStoredChoice } from '../../components/stored-choice';
 import { ArticleFields, LAST_ARTICLE_CATEGORY_KEY } from './content-form-fields';
 import { ArticlePublishActions } from './article-publish-actions';
 import type { ContentStatus } from './content-labels';
 import { FormInstanceHost } from '../../components/form-instance-host';
+import { LoadError } from '../../components/load-error';
 
 const OPTIONAL_TEXT_FIELDS = ['titleEn', 'summary', 'summaryEn', 'bodyEn', 'category', 'categoryEn', 'authorName'];
 
@@ -59,10 +61,7 @@ export function ArticleEditor({ edit = false }: { edit?: boolean }) {
     setBusy(true);
     try {
       const response = await apiFetch(edit ? `/admin/articles/${encodeURIComponent(String(record?.id))}` : '/admin/articles', { method: edit ? 'PATCH' : 'POST', body: payload });
-      try {
-        if (typeof values.category === 'string') localStorage.setItem(LAST_ARTICLE_CATEGORY_KEY, values.category);
-        else localStorage.removeItem(LAST_ARTICLE_CATEGORY_KEY);
-      } catch { /* Storage may be unavailable. */ }
+      writeStoredChoice(LAST_ARTICLE_CATEGORY_KEY, typeof values.category === 'string' ? values.category : null);
       showWarnings(message, warningsOf(response));
       message.success(status === 'SCHEDULED' ? 'Đã hẹn giờ đăng bài' : status === 'PUBLISHED' ? 'Đã đăng bài viết' : 'Đã lưu bài viết');
       setDirty(false);
@@ -79,7 +78,7 @@ export function ArticleEditor({ edit = false }: { edit?: boolean }) {
   };
 
   if (edit && query?.isLoading) return <><FormInstanceHost form={form} /><Skeleton active /></>;
-  if (edit && (query?.isError || !record)) return <Result status="error" title="Không tải được bài viết" extra={<Button onClick={() => void query?.refetch()}>Thử lại</Button>} />;
+  if (edit && (query?.isError || !record)) return <LoadError title="Không tải được bài viết" onRetry={() => query?.refetch()} />;
   const content = <Form form={form} layout="vertical" disabled={busy} initialValues={{ status: 'DRAFT', isFeatured: false, eventIds: [] }} onValuesChange={() => setDirty(true)} onFinish={() => void save(form.getFieldValue('status') as ContentStatus, form.getFieldValue('publishAt') as string | null)}>
     <Flex vertical gap="middle">
       <Alert type="info" showIcon message="Lưu bản nháp trong lúc soạn. Bản dịch tiếng Anh có thể bổ sung sau." />

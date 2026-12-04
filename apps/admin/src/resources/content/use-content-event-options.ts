@@ -1,6 +1,7 @@
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '../../components/use-debounced-value';
 import { useListPageSize } from '../../providers/use-list-page-size';
 
@@ -13,8 +14,7 @@ export function useContentEventOptions(selected: string[] = []) {
   const query = useQuery({
     queryKey: ['content-events', pageSize, q],
     queryFn: async () => {
-      const params = new URLSearchParams({ sort: 'startDate:desc', ...(q && { q }), ...(pageSize && { pageSize: String(pageSize) }) });
-      return (await apiFetch<{ data: EventOption[] }>(`/admin/events?${params}`)).data;
+      return (await apiFetch<{ data: EventOption[] }>(adminListUrl('/admin/events', { pageSize, sort: 'startDate:desc', q }))).data;
     },
     placeholderData: keepPreviousData,
   });

@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { App, Button, Card, Empty, Result, Skeleton, Table, Typography } from 'antd';
+import { App, Button, Card, Empty, Skeleton, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
@@ -13,6 +13,7 @@ import type { HubTabContext } from './hub-tab-context';
 import { subEventColumns } from './sub-event-columns';
 import { SubEventEditModal } from './sub-event-edit-modal';
 import { subEventsKey, type SubEventRecord } from './sub-event-labels';
+import { LoadError } from '../../components/load-error';
 
 export function SubEventsTab({ event, canCreate, canUpdate, canDelete, onChanged }: HubTabContext) {
   const tableScroll = useTableScroll();
@@ -36,7 +37,7 @@ export function SubEventsTab({ event, canCreate, canUpdate, canDelete, onChanged
 
   if (isLoading) return <Skeleton active />;
   if (isError || !data) {
-    return <Result status="error" title="Không tải được nội dung thi đấu" extra={<Button onClick={() => refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được nội dung thi đấu" onRetry={() => refetch()} />;
   }
 
   const refresh = () =>

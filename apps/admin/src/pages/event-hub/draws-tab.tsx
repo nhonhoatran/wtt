@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, Empty, Flex, Result, Skeleton } from 'antd';
+import { Badge, Button, Empty, Flex, Skeleton } from 'antd';
 import { Link } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { DrawPanel } from './draw-panel';
@@ -10,6 +10,7 @@ import type { EntrySubEvent } from './entry-labels';
 import type { HubTabContext } from './hub-tab-context';
 import { subEventsKey } from './sub-event-labels';
 import { SubEventPills, useSubEventParam } from './sub-event-pills';
+import { LoadError } from '../../components/load-error';
 
 const kindsOf = (subEvent: EntrySubEvent): DrawKind[] => [
   ...(subEvent.format === 'GROUP_KNOCKOUT' ? (['GROUP'] as const) : []),
@@ -34,7 +35,7 @@ export function DrawsTab({ event, canCreate, canUpdate }: HubTabContext) {
 
   if (subEvents.isLoading) return <Skeleton active />;
   if (subEvents.isError || !subEvents.data) {
-    return <Result status="error" title="Không tải được nội dung thi đấu" extra={<Button onClick={() => subEvents.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được nội dung thi đấu" onRetry={() => subEvents.refetch()} />;
   }
   if (!selected) {
     return (
@@ -82,7 +83,7 @@ export function DrawsTab({ event, canCreate, canUpdate }: HubTabContext) {
       {overview.isLoading ? (
         <Skeleton active />
       ) : overview.isError ? (
-        <Result status="error" title="Không tải được trạng thái bốc thăm" extra={<Button onClick={() => overview.refetch()}>Thử lại</Button>} />
+        <LoadError title="Không tải được trạng thái bốc thăm" onRetry={() => overview.refetch()} />
       ) : (
         kinds.map((kind) => <DrawPanel key={`${selected.id}-${kind}`} subEvent={selected} kind={kind} draws={draws} canUpdate={canUpdate} refresh={refresh} />)
       )}

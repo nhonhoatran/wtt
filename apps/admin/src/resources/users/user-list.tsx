@@ -11,6 +11,7 @@ import type { CurrentUser } from '../../providers/current-user';
 import { ROLE_OPTIONS, STATUS_OPTIONS, type UserRecord } from './user-labels';
 import { UserRowActions } from './user-row-actions';
 import { useTableScroll } from '../../components/use-table-scroll';
+import { StatusTag } from '../../components/status-tag';
 
 const formatTime = (value: string | null) => (value ? dayjs(value).format('HH:mm DD/MM/YYYY') : '—');
 
@@ -43,7 +44,7 @@ export function UserList() {
         <Table.Column<UserRecord>
           dataIndex="role"
           title="Vai trò"
-          render={(role: UserRecord['role']) => <Tag color={ROLE_COLORS[role]}>{ROLE_LABELS[role]}</Tag>}
+          render={(role: UserRecord['role']) => <StatusTag status={role} labels={ROLE_LABELS} colors={ROLE_COLORS} />}
         />
         <Table.Column<UserRecord>
           key="status"

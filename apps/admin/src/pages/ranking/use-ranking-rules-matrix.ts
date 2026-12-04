@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { DATE_ONLY_FORMAT } from '../../resources/events/event-labels';
 import type { DrawKind } from '../event-hub/draw-types';
 import { cellKey, copyRuleColumn, editsInScope, invalidRuleCells, isValidRulePoints, originalRuleValue, ruleCellValue, updateRuleCell, updateScopedRuleEdits, type CompetitorKind, type RuleEdits, type RulesMatrix, type ScopedRuleEdits } from './ranking-rules-state';
@@ -26,8 +27,7 @@ export function useRankingRulesMatrix() {
   const query = useQuery({
     queryKey: [RULES_KEY, kind, draw, asOf],
     queryFn: async () => {
-      const search = new URLSearchParams({ 'filter[competitorKind]': kind, 'filter[drawKind]': draw, ...(asOf && { 'filter[asOf]': asOf }) });
-      return (await apiFetch<{ data: RulesMatrix }>(`/admin/ranking-rules?${search}`)).data;
+      return (await apiFetch<{ data: RulesMatrix }>(adminListUrl('/admin/ranking-rules', { filters: { competitorKind: kind, drawKind: draw, asOf } }))).data;
     },
     placeholderData: keepPreviousData,
   });

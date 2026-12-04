@@ -1,4 +1,4 @@
-import { Button, Empty, Flex, Result, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Empty, Flex, Segmented, Select, Skeleton, Tag } from 'antd';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '../../components/page-header';
 import { useCatalogRows } from '../../resources/events/use-catalog-options';
@@ -7,6 +7,7 @@ import { RankingBoardStats } from './ranking-board-stats';
 import { RankingBoardTable } from './ranking-board-table';
 import { boardSubtitle, resolveListId } from './ranking-board-labels';
 import { useBoardSummary, useCurrentSnapshot } from './use-current-snapshot';
+import { LoadError } from '../../components/load-error';
 
 /** Up to this many lists show as pills; beyond it a searchable select keeps the header on one row. */
 const MAX_PILL_LISTS = 6;
@@ -28,7 +29,7 @@ export function RankingBoardPage() {
   const pick = (value: string) => setParams({ list: value });
 
   if (lists.isLoading) return <Skeleton active />;
-  if (lists.error) return <Result status="error" title="Không tải được danh sách bảng xếp hạng" extra={<Button onClick={() => lists.refetch()}>Thử lại</Button>} />;
+  if (lists.error) return <LoadError title="Không tải được danh sách bảng xếp hạng" onRetry={() => lists.refetch()} />;
   if (!listId) return <Empty description="Chưa có bảng xếp hạng nào đang dùng" />;
 
   const picker =
@@ -55,7 +56,7 @@ export function RankingBoardPage() {
       <Flex vertical gap="middle">
         <div style={{ overflowX: 'auto' }}>{picker}</div>
         {feedback}
-        {current.error && <Result status="error" title="Không tải được bảng xếp hạng" extra={<Button onClick={() => current.refetch()}>Thử lại</Button>} />}
+        {current.error && <LoadError title="Không tải được bảng xếp hạng" onRetry={() => current.refetch()} />}
         {snapshotLoading && <Skeleton active />}
         {!snapshotLoading && !current.error && !snapshot && (
           <Empty description="Chưa có bản tạm tính. Bấm “Tạo bản tạm tính” để tính bảng theo kết quả hiện có." />

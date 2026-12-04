@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Alert, App, Flex, Form, Input, Modal, Radio, Select, Skeleton, Typography, theme } from 'antd';
+import { Alert, App, Flex, Form, Modal, Radio, Select, Skeleton, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { DRAW_REASON_MAX_LENGTH, DRAW_REASON_MIN_LENGTH as MIN_REASON_LENGTH } from '@kamito/shared';
 import { ApiError, apiFetch } from '../../api/http-client';
@@ -8,6 +8,7 @@ import { blockedText, impactText } from './draw-impact-text';
 import type { BracketData, DryRunResult, EntryBrief } from './draw-types';
 import { useReplacementEntries } from './use-replacement-entries';
 import type { DrawCall } from './use-draw-call';
+import { AuditReasonField } from '../../components/audit-reason-field';
 
 type Operation = 'replace' | 'withdraw' | 'unpublish';
 export type DrawActionTarget = ({ mode: 'cell' } & CellActionTarget)
@@ -48,7 +49,6 @@ export function DrawEntryActionModal({ target, data, initialOperation = 'replace
   const taken = new Set(cell ? data.positions.flatMap((position) => (position.entry ? [position.entry.id] : [])) : []);
   const replacements = useReplacementEntries(data.subEventId, operation === 'replace' && Boolean(cell), taken);
   const ready = operation !== 'replace' || Boolean(newEntryId);
-  const reasonTooShort = reason.trim().length > 0 && reason.trim().length < MIN_REASON_LENGTH;
 
   const bodyFor = (text: string | undefined, dryRun: boolean) => ({
     ...(operation === 'replace' && { positionId: cell?.positionId, newEntryId }),
@@ -152,15 +152,7 @@ export function DrawEntryActionModal({ target, data, initialOperation = 'replace
           />
         )}
         <Form layout="vertical">
-          <Form.Item
-            label="Lý do"
-            required
-            extra="Ghi vào nhật ký thao tác."
-            validateStatus={reasonTooShort ? 'error' : undefined}
-            help={reasonTooShort ? `Lý do tối thiểu ${MIN_REASON_LENGTH} ký tự` : undefined}
-          >
-            <Input.TextArea rows={2} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={DRAW_REASON_MAX_LENGTH} />
-          </Form.Item>
+          <AuditReasonField value={reason} onChange={setReason} min={MIN_REASON_LENGTH} max={DRAW_REASON_MAX_LENGTH} />
         </Form>
       </Flex>
     </Modal>

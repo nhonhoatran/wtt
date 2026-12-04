@@ -13,6 +13,7 @@ import { SNAPSHOT_STATUS_COLORS, SNAPSHOT_STATUS_LABELS, SNAPSHOT_STATUS_OPTIONS
 import { SnapshotDraftModal } from './snapshot-draft-modal';
 import { SnapshotJobsTracker, type SnapshotJobRef } from './snapshot-jobs-tracker';
 import { useTableScroll } from '../../components/use-table-scroll';
+import { StatusTag } from '../../components/status-tag';
 
 export interface SnapshotRecord {
   id: string;
@@ -69,7 +70,7 @@ export function RankingSnapshotsPage() {
             defaultSortOrder={getDefaultSortOrder('asOfDate', sorters)}
             render={formatSnapshotDate}
           />
-          <Table.Column<SnapshotRecord> dataIndex="status" title="Trạng thái" render={(status: SnapshotStatus) => <Tag color={SNAPSHOT_STATUS_COLORS[status]}>{SNAPSHOT_STATUS_LABELS[status]}</Tag>} />
+          <Table.Column<SnapshotRecord> dataIndex="status" title="Trạng thái" render={(status: SnapshotStatus) => <StatusTag status={status} labels={SNAPSHOT_STATUS_LABELS} colors={SNAPSHOT_STATUS_COLORS} />} />
           <Table.Column<SnapshotRecord> key="rows" title="Số VĐV" align="right" render={(_, row) => row._count.rows} />
           <Table.Column<SnapshotRecord>
             key="dirty"

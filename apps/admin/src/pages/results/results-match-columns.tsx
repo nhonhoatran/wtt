@@ -7,6 +7,7 @@ import { timeInZone } from '../event-hub/schedule-types';
 import { matchTableLabel } from '../event-hub/table-display-name';
 import { MatchStartButton } from './match-start-button';
 import { isOpenMatch, matchScoreText, MATCH_STATUS_COLORS, MATCH_STATUS_LABELS, sideName, type MatchListItem } from './match-types';
+import { StatusTag } from '../../components/status-tag';
 
 const NO_VALUE = '—';
 const MATCH_NO_COLUMN_WIDTH = 64;
@@ -26,7 +27,7 @@ const roundOf = (row: MatchListItem) => `${roundTitle(row.roundCode, row.roundNu
 function statusTags(row: MatchListItem, nextId: string | undefined): ReactNode {
   return (
     <>
-      <Tag color={MATCH_STATUS_COLORS[row.status]}>{MATCH_STATUS_LABELS[row.status]}</Tag>
+      <StatusTag status={row.status} labels={MATCH_STATUS_LABELS} colors={MATCH_STATUS_COLORS} />
       {row.id === nextId && isOpenMatch(row) && <Tag color="gold">Trận kế tiếp</Tag>}
     </>
   );

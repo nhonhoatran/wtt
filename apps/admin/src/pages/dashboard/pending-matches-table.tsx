@@ -10,6 +10,7 @@ import { roundTitle } from '../event-hub/draw-labels';
 import { tableDisplayName } from '../event-hub/table-display-name';
 import { pendingMatchesKey, type PendingMatchesPage, type PendingMatchRow } from './dashboard-types';
 import { matchTimeText, PENDING_STATUS_COLORS, PENDING_STATUS_LABELS, pendingMatchStatus, resultsLink } from './pending-match-status';
+import { StatusTag } from '../../components/status-tag';
 
 const side = (entry: PendingMatchRow['side1']) => entry?.displayName ?? 'Chờ xác định';
 
@@ -78,7 +79,7 @@ export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
               title: 'Trạng thái',
               render: (_, row) => {
                 const status = pendingMatchStatus(row, nowMs);
-                return <Tag color={PENDING_STATUS_COLORS[status]}>{PENDING_STATUS_LABELS[status]}</Tag>;
+                return <StatusTag status={status} labels={PENDING_STATUS_LABELS} colors={PENDING_STATUS_COLORS} />;
               },
             },
             {

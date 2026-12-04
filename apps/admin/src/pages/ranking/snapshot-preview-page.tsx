@@ -1,6 +1,6 @@
 import { useCan } from '@refinedev/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Descriptions, Flex, Result, Skeleton, Tag, Tooltip, Typography } from 'antd';
+import { Alert, App, Button, Descriptions, Flex, Result, Skeleton, Tooltip, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -13,6 +13,7 @@ import { formatSnapshotDate, type SnapshotRecord } from './ranking-snapshots-pag
 import { SnapshotJobsTracker, type SnapshotJobRef, type SnapshotJobResult } from './snapshot-jobs-tracker';
 import { SnapshotRankTable } from './snapshot-rank-table';
 import { BackLink } from '../../components/back-link';
+import { StatusTag } from '../../components/status-tag';
 
 const snapshotKey = (id: string) => ['admin-ranking-snapshot', id];
 
@@ -123,7 +124,7 @@ function SnapshotPreview({ id }: { id: string }) {
         <Flex vertical gap="small">
           <Typography.Title level={3} style={{ margin: 0 }}>{title}</Typography.Title>
           <Flex gap="small" align="center" wrap>
-            <Tag color={SNAPSHOT_STATUS_COLORS[snapshot.status]}>{SNAPSHOT_STATUS_LABELS[snapshot.status]}</Tag>
+            <StatusTag status={snapshot.status} labels={SNAPSHOT_STATUS_LABELS} colors={SNAPSHOT_STATUS_COLORS} />
           </Flex>
         </Flex>
         {draft && (

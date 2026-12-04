@@ -1,9 +1,10 @@
 import { EditOutlined, EyeOutlined } from '@ant-design/icons';
 import type { RubberView } from '@kamito/shared';
-import { Button, Flex, Space, Table, Tag, theme, Typography } from 'antd';
+import { Button, Flex, Space, Table, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { matchScoreText, type MatchResultType } from './match-types';
 import { RUBBER_STATE_COLORS, RUBBER_STATE_LABELS, rubberOrderText, rubberPlayersText } from './tie-rubber-labels';
+import { StatusTag } from '../../components/status-tag';
 
 interface TieRubbersTableProps {
   rubbers: RubberView[];
@@ -20,7 +21,7 @@ const NUMBER_COLUMN_WIDTH = 72;
 const SCORE_COLUMN_WIDTH = 96;
 
 const scoreOf = (rubber: RubberView) => matchScoreText({ status: 'OFFICIAL', resultType: rubber.resultType as MatchResultType | null, games1: rubber.games1, games2: rubber.games2 });
-const stateTag = (rubber: RubberView) => <Tag color={RUBBER_STATE_COLORS[rubber.state]}>{RUBBER_STATE_LABELS[rubber.state]}</Tag>;
+const stateTag = (rubber: RubberView) => <StatusTag status={rubber.state} labels={RUBBER_STATE_LABELS} colors={RUBBER_STATE_COLORS} />;
 
 /** The row button, written like the results list's: a rubber left unplayed, or not started and not enterable yet, has nothing to show. */
 function RubberActions({ rubber, enter, onOpen }: { rubber: RubberView; enter: boolean; onOpen: (number: number) => void }) {

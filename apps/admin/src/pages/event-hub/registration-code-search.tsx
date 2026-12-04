@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Flex, Grid, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { requestRelogin } from '../../api/relogin-request';
 import { SearchInput } from '../../components/list-filter-bar';
 import { lostSessionCode } from '../results/lost-session-code';
@@ -32,8 +33,8 @@ export function RegistrationCodeSearch({ eventId, applied, onFound, onClear }: R
     placeholderData: undefined,
     retry: (count, error) => !lostSessionCode(error) && count < 1,
     queryFn: async () => {
-      const query = new URLSearchParams({ 'filter[eventId]': eventId, 'filter[code]': submitted ?? '', page: '1', pageSize: '1' });
-      return (await apiFetch<{ data: AdminRegistrationRow[] }>(`/admin/registrations?${query.toString()}`)).data[0] ?? null;
+      const url = adminListUrl('/admin/registrations', { page: 1, pageSize: 1, filters: { eventId, code: submitted ?? '' } });
+      return (await apiFetch<{ data: AdminRegistrationRow[] }>(url)).data[0] ?? null;
     },
   });
   const { data: hit, dataUpdatedAt, errorUpdatedAt, refetch } = lookup;

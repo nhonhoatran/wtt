@@ -1,4 +1,4 @@
-import { Alert, App, Button, DatePicker, Form, Modal, Select, Skeleton } from 'antd';
+import { App, DatePicker, Form, Modal, Select, Skeleton } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
@@ -6,6 +6,7 @@ import { DATE_ONLY_FORMAT, DISPLAY_DATE_FORMAT } from '../../resources/events/ev
 import { useCatalogRows } from '../../resources/events/use-catalog-options';
 import type { SnapshotJobRef } from './snapshot-jobs-tracker';
 import { useRankingDateContext } from './use-ranking-date-context';
+import { LoadError } from '../../components/load-error';
 
 interface DraftModalProps {
   open: boolean;
@@ -48,7 +49,7 @@ export function SnapshotDraftModal({ open, onClose, onQueued, defaultListIds }: 
 
   return (
     <Modal open={open} title="Tạo bản nháp" okText="Tạo bản nháp" cancelText="Hủy" confirmLoading={saving} okButtonProps={{ disabled: !today || dateContext.isError }} onOk={() => form.submit()} onCancel={onClose} destroyOnHidden>
-      {dateContext.isError && <Alert type="error" showIcon message="Không tải được ngày nghiệp vụ" action={<Button size="small" onClick={() => void dateContext.refetch()}>Thử lại</Button>} />}
+      {dateContext.isError && <LoadError inline title="Không tải được ngày nghiệp vụ" onRetry={() => dateContext.refetch()} />}
       {!today && !dateContext.isError && <Skeleton active />}
       {today && <Form form={form} layout="vertical" preserve={false} initialValues={{ asOfDate: dayjs(today), listIds: defaultListIds }} onFinish={submit}>
         <Form.Item name="listIds" label="Bảng xếp hạng">

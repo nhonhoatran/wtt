@@ -2,6 +2,7 @@ import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Form, Modal, Select, theme } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
+import { useApiMutation } from '../../api/use-api-mutation';
 import { OFFICIAL_OPTIONS_KEY, useOfficialOptions, withLockedOption } from '../results/use-official-options';
 import { sessionRangeLabel, sessionsKey, tableLabel, type SessionRecord, type SessionTable } from './schedule-types';
 
@@ -25,9 +26,18 @@ export function TableUmpireModal({ eventId, session, table, onClose }: TableUmpi
   const { token } = theme.useToken();
   const queryClient = useQueryClient();
   const [form] = Form.useForm<FormValues>();
-  const [saving, setSaving] = useState(false);
   const { options, isLoading, isError } = useOfficialOptions();
   const current = table.umpire;
+  const assign = useApiMutation<string | null, unknown>({
+    call: (userId) => apiFetch(`/admin/events/${eventId}/sessions/${session.id}/tables/${table.tableId}/umpire`, { method: 'PUT', body: { userId } }),
+    successText: 'Đã phân trọng tài',
+    invalidate: [sessionsKey(eventId)],
+    toastErrors: false,
+    onError: ({ error, text }) => {
+      if (error instanceof ApiError && error.errors?.userId) form.setFields([{ name: 'userId', errors: [error.errors.userId] }]);
+      message.error(error instanceof ApiError ? text : 'Không phân được trọng tài');
+    },
+  });
   const shown = withLockedOption(options, current, !isLoading && !isError);
 
   // Opening re-reads the sessions and the lookup, then takes the stored umpire as the form value: another device may have changed it.
@@ -51,18 +61,7 @@ export function TableUmpireModal({ eventId, session, table, onClose }: TableUmpi
       onClose(); // nothing changed: a stale "Phân" must not overwrite a newer assignment
       return;
     }
-    setSaving(true);
-    try {
-      await apiFetch(`/admin/events/${eventId}/sessions/${session.id}/tables/${table.tableId}/umpire`, { method: 'PUT', body: { userId: values.userId ?? null } });
-      await queryClient.invalidateQueries({ queryKey: sessionsKey(eventId) });
-      message.success('Đã phân trọng tài');
-      onClose();
-    } catch (error) {
-      if (error instanceof ApiError && error.errors?.userId) form.setFields([{ name: 'userId', errors: [error.errors.userId] }]);
-      message.error(error instanceof ApiError ? error.message : 'Không phân được trọng tài');
-    } finally {
-      setSaving(false);
-    }
+    if ((await assign.run(values.userId ?? null)) !== null) onClose();
   };
 
   return (
@@ -74,7 +73,7 @@ export function TableUmpireModal({ eventId, session, table, onClose }: TableUmpi
       onCancel={onClose}
       onOk={() => form.submit()}
       okButtonProps={{ disabled: !fresh || isError }}
-      confirmLoading={saving}
+      confirmLoading={assign.busy}
       destroyOnHidden
     >
       {isError && (

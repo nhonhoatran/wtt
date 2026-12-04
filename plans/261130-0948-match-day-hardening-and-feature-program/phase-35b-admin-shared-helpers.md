@@ -1,6 +1,6 @@
 # Phase 35b — Admin shared helpers (Group AB)
 
-**Status: pending** · **Schema migration: no** · **Depends on:** 35a establishes the custom-screen mutation pattern.
+**Status: implemented on w8/p35b (API search escaping deferred, see notes)** · **Schema migration: no** · **Depends on:** 35a establishes the custom-screen mutation pattern.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-35b-admin-shared-helpers.md`
 
@@ -39,3 +39,22 @@ Continue the incremental F14 cleanup and deliver F16–F19 only where duplicatio
 ## Exit criteria
 
 No migrated call site has a behavior gap; public contracts and locale output stay stable; helpers have direct regression coverage.
+
+## Implementation notes
+
+**Extracted (admin, `apps/admin/src`)**
+- `api/admin-list-url.ts` (`adminListQuery`/`adminListUrl`): one encoder for page, pageSize, sort, `filter[key]`, `q`, extra params. Fixed order, URLSearchParams escaping, arrays join with commas, blank values skipped. `providers/list-query.ts` feeds Refine's pagination/sorters/filters through it (the data provider's `getList` URL is unchanged except `q` now follows the filters). 11 hand-built query strings migrated (results list, slot order, unscheduled panel, session grid, venue tables, replacement entries, registration code lookup, ranking snapshot and rules, content/results event pickers).
+- `components/load-error.tsx`: page-level `Result` or inline `Alert` (error/warning) with the "Thử lại" button; 26 call sites in 20 files migrated, copy and alert types kept. Dashboard cards (status="warning" Result / plain text), event-hub-page, entries-import-panel, auth-gate and the Select-level alert in auto-schedule keep their own markup (different placement or extra actions).
+- `components/status-tag.tsx`: label + colour maps to one tag; 25 sites. Unknown status now shows the raw value instead of blank.
+- `components/stored-choice.ts` (`readStoredChoice`, `writeStoredChoice`, `useStoredChoice`): safe localStorage with validation; used by results status filter, table filter, event picker and the article category memory.
+- `components/audit-reason-field.tsx`: reason box (min hint, max length, server error) for amend scores, reopen, draw entry action, manual tie-break, ranking point delete. A whitespace-only reason now shows the "tối thiểu" hint in the draw and tie-break dialogs too (it already did in the others); submit gating is unchanged. Excluded: add-entry override, online registration approve, payment/merge/import/claim reasons (no min/max, or different layout such as Form-bound fields).
+- Dates: `todayInZone` is `todayInTimezone` from `@kamito/shared`; client `localDay` and the dashboard `matchTimeText` delegate to the same code. Client formatters with locale-specific options stay (different semantics).
+- `useApiMutation` gained `onError(problem, values)`; table-umpire-modal, session-form-modal and entry-seed-cell migrated (field errors, SEED_TAKEN, fallback texts kept).
+
+**Left, with reason**
+- API LIKE escaping (requirement 5): not applied. This phase was told not to edit API services (parallel work on them). Prisma `contains` does not escape `%`/`_` (the repo already notes it in `public-event-list-filter.ts`). Proposed: `likeLiteral(text)` = replace `\`, `%`, `_` with a backslash-prefixed form, in `common/crud`, applied in `buildListWhere` and to the non-normalized `contains` in entries, matches, player-claims, pairs, players, ranking-points, ranking-snapshots, users and the admin content controller (also after `normalizePersonName(q)`, which keeps `%` and `_`). Needs a DB-backed check of `\%` through Prisma.
+- Confirm flows (ConfirmActionButton, useConfirmAction) rely on the call throwing; public-refresh keeps its own label (the hook would say "Đã lưu").
+- Catalog `listUrl` (isActive default semantics) kept: its default-filter rule differs.
+- http-client error detail keys: no caller needed groups/slots/candidates, untouched.
+
+**Tests**: `admin-list-url`, `data-provider-list-query`, `stored-choice`, `schedule-time-in-zone` (node), shared `todayInTimezone` UTC/DST/malformed (vitest), browser `shared-ui-parts` (LoadError, StatusTag, AuditReasonField).

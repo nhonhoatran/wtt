@@ -1,6 +1,6 @@
 import { MATCH_REASON_MAX_LENGTH, MATCH_REASON_MIN_LENGTH, canForceReopen } from '@kamito/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Flex, Form, Input, Modal, Skeleton, theme } from 'antd';
+import { Alert, Button, Flex, Form, Modal, Skeleton, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { useConfirmAction } from '../../components/confirm-action-button';
@@ -9,6 +9,7 @@ import { useMyRole } from './match-viewer-scope';
 import type { MatchDetail, MatchWriteResponse, ReopenPreview } from './match-types';
 import { affectedText, blockingText } from './reopen-cell-text';
 import type { MatchActions } from './use-match-actions';
+import { AuditReasonField } from '../../components/audit-reason-field';
 
 interface ReopenPreviewModalProps {
   detail: MatchDetail;
@@ -43,7 +44,6 @@ export function ReopenPreviewModal({ detail, actions, onClose, onReopened, onRel
   const blocked = blocking.length > 0;
   const trimmed = reason.trim();
   const reasonOk = trimmed.length >= MATCH_REASON_MIN_LENGTH;
-  const reasonTooShort = reason.length > 0 && !reasonOk;
   const loadError = query.error instanceof ApiError ? query.error.message : query.error ? 'Không xem trước được' : null;
 
   const submit = async (force: boolean) => {
@@ -109,16 +109,7 @@ export function ReopenPreviewModal({ detail, actions, onClose, onReopened, onRel
         {preview && !blocked && preview.affected.length === 0 && <Alert type="info" showIcon message="Không có trận nào bị ảnh hưởng." />}
         {(!blocked || canForce) && (
           <Form layout="vertical">
-            <Form.Item
-              label="Lý do"
-              htmlFor="reopen-reason"
-              required
-              extra="Ghi vào nhật ký thao tác."
-              validateStatus={reasonTooShort ? 'error' : undefined}
-              help={reasonTooShort ? `Lý do tối thiểu ${MATCH_REASON_MIN_LENGTH} ký tự` : undefined}
-            >
-              <Input.TextArea id="reopen-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={MATCH_REASON_MAX_LENGTH} />
-            </Form.Item>
+            <AuditReasonField id="reopen-reason" value={reason} onChange={setReason} min={MATCH_REASON_MIN_LENGTH} max={MATCH_REASON_MAX_LENGTH} />
           </Form>
         )}
       </Flex>

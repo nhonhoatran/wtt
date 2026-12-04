@@ -3,6 +3,7 @@ import { Space, Table, Tag, Typography } from 'antd';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
 import { GENDER_LABELS } from '../players/player-labels';
 import { CLAIM_ACTION_LABELS } from './player-claim-labels';
+import { StatusTag } from '../../components/status-tag';
 
 const MATCH_LABELS: Record<AdminPlayerCandidate['match'], string> = { NAME: 'Trùng tên', NAME_YEAR: 'Trùng tên và năm sinh' };
 const MATCH_COLORS: Record<AdminPlayerCandidate['match'], string> = { NAME: 'gold', NAME_YEAR: 'red' };
@@ -38,7 +39,7 @@ export function NewProfileCandidates({ candidates, onLink, disabled }: Props) {
         title="Trạng thái"
         render={(_, candidate) => (
           <Space size="small" wrap>
-            <Tag color={MATCH_COLORS[candidate.match]}>{MATCH_LABELS[candidate.match]}</Tag>
+            <StatusTag status={candidate.match} labels={MATCH_LABELS} colors={MATCH_COLORS} />
             {candidate.isPublicProfile ? <Tag color="blue">Hồ sơ công khai</Tag> : <Tag>Ẩn hồ sơ</Tag>}
             {candidate.linkedToAccount && <Tag color="orange">Đã liên kết tài khoản</Tag>}
           </Space>

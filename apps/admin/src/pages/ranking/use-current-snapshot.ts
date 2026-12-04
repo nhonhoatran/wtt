@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import type { BoardPrevious } from './ranking-board-labels';
 import type { SnapshotRecord } from './ranking-snapshots-page';
 
@@ -17,8 +18,8 @@ export const currentSnapshotKey = (listId: string | null) => ['admin-ranking-boa
 export const summaryKey = (snapshotId: string | undefined) => ['admin-ranking-board', 'summary', snapshotId];
 
 const latest = async (listId: string, status: 'DRAFT' | 'PUBLISHED') => {
-  const query = new URLSearchParams({ 'filter[listId]': listId, 'filter[status]': status, sort: 'asOfDate:desc', pageSize: '1' });
-  return (await apiFetch<{ data: BoardSnapshot[] }>(`/admin/ranking-snapshots?${query}`)).data[0] ?? null;
+  const url = adminListUrl('/admin/ranking-snapshots', { pageSize: 1, sort: 'asOfDate:desc', filters: { listId, status } });
+  return (await apiFetch<{ data: BoardSnapshot[] }>(url)).data[0] ?? null;
 };
 
 /** The working copy of a list: its newest draft, otherwise its newest published snapshot, otherwise null. */

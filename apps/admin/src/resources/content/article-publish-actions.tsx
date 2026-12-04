@@ -5,7 +5,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
 import { CONTENT_STATUS_COLORS, CONTENT_STATUS_LABELS, type ContentStatus } from './content-labels';
-import { Tag } from 'antd';
+import { StatusTag } from '../../components/status-tag';
 
 interface Props {
   form: FormInstance;
@@ -39,7 +39,7 @@ export function ArticlePublishActions({ form, busy, validate, save }: Props) {
     <Form.Item name="status" hidden><Input /></Form.Item>
     <Form.Item name="publishAt" hidden><Input /></Form.Item>
     <Space wrap>
-      {status && <Tag color={CONTENT_STATUS_COLORS[status]}>{CONTENT_STATUS_LABELS[status]}</Tag>}
+      {status && <StatusTag status={status} labels={CONTENT_STATUS_LABELS} colors={CONTENT_STATUS_COLORS} />}
       {status === 'SCHEDULED' && publishAt && <Typography.Text type="secondary">{dayjs(publishAt).format('DD/MM/YYYY HH:mm')}</Typography.Text>}
       {status === 'PUBLISHED' || status === 'SCHEDULED' ? <Button disabled={busy} onClick={() => void save(status, publishAt)}>Lưu thay đổi</Button> : null}
       <Button disabled={busy} onClick={() => void save('DRAFT', null)}>{status === 'PUBLISHED' ? 'Chuyển về nháp' : 'Lưu nháp'}</Button>

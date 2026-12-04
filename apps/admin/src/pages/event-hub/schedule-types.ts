@@ -1,3 +1,4 @@
+import { todayInTimezone } from '@kamito/shared';
 import dayjs from 'dayjs';
 import type { MatchListItem } from '../results/match-types';
 
@@ -68,9 +69,8 @@ export const sessionRangeLabel = (session: SessionRecord) => `${session.name ?? 
 export const sessionDatedLabel = (session: SessionRecord) =>
   `${session.code} · ${dayjs(session.date).format(SESSION_DATE_FORMAT)} · ${session.name ?? sessionTimeRange(session)}`;
 
-/** Today's YYYY-MM-DD in the event's timezone; the en-CA locale formats dates that way. */
-export const todayInZone = (timeZone: string, now = new Date()): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+/** Today's YYYY-MM-DD in the event's timezone. */
+export const todayInZone = todayInTimezone;
 
 /** Wall-clock time of an instant in the event's timezone (the browser may sit in another one). */
 export function timeInZone(iso: string, timeZone: string): string {

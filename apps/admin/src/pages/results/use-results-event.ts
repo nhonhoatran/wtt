@@ -2,6 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
+import { readStoredChoice, writeStoredChoice } from '../../components/stored-choice';
 import { SEARCH_DEBOUNCE_MS, useDebouncedValue } from '../../components/use-debounced-value';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import type { EventRecord } from '../../resources/events/event-labels';
@@ -11,15 +13,8 @@ const FALLBACK_PAGE_SIZE = 20;
 
 export type PickerEvent = Pick<EventRecord, 'id' | 'name' | 'lifecycle' | 'timezone'>;
 
-const readStored = (): string | null => {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-};
-
-const listUrl = (params: Record<string, string>) => `/admin/events?${new URLSearchParams({ page: '1', sort: 'startDate:desc', ...params })}`;
+const listUrl = (params: { pageSize?: string; q?: string; lifecycle?: string }) =>
+  adminListUrl('/admin/events', { page: 1, pageSize: Number(params.pageSize) || undefined, sort: 'startDate:desc', q: params.q, filters: { lifecycle: params.lifecycle } });
 
 /**
  * Event picker state with server-side search: typing sends `q` to the API, the remembered event is loaded by id,
@@ -29,7 +24,7 @@ export function useResultsEvent() {
   const pageSize = String(useListPageSize() ?? FALLBACK_PAGE_SIZE);
   const [params] = useSearchParams();
   // A deep link (`?event=`) beats the remembered choice.
-  const [chosen, setChosen] = useState<string | null>(() => params.get('event') ?? readStored());
+  const [chosen, setChosen] = useState<string | null>(() => params.get('event') ?? readStoredChoice(STORAGE_KEY) ?? null);
   const [text, setText] = useState('');
   const q = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
 
@@ -50,7 +45,7 @@ export function useResultsEvent() {
     queryKey: ['admin-events-picker', 'default'],
     enabled: needsDefault,
     queryFn: async () => {
-      const ongoing = (await apiFetch<{ data: PickerEvent[] }>(listUrl({ pageSize: '1', 'filter[lifecycle]': 'ONGOING' }))).data[0];
+      const ongoing = (await apiFetch<{ data: PickerEvent[] }>(listUrl({ pageSize: '1', lifecycle: 'ONGOING' }))).data[0];
       return ongoing ?? (await apiFetch<{ data: PickerEvent[] }>(listUrl({ pageSize: '1' }))).data[0] ?? null;
     },
   });
@@ -62,11 +57,7 @@ export function useResultsEvent() {
 
   const select = (id: string) => {
     setChosen(id);
-    try {
-      localStorage.setItem(STORAGE_KEY, id);
-    } catch {
-      // Storage blocked: the choice just is not remembered.
-    }
+    writeStoredChoice(STORAGE_KEY, id);
   };
   return {
     options,

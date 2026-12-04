@@ -1,7 +1,7 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { PlusOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { App, Button, Empty, Flex, Result, Skeleton, Tag, theme } from 'antd';
+import { App, Button, Empty, Flex, Skeleton, Tag, theme } from 'antd';
 import { useMemo, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import type { HubTabContext } from './hub-tab-context';
@@ -16,6 +16,7 @@ import { SessionToolbar } from './session-toolbar';
 import { UnscheduledPanel } from './unscheduled-panel';
 import { useScheduleBoard, type SlotTarget } from './use-schedule-board';
 import { useScheduleDaySession } from './use-schedule-day-session';
+import { LoadError } from '../../components/load-error';
 
 const DRAG_START_DISTANCE = 6;
 const STACKED_PANEL_MAX_HEIGHT = '50vh';
@@ -44,7 +45,7 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
 
   if (sessions.isLoading) return <Skeleton active />;
   if (sessions.isError || !sessions.data) {
-    return <Result status="error" title="Không tải được danh sách buổi thi đấu" extra={<Button onClick={() => sessions.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được danh sách buổi thi đấu" onRetry={() => sessions.refetch()} />;
   }
 
   const reloadSessions = () => queryClient.invalidateQueries({ queryKey: sessionsKey(event.id) });

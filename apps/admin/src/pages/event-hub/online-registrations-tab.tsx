@@ -1,7 +1,7 @@
 import { useCan } from '@refinedev/core';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
-import { Alert, Button, Empty, Flex, Result, Skeleton, Tag, Typography } from 'antd';
+import { Alert, Button, Empty, Flex, Skeleton, Tag, Typography } from 'antd';
 import { apiFetch } from '../../api/http-client';
 import { whenText } from '../results/match-when-text';
 import { entryCountsKey, type EntryCount, type EntrySubEvent } from './entry-labels';
@@ -12,6 +12,7 @@ import { RegistrationCodeSearch } from './registration-code-search';
 import { subEventsKey } from './sub-event-labels';
 import { SubEventPills, useSubEventParam } from './sub-event-pills';
 import { useRegistrationCounts } from './use-online-registrations';
+import { LoadError } from '../../components/load-error';
 
 /** "Đăng ký trực tuyến" tab: requests from visitor accounts waiting for the organiser, per content. */
 export function OnlineRegistrationsTab({ event }: HubTabContext) {
@@ -38,7 +39,7 @@ export function OnlineRegistrationsTab({ event }: HubTabContext) {
 
   if (subEvents.isLoading) return <Skeleton active />;
   if (subEvents.isError || !subEvents.data) {
-    return <Result status="error" title="Không tải được nội dung thi đấu" extra={<Button onClick={() => subEvents.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được nội dung thi đấu" onRetry={() => subEvents.refetch()} />;
   }
   if (!selected) return <Empty description="Chưa có nội dung" />;
 

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import type { EntryRecord } from './entry-labels';
 import { SEARCH_DEBOUNCE_MS } from '../../components/use-debounced-value';
@@ -21,8 +22,8 @@ export function useReplacementEntries(subEventId: string, enabled: boolean, take
     enabled,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const params = new URLSearchParams({ 'filter[status]': 'CONFIRMED', ...(pageSize && { pageSize: String(pageSize) }), ...(q && { q }) });
-      return (await apiFetch<{ data: EntryRecord[] }>(`/admin/sub-events/${subEventId}/entries?${params}`)).data;
+      const url = adminListUrl(`/admin/sub-events/${subEventId}/entries`, { pageSize, q, filters: { status: 'CONFIRMED' } });
+      return (await apiFetch<{ data: EntryRecord[] }>(url)).data;
     },
   });
 

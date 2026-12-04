@@ -1,7 +1,7 @@
 import { getDefaultSortOrder, List, useTable } from '@refinedev/antd';
 import { getDefaultFilter } from '@refinedev/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Table, Tag } from 'antd';
+import { Table } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -11,6 +11,7 @@ import { useListPageSize } from '../../providers/use-list-page-size';
 import { IMPORT_STATUS_COLORS, IMPORT_STATUS_LABELS, IMPORT_STATUS_OPTIONS, type ImportJob } from './import-labels';
 import { SEARCH_DEBOUNCE_MS } from '../../components/use-debounced-value';
 import { useTableScroll } from '../../components/use-table-scroll';
+import { StatusTag } from '../../components/status-tag';
 
 const formatTime = (value: string | null) => (value ? dayjs(value).format('HH:mm DD/MM/YYYY') : '—');
 const count = (value: number | null) => value ?? '—';
@@ -72,7 +73,7 @@ export function ImportList() {
         <Table.Column<ImportJob>
           dataIndex="status"
           title="Trạng thái"
-          render={(status: ImportJob['status']) => <Tag color={IMPORT_STATUS_COLORS[status]}>{IMPORT_STATUS_LABELS[status]}</Tag>}
+          render={(status: ImportJob['status']) => <StatusTag status={status} labels={IMPORT_STATUS_LABELS} colors={IMPORT_STATUS_COLORS} />}
         />
         <Table.Column<ImportJob> dataIndex="totalRows" title="Tổng dòng" align="right" render={count} />
         <Table.Column<ImportJob> dataIndex="errorRows" title="Lỗi" align="right" render={count} />

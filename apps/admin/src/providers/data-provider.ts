@@ -1,24 +1,9 @@
-import type { BaseRecord, CrudFilter, CrudSort, DataProvider, Pagination } from '@refinedev/core';
+import type { BaseRecord, DataProvider } from '@refinedev/core';
 import { apiFetch } from '../api/http-client';
+import { listQuery } from './list-query';
 
 // Refine resource names map 1:1 onto /api/v1/admin/<resource>.
 const resourcePath = (resource: string) => `/admin/${resource}`;
-
-function listQuery(pagination?: Pagination, sorters?: CrudSort[], filters?: CrudFilter[]): string {
-  const params = new URLSearchParams();
-  params.set('page', String(pagination?.currentPage ?? 1));
-  if (pagination?.pageSize) params.set('pageSize', String(pagination.pageSize));
-  const sort = sorters?.[0];
-  if (sort) params.set('sort', `${sort.field}:${sort.order}`);
-  for (const filter of filters ?? []) {
-    if (!('field' in filter)) continue;
-    const value = filter.value as unknown;
-    if (value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)) continue;
-    const text = Array.isArray(value) ? value.join(',') : String(value);
-    params.set(filter.field === 'q' ? 'q' : `filter[${filter.field}]`, text);
-  }
-  return params.toString();
-}
 
 export const dataProvider: DataProvider = {
   getApiUrl: () => '/api/v1/admin',

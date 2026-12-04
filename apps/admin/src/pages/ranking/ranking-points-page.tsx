@@ -15,6 +15,7 @@ import { useRankingPointsFilterOptions } from './use-ranking-points-filter-optio
 import { useTableScroll } from '../../components/use-table-scroll';
 import { rankingDateOnly, rankingPointsExpired } from './ranking-date-labels';
 import { useRankingDateContext } from './use-ranking-date-context';
+import { StatusTag } from '../../components/status-tag';
 
 interface PointsRow {
   id: string;
@@ -101,7 +102,7 @@ export function RankingPointsPage() {
         <Table.Column<PointsRow>
           key="source"
           title="Nguồn"
-          render={(_, row) => <Tag color={POINTS_SOURCE_COLORS[row.source]}>{POINTS_SOURCE_LABELS[row.source]}</Tag>}
+          render={(_, row) => <StatusTag status={row.source} labels={POINTS_SOURCE_LABELS} colors={POINTS_SOURCE_COLORS} />}
         />
         <Table.Column<PointsRow>
           dataIndex="earnedAt"

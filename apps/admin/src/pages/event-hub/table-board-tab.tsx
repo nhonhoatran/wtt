@@ -1,5 +1,5 @@
 import { useCan } from '@refinedev/core';
-import { Button, Empty, Flex, Grid, Result, Skeleton, Typography, theme } from 'antd';
+import { Empty, Flex, Grid, Skeleton, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { clockInZone } from '../results/match-when-text';
 import { RESULTS_REFRESH_MS } from '../results/results-list-order';
@@ -12,6 +12,7 @@ import { TableUmpireModal } from './table-umpire-modal';
 import { TruncatedNotice } from './truncated-notice';
 import { useScheduleDaySession } from './use-schedule-day-session';
 import { useSessionGridMatches } from './use-session-grid-matches';
+import { LoadError } from '../../components/load-error';
 
 function BoardGrid({ eventId, timeZone, session }: { eventId: string; timeZone: string; session: SessionRecord }) {
   const { token } = theme.useToken();
@@ -22,7 +23,7 @@ function BoardGrid({ eventId, timeZone, session }: { eventId: string; timeZone: 
   const matches = useSessionGridMatches(eventId, session.id, isToday);
   if (matches.isLoading) return <Skeleton active />;
   // A failed refresh keeps the board it already has; only a board that never loaded shows the error.
-  if (!matches.data) return <Result status="error" title="Không tải được bảng bàn" extra={<Button onClick={() => matches.refetch()}>Thử lại</Button>} />;
+  if (!matches.data) return <LoadError title="Không tải được bảng bàn" onRetry={() => matches.refetch()} />;
   if (session.tables.length === 0) return <Empty description="Buổi này chưa có bàn" />;
   if (matches.data.data.length === 0) return <Empty description="Buổi này chưa có trận" />;
 
@@ -61,7 +62,7 @@ export function TableBoardTab({ event, canUpdate }: HubTabContext) {
   if (sessions.isLoading) return <Skeleton active />;
   // A failed refresh keeps the sessions it already has; only a list that never loaded shows the error.
   if (!sessions.data) {
-    return <Result status="error" title="Không tải được danh sách buổi thi đấu" extra={<Button onClick={() => sessions.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được danh sách buổi thi đấu" onRetry={() => sessions.refetch()} />;
   }
   if (!session) return <Empty description="Chưa có buổi thi đấu" />;
   return (

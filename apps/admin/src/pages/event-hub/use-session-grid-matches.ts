@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { requestRelogin } from '../../api/relogin-request';
 import { lostSessionCode } from '../results/lost-session-code';
 import { RESULTS_REFRESH_MS } from '../results/results-list-order';
@@ -15,8 +16,8 @@ export function useSessionGridMatches(eventId: string, sessionId: string, live =
   const query = useQuery({
     queryKey: [...scheduleKey(eventId), 'grid', sessionId],
     queryFn: async ({ signal }) => {
-      const params = new URLSearchParams({ 'filter[sessionId]': sessionId });
-      return apiFetch<{ data: ScheduleMatch[]; total: number; truncated?: boolean }>(`/admin/events/${eventId}/matches?${params}`, { signal, background: live });
+      const url = adminListUrl(`/admin/events/${eventId}/matches`, { filters: { sessionId } });
+      return apiFetch<{ data: ScheduleMatch[]; total: number; truncated?: boolean }>(url, { signal, background: live });
     },
     refetchInterval: (state) => (live && !lostSessionCode(state.state.error) ? RESULTS_REFRESH_MS : false),
     refetchOnWindowFocus: live,

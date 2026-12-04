@@ -1,7 +1,8 @@
-import { Button, Empty, Flex, Result, Select, Skeleton, Typography } from 'antd';
+import { Empty, Flex, Select, Skeleton, Typography } from 'antd';
 import { useSearchParams } from 'react-router';
 import { ResultsWorkspace } from './results-workspace';
 import { useResultsEvent } from './use-results-event';
+import { LoadError } from '../../components/load-error';
 
 const EVENT_SELECT_MIN_WIDTH = 260;
 
@@ -11,7 +12,7 @@ export function ResultsEntryPage() {
   const [, setParams] = useSearchParams();
 
   if (events.isLoading) return <Skeleton active />;
-  if (events.isError) return <Result status="error" title="Không tải được danh sách giải" extra={<Button onClick={() => events.refetch()}>Thử lại</Button>} />;
+  if (events.isError) return <LoadError title="Không tải được danh sách giải" onRetry={() => events.refetch()} />;
   if (!selected) return <Empty description="Chưa có giải nào" />;
 
   return (

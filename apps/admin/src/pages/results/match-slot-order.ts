@@ -1,4 +1,5 @@
 import { apiFetch } from '../../api/http-client';
+import { adminListUrl } from '../../api/admin-list-url';
 import { firstOpenMatch, type MatchListItem } from './match-types';
 
 interface NextOnTableQuery {
@@ -10,8 +11,7 @@ interface NextOnTableQuery {
 
 /** The next playable match on the table that just finished one, or undefined when that table has none left. */
 export async function nextOnTable({ eventId, tableId, sessionId, pageSize }: NextOnTableQuery): Promise<MatchListItem | undefined> {
-  const params = new URLSearchParams({ page: '1', pageSize: String(pageSize), sort: 'scheduledAt:asc', 'filter[status]': 'OPEN', 'filter[tableId]': tableId });
-  if (sessionId) params.set('filter[sessionId]', sessionId);
-  const { data } = await apiFetch<{ data: MatchListItem[] }>(`/admin/events/${eventId}/matches?${params}`);
+  const url = adminListUrl(`/admin/events/${eventId}/matches`, { page: 1, pageSize, sort: 'scheduledAt:asc', filters: { status: 'OPEN', tableId, sessionId } });
+  const { data } = await apiFetch<{ data: MatchListItem[] }>(url);
   return firstOpenMatch(data);
 }

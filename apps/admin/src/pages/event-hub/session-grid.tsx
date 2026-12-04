@@ -1,4 +1,4 @@
-import { App, Button, Flex, Result, Skeleton, Table, Typography } from 'antd';
+import { App, Flex, Skeleton, Table, Typography } from 'antd';
 import { useEffect } from 'react';
 import { reconcilePick } from './schedule-pick';
 import { GridSlot, type ScheduleBoard } from './session-grid-cell';
@@ -6,6 +6,7 @@ import { TruncatedNotice } from './truncated-notice';
 import { tableLabel, todayInZone, type SessionRecord } from './schedule-types';
 import { useSessionGridMatches } from './use-session-grid-matches';
 import { ScheduleDisciplineLegend } from './schedule-discipline-legend';
+import { LoadError } from '../../components/load-error';
 
 // Narrow enough for six tables beside the side panel; narrower screens scroll the grid sideways.
 const GRID_MIN_COLUMN_WIDTH = 104;
@@ -43,7 +44,7 @@ export function SessionGrid({ eventId, timeZone, session, canUpdate, board }: Se
   if (matches.isLoading) return <Skeleton active />;
   // A failed refresh keeps the grid it already has; only a grid that never loaded shows the error.
   if (!matches.data) {
-    return <Result status="error" title="Không tải được lưới xếp lịch" extra={<Button onClick={() => matches.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được lưới xếp lịch" onRetry={() => matches.refetch()} />;
   }
 
   const placed = matches.data.data.filter((match) => match.tableId && match.orderInSession);

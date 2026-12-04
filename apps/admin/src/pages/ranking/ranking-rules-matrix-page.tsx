@@ -1,6 +1,6 @@
 import { useCan } from '@refinedev/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Flex, Result, Skeleton, theme, Typography } from 'antd';
+import { Alert, App, Button, Card, Flex, Skeleton, theme, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -16,6 +16,7 @@ import { useUnsavedGuard } from './ranking-rules-unsaved-guard';
 import { RankingValidityCard } from './ranking-validity-card';
 import { stageLabelWithCode } from './ranking-stage-labels';
 import { RULES_KEY, useRankingRulesMatrix, visibleEventTypes, type RuleCellEdit } from './use-ranking-rules-matrix';
+import { LoadError } from '../../components/load-error';
 
 const UNSAVED_MESSAGE = 'Bạn có thay đổi chưa lưu. Bỏ thay đổi và tiếp tục?';
 const SUBTITLE = 'Điểm VĐV nhận theo hạng giải và vòng đạt được. Thay đổi chỉ áp dụng cho các giải kết thúc từ ngày hiệu lực.';
@@ -86,7 +87,7 @@ export function RankingRulesMatrixPage() {
             />
           </Flex>
           {isLoading && <Skeleton active style={{ padding: token.paddingLG }} />}
-          {isError && <Result status="error" title="Không tải được quy tắc điểm" extra={<Button onClick={() => refetch()}>Thử lại</Button>} />}
+          {isError && <LoadError title="Không tải được quy tắc điểm" onRetry={() => refetch()} />}
           {data && !isError && (
             <RankingRulesGrid
               matrix={data}

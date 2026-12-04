@@ -1,10 +1,11 @@
-import { Button, Card, Flex, Result, Skeleton, Tag, Typography } from 'antd';
+import { Button, Card, Flex, Result, Skeleton, Typography } from 'antd';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../api/http-client';
 import { BackLink } from '../../components/back-link';
 import { ImportJobPanel } from './import-job-panel';
 import { formatFileSize, IMPORT_STATUS_COLORS, IMPORT_STATUS_LABELS } from './import-labels';
 import { useImportJob } from './use-import-job';
+import { StatusTag } from '../../components/status-tag';
 
 /** Standalone page for one import job (history links, reload); the same panel is embedded in the event's entries tab. */
 export function ImportDetailPage() {
@@ -31,7 +32,7 @@ export function ImportDetailPage() {
       <Flex vertical gap="small">
         <Typography.Title level={3} style={{ margin: 0 }}>Import: {job.fileName}</Typography.Title>
         <Flex gap="small" align="center" wrap>
-          <Tag color={IMPORT_STATUS_COLORS[job.status]}>{IMPORT_STATUS_LABELS[job.status]}</Tag>
+          <StatusTag status={job.status} labels={IMPORT_STATUS_LABELS} colors={IMPORT_STATUS_COLORS} />
           <Typography.Text type="secondary">{formatFileSize(job.fileSize)}</Typography.Text>
         </Flex>
       </Flex>

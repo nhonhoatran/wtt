@@ -1,12 +1,13 @@
 import { useForm } from '@refinedev/antd';
 import { Create, Edit } from '../../components/crud-page';
-import { App, Flex, Form, Result, Skeleton, Button } from 'antd';
+import { App, Flex, Form, Skeleton } from 'antd';
 import { useNavigate, useParams } from 'react-router';
 import { useCallback, useState } from 'react';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { StaticPageFields, VideoFields } from './content-form-fields';
 import { ArticleEditor } from './article-editor';
 import { FormInstanceHost } from '../../components/form-instance-host';
+import { LoadError } from '../../components/load-error';
 
 function VideoEditor({ edit = false }: { edit?: boolean }) {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ function VideoEditor({ edit = false }: { edit?: boolean }) {
   const record = query?.data?.data;
   const fieldRecord = record?.id === undefined ? undefined : { id: String(record.id) };
   if (edit && query?.isLoading) return <><FormInstanceHost form={form} /><Skeleton active /></>;
-  if (edit && (query?.isError || !record)) return <Result status="error" title="Không tải được video" extra={<Button onClick={() => void query?.refetch()}>Thử lại</Button>} />;
+  if (edit && (query?.isError || !record)) return <LoadError title="Không tải được video" onRetry={() => query?.refetch()} />;
   const content = <Form {...formProps} form={form} layout="vertical" initialValues={{ status: 'DRAFT', isFeatured: false, ...formProps.initialValues }}><Flex vertical gap="middle" style={{ maxWidth: 720 }}><VideoFields record={fieldRecord} /></Flex></Form>;
   return edit ? <Edit title="Sửa video" saveButtonProps={{ ...saveButtonProps, children: 'Lưu video' }} deleteButtonProps={{ hidden: true }}>{content}</Edit> : <Create title="Thêm video" saveButtonProps={{ ...saveButtonProps, children: 'Lưu video' }}>{content}</Create>;
 }
@@ -34,7 +35,7 @@ function StaticPageEditor({ edit = false }: { edit?: boolean }) {
   const record = query?.data?.data;
   const fieldRecord = record?.id === undefined ? undefined : { id: String(record.id) };
   if (edit && query?.isLoading) return <><FormInstanceHost form={form} /><Skeleton active /></>;
-  if (edit && (query?.isError || !record)) return <Result status="error" title="Không tải được trang tĩnh" extra={<Button onClick={() => void query?.refetch()}>Thử lại</Button>} />;
+  if (edit && (query?.isError || !record)) return <LoadError title="Không tải được trang tĩnh" onRetry={() => query?.refetch()} />;
   const guardedSaveButton = { ...saveButtonProps, disabled: imageUploading || saveButtonProps.disabled, children: 'Lưu trang' };
   const content = <Form {...formProps} form={form} layout="vertical" initialValues={{ status: 'DRAFT', ...formProps.initialValues }} onFinish={(values) => {
     if (imageUploading) { message.warning('Chờ ảnh tải lên và xử lý xong trước khi lưu.'); return; }

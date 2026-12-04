@@ -1,12 +1,13 @@
 import { useForm } from '@refinedev/antd';
 import { Create, Edit } from '../../components/crud-page';
-import { App, Button, Flex, Form, Input, InputNumber, Result, Select, Skeleton } from 'antd';
+import { App, Flex, Form, Input, InputNumber, Select, Skeleton } from 'antd';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { MediaUploadField } from '../../components/media-upload-field';
 import { useContentEventOptions } from '../content/use-content-event-options';
 import type { SponsorRecord } from '../content/content-labels';
 import { FormInstanceHost } from '../../components/form-instance-host';
+import { LoadError } from '../../components/load-error';
 
 function SponsorEditor({ edit = false }: { edit?: boolean }) {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ function SponsorEditor({ edit = false }: { edit?: boolean }) {
   const eventId = selectedEvent ?? record?.eventId ?? searchParams.get('eventId');
   const events = useContentEventOptions(eventId ? [eventId] : []);
   if (edit && query?.isLoading) return <><FormInstanceHost form={form} /><Skeleton active /></>;
-  if (edit && (query?.isError || !record)) return <Result status="error" title="Không tải được nhà tài trợ" extra={<Button onClick={() => void query?.refetch()}>Thử lại</Button>} />;
+  if (edit && (query?.isError || !record)) return <LoadError title="Không tải được nhà tài trợ" onRetry={() => query?.refetch()} />;
   const formContent = <Form {...formProps} form={form} layout="vertical" initialValues={{ eventId: searchParams.get('eventId') ?? undefined, order: 0, isActive: true, ...formProps.initialValues }}><Flex vertical gap="middle" style={{ maxWidth: 680 }}>
     <Form.Item name="name" label="Tên nhà tài trợ" rules={[{ required: true, whitespace: true }]}><Input autoFocus maxLength={160} /></Form.Item>
     <Form.Item name="logoMediaId" label="Logo nền sáng"><MediaUploadField purpose="sponsor-logo" /></Form.Item>

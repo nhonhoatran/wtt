@@ -3,13 +3,14 @@ import { roundTitle } from '../event-hub/draw-labels';
 import { matchInfoLine } from './match-when-text';
 import { MATCH_STATUS_COLORS, MATCH_STATUS_LABELS, type MatchDetail } from './match-types';
 import { MatchUmpireField } from './match-umpire-field';
+import { StatusTag } from '../../components/status-tag';
 
 export function MatchDrawerHeader({ detail, timeZone }: { detail: MatchDetail; timeZone: string }) {
   return (
     <Flex vertical gap={4}>
       <Flex wrap align="center" gap="small">
         <Typography.Title level={4} style={{ margin: 0 }}>{`Trận #${detail.matchNo}`}</Typography.Title>
-        <Tag color={MATCH_STATUS_COLORS[detail.status]}>{MATCH_STATUS_LABELS[detail.status]}</Tag>
+        <StatusTag status={detail.status} labels={MATCH_STATUS_LABELS} colors={MATCH_STATUS_COLORS} />
         <Tag>{detail.subEventName ?? detail.subEventCode}</Tag>
         <Tag>{`${roundTitle(detail.roundCode, detail.roundNumber)}${detail.groupCode ? ` · Bảng ${detail.groupCode}` : ''}`}</Tag>
       </Flex>

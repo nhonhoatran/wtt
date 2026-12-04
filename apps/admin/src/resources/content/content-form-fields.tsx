@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, Col, Form, Input, InputNumber, Row, Select, Switch, Tabs, Typography, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { readStoredChoice } from '../../components/stored-choice';
 import { MediaUploadField } from '../../components/media-upload-field';
 import { RichTextField } from '../../components/rich-text-field';
 import { IMMEDIATE_CONTENT_STATUS_OPTIONS } from './content-labels';
@@ -55,12 +56,8 @@ export function ArticleFields({ editing, language, onLanguageChange, onImageUplo
 
   useEffect(() => {
     if (editing || loading || form.isFieldTouched('category') || form.getFieldValue('category')) return;
-    try {
-      const previousCategory = localStorage.getItem(LAST_ARTICLE_CATEGORY_KEY);
-      if (categories.some(({ value }) => value === previousCategory)) form.setFieldValue('category', previousCategory);
-    } catch {
-      // Storage may be unavailable.
-    }
+    const previousCategory = readStoredChoice(LAST_ARTICLE_CATEGORY_KEY);
+    if (categories.some(({ value }) => value === previousCategory)) form.setFieldValue('category', previousCategory);
   }, [categories, editing, loading, form]);
 
   return (

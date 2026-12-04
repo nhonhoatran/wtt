@@ -1,6 +1,6 @@
 import { PrinterOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Empty, Flex, Result, Select, Skeleton, Typography, theme } from 'antd';
+import { Button, Empty, Flex, Result, Select, Skeleton, Typography, theme } from 'antd';
 import dayjs from 'dayjs';
 import { useParams, useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
@@ -13,6 +13,7 @@ import { sessionsKey, tableLabel, timeInZone, type SessionRecord } from './sched
 import { TieSheetRubbers, type SheetRubber } from './tie-sheet-rubbers';
 import { TruncatedNotice } from './truncated-notice';
 import { BackLink } from '../../components/back-link';
+import { LoadError } from '../../components/load-error';
 
 // Shared by the @page rule (which cannot read custom properties of a page element) and the sheet height math in the stylesheet.
 const SHEET_PAGE_MARGIN = '10mm';
@@ -145,7 +146,7 @@ export function MatchSheetsPrintPage() {
   if (!sessionId) content = <Result status="warning" title="Chưa chọn buổi để in" />;
   else if (sheets.isLoading || sessions.isLoading) content = <Skeleton active />;
   else if (sheets.isError || !sheets.data) {
-    content = <Result status="error" title="Không tải được phiếu trận" extra={<Button onClick={() => sheets.refetch()}>Thử lại</Button>} />;
+    content = <LoadError title="Không tải được phiếu trận" onRetry={() => sheets.refetch()} />;
   } else if (sheets.data.sheets.length === 0) content = <Empty description="Buổi này chưa có trận" />;
   else {
     content = (
@@ -181,7 +182,7 @@ export function MatchSheetsPrintPage() {
           </Flex>
         </Flex>
         {sessions.isError && (
-          <Alert type="error" showIcon message="Không tải được danh sách buổi thi đấu" action={<Button size="small" onClick={() => sessions.refetch()}>Thử lại</Button>} />
+          <LoadError inline title="Không tải được danh sách buổi thi đấu" onRetry={() => sessions.refetch()} />
         )}
         {sheets.data?.truncated && <TruncatedNotice action="in" shown={sheets.data.sheets.length} />}
       </Flex>

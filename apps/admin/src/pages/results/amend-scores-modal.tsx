@@ -1,7 +1,7 @@
 import { useCan } from '@refinedev/core';
 import type { GameScore } from '@kamito/competition-engine';
 import { MATCH_REASON_MAX_LENGTH, MATCH_REASON_MIN_LENGTH } from '@kamito/shared';
-import { Alert, Button, Flex, Form, Input, Modal, Typography, theme } from 'antd';
+import { Alert, Button, Flex, Form, Modal, Typography, theme } from 'antd';
 import { useMemo, useState } from 'react';
 import { resultsLink } from '../dashboard/pending-match-status';
 import { GameScoreInputs } from './game-score-inputs';
@@ -9,6 +9,7 @@ import { MatchProblemAlert } from './match-problem-alert';
 import { sideName, type MatchDetail, type MatchWriteResponse } from './match-types';
 import { analyzeDraft, draftFromDetail, emptyDraft, type GameDraft } from './score-draft';
 import type { MatchActions } from './use-match-actions';
+import { AuditReasonField, auditReasonReady } from '../../components/audit-reason-field';
 
 const POINTS_TO_REOPEN_CODES = ['MATCH_WINNER_CHANGED', 'AMEND_CHANGES_PLACED_RANKS'];
 
@@ -40,9 +41,8 @@ export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen
   const { outcome } = analysis;
   const names = { 1: sideName(detail.side1), 2: sideName(detail.side2) };
   const trimmed = reason.trim();
-  const reasonTooShort = trimmed.length < MATCH_REASON_MIN_LENGTH;
   const winnerChanged = outcome.valid && outcome.winnerSide !== detail.winnerSide;
-  const canSave = outcome.valid && !winnerChanged && !reasonTooShort;
+  const canSave = outcome.valid && !winnerChanged && auditReasonReady(reason, MATCH_REASON_MIN_LENGTH);
   const { problem } = actions;
 
   const submit = async () => {
@@ -93,16 +93,7 @@ export function AmendScoresModal({ detail, actions, onClose, onAmended, onReopen
           </Typography.Text>
         )}
         <Form layout="vertical">
-          <Form.Item
-            label="Lý do"
-            htmlFor="amend-reason"
-            required
-            extra="Ghi vào nhật ký thao tác."
-            validateStatus={reason.length > 0 && reasonTooShort ? 'error' : undefined}
-            help={reason.length > 0 && reasonTooShort ? `Lý do tối thiểu ${MATCH_REASON_MIN_LENGTH} ký tự` : undefined}
-          >
-            <Input.TextArea id="amend-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={MATCH_REASON_MAX_LENGTH} />
-          </Form.Item>
+          <AuditReasonField id="amend-reason" value={reason} onChange={setReason} min={MATCH_REASON_MIN_LENGTH} max={MATCH_REASON_MAX_LENGTH} />
         </Form>
       </Flex>
     </Modal>

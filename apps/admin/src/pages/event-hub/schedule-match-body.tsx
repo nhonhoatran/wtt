@@ -1,8 +1,9 @@
-import { Flex, Tag, Typography, theme } from 'antd';
+import { Flex, Typography, theme } from 'antd';
 import { MATCH_STATUS_COLORS, MATCH_STATUS_LABELS, sideName } from '../results/match-types';
 import { roundTitle } from './draw-labels';
 import { scheduleDisciplineColor } from './schedule-discipline-colors';
 import { timeInZone, type ScheduleMatch } from './schedule-types';
+import { StatusTag } from '../../components/status-tag';
 
 /** One match as the schedule screens write it: meta line, the two sides, status tag and planned time. */
 export function MatchBody({ match, timeZone }: { match: ScheduleMatch; timeZone: string }) {
@@ -25,9 +26,7 @@ export function MatchBody({ match, timeZone }: { match: ScheduleMatch; timeZone:
       </Typography.Text>
       <Flex gap="small" align="center">
         {match.status !== 'SCHEDULED' && (
-          <Tag color={MATCH_STATUS_COLORS[match.status]} style={{ marginInlineEnd: 0 }}>
-            {MATCH_STATUS_LABELS[match.status]}
-          </Tag>
+          <StatusTag status={match.status} labels={MATCH_STATUS_LABELS} colors={MATCH_STATUS_COLORS} style={{ marginInlineEnd: 0 }} />
         )}
         {match.scheduledAt && <Typography.Text type="secondary">{timeInZone(match.scheduledAt, timeZone)}</Typography.Text>}
       </Flex>

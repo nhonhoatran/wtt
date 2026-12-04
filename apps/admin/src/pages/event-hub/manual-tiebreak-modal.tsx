@@ -1,9 +1,10 @@
-import { Alert, App, Flex, Form, Input, InputNumber, Modal, Typography, theme } from 'antd';
+import { Alert, App, Flex, Form, InputNumber, Modal, Typography, theme } from 'antd';
 import { useState } from 'react';
 import { DRAW_REASON_MAX_LENGTH, DRAW_REASON_MIN_LENGTH as MIN_REASON_LENGTH } from '@kamito/shared';
 import { ApiError, apiFetch } from '../../api/http-client';
 import type { GroupRecord } from './draw-types';
 import type { DrawCall } from './use-draw-call';
+import { AuditReasonField } from '../../components/audit-reason-field';
 
 const RANK_INPUT_WIDTH = 96;
 
@@ -36,7 +37,6 @@ export function ManualTiebreakModal({ group, call, onClose, onSaved }: ManualTie
     if (value < low || value > high) return `Thứ hạng phải từ ${low} đến ${high}`;
     return values.findIndex((other) => other === value) !== index ? 'Thứ hạng này đã dùng cho người khác' : null;
   };
-  const reasonTooShort = reason.trim().length > 0 && reason.trim().length < MIN_REASON_LENGTH;
   const invalid = tied.length === 0 || values.some((value, index) => fieldError(value, index) !== null) || reason.trim().length < MIN_REASON_LENGTH;
 
   const submit = async () => {
@@ -98,15 +98,7 @@ export function ManualTiebreakModal({ group, call, onClose, onSaved }: ManualTie
               </Form.Item>
             );
           })}
-          <Form.Item
-            label="Lý do"
-            required
-            extra="Ghi vào nhật ký thao tác."
-            validateStatus={reasonTooShort ? 'error' : undefined}
-            help={reasonTooShort ? `Lý do tối thiểu ${MIN_REASON_LENGTH} ký tự` : undefined}
-          >
-            <Input.TextArea rows={2} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={DRAW_REASON_MAX_LENGTH} />
-          </Form.Item>
+          <AuditReasonField value={reason} onChange={setReason} min={MIN_REASON_LENGTH} max={DRAW_REASON_MAX_LENGTH} />
         </Form>
       </Flex>
     </Modal>

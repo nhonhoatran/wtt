@@ -1,3 +1,5 @@
+import { timeInZone } from '../event-hub/schedule-types.ts';
+
 export type PendingDisplayStatus = 'LIVE' | 'OVERDUE' | 'UPCOMING';
 
 export const PENDING_STATUS_LABELS: Record<PendingDisplayStatus, string> = {
@@ -21,8 +23,7 @@ export function pendingMatchStatus(match: { status: 'SCHEDULED' | 'LIVE'; schedu
 
 /** "09:40" in the event timezone; "—" when the match has no time yet. */
 export function matchTimeText(iso: string | null, timeZone: string): string {
-  if (!iso) return '—';
-  return new Intl.DateTimeFormat('vi-VN', { timeZone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
+  return iso ? timeInZone(iso, timeZone) : '—';
 }
 
 /** "Thứ Tư, 25/11/2026" for the page subtitle. */

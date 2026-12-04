@@ -22,6 +22,7 @@ import {
   CLAIM_VERIFY_BANNER,
   OTHER_CLAIMS_LABEL,
 } from './player-claim-labels';
+import { StatusTag } from '../../components/status-tag';
 
 type Row = AdminPlayerClaimRow;
 
@@ -81,7 +82,7 @@ export function PlayerClaimList() {
         />
         <Table {...tableProps} rowKey="id" scroll={tableScroll}>
           <Table.Column<Row> dataIndex="createdAt" title="Gửi lúc" sorter render={dateTime} />
-          <Table.Column<Row> dataIndex="kind" title="Loại" render={(kind: Row['kind']) => <Tag color={CLAIM_KIND_COLORS[kind]}>{CLAIM_KIND_LABELS[kind]}</Tag>} />
+          <Table.Column<Row> dataIndex="kind" title="Loại" render={(kind: Row['kind']) => <StatusTag status={kind} labels={CLAIM_KIND_LABELS} colors={CLAIM_KIND_COLORS} />} />
           <Table.Column<Row>
             key="account"
             title="Tài khoản"
@@ -94,7 +95,7 @@ export function PlayerClaimList() {
           />
           <Table.Column<Row> key="player" title="Hồ sơ VĐV" render={(_, claim) => <PlayerCell claim={claim} />} />
           <Table.Column<Row> dataIndex="otherActiveClaims" title="Lưu ý" render={(count: number) => (count > 0 ? <Tag color="orange">{OTHER_CLAIMS_LABEL}</Tag> : '—')} />
-          <Table.Column<Row> dataIndex="status" title="Trạng thái" render={(status: Row['status']) => <Tag color={CLAIM_STATUS_COLORS[status]}>{CLAIM_STATUS_LABELS[status]}</Tag>} />
+          <Table.Column<Row> dataIndex="status" title="Trạng thái" render={(status: Row['status']) => <StatusTag status={status} labels={CLAIM_STATUS_LABELS} colors={CLAIM_STATUS_COLORS} />} />
           <Table.Column<Row>
             key="actions"
             title="Thao tác"

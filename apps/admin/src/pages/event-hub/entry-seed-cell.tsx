@@ -1,7 +1,8 @@
 import { App, Flex, InputNumber, Typography } from 'antd';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
-import { showWarnings, type EntryRecord, type EntryWriteResult } from './entry-labels';
+import { useApiMutation } from '../../api/use-api-mutation';
+import type { EntryRecord, EntryWriteResult } from './entry-labels';
 
 const SEED_INPUT_WIDTH = 72;
 
@@ -24,20 +25,24 @@ export function EntrySeedCell({ entry, register, onTab }: EntrySeedCellProps) {
     setSaved(entry.seed);
   }, [entry.seed]);
 
-  const save = async () => {
-    if (value === saved) return;
-    try {
-      const res = await apiFetch<EntryWriteResult<EntryRecord>>(`/admin/entries/${entry.id}`, { method: 'PATCH', body: { seed: value } });
-      setSaved(value);
-      setError(null);
-      showWarnings(message, res.warnings);
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.code === 'SEED_TAKEN') {
-        setError(failure.message);
+  const patch = useApiMutation<number | null, EntryWriteResult<EntryRecord>>({
+    call: (seed) => apiFetch<EntryWriteResult<EntryRecord>>(`/admin/entries/${entry.id}`, { method: 'PATCH', body: { seed } }),
+    toastErrors: false,
+    onError: ({ error, code, text }) => {
+      if (code === 'SEED_TAKEN') {
+        setError(text);
         return;
       }
-      message.error(failure instanceof ApiError ? failure.message : 'Không lưu được hạt giống');
+      message.error(error instanceof ApiError ? text : 'Không lưu được hạt giống');
       setValue(saved);
+    },
+  });
+
+  const save = async () => {
+    if (value === saved) return;
+    if ((await patch.run(value)) !== null) {
+      setSaved(value);
+      setError(null);
     }
   };
 

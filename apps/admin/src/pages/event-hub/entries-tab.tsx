@@ -1,7 +1,7 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { useCan, useInvalidate } from '@refinedev/core';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Empty, Flex, Result, Skeleton, Tag } from 'antd';
+import { Button, Card, Empty, Flex, Skeleton, Tag } from 'antd';
 import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
@@ -15,6 +15,7 @@ import type { HubTabContext } from './hub-tab-context';
 import { ENTRY_UNIT_LABELS, subEventsKey } from './sub-event-labels';
 import { SubEventPills, useSubEventParam } from './sub-event-pills';
 import { TeamRosterModal } from './team-roster-modal';
+import { LoadError } from '../../components/load-error';
 
 const IMPORT_QUERY_PARAM = 'import';
 
@@ -60,7 +61,7 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
 
   if (subEvents.isLoading) return <Skeleton active />;
   if (subEvents.isError || !subEvents.data) {
-    return <Result status="error" title="Không tải được nội dung thi đấu" extra={<Button onClick={() => subEvents.refetch()}>Thử lại</Button>} />;
+    return <LoadError title="Không tải được nội dung thi đấu" onRetry={() => subEvents.refetch()} />;
   }
   if (!selected) {
     return (
@@ -135,7 +136,7 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
         renderMeta={(id) => <Tag bordered={false}>{counts.data?.find((row) => row.subEventId === id)?.confirmed ?? 0}</Tag>}
       />
       {counts.isError && (
-        <Alert type="warning" showIcon message="Không tải được số đăng ký của từng nội dung." action={<Button size="small" onClick={() => counts.refetch()}>Thử lại</Button>} />
+        <LoadError inline type="warning" title="Không tải được số đăng ký của từng nội dung." onRetry={() => counts.refetch()} />
       )}
       <EntryTable
         key={`table-${selected.id}`}
