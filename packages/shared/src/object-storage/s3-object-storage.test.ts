@@ -87,13 +87,13 @@ describe('S3ObjectStorage incoming bucket', () => {
 describe('S3ObjectStorage list', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('lists the receipt prefix in the private bucket, pages with StartAfter, and drops keys outside the prefix', async () => {
+  it('lists the receipt prefix in the private bucket, pages with StartAfter, drops keys outside the prefix, and never reports an object without a modified time', async () => {
     const seen: Record<string, unknown>[] = [];
     vi.spyOn(S3Client.prototype, 'send').mockImplementation((async (command: { input: Record<string, unknown> }) => {
       seen.push(command.input);
       return command.input.StartAfter === undefined
         ? { Contents: [{ Key: 'private/payment-receipts/r1/a', Size: 1, LastModified: new Date(1) }], IsTruncated: true }
-        : { Contents: [{ Key: 'private/payment-receipts/r1/b', Size: 2 }, { Key: 'private/payment-receipts/r10/c', Size: 3 }], IsTruncated: false };
+        : { Contents: [{ Key: 'private/payment-receipts/r1/b', Size: 2, LastModified: new Date(2) }, { Key: 'private/payment-receipts/r1/nodate', Size: 2 }, { Key: 'private/payment-receipts/r10/c', Size: 3, LastModified: new Date(3) }], IsTruncated: false };
     }) as never);
     const storage = new S3ObjectStorage({ ...config, incomingBucket: 'private' });
     const found = await storage.list('private/payment-receipts/r1/', { limit: 10 });

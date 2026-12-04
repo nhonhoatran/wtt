@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LocalObjectStorage } from './local-object-storage.js';
-import { moveObjects } from './move-objects.js';
+import { assertStoresAreDistinct, moveObjects } from './move-objects.js';
 
 const PREFIX = 'private/imports/';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -81,5 +81,11 @@ describe('moveObjects (private imports rehearsal)', () => {
     const result = await moveObjects({ source, destination, prefix: PREFIX, apply: true, removeSource: true });
     expect(result.failed).toEqual([]);
     expect((await destination.get(keys[0]!)).toString()).toBe(`workbook ${keys[0]}`);
+  });
+
+  it('canary: passes for two different stores, refuses for one store seen twice, and always cleans up', async () => {
+    await expect(assertStoresAreDistinct(destination, source, PREFIX)).resolves.toBeUndefined();
+    await expect(assertStoresAreDistinct(destination, destination, PREFIX)).rejects.toThrow(/same storage/);
+    expect((await destination.list(PREFIX, { limit: 10 })).filter((item) => item.key.includes('canary'))).toEqual([]);
   });
 });

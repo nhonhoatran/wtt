@@ -7,6 +7,7 @@ import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { readSetting } from './read-setting.js';
 import { cleanupExpiredIntents, cleanupStuckProcessing } from './processors/media-intent-cleanup-processor.js';
+import { workerErrorReporter } from './worker-error-tracking.js';
 import { sweepOrphanReceipts } from './processors/payment-receipt-orphan-sweep.js';
 import { cleanupExpiredReceipts } from './processors/payment-receipt-retention.js';
 import { failProcessing, processImage, type MediaProcessorDeps } from './processors/media-image-processor.js';
@@ -50,7 +51,7 @@ export async function startMediaWorker(env: WorkerEnv, redis: Redis, prisma: Pri
         const expired = await cleanupExpiredIntents(deps);
         const stuck = await cleanupStuckProcessing(deps);
         const receipts = await cleanupExpiredReceipts({ prisma, storage: deps.storage, logger });
-        const orphans = await sweepOrphanReceipts({ prisma, storage: deps.storage, logger, startAfter: orphanCursor });
+        const orphans = await sweepOrphanReceipts({ prisma, storage: deps.storage, logger, report: (error, tags) => workerErrorReporter.report(error, tags), startAfter: orphanCursor });
         orphanCursor = orphans.next;
         return { expired, stuck, receipts, orphans };
       }

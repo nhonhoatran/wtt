@@ -27,6 +27,9 @@ export interface S3StorageConfig {
   forcePathStyle: boolean;
 }
 
+const REQUEST_TIMEOUT_MS = 30_000;
+const CONNECT_TIMEOUT_MS = 5_000;
+
 async function collect(source: Readable, maxBytes: number | undefined): Promise<Buffer> {
   const chunks: Buffer[] = [];
   const sink = new Writable({
@@ -49,6 +52,8 @@ export class S3ObjectStorage implements ObjectStorage {
       endpoint: config.endpoint,
       region: config.region,
       forcePathStyle: config.forcePathStyle,
+      // A hung request must not hold a socket (and the upload stream) until the OS gives up.
+      requestHandler: { requestTimeout: REQUEST_TIMEOUT_MS, connectionTimeout: CONNECT_TIMEOUT_MS },
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     });
   }
@@ -98,7 +103,8 @@ export class S3ObjectStorage implements ObjectStorage {
     while (found.length < cap) {
       const page = await this.client.send(new ListObjectsV2Command({ Bucket, Prefix: prefix, StartAfter: cursor, MaxKeys: Math.min(1000, cap - found.length) }));
       for (const item of page.Contents ?? []) {
-        if (item.Key?.startsWith(prefix)) found.push({ key: item.Key, size: item.Size ?? 0, lastModified: item.LastModified ?? new Date(0) });
+        // No modified time: never report it, so no age rule can ever treat it as old.
+        if (item.Key?.startsWith(prefix) && item.LastModified) found.push({ key: item.Key, size: item.Size ?? 0, lastModified: item.LastModified });
       }
       if (!page.IsTruncated || !page.Contents?.length) break;
       cursor = page.Contents[page.Contents.length - 1]!.Key;

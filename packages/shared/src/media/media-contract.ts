@@ -32,9 +32,9 @@ export interface MediaVariant {
 
 export const INCOMING_PREFIX = 'incoming/';
 export const PUBLIC_PREFIX = 'public/';
-/** Payment receipts: never served publicly; the S3 driver keeps this prefix in the private bucket together with incoming/. Other private/ keys (imports) stay in the main bucket. */
 /** Uploaded import workbooks. They stay in the main bucket unless the S3 driver is told to keep them private (S3_IMPORTS_PRIVATE). */
 export const IMPORT_FILE_PREFIX = 'private/imports/';
+/** Payment receipts: never served publicly; the S3 driver always keeps this prefix in the private bucket together with incoming/ (imports only when S3_IMPORTS_PRIVATE is on). */
 export const PAYMENT_RECEIPT_PREFIX = 'private/payment-receipts/';
 
 export const incomingKeyFor = (purpose: MediaPurpose, uuid: string): string => `${INCOMING_PREFIX}${purpose}/${uuid}`;

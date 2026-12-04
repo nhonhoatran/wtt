@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { ObjectStorage } from './object-storage.js';
 
 type Source = Pick<ObjectStorage, 'list' | 'get' | 'stat' | 'delete'>;
@@ -75,4 +75,22 @@ export async function moveObjects(options: MoveObjectsOptions): Promise<MoveObje
     if (page.length < pageSize) break;
   }
   return result;
+}
+
+/**
+ * Proves two storages are really different places before anything is deleted: a canary written through `writer` must not be
+ * readable through `other`. Guards against a stale build or a config mix-up that points both at one bucket. The canary is always removed.
+ */
+export async function assertStoresAreDistinct(
+  writer: Pick<ObjectStorage, 'put' | 'delete'>,
+  other: Pick<ObjectStorage, 'stat'>,
+  prefix: string,
+): Promise<void> {
+  const key = `${prefix}.move-canary-${randomUUID()}`;
+  await writer.put(key, Buffer.from('canary'));
+  try {
+    if ((await other.stat(key)) !== null) throw new Error('source and destination resolve to the same storage: refusing to remove anything');
+  } finally {
+    await writer.delete(key);
+  }
 }

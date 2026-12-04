@@ -16,6 +16,13 @@ function fail(message) {
 }
 
 const flags = new Set(process.argv.slice(2));
+// Same strictness as the API's env schema: only the words true and false.
+function envBoolean(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  if (raw !== 'true' && raw !== 'false') fail(`${name} must be true or false`);
+  return raw === 'true';
+}
 const known = new Set(['--apply', '--remove-source', '--rollback']);
 for (const flag of flags) if (!known.has(flag)) fail(`unknown flag ${flag} (use --apply, --remove-source, --rollback)`);
 if (flags.has('--remove-source') && !flags.has('--apply')) fail('--remove-source needs --apply');
@@ -27,23 +34,31 @@ if (env.S3_INCOMING_BUCKET === env.S3_BUCKET) fail('S3_INCOMING_BUCKET must diff
 
 const base = {
   endpoint: env.S3_ENDPOINT, region: env.S3_REGION, accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-  bucket: env.S3_BUCKET, incomingBucket: env.S3_INCOMING_BUCKET, forcePathStyle: env.S3_FORCE_PATH_STYLE !== 'false',
+  bucket: env.S3_BUCKET, incomingBucket: env.S3_INCOMING_BUCKET, forcePathStyle: envBoolean('S3_FORCE_PATH_STYLE', true),
 };
 const mainBucket = new shared.S3ObjectStorage({ ...base, importsPrivate: false });
 const privateBucket = new shared.S3ObjectStorage({ ...base, importsPrivate: true });
 const rollback = flags.has('--rollback');
+const importsPrivate = envBoolean('S3_IMPORTS_PRIVATE', false);
+// Deleting the old copies is only safe once the running API and worker read from where the files are now.
+if (flags.has('--remove-source') && !rollback && !importsPrivate) fail('--remove-source needs S3_IMPORTS_PRIVATE=true (set it, restart api and worker, then remove the old copies)');
+if (flags.has('--remove-source') && rollback && importsPrivate) fail('--rollback --remove-source needs S3_IMPORTS_PRIVATE=false (set it, restart api and worker, then remove the private copies)');
 
-/** Anonymous HEAD: 401/403/404 means not public; anything 2xx means anyone can read the object. */
+/**
+ * Anonymous HEAD of an object that was just verified to exist: only 401/403 proves the bucket refuses anonymous reads. A 404 means the
+ * check URL is wrong (addressing style, custom domain), so it aborts like any other answer. Public access through a CDN or custom domain is not visible here.
+ */
 async function verifyPrivate(key) {
   const endpoint = new URL(base.endpoint);
   const url = base.forcePathStyle
     ? `${base.endpoint.replace(/\/$/, '')}/${env.S3_INCOMING_BUCKET}/${key}`
     : `${endpoint.protocol}//${env.S3_INCOMING_BUCKET}.${endpoint.host}/${key}`;
   const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(10_000) });
-  if (response.ok) throw new Error(`destination answers ${response.status} to an anonymous read: the bucket is not private`);
+  if (response.status !== 401 && response.status !== 403) throw new Error(`anonymous read of the destination answered ${response.status}, expected 401 or 403: the bucket may be public or the check URL is wrong`);
 }
 
 try {
+  if (flags.has('--remove-source')) await shared.assertStoresAreDistinct(privateBucket, mainBucket, IMPORT_FILE_PREFIX);
   const result = await shared.moveObjects({
     source: rollback ? privateBucket : mainBucket,
     destination: rollback ? mainBucket : privateBucket,

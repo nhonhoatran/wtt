@@ -206,7 +206,7 @@ Quy tắc:
 | `UPLOAD_LOCAL_DIR` | api, worker | không | Chỉ khi `STORAGE_DRIVER=local`. Mặc định `apps/api/uploads`, tính từ thư mục chứa `pnpm-workspace.yaml`. Không dùng trong compose |
 | `S3_ENDPOINT` | api, worker | có khi `STORAGE_DRIVER=s3` | URL S3 API. Compose để trống mặc định; code báo lỗi lúc boot nếu thiếu |
 | `S3_REGION` | api, worker | có khi `STORAGE_DRIVER=s3` | |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | api, worker | có khi `STORAGE_DRIVER=s3` | Service account chỉ có quyền trên bucket mục tiêu (và trên `S3_INCOMING_BUCKET` nếu khai) |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | api, worker | có khi `STORAGE_DRIVER=s3` | Service account chỉ có quyền trên bucket mục tiêu (và trên `S3_INCOMING_BUCKET` nếu khai). Trên `S3_INCOMING_BUCKET` cần cả `s3:ListBucket`: quét biên lai mồ côi dùng nó, thiếu thì worker ghi cảnh báo mỗi lần chạy |
 | `S3_BUCKET` | api, worker | có khi `STORAGE_DRIVER=s3` | Bucket chứa ảnh đã xử lý (`public/`) |
 | `S3_INCOMING_BUCKET` | api, worker | có trước sự kiện có lệ phí đầu tiên | Bucket **riêng tư**, khác `S3_BUCKET`, cho cả api và worker. Chứa `incoming/` và biên lai `private/payment-receipts/`. Trống: `incoming/` nằm chung `S3_BUCKET` và biên lai bị từ chối (fail closed). Xem [Bucket công khai](#bucket-công-khai) |
 | `S3_IMPORTS_PRIVATE` | api, worker | không | Mặc định `false`. `true`: file import (`private/imports/`) nằm ở `S3_INCOMING_BUCKET` thay vì `S3_BUCKET`. Chỉ bật sau khi chạy [runbook chuyển file import](#chuyển-file-import-sang-bucket-riêng). Bật mà thiếu `S3_INCOMING_BUCKET` (hoặc trùng `S3_BUCKET`) thì api và worker không khởi động |
@@ -305,29 +305,19 @@ Biên lai thanh toán (`private/payment-receipts/`) luôn nằm ở `S3_INCOMING
 
 ### Chuyển file import sang bucket riêng
 
-Chỉ cần khi `STORAGE_DRIVER=s3`, `S3_BUCKET` cho đọc công khai và `S3_INCOMING_BUCKET` đã có. Khóa không đổi (`private/imports/<id>.xlsx`); bucket suy ra từ cấu hình, nên "con trỏ" là cờ `S3_IMPORTS_PRIVATE`, không có cột DB nào cần sửa. Bật cờ khi file chưa chuyển thì job đang chờ báo `FILE_DELETED` (người dùng tải lại): vì vậy phải làm theo thứ tự dưới đây.
+Chỉ cần khi `STORAGE_DRIVER=s3`, `S3_BUCKET` cho đọc công khai và `S3_INCOMING_BUCKET` đã có. Khóa không đổi (`private/imports/<id>.xlsx`); bucket suy ra từ cấu hình, nên "con trỏ" là cờ `S3_IMPORTS_PRIVATE`, không có cột DB nào cần sửa.
 
-Công cụ: `node scripts/move-private-imports.mjs` (cần build `packages/shared`, cùng biến `S3_*` với api). Mặc định chỉ liệt kê. `--apply` sao chép và kiểm. `--remove-source` (kèm `--apply`) xóa khóa cũ chỉ sau khi bản sao khớp kích thước và SHA-256 và bucket đích không đọc được ẩn danh. `--rollback` đảo chiều. Lỗi từng file được ghi và lệnh thoát mã 2; chạy lại là tiếp tục, vì trạng thái nằm ở hai bucket.
+Công cụ: `node scripts/move-private-imports.mjs` (cần build `packages/shared`, cùng biến `S3_*` với api, và `S3_IMPORTS_PRIVATE` đúng giá trị hiện hành của api). Mặc định chỉ liệt kê. `--apply` sao chép và kiểm kích thước và SHA-256. `--remove-source` (kèm `--apply`) xóa khóa cũ sau khi bản sao khớp và bucket đích từ chối đọc ẩn danh (chỉ 401 hoặc 403 được chấp nhận; 404 hoặc mã khác là dừng). Trước khi xóa, công cụ ghi một file canary qua bucket riêng và dừng nếu bucket chính đọc được nó (hai bên thực chất là một). `--rollback` đảo chiều. Công cụ **từ chối** `--remove-source` xuôi chiều khi `S3_IMPORTS_PRIVATE` chưa là `true`, và `--rollback --remove-source` khi nó chưa là `false`. Lỗi từng file được ghi và lệnh thoát mã 2; chạy lại là tiếp tục, vì trạng thái nằm ở hai bucket.
 
-1. **Chuẩn bị (không ảnh hưởng người dùng).** Xác nhận `S3_INCOMING_BUCKET` riêng tư (không policy public-read) và service account có quyền đọc, ghi, xóa, liệt kê trên cả hai bucket. Chạy dry-run và ghi lại số file:
-   `node scripts/move-private-imports.mjs`
+1. **Chuẩn bị (không ảnh hưởng người dùng).** Xác nhận `S3_INCOMING_BUCKET` riêng tư (không policy public-read) và service account có `s3:GetObject`, `PutObject`, `DeleteObject` và **`s3:ListBucket`** trên cả hai bucket. Kiểm tra bucket chính có bật **versioning** không: nếu có, xóa khóa chỉ thêm delete marker và các phiên bản cũ vẫn có thể đọc công khai, nên phải xóa phiên bản non-current (lifecycle hoặc xóa tay) sau bước 6. Kiểm tra CDN hoặc domain tùy chỉnh phía trước bucket: kiểm tra ẩn danh của công cụ không thấy được đường đó, hãy thử tay. Chạy dry-run và ghi lại số file: `node scripts/move-private-imports.mjs`
 2. **Sao chép trước (vẫn chạy bình thường).** `node scripts/move-private-imports.mjs --apply`. Khóa cũ còn nguyên. Kiểm `failed: 0`.
-3. **Drain.** Báo admin ngừng tải import. Chờ không còn job `AWAITING_UPLOAD`, `VALIDATING`, `COMMITTING` (trang Import, hoặc đếm trong bảng `ImportJob`). Job `VALIDATED` chưa chốt vẫn dùng được vì file đã được sao chép.
-4. **Chuyển nốt.** Chạy lại `--apply --remove-source` để sao chép phần mới và xóa bản cũ sau khi kiểm. Dry-run lần nữa phải báo `found: 0` (không còn gì ở bucket chính).
-5. **Bật cờ.** Đặt `S3_IMPORTS_PRIVATE=true` cho api và worker, khởi động lại cả hai. Kiểm: tải một file import thử, xác thực, rồi xóa; khóa nằm trong `S3_INCOMING_BUCKET` và URL ẩn danh trả 403 hoặc 404.
-6. **Rollback.** Đặt lại `S3_IMPORTS_PRIVATE=false`, khởi động lại, rồi `node scripts/move-private-imports.mjs --rollback --apply --remove-source` (cùng cách kiểm, đảo chiều). Chưa xóa gì ở bước 2 nên nếu dừng trước bước 4 thì chỉ cần không bật cờ.
+3. **Drain.** Báo admin ngừng tải import. Chờ không còn job `AWAITING_UPLOAD`, `VALIDATING`, `COMMITTING` (trang Import, hoặc đếm trong bảng `ImportJob`).
+4. **Sao chép lần nữa.** `--apply` (vẫn chưa xóa gì) để lấy các file mới tới sau bước 2.
+5. **Bật cờ.** Đặt `S3_IMPORTS_PRIVATE=true` cho api và worker, khởi động lại **cả hai cùng lúc**. Cho tới lúc này api và worker còn đọc ở bucket chính nên mọi job (kể cả `VALIDATED`) vẫn dùng được; từ đây chúng đọc ở bucket riêng, nơi bản sao đã có đủ. Kiểm: tải một file import thử, xác thực, rồi xóa; khóa nằm trong `S3_INCOMING_BUCKET` và URL ẩn danh trả 403.
+6. **Xóa bản cũ.** Với `S3_IMPORTS_PRIVATE=true` trong môi trường chạy công cụ: `--apply --remove-source`, rồi dry-run: phải báo `found: 0` ở bucket chính. Nếu không, chạy lại (file tới trong lúc khởi động lại). Xử lý versioning như ở bước 1.
+7. **Rollback (đối xứng).** `--rollback --apply` (chép về bucket chính, chưa xóa gì), rồi đặt `S3_IMPORTS_PRIVATE=false` và khởi động lại api và worker, rồi `--rollback --apply --remove-source` (chạy với `S3_IMPORTS_PRIVATE=false`). Dừng trước bước 6 thì chỉ cần đặt lại cờ `false`; bản cũ còn nguyên.
 
-Hạn chế: chưa thử với S3 thật (đã diễn tập trên storage local bằng `moveObjects`, xem test `move-objects.test.ts`). Chạy trên staging trước. Không xóa bucket cũ hay đổi policy khi chưa xong bước 4.
-
-Bucket chỉ cho đọc công khai prefix `public/` thì không cần biến này.
-
-Biến có trong code nhưng **không có trong compose và `.env.example`**:
-
-| Biến | Đọc ở | Mặc định | Vấn đề |
-|---|---|---|---|
-| `SHADOW_DATABASE_URL` | `packages/db/prisma.config.ts` | — | Chỉ cho `migrate dev` trên server dev dùng chung (phase 01 bước 15). Chưa có trong `.env.example` |
-
-`PAGINATION_DEFAULT_PAGE_SIZE` đã bỏ khỏi code (2026-11-12). Page size mặc định nằm ở `/settings` (`list.defaultPageSize`). Hai biến trần còn lại đã có trong compose và `.env.example`.
+Hạn chế: chưa thử với S3 thật (đã diễn tập trên storage local bằng `moveObjects`, xem `move-objects.test.ts`). Chạy trên staging trước. Không xóa bucket cũ hay đổi policy khi chưa xong bước 6. Khi bật cờ, `cleanupImportFiles` chỉ xóa ở bucket riêng: file còn sót ở bucket chính không bao giờ bị dọn, vì vậy bước 6 phải sạch.
 
 ### Giới hạn upload ảnh
 
