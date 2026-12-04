@@ -2,21 +2,19 @@ import { Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { planSponsorOrder, type reorderSponsorsBody } from './sponsor-order.js';
 
 @Injectable()
 export class SponsorOrderService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
-    private readonly revalidation: RevalidationEnqueueService,
   ) {}
 
-  async reorder(input: z.infer<typeof reorderSponsorsBody>) {
-    const changedIds = await this.prisma.$transaction(async (tx) => {
+  reorder(input: z.infer<typeof reorderSponsorsBody>) {
+    return this.committed.run(async (tx) => {
       const scopeId = input.eventId ?? 'site-wide';
       const lock = `cms-sponsor-order:${scopeId}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lock}))`;
@@ -36,9 +34,8 @@ export class SponsorOrderService {
         before: { eventId: input.eventId, orders: changes.map(({ id, beforeOrder }) => ({ id, order: beforeOrder })) },
         after: { eventId: input.eventId, orders: changes.map(({ id, order }) => ({ id, order })) },
       }, tx);
-      return changes.map(({ id }) => id);
+      // An order that changes nothing has nothing to refresh.
+      return { data: { changedIds: changes.map(({ id }) => id) }, ...(changes.length > 0 && { tags: () => CACHE_TAGS['content.write']() }) };
     });
-    const warnings = changedIds.length ? await this.revalidation.enqueue(() => CACHE_TAGS['content.write']()) : [];
-    return { data: { changedIds }, ...(warnings.length > 0 && { warnings }) };
   }
 }

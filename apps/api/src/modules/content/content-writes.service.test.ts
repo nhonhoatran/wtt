@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Prisma } from '@kamito/db';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
+import type { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import type { AuditService } from '../../common/audit/audit.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
@@ -26,10 +28,9 @@ function kit(row: Record<string, unknown> = { id: 'content-id', status: 'DRAFT' 
     scheduleArticle: vi.fn().mockImplementation(async () => { events.push('schedule'); return []; }),
     cancelArticleSchedule: vi.fn().mockImplementation(async () => { events.push('cancel'); return []; }),
   };
-  const service = new ContentWritesService(
-    prisma as unknown as PrismaService, audit as unknown as AuditService,
-    revalidation as unknown as RevalidationEnqueueService, publishing as unknown as PublishingEnqueueService,
-  );
+  const ranking = { enqueueRecompute: vi.fn().mockResolvedValue([]) };
+  const committed = new CommittedWriteRunner(prisma as unknown as PrismaService, revalidation as unknown as RevalidationEnqueueService, ranking as unknown as RankingEnqueueService);
+  const service = new ContentWritesService(committed, audit as unknown as AuditService, publishing as unknown as PublishingEnqueueService);
   return { service, tx, prisma, audit, revalidation, publishing, events };
 }
 
@@ -47,7 +48,7 @@ describe('ContentWritesService', () => {
       action: 'article.create', entity: 'Article', entityId: 'content-id',
       after: { id: 'content-id', status: 'SCHEDULED', slug: 'news', publishAt: publishAt.toISOString(), eventIds: [] },
     }), k.tx);
-    expect(k.events).toEqual(['begin', 'audit', 'commit', 'schedule', 'refresh']);
+    expect(k.events).toEqual(['begin', 'audit', 'commit', 'refresh', 'schedule']);
     expect(result.warnings).toEqual([ARTICLE_PUBLISHING_DELAYED, PUBLIC_REFRESH_DELAYED]);
   });
 

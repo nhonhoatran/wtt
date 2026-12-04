@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Prisma } from '@kamito/db';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
+import type { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import type { AuditService } from '../../common/audit/audit.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
@@ -21,7 +23,9 @@ function kit(rows = [{ id: 'a', order: 0 }, { id: 'b', order: 0 }, { id: 'c', or
   }) };
   const audit = { record: vi.fn().mockImplementation(async () => { events.push('audit'); }) };
   const revalidation = { enqueue: vi.fn().mockImplementation(async () => { events.push('refresh'); return ['PUBLIC_REFRESH_DELAYED']; }) };
-  const service = new SponsorOrderService(prisma as unknown as PrismaService, audit as unknown as AuditService, revalidation as unknown as RevalidationEnqueueService);
+  const ranking = { enqueueRecompute: vi.fn().mockResolvedValue([]) };
+  const committed = new CommittedWriteRunner(prisma as unknown as PrismaService, revalidation as unknown as RevalidationEnqueueService, ranking as unknown as RankingEnqueueService);
+  const service = new SponsorOrderService(committed, audit as unknown as AuditService);
   return { service, tx, audit, revalidation, events };
 }
 

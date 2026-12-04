@@ -9,11 +9,11 @@ import { API_GLOBAL_PREFIX } from '../../bootstrap-app.js';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadEventSlugs } from '../revalidation/catalog-tag-context.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { OBJECT_STORAGE } from '../storage/object-storage.provider.js';
 import { type CreateIntentBody, mediaPublicBaseUrl, toMediaView, type UpdateMediaBody } from './media-dtos.js';
@@ -29,7 +29,7 @@ export class MediaService {
     private readonly queue: MediaQueue,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(API_ENV) private readonly env: ApiEnv,
-    private readonly revalidation: RevalidationEnqueueService,
+    private readonly committed: CommittedWriteRunner,
   ) {}
 
   private async maxBytes(): Promise<number> {
@@ -101,19 +101,28 @@ export class MediaService {
     if (!(await this.storage.stat(asset.incomingKey))) {
       throw new ConflictException({ code: 'UPLOAD_MISSING', message: 'Chưa nhận được nội dung ảnh' });
     }
-    const moved = await this.prisma.mediaAsset.updateMany({
-      where: { id, status: MediaStatus.AWAITING_UPLOAD },
-      data: { status: MediaStatus.PROCESSING },
+    // The status move and its audit row commit together; only then is the job queued.
+    const moved = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.mediaAsset.updateMany({ where: { id, status: MediaStatus.AWAITING_UPLOAD }, data: { status: MediaStatus.PROCESSING } });
+      if (result.count > 0) await this.audit.record({ action: 'media.complete', entity: 'MediaAsset', entityId: id, actorUserId: actorId }, tx);
+      return result;
     });
     if (moved.count === 0) throw new ConflictException({ code: 'NOT_AWAITING_UPLOAD', message: 'Ảnh đã được xử lý' });
     try {
       await this.queue.enqueueProcessing(id);
     } catch {
-      await this.prisma.mediaAsset.updateMany({ where: { id, status: MediaStatus.PROCESSING }, data: { status: MediaStatus.AWAITING_UPLOAD } });
+      await this.revertCompletion(actorId, id);
       throw new ServiceUnavailableException({ code: 'QUEUE_UNAVAILABLE', message: 'Hàng đợi xử lý ảnh chưa sẵn sàng, thử lại sau' });
     }
-    await this.audit.record({ action: 'media.complete', entity: 'MediaAsset', entityId: id, actorUserId: actorId });
     return toMediaView({ ...asset, status: MediaStatus.PROCESSING }, this.publicBaseUrl());
+  }
+
+  /** Puts the asset back to AWAITING_UPLOAD (only while this request's PROCESSING state stands) and records why the earlier media.complete audit no longer holds. */
+  private async revertCompletion(actorId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const reverted = await tx.mediaAsset.updateMany({ where: { id, status: MediaStatus.PROCESSING }, data: { status: MediaStatus.AWAITING_UPLOAD } });
+      if (reverted.count > 0) await this.audit.record({ action: 'media.complete.revert', entity: 'MediaAsset', entityId: id, actorUserId: actorId, reason: 'QUEUE_UNAVAILABLE' }, tx);
+    });
   }
 
   async get(id: string) {
@@ -122,10 +131,11 @@ export class MediaService {
     return toMediaView(asset, this.publicBaseUrl());
   }
 
-  async update(actorId: string, id: string, body: UpdateMediaBody) {
-    const before = await this.prisma.mediaAsset.findUnique({ where: { id } });
-    if (!before) throw new NotFoundException();
-    const asset = await this.prisma.$transaction(async (tx) => {
+  update(actorId: string, id: string, body: UpdateMediaBody) {
+    // Alt text appears in event banners and public player portraits; the view is built in the transaction, tags after commit.
+    return this.committed.run(async (tx) => {
+      const before = await tx.mediaAsset.findUnique({ where: { id } });
+      if (!before) throw new NotFoundException();
       const updated = await tx.mediaAsset.update({ where: { id }, data: body });
       await this.audit.record(
         {
@@ -138,10 +148,10 @@ export class MediaService {
         },
         tx,
       );
-      return updated;
+      return {
+        data: toMediaView(updated, this.publicBaseUrl()),
+        tags: async () => CACHE_TAGS['media.update']({ eventSlugs: await loadEventSlugs(this.prisma, { bannerMediaId: id }) }),
+      };
     });
-    // Alt text appears in event banners and public player portraits.
-    const warnings = await this.revalidation.enqueue(async () => CACHE_TAGS['media.update']({ eventSlugs: await loadEventSlugs(this.prisma, { bannerMediaId: id }) }));
-    return { data: toMediaView(asset, this.publicBaseUrl()), ...(warnings.length > 0 && { warnings }) };
   }
 }

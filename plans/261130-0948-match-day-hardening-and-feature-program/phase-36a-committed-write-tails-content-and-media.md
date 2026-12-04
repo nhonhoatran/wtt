@@ -1,6 +1,6 @@
 # Phase 36a — Committed-write tails: content and media (Group AC)
 
-**Status: pending** · **Schema migration: no** · **Depends on:** committed-write runner from phase 07.
+**Status: completed (branch w8/p36a, awaiting landing)** · **Schema migration: no** · **Depends on:** committed-write runner from phase 07.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-36a-committed-write-tails-content-and-media.md`
 
@@ -36,3 +36,12 @@ Move only the reviewed post-commit work for content/media into the established r
 ## Exit criteria
 
 All migrated writes preserve response contracts, successful commits no longer fail due solely to post-commit work, and focused failure-injection tests pass.
+
+## Implementation notes
+
+- **Content** (`content-writes.service.ts`): every write goes through `CommittedWriteRunner`; the row, audit and response view commit in one transaction, `content.write` tags queue after commit. Contact status keeps no tags (route is `none`). Article schedule/cancel stays a separate never-throwing tail whose warnings are merged ahead of the runner's.
+- **Sponsor reorder** (`content/sponsor-order.service.ts`, not `sponsors/`): runner; no tags when the order is unchanged.
+- **Media update**: pre-image read moved into the transaction; view built there; `media.update` tags (with the banner event-slug read) run after commit as a runner tail.
+- **Media complete**: status move and `media.complete` audit now commit together (the audit was after the enqueue and could 500 a queued job). The queue enqueue stays a fail-hard step, not a fail-soft tail: failure reverts to AWAITING_UPLOAD in a transaction that records `media.complete.revert`, then 503 `QUEUE_UNAVAILABLE`. A repeat complete keeps its 409 `NOT_AWAITING_UPLOAD`.
+- **Import validate/revalidate/commit**: `imports.service.ts` untouched; tests added for revalidate and commit outage (validate was covered by `queue-producers-redis-down-revert`).
+- **Tests**: `test/content-committed-tails.e2e-spec.ts`, `test/media-import-committed-tails.e2e-spec.ts`; unit kits now build a real runner over the mocked prisma.
