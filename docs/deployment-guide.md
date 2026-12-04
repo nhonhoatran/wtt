@@ -426,6 +426,14 @@ Số liệu production còn mở (pooler, `max_connections`, số replica API) g
 - Migration W5 `20261202150000_add_knockout_formats` (một migration, chỉ thêm, ngoài giờ thi đấu): cột, enum và CHECK của thể thức đi tiếp 1–4 và trận tranh hạng Ba. Kiểm trước và rollback SQL: [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02). Chỉ rollback code khi chưa có nội dung nào bật công tắc 3P.
 - Proxy phía trước API: route `PUT …/registrations/:id/receipt` nhận body tối đa 1 MiB (1 048 576 byte). Mọi lớp proxy phải cho phép tối thiểu mức này cho route đó. Repo không có cấu hình proxy cho `/api/v1/public/`, nên giá trị thật nằm ở Traefik của Dokploy và chưa kiểm trên staging.
 
+### Kiểm tra lệch BXH bảng (W8)
+
+Từ W8, tỷ lệ 0/0 ở các tiêu chí phá hòa và xếp hạng suất tốt nhất tính bằng 0 (xem [draws-and-groups](./draws-and-groups.md)). BXH lưu sẵn không tự đổi, nên bảng đã đấu xong nhưng chưa xếp vào nhánh chính có thể lệch sau khi deploy. Làm trước deploy W8, chỉ đọc, không ghi:
+
+1. Build gói và api: `pnpm --filter @kamito/competition-engine build && pnpm --filter @kamito/db build && pnpm --filter @kamito/api build`.
+2. `MIGRATE_CONFIRM_TARGET=<host:port/db> DATABASE_URL=... node scripts/check-group-standings-drift.mjs`. Script in target (ẩn mật khẩu), từ chối chạy nếu target chưa xác nhận.
+3. Kết quả chia hai nhóm: bảng đã xếp vào nhánh chính (chỉ báo; muốn đổi phải mở lại có kiểm soát) và bảng chưa xếp (ban tổ chức quyết định, nếu cần thì gọi `POST /admin/groups/:id/recompute` có ghi audit). Mã thoát 0 là không lệch, 1 là có lệch.
+
 ### Migration W6 (2026-12-02)
 
 Một migration `20261203090000_add_match_officials`: hai giá trị enum `UMPIRE` và `CHIEF_REFEREE`, cột trọng tài trên bàn buổi và trận, cột tên tổng trọng tài của giải. Chạy ngoài giờ thi đấu, đặt `lock_timeout` cho phiên chạy, migration trước api và worker. Tạo tài khoản trọng tài trong 24 giờ sau khi cấp mật khẩu tạm. Bước 0 và rollback đầy đủ: [architecture-data-and-media](./architecture-data-and-media.md#migration-w6-2026-12-02).

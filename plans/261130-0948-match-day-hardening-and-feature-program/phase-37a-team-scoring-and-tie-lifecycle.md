@@ -43,3 +43,11 @@ Scoring policy and edge-case behavior are documented, tests prove the chosen sem
 - Evidence: seeded team rule is AWARD_REMAINING_TO_WINNER with rubber criteria, but not default; a team group sub-event without an explicit rule resolves the default individual rule (no rubber ratio). Recorded as a known gap, not changed.
 - Reopen null score, stored official rubbers past a new decision point (3-2 to 4-1), withdrawal-walkover stored null totals vs derived standings, re-confirm without reason: all pinned as v1 in team-tie-scoring-policy.e2e-spec.ts. No un-start/started-slot change.
 - Not done: results-strip freshness on start/save-progress (no data/tag policy selected).
+
+## Fix round (lead follow-up, review I1-I4, M1-M4)
+
+- **Decision:** 0/0 = 0 for individual and team events, and for best-placed game/point ratios - lead-chosen 2026-12-04 under the owner's --auto instruction, owner may veto. Implemented as `compareContestedRatio` (ratio-compare.ts); `compareRatio` unchanged. This reverses the earlier "best-placed unchanged" note.
+- Golden fixtures (individual A/B/C cycle, both scoring modes; team COUNT_PLAYED_ONLY tie-walkover cycle): COUNT_PLAYED_ONLY changes the order and qualification (A out, C in); AWARD_REMAINING_TO_WINNER is unchanged. Red against the old resolver.
+- Drift dry run: scripts/check-group-standings-drift.mjs (read-only, target-guarded), runbook in docs/deployment-guide.md. Run on the p37a _test DB: 0 groups (specs clean up), exit 0.
+- Known gap now also records the unfinished-loss difference (default rule 1, team rule 0) and goes through POST /sub-events.
+- Spec lifecycle tests use a fresh group each.

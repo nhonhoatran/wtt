@@ -1,4 +1,4 @@
-import { compareRatio, type Ratio } from './ratio-compare.js';
+import { compareContestedRatio, compareRatio, type Ratio } from './ratio-compare.js';
 import { createRng } from './seeded-random.js';
 
 /** Stored standing totals of one entry (no match reload needed). */
@@ -66,12 +66,12 @@ const perMatch = (num: number, played: number): Ratio => (played === 0 ? { num: 
 
 type Comparator = (a: BestPlacedTotals, b: BestPlacedTotals) => number;
 
-const GAME_RATIO: Comparator = (a, b) => compareRatio({ num: a.gamesFor, den: a.gamesAgainst }, { num: b.gamesFor, den: b.gamesAgainst });
-const POINT_RATIO: Comparator = (a, b) => compareRatio({ num: a.pointsFor, den: a.pointsAgainst }, { num: b.pointsFor, den: b.pointsAgainst });
+const GAME_RATIO: Comparator = (a, b) => compareContestedRatio({ num: a.gamesFor, den: a.gamesAgainst }, { num: b.gamesFor, den: b.gamesAgainst });
+const POINT_RATIO: Comparator = (a, b) => compareContestedRatio({ num: a.pointsFor, den: a.pointsAgainst }, { num: b.pointsFor, den: b.pointsAgainst });
 const GAMES_WON: Comparator = (a, b) => compareRatio(perMatch(a.gamesFor, a.played), perMatch(b.gamesFor, b.played));
 const MATCH_POINTS: Comparator = (a, b) => compareRatio(perMatch(a.matchPoints, a.played), perMatch(b.matchPoints, b.played));
 
-/** A candidate with no match played ranks after everyone who played (0/0 ratios must never win). */
+/** A candidate with no match played ranks after everyone who played (0/0 ratios must never win; the game and point ratios use compareContestedRatio for the same reason). */
 const PLAYED_FIRST: Comparator = (a, b) => Number(a.played > 0) - Number(b.played > 0);
 
 /**

@@ -74,3 +74,42 @@ describe('team group standings (ITTF order)', () => {
     expect(rows.map((r) => [r.entryId, r.rubbersFor, r.rubbersAgainst, r.gamesFor])).toEqual([['A', 0, 0, 3], ['B', 0, 0, 0]]);
   });
 });
+
+describe('team tie walkovers under COUNT_PLAYED_ONLY (0/0 = 0, lead-chosen 2026-12-04, owner may veto)', () => {
+  const walkover = (winner: string, loser: string): GroupMatchInput => ({
+    side1EntryId: winner,
+    side2EntryId: loser,
+    status: 'OFFICIAL',
+    resultType: 'WALKOVER',
+    winnerSide: 1,
+    games: [],
+    tie: { rubberCount: 5, rubbers: [] },
+  });
+  // A beat B and C beat A by walkover, B beat C 3-0; a walkover loss is worth 1, so all three have 3 points.
+  const cycle = [walkover('A', 'B'), walkover('C', 'A'), tie('B', 'C', 3, 0)];
+  const run = (mode: GroupScoringRuleInput['unfinishedMatchScoring']) =>
+    calculateGroupStandings({
+      entryIds: ['A', 'B', 'C'],
+      matches: cycle,
+      rule: { ...ittfTeamRule, pointsWalkoverLoss: 1, unfinishedMatchScoring: mode, awardedGamePoints: mode === 'AWARD_REMAINING_TO_WINNER' ? 11 : null },
+      format: bestOf5,
+      advancePerGroup: 2,
+    });
+
+  it('a zero-rubber walkover (0/0 between the teams) does not rank above a team that swept 3-0, nor above one that lost 0-3', () => {
+    const { rows } = run('COUNT_PLAYED_ONLY');
+    expect(rows.map((r) => [r.entryId, r.rank, r.qualified, r.rubbersFor, r.rubbersAgainst])).toEqual([
+      ['B', 1, true, 3, 0],
+      ['C', 2, true, 0, 3],
+      ['A', 3, false, 0, 0],
+    ]);
+  });
+
+  it('AWARD_REMAINING_TO_WINNER awards each walkover winner the majority of rubbers (no 0/0)', () => {
+    const { rows } = run('AWARD_REMAINING_TO_WINNER');
+    const byId = Object.fromEntries(rows.map((r) => [r.entryId, r]));
+    expect(byId.A).toMatchObject({ rubbersFor: 3, rubbersAgainst: 3 });
+    expect(byId.C).toMatchObject({ rubbersFor: 3, rubbersAgainst: 3 });
+    expect(byId.B).toMatchObject({ rubbersFor: 3, rubbersAgainst: 3 });
+  });
+});
