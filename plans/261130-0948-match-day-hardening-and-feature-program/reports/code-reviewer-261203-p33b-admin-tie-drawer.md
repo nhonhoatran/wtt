@@ -182,3 +182,8 @@ None.
 **Status:** DONE_WITH_CONCERNS
 **Summary:** P33b matches the 32b API contract, does not regress singles or doubles, and all tests are green (typecheck, lint, 241 unit, 8 tie and 42 regression browser tests). Five Important client fixes remain: the back-guard copy ("Lưu nháp" should be "Lưu", exact fix given), free-doubles rubbers can be opened with no pair, an empty "Lưu" locks slots for good, switching rubbers drops typed games, and the rubber abandon modal hides a version conflict.
 **Concerns/Blockers:** I1–I5 should be fixed before merge. The quick-mode flake is pre-existing (a test race) and is not caused by this phase.
+
+## Lead follow-up (2026-12-04)
+- I1-I5 and the listed minors were checked in the worktree diff and are present: tie-specific discard copy, doubles players required before rubber entry, "Lưu" disabled while not dirty, discard prompt when switching a dirty rubber, version conflict shown in the abandon modal with reload, duplicate line-up picks excluded, "Xem" hidden on an unstarted rubber, schedule refreshed after tie writes, `RUBBER_OUT_OF_ORDER` and `TIE_DECIDED` covered, reopened-but-decided hint, print-page spacing, and the quick-mode flake fix.
+- Open questions: I3 stays "score typed to start"; re-confirming an official rubber asks no reason (v1); a best-of-7 tie sheet is left for W8.
+- Final checks on the worktree: admin typecheck and lint clean; admin unit tests 243/243; browser specs (tie-score-entry x3, phone-score-entry x6, officials-assignment x2, knockout-formats, auto-schedule, score-drawer-hardening, results-refresh, umpire x2) 139/139, zero skipped; invisible-character scan clean; all touched files under 200 lines.

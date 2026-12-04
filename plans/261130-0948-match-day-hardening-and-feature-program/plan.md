@@ -182,7 +182,7 @@ Groups U → V → W, at most 3 at once (W). 30a runs alone: one additive migrat
 | 32b | [API: line-ups, rubbers, tie decision, standings, sheets](phase-32b-tie-lineups-rubbers-and-decision-api.md) | Z | completed (de2fd32) |
 | 33a | [Admin: kind, team format, team entries, roster](phase-33a-admin-team-kind-format-entries-and-roster.md) | Z | completed (e144604) |
 | 34b | [Public: team names, tie page, team page](phase-34b-public-team-names-tie-page-and-team-page.md) | Z | completed (14ca4e9) |
-| 33b | [Admin: tie drawer, rubbers, standings, sheets](phase-33b-admin-tie-drawer-rubbers-standings-and-sheets.md) | AA | pending |
+| 33b | [Admin: tie drawer, rubbers, standings, sheets](phase-33b-admin-tie-drawer-rubbers-standings-and-sheets.md) | AA | completed (b99dd4b) |
 
 Groups X → Y → Z → AA, at most 3 at once (Y, Z). 31a runs alone: one additive migration (TEAM enum values, `Team`/`TeamMember`/`TeamTieLineup`/`TeamRubber`, `Competitor.teamId`, `SubEvent.teamFormat`, standings rubbers) + presets, tie score, contracts, compile-through. A tie is an ordinary `Match` (rubbers won in `games1/games2`); rubbers are `TeamRubber` rows, so draws, schedule, umpires, reopen and brackets are reused. Outline 31–34 split by owner; numbering kept, W8 starts at 35. Defaults = the planner's recommended answers (Q1–Q8); each phase lists what changes under the alternatives. UI rules: [W7 checklist](ui-consistency-checklist-w7.md). Ownership: [matrix § W7](file-ownership-matrix.md#w7--team-events-groups-x--aa). Planner notes: [report](reports/planner-261203-w7-detailing.md).
 

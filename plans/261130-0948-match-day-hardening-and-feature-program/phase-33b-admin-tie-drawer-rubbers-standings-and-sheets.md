@@ -1,6 +1,6 @@
 # Phase 33b — Admin: tie drawer (line-ups, rubbers), team standings column, tie sheets (Group AA)
 
-**Status: pending** · **Schema migration: no**
+**Status: completed** (b99dd4b) · **Schema migration: no**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-33b-admin-tie-drawer-rubbers-standings-and-sheets.md`
 Blocked by: 32b (routes, `tie`, `isTie`), 33a (`ENTRY_NAME_TITLES`). Runs alone in AA. Run ui-consistency (implementing → verifying) against `ui-consistency-checklist-w7.md` (E), (F), (G), (H).
@@ -41,6 +41,14 @@ Priority P1. Effort ~2 d. The desk or the tie's umpire opens a tie from the resu
 3. `nextOnTable` tie rule; standings column; sheet component.
 4. Unit + browser tests; ui-consistency verifying (desktop + phone width).
 
+## Lead follow-up and verification
+- Fixed all five Important review findings: tie-specific discard copy; require selected doubles players before rubber entry; disable empty progress saves; confirm before switching a dirty rubber; show version conflicts inside the abandon modal and reload the tie.
+- Also handled review minors: exclude duplicate lineup picks, hide "Xem" for an unstarted inaccessible rubber, refresh the schedule after tie writes, cover `RUBBER_OUT_OF_ORDER` and `TIE_DECIDED`, show the reopened-but-decided hint, and focus/scroll to the rubber panel on phones.
+- Unsaved lineup picks are included in the leave guard, survive background refetches, and remain in the editor when switching rubber panels. A stale lineup write surfaces the version conflict; explicit reload takes the newest server lineup.
+- Whole-team abandon is labelled "Cả đội không đấu đủ…" to distinguish it from abandoning one rubber.
+- **Intentional spec deviation:** `onConfirmed` is called only after the whole tie becomes `OFFICIAL`; confirming a non-deciding rubber keeps the drawer on the tie and opens its next rubber. No `results-workspace.tsx` change is needed.
+- Verification after the fix round: admin typecheck and lint pass; admin unit tests **243/243**; focused tie and regression browser tests **71/71**, zero skipped. `git diff --check` passes; touched files remain below 200 lines. Browser tests use mocked API routes; no migration or database was run for P33b.
+
 ## Tests (F = must fail on HEAD)
 - **F** `tie-rubber-labels.test.mjs`: slot labels (A – X, Đôi), state → tag text incl. "Không thi đấu".
 - **F** `tie-score-entry.browser.mjs` (routes mocked, harness as `phone-score-entry-support.mjs`): tie opens `TieDrawerBody`, info alert before line-ups; save line-up sends `{side, slots, expectedVersion}`; "Nhập" on rubber 1 shows the games grid; "Chốt trận 1" sends `confirm:true`; deciding confirm shows "Đã chốt trận đồng đội 3–1" and rubber 5 "Không thi đấu" without button; `LINEUP_SLOT_LOCKED` message shown; UMPIRE without `canEnter` sees text only; phone width (390 px) usable; group card shows "Trận con"; sheet shows the rubber grid.
@@ -55,7 +63,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/tie-score-entry.browser
 Browser specs mock routes (no DB). A real-API run sources `PHASE_TEST_ENV`, prints the DB target and refuses non-`_test`.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] drawer switch + caption · [ ] line-up editor · [ ] rubbers table · [ ] score panel · [ ] next rubber · [ ] standings column · [ ] tie sheet · [ ] ui verifying
+- [x] F tests red on HEAD · [x] drawer switch + caption · [x] line-up editor · [x] rubbers table · [x] score panel · [x] next rubber · [x] standings column · [x] tie sheet · [x] ui verifying
 
 ## Success Criteria
 - A tie is scored end to end from the drawer on a phone; `match-drawer-body.tsx` untouched; no file over 200 lines.
