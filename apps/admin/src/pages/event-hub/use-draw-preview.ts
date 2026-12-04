@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
+import { seedWithoutOversizedGroupCount } from './draw-preview-fallback';
 import type { DrawKind, DrawPreview, DrawPreviewBody } from './draw-types';
 
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
@@ -31,7 +32,7 @@ export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupFiel
  */
 export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: DrawPreviewInitial) {
   // A redraw starts from the draft's own numbers, so an untouched commit reproduces it.
-  const [seed] = useState<DrawPreviewBody>(() => ({ kind, ...initial }));
+  const [seed, setSeed] = useState<DrawPreviewBody>(() => ({ kind, ...initial }));
   const [body, setBody] = useState<DrawPreviewBody | null>(null);
   const [debouncing, setDebouncing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -52,6 +53,11 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   });
 
   useEffect(() => () => clearTimeout(timer.current), []);
+  // The draft's group count no longer fits (group above the cap): reopen with default sizing so the form stays editable.
+  useEffect(() => {
+    const fallback = seedWithoutOversizedGroupCount(seed, defaults.error);
+    if (fallback) setSeed(fallback);
+  }, [seed, defaults.error]);
 
   const schedule = (next: DrawPreviewBody) => {
     setDebouncing(true);
@@ -66,9 +72,9 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   return {
     defaults: defaults.data,
     preview: live.data ?? defaults.data,
-    loading: defaults.isLoading,
+    loading: defaults.isLoading || seedWithoutOversizedGroupCount(seed, defaults.error) !== null,
     calculating: debouncing || live.isFetching,
-    error: failure ? (failure instanceof ApiError ? failure.message : 'Không tính được xem trước') : null,
+    error: failure && seedWithoutOversizedGroupCount(seed, failure) === null ? (failure instanceof ApiError ? failure.message : 'Không tính được xem trước') : null,
     body: body ?? seed,
     schedule,
     refetch: () => (body !== null ? live.refetch() : defaults.refetch()),

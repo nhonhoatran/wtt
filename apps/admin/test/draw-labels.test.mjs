@@ -81,3 +81,12 @@ test('group size bounds mirror the engine (3..20)', () => {
   assert.equal(MIN_GROUP_SIZE, 3);
   assert.equal(MAX_GROUP_SIZE, 20);
 });
+
+test('a redraw seed drops a group count that now makes a group above the cap', async () => {
+  const { seedWithoutOversizedGroupCount } = await import('../src/pages/event-hub/draw-preview-fallback.ts');
+  const seed = { kind: 'GROUP', groupCount: 2, advancePerGroup: 2 };
+  assert.deepEqual(seedWithoutOversizedGroupCount(seed, { code: 'GROUP_TOO_LARGE' }), { kind: 'GROUP', advancePerGroup: 2 });
+  assert.equal(seedWithoutOversizedGroupCount(seed, { code: 'ADVANCE_TOO_LARGE' }), null);
+  assert.equal(seedWithoutOversizedGroupCount({ kind: 'GROUP' }, { code: 'GROUP_TOO_LARGE' }), null);
+  assert.equal(seedWithoutOversizedGroupCount(seed, null), null);
+});

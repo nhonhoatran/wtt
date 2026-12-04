@@ -280,6 +280,7 @@ describe('draws and matches (real Postgres)', () => {
     const oneGroup = await post(`/sub-events/${sub('WD')}/draws/preview`, { kind: 'GROUP', groupCount: 1 }).expect(422);
     expect(oneGroup.body.error.code).toBe('GROUP_TOO_LARGE');
     expect((await generate('WD', { kind: 'GROUP', groupCount: 1 }).expect(422)).body.error.code).toBe('GROUP_TOO_LARGE');
+    expect((await generate('WD', { kind: 'GROUP', groupSize: 21 }).expect(422)).body.error.code).toBe('VALIDATION_FAILED');
     await post(`/sub-events/${sub('WD')}/draws/preview`, { kind: 'GROUP', groupCount: 2 }).expect(200);
   });
 
