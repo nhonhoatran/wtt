@@ -10,7 +10,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
-import { RankingEnqueueService } from '../ranking-jobs/ranking-enqueue.service.js';
 import { COMPETITOR_KINDS, GENDER_RULES } from './ranking-list-dtos.js';
 
 export const RANKING_LIST_SPEC = {
@@ -46,7 +45,6 @@ export class RankingListsService extends CatalogCrudService<RankingList> {
     prisma: PrismaService,
     audit: AuditService,
     private readonly settings: AppSettingsService,
-    private readonly enqueuer: RankingEnqueueService,
   ) {
     super(prisma, audit);
   }
@@ -83,10 +81,8 @@ export class RankingListsService extends CatalogCrudService<RankingList> {
     };
   }
 
-  /** Update, then queue a recompute for whatever the change left dirty (after commit). */
-  async updateAndEnqueue(id: string, input: object) {
-    const { data, warnings: refresh = [] } = await this.updateRefreshed(id, input);
-    const warnings = [...refresh, ...(await this.enqueuer.enqueueRecompute(await findDirtySubEventIds(this.prisma, id)))];
-    return { data, ...(warnings.length > 0 && { warnings }) };
+  /** Whatever the update left dirty is queued after commit by the runner; the ids are read in the same transaction. */
+  protected override rankingTargets(tx: Tx, after: RankingList): Promise<string[]> {
+    return findDirtySubEventIds(tx, after.id);
   }
 }

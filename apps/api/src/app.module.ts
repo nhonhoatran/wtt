@@ -38,6 +38,7 @@ import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
 import { RevalidationModule } from './modules/revalidation/revalidation.module.js';
 import { RankingJobsModule } from './modules/ranking-jobs/ranking-jobs.module.js';
+import { RankingRecomputeModule } from './modules/ranking-jobs/ranking-recompute.module.js';
 import { RankingListsModule } from './modules/ranking-lists/ranking-lists.module.js';
 import { RankingPointsModule } from './modules/ranking-points/ranking-points.module.js';
 import { RankingRulesModule } from './modules/ranking-rules/ranking-rules.module.js';
@@ -108,6 +109,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     AdminPlayerClaimsModule,
     AdminRegistrationsModule,
     RankingJobsModule,
+    RankingRecomputeModule,
     RankingListsModule,
     RankingRulesModule,
     RankingPointsModule,

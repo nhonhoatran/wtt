@@ -1,23 +1,24 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AuditService } from '../../common/audit/audit.service.js';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { markRankingDirty } from './ranking-dirty-marker.js';
-import { RankingEnqueueService } from './ranking-enqueue.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 
 export type RecomputeTarget = { subEventId: string } | { eventTypeId: string };
 
-/** Admin-triggered recompute: mark dirty in a transaction, then enqueue after commit. */
+/**
+ * Admin-triggered recompute: the dirty mark and audit commit together, the enqueue follows after commit in the runner.
+ * Lives in RankingRecomputeModule, not RankingJobsModule: the runner's module imports RankingJobsModule, so a provider there
+ * that injects the runner would be a module cycle.
+ */
 @Injectable()
 export class RankingRecomputeRequestService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
-    private readonly enqueuer: RankingEnqueueService,
   ) {}
 
-  async request(target: RecomputeTarget) {
+  request(target: RecomputeTarget) {
     const bySubEvent = 'subEventId' in target;
-    const subEventIds = await this.prisma.$transaction(
+    return this.committed.run(
       async (tx) => {
         const found = await tx.subEvent.findMany({
           where: bySubEvent
@@ -26,7 +27,7 @@ export class RankingRecomputeRequestService {
           select: { id: true },
         });
         if (bySubEvent && !found.length) throw new NotFoundException({ code: 'SUB_EVENT_NOT_FOUND', message: 'Không tìm thấy nội dung thi đấu' });
-        const ids = await markRankingDirty(tx, found.map((row) => row.id));
+        const ids = [...new Set(found.map((row) => row.id))].sort();
         await this.audit.record(
           {
             action: 'ranking.recompute',
@@ -36,11 +37,9 @@ export class RankingRecomputeRequestService {
           },
           tx,
         );
-        return ids;
+        return { data: { subEventIds: ids }, rankingSubEventIds: ids };
       },
       { timeout: 30_000 },
     );
-    const warnings = await this.enqueuer.enqueueRecompute(subEventIds);
-    return { data: { subEventIds }, ...(warnings.length > 0 && { warnings }) };
   }
 }

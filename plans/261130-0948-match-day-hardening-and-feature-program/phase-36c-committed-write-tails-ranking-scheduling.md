@@ -1,6 +1,6 @@
 # Phase 36c — Committed-write tails: ranking, scheduling, sessions (Group AC)
 
-**Status: pending** · **Schema migration: no** · **Depends on:** 36a/36b runner conventions; serialize edits to `CommittedWriteModule` wiring.
+**Status: implemented on w8/p36c (not landed)** · **Schema migration: no** · **Depends on:** 36a/36b runner conventions; serialize edits to `CommittedWriteModule` wiring.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-36c-committed-write-tails-ranking-scheduling.md`
 
@@ -35,3 +35,14 @@ Finish the Phase 07 runner inventory for ranking and match-day writes, including
 ## Exit criteria
 
 Transactional write response and post-commit warning semantics are correct across ranking/scheduling; auto-schedule distinguishes stale from concurrent retry; query-count evidence is recorded.
+
+## Implementation notes
+
+- **Ranking rules save / snapshot publish**: through `CommittedWriteRunner`. Rules, dirty marks (runner marks `rankingSubEventIds` in the same commit) and audit commit together; `rankingRules.write` / `ranking.publish` tags and the recompute enqueue follow after commit. Warning order is now refresh first, then `RANKING_RECOMPUTE_DELAYED` (runner contract, unchanged).
+- **Ranking lists**: `updateAndEnqueue` is gone; the controller calls `updateRefreshed`. `CatalogCrudService` got one hook, `rankingTargets(tx, after)` (default none); `RankingListsService` returns the list's dirty sub-events read in the transaction, so the post-commit `findDirtySubEventIds` read (a 500 risk) no longer exists. The runner re-marks those ids (monotonic, harmless).
+- **Recompute request / module cycle**: `CommittedWriteModule` imports `RankingJobsModule`, so a provider inside `RankingJobsModule` cannot inject the runner. Instead of `forwardRef`, `RankingRecomputeRequestService` and `AdminRankingJobsController` moved to the new `RankingRecomputeModule` (routes unchanged); `RankingJobsModule` is now the queue producer only.
+- **Auto-schedule apply**: runner with the P08 transaction body unchanged (lock scope, load, fingerprint v4 compare, batched UPDATE, `recordMany`). `AUTO_SCHEDULE_STALE` stays for fingerprint / candidate / update-count mismatches. A database write conflict (P2034, 40001, 40P01, adapter write conflict) used to be reported as STALE; it is now `CONCURRENT_UPDATE_RETRY` (retry the same request), so the two codes are distinct. Behaviour change: the admin auto-schedule modal does not branch on either code (it shows the server message), so no client edit was needed.
+- **Manual schedule**: match detail, conflicts (`ScheduleConflictService.forEvent(eventId, db)` now takes an optional client) and people are read in the transaction; `swappedMatchId` goes out as runner `extra`. Tags are built after commit.
+- **Sessions**: create/update/remove through the runner; views from the transaction; schedule tag context built after commit. `group-admin.respond()` is Phase 36b.
+- **Snapshot-loader count** (`loadAutoSchedule`, READ COMMITTED): 24 statements for 3 matches and 24 for 31 matches (baseline = result; no change made). Spec keeps `large <= small + 2` and `<= 30`.
+- **Tests**: `ranking-committed-tails`, `schedule-committed-tails`, `auto-schedule-loader-query-count` e2e; `auto-schedule.service.test.ts` unit; `ranking-date-validation.test.ts` and `auto-schedule-apply-batch` updated for the new constructors.

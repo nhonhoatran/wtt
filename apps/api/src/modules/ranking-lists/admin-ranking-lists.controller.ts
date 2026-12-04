@@ -35,7 +35,7 @@ export class AdminRankingListsController {
   @Patch(':id')
   @RequirePermission('rankings', 'update')
   async update(@Param('id') id: string, @Body() body: unknown) {
-    return this.lists.updateAndEnqueue(id, parseBody(updateRankingListBody, body));
+    return this.lists.updateRefreshed(id, parseBody(updateRankingListBody, body));
   }
 
   @Delete(':id')

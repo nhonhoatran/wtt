@@ -1,11 +1,11 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { formatDateOnly, parseDateOnly } from '../events/date-only.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS, type CacheTagMutation } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { lockScheduleScope, lockSessionsInOrder } from '../scheduling/schedule-locks.js';
 import { loadScheduleTagContext } from '../scheduling/schedule-tag-context.js';
 import { SCHEDULE_TX_TIMEOUT_MS } from '../scheduling/schedule-tx.js';
@@ -43,7 +43,7 @@ export class SessionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly revalidation: RevalidationEnqueueService,
+    private readonly committed: CommittedWriteRunner,
   ) {}
 
   async list(eventId: string) {
@@ -58,7 +58,7 @@ export class SessionsService {
     const effective: Effective = { date: body.date, startTime: body.startTime, endTime: body.endTime ?? null, venueId: body.venueId === undefined ? event.venueId : body.venueId, tableIds: body.tableIds };
     await this.assertValid(this.prisma, event, effective, effective.tableIds);
     try {
-      const view = await this.prisma.$transaction(async (tx) => {
+      return await this.committed.run(async (tx) => {
         const row = await tx.eventSession.create({
           data: {
             eventId,
@@ -74,9 +74,8 @@ export class SessionsService {
           include: SESSION_INCLUDE,
         });
         await this.audit.record({ action: 'session.create', entity: 'EventSession', entityId: row.id, after: { eventId, ...effective, code: row.code } }, tx);
-        return toSessionView(row, event.timezone);
+        return { data: toSessionView(row, event.timezone), tags: () => this.tags('session.create', event, []) };
       });
-      return this.withRefresh({ data: view }, 'session.create', event, []);
     } catch (error) {
       throw mapDuplicateCode(error, body.code);
     }
@@ -85,7 +84,7 @@ export class SessionsService {
   async update(eventId: string, id: string, body: UpdateSessionBody) {
     const event = await this.requireEvent(eventId);
     try {
-      const { view, affected } = await this.prisma.$transaction(async (tx) => {
+      return await this.committed.run(async (tx) => {
         await lockScheduleScope(tx, { sessionIds: [id] });
         const current = await tx.eventSession.findFirst({ where: { id, eventId }, include: SESSION_INCLUDE });
         if (!current) throw sessionNotFound();
@@ -128,9 +127,8 @@ export class SessionsService {
           },
           tx,
         );
-        return { view: toSessionView(fresh, event.timezone), affected };
+        return { data: toSessionView(fresh, event.timezone), tags: () => this.tags('session.update', event, affected) };
       }, { timeout: SCHEDULE_TX_TIMEOUT_MS });
-      return this.withRefresh({ data: view }, 'session.update', event, affected);
     } catch (error) {
       throw mapDuplicateCode(error, body.code);
     }
@@ -139,7 +137,7 @@ export class SessionsService {
   /** Refuses while any match (even a finished one) still points at the session: unscheduling is the explicit, audited way out. */
   async remove(eventId: string, id: string) {
     const event = await this.requireEvent(eventId);
-    await this.prisma.$transaction(async (tx) => {
+    return this.committed.run(async (tx) => {
       await lockSessionsInOrder(tx, [id]);
       const current = await tx.eventSession.findFirst({ where: { id, eventId }, select: { code: true, date: true } });
       if (!current) throw sessionNotFound();
@@ -149,8 +147,8 @@ export class SessionsService {
       }
       await tx.eventSession.delete({ where: { id } });
       await this.audit.record({ action: 'session.delete', entity: 'EventSession', entityId: id, before: { eventId, code: current.code, date: formatDateOnly(current.date) } }, tx);
+      return { data: { id }, tags: () => this.tags('session.delete', event, []) };
     });
-    return this.withRefresh({ data: { id } }, 'session.delete', event, []);
   }
 
   private async assertValid(db: Pick<Tx, 'venueTable'>, event: EventRow, e: Effective, newTableIds: string[]) {
@@ -172,9 +170,9 @@ export class SessionsService {
     }
   }
 
-  private async withRefresh<T extends object>(result: T, mutation: SessionMutation, event: EventRow, matchNos: number[]): Promise<T & { warnings?: string[] }> {
-    const warnings = await this.revalidation.enqueue(async () => CACHE_TAGS[mutation](await loadScheduleTagContext(this.prisma, event.id, matchNos)));
-    return warnings.length > 0 ? { ...result, warnings } : result;
+  /** Built after commit by the runner; a failure there becomes the refresh warning, never an error response. */
+  private async tags(mutation: SessionMutation, event: EventRow, matchNos: number[]): Promise<string[]> {
+    return CACHE_TAGS[mutation](await loadScheduleTagContext(this.prisma, event.id, matchNos));
   }
 
   private async requireEvent(eventId: string): Promise<EventRow> {

@@ -2,13 +2,13 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { findDirtySubEventIds, type Prisma } from '@kamito/db';
 import { publicPlayerSlug } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { toIsoDate } from '../../common/validation/iso-date-field.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { rankingToday } from '../ranking-jobs/ranking-today.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { findPreviousSnapshot } from './ranking-snapshot-previous.js';
 
 type Tx = Prisma.TransactionClient;
@@ -33,14 +33,22 @@ export class RankingSnapshotPublishService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly revalidation: RevalidationEnqueueService,
+    private readonly committed: CommittedWriteRunner,
     private readonly settings: AppSettingsService,
   ) {}
 
-  async publish(id: string, actorUserId: string) {
-    const outcome = await this.prisma.$transaction((tx) => this.publishLocked(tx, id, actorUserId), { timeout: 60_000 });
-    const warnings = await this.revalidate(outcome.listCode, [...outcome.playerSlugs, ...outcome.publicPlayerSlugs]);
-    return { data: { id, status: 'PUBLISHED', publishedAt: outcome.publishedAt, changedPlayers: outcome.playerSlugs.length }, ...(warnings.length > 0 && { warnings }) };
+  /** The publish and its audit commit together; the public ranking tags are queued after commit by the runner. */
+  publish(id: string, actorUserId: string) {
+    return this.committed.run(
+      async (tx) => {
+        const outcome = await this.publishLocked(tx, id, actorUserId);
+        return {
+          data: { id, status: 'PUBLISHED', publishedAt: outcome.publishedAt, changedPlayers: outcome.playerSlugs.length },
+          tags: () => CACHE_TAGS['ranking.publish']({ listCode: outcome.listCode, playerSlugs: [...outcome.playerSlugs, ...outcome.publicPlayerSlugs] }),
+        };
+      },
+      { timeout: 60_000 },
+    );
   }
 
   async remove(id: string) {
@@ -95,10 +103,5 @@ export class RankingSnapshotPublishService {
       tx,
     );
     return { listCode: snapshot.rankingList.code, playerSlugs: slugs.map((row) => row.slug), publicPlayerSlugs: changed.map(publicPlayerSlug), publishedAt };
-  }
-
-  private async revalidate(listCode: string, playerSlugs: string[]): Promise<string[]> {
-    const tags = CACHE_TAGS['ranking.publish']({ listCode, playerSlugs });
-    return this.revalidation.enqueue(() => tags);
   }
 }

@@ -3,6 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuditService } from '../src/common/audit/audit.service.js';
 import { API_ENV } from '../src/common/config/app-config.module.js';
 import type { ApiEnv } from '../src/common/config/env-schema.js';
+import { CommittedWriteRunner } from '../src/common/write/committed-write-runner.js';
+import { RankingEnqueueService } from '../src/modules/ranking-jobs/ranking-enqueue.service.js';
 import { RevalidationEnqueueService } from '../src/modules/revalidation/revalidation-enqueue.service.js';
 import { AutoScheduleService } from '../src/modules/scheduling/auto-schedule.service.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
@@ -79,7 +81,7 @@ describe('batched auto-schedule apply (real Postgres)', () => {
   it('applies every proposed assignment in a statement count independent of the assignments', async () => {
     const proposal = (await preview().expect(200)).body.data;
     expect(proposal.assignments.length).toBeGreaterThanOrEqual(16);
-    const service = new AutoScheduleService(counting as never, new AuditService(counting as never), kit.app.get(RevalidationEnqueueService));
+    const service = new AutoScheduleService(counting as never, new AuditService(counting as never), new CommittedWriteRunner(counting as never, kit.app.get(RevalidationEnqueueService), kit.app.get(RankingEnqueueService)));
     queries.length = 0;
     await service.apply(fx.eventId, { sessionIds: [sessionId], expectedFingerprint: proposal.fingerprint });
     const statements = queries.filter((q) => !/^\s*(BEGIN|COMMIT|SET TRANSACTION)/i.test(q));

@@ -44,10 +44,10 @@ export class ScheduleConflictService {
     private readonly settings: AppSettingsService,
   ) {}
 
-  /** Conflicts of every scheduled match of the event, keyed by match id; matches without conflicts are absent. */
-  async forEvent(eventId: string): Promise<Map<string, ScheduleConflict[]>> {
+  /** Conflicts of every scheduled match of the event, keyed by match id; matches without conflicts are absent. Pass the transaction client to read inside a write. */
+  async forEvent(eventId: string, db: Pick<Prisma.TransactionClient, 'match'> = this.prisma): Promise<Map<string, ScheduleConflict[]>> {
     const [rows, minRest] = await Promise.all([
-      this.prisma.match.findMany({
+      db.match.findMany({
         where: { eventId, sessionId: { not: null }, scheduledAt: { not: null }, isVoided: false },
         select: SCHEDULED_MATCH_SELECT,
       }),

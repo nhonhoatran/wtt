@@ -31,6 +31,11 @@ export abstract class CatalogCrudService<Row extends { id: string }> {
     return [];
   }
 
+  /** Sub-events to queue for ranking recompute after an update commits (read in the transaction; the runner re-marks them dirty). Default: none. */
+  protected rankingTargets(_tx: Tx, _after: Row): Promise<string[]> | string[] {
+    return [];
+  }
+
   /** Validates cross-field rules and returns the Prisma data to write. `existing` is null on create. */
   protected prepare(_tx: Tx, input: object, _existing: Row | null): Promise<Record<string, unknown>> | Record<string, unknown> {
     return { ...input };
@@ -91,7 +96,7 @@ export abstract class CatalogCrudService<Row extends { id: string }> {
     return this.withUniqueCheck(() =>
       this.writer.run(async (tx) => {
         const { view, before, after } = await this.updateTx(tx, id, input);
-        return { data: view, tags: () => this.publicTags('update', before, after) };
+        return { data: view, tags: () => this.publicTags('update', before, after), rankingSubEventIds: await this.rankingTargets(tx, after) };
       }),
     );
   }

@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AdminRankingJobsController } from './admin-ranking-jobs.controller.js';
 import { RankingEnqueueService } from './ranking-enqueue.service.js';
-import { RankingRecomputeRequestService } from './ranking-recompute-request.service.js';
 
+/** The ranking queue producer only. The admin recompute route lives in RankingRecomputeModule (it needs the runner, whose module imports this one). */
 @Module({
-  controllers: [AdminRankingJobsController],
-  providers: [RankingEnqueueService, RankingRecomputeRequestService],
+  providers: [RankingEnqueueService],
   exports: [RankingEnqueueService],
 })
 export class RankingJobsModule {}

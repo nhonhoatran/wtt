@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
 import { tournamentSettings } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { resolveMatchPeople } from '../matches/match-people.js';
 import { MATCH_DETAIL_INCLUDE, toMatchDetail } from '../matches/match-result-view.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { ScheduleConflictService } from './schedule-conflict.service.js';
 import { lockScheduleScope } from './schedule-locks.js';
@@ -49,7 +49,7 @@ export class SchedulingService {
     private readonly audit: AuditService,
     private readonly conflicts: ScheduleConflictService,
     private readonly settings: AppSettingsService,
-    private readonly revalidation: RevalidationEnqueueService,
+    private readonly committed: CommittedWriteRunner,
   ) {}
 
   /**
@@ -57,13 +57,22 @@ export class SchedulingService {
    * entry (`Match.version`) and scheduling never invalidate each other. An occupied target slot is swapped
    * with the occupant when both are SCHEDULED and the moved match already had a slot; otherwise 409.
    */
-  async schedule(matchId: string, body: ScheduleMatchBody) {
-    const outcome = await this.prisma.$transaction((tx) => this.apply(tx, matchId, body), { timeout: SCHEDULE_TX_TIMEOUT_MS });
-    const row = await this.prisma.match.findUniqueOrThrow({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
-    const conflicts = (await this.conflicts.forEvent(outcome.eventId)).get(matchId) ?? [];
-    const warnings = await this.revalidation.enqueue(async () => CACHE_TAGS['schedule.update'](await loadScheduleTagContext(this.prisma, outcome.eventId, outcome.matchNos)));
-    const people = await resolveMatchPeople(this.prisma, [row], { names: true });
-    return { data: { ...toMatchDetail(row, people.get(matchId)!), conflicts }, swappedMatchId: outcome.swappedMatchId, ...(warnings.length > 0 && { warnings }) };
+  schedule(matchId: string, body: ScheduleMatchBody) {
+    return this.committed.run(
+      async (tx) => {
+        const outcome = await this.apply(tx, matchId, body);
+        // The response view (match, conflicts, people) is read in the same transaction: a read after commit that failed would turn a written schedule into a 500.
+        const row = await tx.match.findUniqueOrThrow({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
+        const conflicts = (await this.conflicts.forEvent(outcome.eventId, tx)).get(matchId) ?? [];
+        const people = await resolveMatchPeople(tx, [row], { names: true });
+        return {
+          data: { ...toMatchDetail(row, people.get(matchId)!), conflicts },
+          extra: { swappedMatchId: outcome.swappedMatchId },
+          tags: async () => CACHE_TAGS['schedule.update'](await loadScheduleTagContext(this.prisma, outcome.eventId, outcome.matchNos)),
+        };
+      },
+      { timeout: SCHEDULE_TX_TIMEOUT_MS },
+    );
   }
 
   private async apply(tx: Tx, matchId: string, body: ScheduleMatchBody): Promise<Outcome> {

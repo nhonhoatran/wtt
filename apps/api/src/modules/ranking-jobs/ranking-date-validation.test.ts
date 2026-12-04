@@ -6,6 +6,8 @@ import { RankingSnapshotPublishService } from '../ranking-snapshots/ranking-snap
 import { rankingToday } from './ranking-today.js';
 
 const settings = { get: async () => 'Asia/Ho_Chi_Minh' };
+/** Runner stand-in over the same fake transaction: `run` hands the work its client and returns whatever the work built. */
+const runnerOver = (tx: unknown) => ({ run: vi.fn(async (work: (client: unknown) => Promise<unknown>) => work(tx)) });
 const validation = (field: string) => ({ status: 422, response: { fields: { [field]: expect.any(String) } } });
 
 describe('ranking mutation date boundaries', () => {
@@ -24,17 +26,17 @@ describe('ranking mutation date boundaries', () => {
   });
 
   it('rejects retroactive rules before starting a transaction', async () => {
-    const prisma = { $transaction: vi.fn(async () => ({ recompute: [] })) };
-    const service = Reflect.construct(RankingRulesSaveService, [prisma, {}, { enqueueRecompute: async () => [] }, { enqueue: async () => [] }, settings]) as RankingRulesSaveService;
+    const runner = runnerOver({});
+    const service = Reflect.construct(RankingRulesSaveService, [{}, {}, runner, settings]) as RankingRulesSaveService;
     await expect(service.save({ competitorKind: 'SINGLES', drawKind: 'MAIN', effectiveFrom: '2026-11-26', cells: [] }, 'actor')).rejects.toMatchObject(validation('effectiveFrom'));
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(runner.run).not.toHaveBeenCalled();
   });
 
   it.each(['2026-11-27', '2026-11-28'])('allows rules taking effect on %s', async (effectiveFrom) => {
-    const prisma = { $transaction: vi.fn(async () => ({ recompute: [] })) };
-    const service = Reflect.construct(RankingRulesSaveService, [prisma, {}, { enqueueRecompute: async () => [] }, { enqueue: async () => [] }, settings]) as RankingRulesSaveService;
+    const runner = { run: vi.fn(async () => ({ data: { effectiveFrom } })) };
+    const service = Reflect.construct(RankingRulesSaveService, [{}, {}, runner, settings]) as RankingRulesSaveService;
     await expect(service.save({ competitorKind: 'SINGLES', drawKind: 'MAIN', effectiveFrom, cells: [] }, 'actor')).resolves.toMatchObject({ data: { effectiveFrom } });
-    expect(prisma.$transaction).toHaveBeenCalledOnce();
+    expect(runner.run).toHaveBeenCalledOnce();
   });
 
   it('rejects future manual points before writing anything', async () => {
@@ -74,8 +76,7 @@ describe('ranking mutation date boundaries', () => {
       rankingSnapshot: { findUniqueOrThrow: async () => ({ id: 'snapshot', status: 'DRAFT', rankingListId: 'list', asOfDate: new Date('2026-11-28T00:00:00Z'), rankingList: { code: 'L' } }), update: vi.fn() },
       subEvent: { findMany: vi.fn(async () => []) },
     };
-    const prisma = { $transaction: async (run: (value: unknown) => Promise<unknown>) => run(tx) };
-    const service = Reflect.construct(RankingSnapshotPublishService, [prisma, {}, {}, settings]) as RankingSnapshotPublishService;
+    const service = Reflect.construct(RankingSnapshotPublishService, [{}, {}, runnerOver(tx), settings]) as RankingSnapshotPublishService;
     await expect(service.publish('snapshot', 'actor')).rejects.toMatchObject(validation('asOfDate'));
     expect(tx.subEvent.findMany).not.toHaveBeenCalled();
     expect(tx.rankingSnapshot.update).not.toHaveBeenCalled();
