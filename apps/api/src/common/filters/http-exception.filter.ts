@@ -22,11 +22,14 @@ export interface ApiErrorBody {
     withdrawnEntryIds?: string[];
     missingEntryIds?: string[];
     preview?: unknown;
+    /** BEST_PLACED_SHORT: reserved best-placed slots and the entries left to fill them. */
+    slots?: number;
+    candidates?: number;
   };
 }
 
 /** Machine-readable details some conflicts carry so the admin UI can react without parsing the message. */
-const DETAIL_KEYS = ['currentVersion', 'pendingSections', 'pendingGroups', 'groups', 'entryIds', 'withdrawnEntryIds', 'missingEntryIds', 'dirtySubEvents', 'preview'] as const;
+const DETAIL_KEYS = ['currentVersion', 'pendingSections', 'pendingGroups', 'groups', 'entryIds', 'withdrawnEntryIds', 'missingEntryIds', 'dirtySubEvents', 'preview', 'slots', 'candidates'] as const;
 
 const STATUS_CODES: Record<number, string> = {
   400: 'BAD_REQUEST',

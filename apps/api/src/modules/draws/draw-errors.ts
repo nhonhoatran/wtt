@@ -19,7 +19,8 @@ export const structureLocked = () =>
 
 export const conflict = (code: string, message: string, extra: Record<string, unknown> = {}) =>
   new ConflictException({ code, message, ...extra });
-export const invalid = (code: string, message: string) => new UnprocessableEntityException({ code, message });
+export const invalid = (code: string, message: string, extra: Record<string, unknown> = {}) =>
+  new UnprocessableEntityException({ code, message, ...extra });
 
 /** Engine rejections are caller mistakes (parameters or data), not server faults. */
 export function engineToHttp(error: unknown): unknown {

@@ -1,6 +1,6 @@
 # Phase 37b — Draw errors, withdrawals, and placement safety (Group AD)
 
-**Status: pending** · **Schema migration: no planned.**
+**Status: completed (branch w8/p37b)** · **Schema migration: no planned.**
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-37b-draw-errors-withdrawals-and-placement.md`
 
@@ -34,3 +34,10 @@ Concurrency changes can deadlock existing write paths if lock order is changed l
 ## Exit criteria
 
 Structured details survive API serialization; withdrawal and lock-order behavior is either corrected with regression proof or documented with a non-reproducing trace; large-shape timing is recorded.
+
+## Implementation notes
+
+- **Typed error (req 1, 2):** `DrawParamsError` has a third constructor argument `details` (`groups`, `advancePerGroup`, `bestPlacedCount`; default `{}`). `layoutGroupPlaces` fills it for CANNOT_PLACE; `placementFailureToHttp` reads `details.groups` instead of a regex over the English text and returns them as `groups` in the 422 body. The Vietnamese sentence is unchanged. `slots` and `candidates` added to the API `DETAIL_KEYS` and `ApiErrorBody`; `invalid()` takes optional extras. No shared/admin/client change (no consumer reads these keys yet).
+- **Lock order (req 3):** not reproduced, code unchanged. Placement locks SubEvent, MAIN draw, GROUP rows; group-match reopen locks SubEvent, QUALIFYING/GROUP/MAIN draws (+ GROUP rows). Both start with the SubEvent row lock, so one waits before holding anything. `apps/api/test/draw-placement-reopen-contention.e2e-spec.ts` runs the real lock helpers in two overlapping transactions in both directions with `lock_timeout`; the waiter times out (55P03) holding nothing, then succeeds after the holder commits.
+- **Withdrawal / reopen (req 4):** no failure demonstrated, no policy change. Same spec: score-only amend after a MAIN withdrawal of the group winner passes; a winner-changing amend is refused (`MATCH_WINNER_CHANGED`); reopen + replay + refill never reseats the withdrawn entry and the early refill is refused with `BEST_PLACED_NOT_FINAL` + `pendingGroups`.
+- **Timing (req 5):** `apps/api/test/draw-placement-timing.e2e-spec.ts` (96 entries, 24 groups of 4, advance 2, best 8, bracket 64): placement 665-933 ms, 502 statements; `fillBestPlaced` 0.2-0.5 ms. Statement count grows with group count (about 21 per group); no optimization done.

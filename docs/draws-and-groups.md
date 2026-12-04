@@ -280,7 +280,7 @@ Quy tắc (Q6, `placeGroupsInKnockout`):
 | Suất tốt nhất | Đặt đối diện với nhất bảng khi có thể. Chỉ ở các hình đã chứng minh bắt buộc thì suất tốt nhất mới đối mặt BYE |
 | Replay | Một hoặc hai suất và không có suất tốt nhất: giữ nguyên cách sinh cũ, cùng seed cho cùng kết quả (golden test) |
 
-- Khi engine không tìm được cách xếp, khi sinh nhánh API trả 422 `CANNOT_PLACE_GROUPS` với dòng “Không xếp được các bảng vào nhánh với thể thức này (bảng A, B). Hãy bốc thăm lại.” (phần “(bảng …)” chỉ có khi engine nêu được tên bảng). Preview chỉ kiểm số lượng, nên không báo lỗi này. Ví dụ đã kiểm: 2 bảng × 3 suất, nếu cả hai nhất bảng cùng có BYE thì các quy tắc không giữ được (nhì và hạng 3 phải gặp nhau). Engine tránh cách bố trí đó, nên lỗi này chỉ xảy ra khi không còn cách xếp nào khác.
+- Khi engine không tìm được cách xếp, khi sinh nhánh API trả 422 `CANNOT_PLACE_GROUPS` với dòng “Không xếp được các bảng vào nhánh với thể thức này (bảng A, B). Hãy bốc thăm lại.” (phần “(bảng …)” chỉ có khi engine nêu được tên bảng). Tên bảng lấy từ trường có kiểu `DrawParamsError.details.groups` của engine, không đọc từ câu tiếng Anh, và được trả lại trong khóa `groups` của phản hồi. Preview chỉ kiểm số lượng, nên không báo lỗi này. Ví dụ đã kiểm: 2 bảng × 3 suất, nếu cả hai nhất bảng cùng có BYE thì các quy tắc không giữ được (nhì và hạng 3 phải gặp nhau). Engine tránh cách bố trí đó, nên lỗi này chỉ xảy ra khi không còn cách xếp nào khác.
 - Nhánh sinh ở quy mô lớn (từ 129 VĐV, nhánh 256 ô): trước W5 lỗi 500 vì liên kết trận không hoãn được FK. Sửa: ghi các dòng trận theo chunk từ sau ra trước (`draw-persistence.service.ts`).
 
 ### Xếp hạng suất tốt nhất (Q4, Q5)
@@ -327,7 +327,7 @@ Engine `assignBestPlaced` được gọi từ `fillBestPlaced` (`apps/api/src/mo
 | Không đủ ứng viên để lấp suất tốt nhất | `BEST_PLACED_SHORT` | 409 |
 
 - Lời `BEST_PLACED_NOT_FINAL`: “Chưa xếp được hạng {N} tốt nhất: {lý do}.” Lý do là “còn bảng chưa đấu xong” hoặc “bảng A, C còn hòa cần xếp tay”. Chỉ xếp khi suất tốt nhất đã chốt (`final`), nên bảng chưa xong không được xếp theo thứ tự tạm.
-- Lời `BEST_PLACED_SHORT`: “Không đủ VĐV hạng {N} tốt nhất để lấp {k} suất (còn {m}) và không thể bỏ trống thêm suất nào mà không gặp suất trống khác”. Các khóa `slots` và `candidates` không nằm trong danh sách khóa chi tiết được trả về client (`DETAIL_KEYS`, `http-exception.filter.ts`).
+- Lời `BEST_PLACED_SHORT`: “Không đủ VĐV hạng {N} tốt nhất để lấp {k} suất (còn {m}) và không thể bỏ trống thêm suất nào mà không gặp suất trống khác”. Phản hồi kèm `slots` và `candidates` (số suất và số ứng viên còn lại) vì hai khóa này nằm trong `DETAIL_KEYS` (`http-exception.filter.ts`).
 
 **Khi ghi:**
 

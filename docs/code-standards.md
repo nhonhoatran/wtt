@@ -272,7 +272,7 @@ Giữ dạng env (chốt trong plan phase 04):
   { "error": { "code": "INVALID_QUERY", "message": "Invalid pagination query", "fields": { "page": "..." } } }
   ```
   `fields` chỉ có khi lỗi validate từng trường. Lỗi 500 luôn trả `INTERNAL_ERROR`, không lộ chi tiết.
-  Lỗi 409 có thể kèm khóa chi tiết. Filter chỉ giữ các khóa trong whitelist `DETAIL_KEYS` (`common/filters/http-exception.filter.ts`): `currentVersion`, `pendingSections`, `pendingGroups`, `groups`, `entryIds`, `withdrawnEntryIds`, `missingEntryIds`, `dirtySubEvents`, `preview`. Khóa mới phải thêm vào whitelist, nếu không sẽ bị bỏ khỏi phản hồi.
+  Lỗi 409 có thể kèm khóa chi tiết. Filter chỉ giữ các khóa trong whitelist `DETAIL_KEYS` (`common/filters/http-exception.filter.ts`): `currentVersion`, `pendingSections`, `pendingGroups`, `groups`, `entryIds`, `withdrawnEntryIds`, `missingEntryIds`, `dirtySubEvents`, `preview`, `slots`, `candidates`. Khóa mới phải thêm vào whitelist, nếu không sẽ bị bỏ khỏi phản hồi.
 - **Mã HTTP theo loại lỗi:**
 
   | Loại | HTTP | Ví dụ `code` |

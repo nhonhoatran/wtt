@@ -37,11 +37,13 @@ export function assertThirdPlaceFits(size: number | null, byeCount: number): voi
 /** Placement can fail for shapes the counts alone allow; the engine message is English, so show a Vietnamese one. */
 export function placementFailureToHttp(error: unknown): unknown {
   if (!(error instanceof DrawParamsError) || error.code !== 'CANNOT_PLACE') return error;
-  const groups = /group ([A-Z0-9, ]+)/.exec(error.message)?.[1]?.trim();
-  const where = groups ? ` (bảng ${groups})` : '';
+  const groups = error.details.groups ?? [];
+  const named = groups.slice(0, 4).join(', ');
+  const where = named ? ` (bảng ${named})` : '';
   return invalid(
     'CANNOT_PLACE_GROUPS',
     `Không xếp được các bảng vào nhánh với thể thức này${where}. Hãy bốc thăm lại.`,
+    groups.length > 0 ? { groups } : {},
   );
 }
 

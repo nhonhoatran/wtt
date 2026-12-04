@@ -104,5 +104,9 @@ export function layoutGroupPlaces(ctx: LayoutContext): { positions: Map<number, 
     }
   }
   const named = failedGroups.size > 0 ? `group ${[...failedGroups].sort().slice(0, 4).join(', ')}` : 'the best-placed slots';
-  throw new DrawParamsError('CANNOT_PLACE', `No valid knockout layout: no free slot for ${named} (${advancePerGroup} places, ${bestPlacedCount} best-placed slots)`);
+  throw new DrawParamsError(
+    'CANNOT_PLACE',
+    `No valid knockout layout: no free slot for ${named} (${advancePerGroup} places, ${bestPlacedCount} best-placed slots)`,
+    { groups: [...failedGroups].sort(), advancePerGroup, bestPlacedCount },
+  );
 }

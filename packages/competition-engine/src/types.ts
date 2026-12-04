@@ -93,11 +93,20 @@ export type DrawParamsErrorCode =
   | 'WITHDRAWAL_POLICY_MISSING'
   | 'INVALID_MATCH_DATA';
 
+/** Stable machine-readable context of a draw-parameter failure; the message stays free text. */
+export interface DrawParamsErrorDetails {
+  /** Group codes that found no free knockout slot (CANNOT_PLACE), sorted. */
+  groups?: string[];
+  advancePerGroup?: number;
+  bestPlacedCount?: number;
+}
+
 /** Thrown for parameters the engine cannot honour; the API maps it to a 4xx. */
 export class DrawParamsError extends Error {
   constructor(
     readonly code: DrawParamsErrorCode,
     message: string,
+    readonly details: DrawParamsErrorDetails = {},
   ) {
     super(message);
     this.name = 'DrawParamsError';

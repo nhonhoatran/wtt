@@ -1,4 +1,4 @@
-import { type ArgumentsHost, BadRequestException } from '@nestjs/common';
+import { type ArgumentsHost, BadRequestException, ConflictException, UnprocessableEntityException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { HttpExceptionFilter, toErrorBody } from './http-exception.filter.js';
 
@@ -38,5 +38,17 @@ describe('HttpExceptionFilter.catch', () => {
     new HttpExceptionFilter().catch(new BadRequestException({ code: 'X', message: 'm' }), host);
     expect(res.statusCode).toBe(400);
     expect(res.headers).toEqual({});
+  });
+});
+
+describe('toErrorBody machine details', () => {
+  it('keeps BEST_PLACED_SHORT slots and candidates (including 0) in the body', () => {
+    const error = new ConflictException({ code: 'BEST_PLACED_SHORT', message: 'm', slots: 3, candidates: 0 });
+    expect(toErrorBody(error).body.error).toMatchObject({ code: 'BEST_PLACED_SHORT', slots: 3, candidates: 0 });
+  });
+
+  it('keeps the failing groups of a placement refusal', () => {
+    const error = new UnprocessableEntityException({ code: 'CANNOT_PLACE_GROUPS', message: 'm', groups: ['A', 'C'] });
+    expect(toErrorBody(error).body.error).toMatchObject({ groups: ['A', 'C'] });
   });
 });

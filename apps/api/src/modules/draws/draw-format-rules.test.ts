@@ -63,7 +63,7 @@ describe('assertThirdPlaceFits', () => {
 
 describe('placementFailureToHttp', () => {
   it('maps CANNOT_PLACE to a Vietnamese refusal naming the groups', () => {
-    const error = new DrawParamsError('CANNOT_PLACE', 'No valid knockout layout: no free slot for group A, C (3 places, 0 best-placed slots)');
+    const error = new DrawParamsError('CANNOT_PLACE', 'No valid knockout layout: no free slot for group A, C (3 places, 0 best-placed slots)', { groups: ['A', 'C'] });
     const mapped = placementFailureToHttp(error) as { getResponse: () => { code: string; message: string } };
     const body = mapped.getResponse();
     expect(body.code).toBe('CANNOT_PLACE_GROUPS');
@@ -74,5 +74,21 @@ describe('placementFailureToHttp', () => {
   it('passes other errors through untouched', () => {
     const other = new DrawParamsError('INVALID_PARAMS', 'x');
     expect(placementFailureToHttp(other)).toBe(other);
+  });
+});
+
+describe('placementFailureToHttp typed details', () => {
+  it('reads groups from the typed details, not from the English text, and exposes them', () => {
+    const error = new DrawParamsError('CANNOT_PLACE', 'unrelated wording', { groups: ['B', 'D'], advancePerGroup: 2, bestPlacedCount: 1 });
+    const body = (placementFailureToHttp(error) as { getResponse: () => { message: string; groups?: string[] } }).getResponse();
+    expect(body.message).toContain('bảng B, D');
+    expect(body.groups).toEqual(['B', 'D']);
+  });
+
+  it('names no group when the engine found none', () => {
+    const error = new DrawParamsError('CANNOT_PLACE', 'No valid knockout layout: no free slot for the best-placed slots (2 places, 1 best-placed slots)');
+    const body = (placementFailureToHttp(error) as { getResponse: () => { message: string; groups?: string[] } }).getResponse();
+    expect(body.message).not.toContain('(bảng');
+    expect(body.groups).toBeUndefined();
   });
 });
