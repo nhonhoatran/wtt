@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import type { RankingList } from '@kamito/db';
-import { findDirtySubEventIds } from '@kamito/db';
 import { rankingSettings } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { type CatalogConfig, CatalogCrudService, type CrudDelegate, assertExists, type Tx, type UsageChecks } from '../../common/crud/catalog-crud.js';
@@ -9,7 +8,6 @@ import { fieldError } from '../../common/validation/parse-body.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
-import { markRankingDirty } from '../ranking-jobs/ranking-dirty-marker.js';
 import { COMPETITOR_KINDS, GENDER_RULES } from './ranking-list-dtos.js';
 
 export const RANKING_LIST_SPEC = {
@@ -57,15 +55,11 @@ export class RankingListsService extends CatalogCrudService<RankingList> {
     if (input.categoryId) await assertExists(tx.category.count({ where: { id: input.categoryId } }), 'categoryId', 'Nhóm tuổi không tồn tại');
     if (!existing) return { ...input, validityDays: input.validityDays ?? (await this.settings.get(rankingSettings.defaultValidityDays)) };
 
-    const kindChanged = input.competitorKind !== undefined && input.competitorKind !== existing.competitorKind;
-    const rulesChanged =
-      (input.validityDays !== undefined && input.validityDays !== existing.validityDays) ||
-      (input.groupStageByRank !== undefined && input.groupStageByRank !== existing.groupStageByRank);
-    if (!kindChanged && !rulesChanged) return { ...input };
-
-    const assigned = await tx.subEvent.findMany({ where: { rankingListId: existing.id }, select: { id: true } });
-    if (kindChanged && assigned.length) throw fieldError('competitorKind', 'Bảng đang gắn với nội dung thi đấu nên không đổi được Đơn/Đôi');
-    if (rulesChanged) await markRankingDirty(tx, assigned.map((row) => row.id));
+    // Only the kind guard lives here; the dirty marks for a rules change are taken by the runner (see rankingTargets).
+    if (input.competitorKind !== undefined && input.competitorKind !== existing.competitorKind
+      && (await tx.subEvent.count({ where: { rankingListId: existing.id } })) > 0) {
+      throw fieldError('competitorKind', 'Bảng đang gắn với nội dung thi đấu nên không đổi được Đơn/Đôi');
+    }
     return { ...input };
   }
 
@@ -81,8 +75,9 @@ export class RankingListsService extends CatalogCrudService<RankingList> {
     };
   }
 
-  /** Whatever the update left dirty is queued after commit by the runner; the ids are read in the same transaction. */
-  protected override rankingTargets(tx: Tx, after: RankingList): Promise<string[]> {
-    return findDirtySubEventIds(tx, after.id);
+  /** Validity or group-stage rules changed: every sub-event assigned to the list owes a recompute. Marked in id order and queued by the runner. Any other edit queues nothing. */
+  protected override async rankingTargets(tx: Tx, before: RankingList, after: RankingList): Promise<string[]> {
+    if (before.validityDays === after.validityDays && before.groupStageByRank === after.groupStageByRank) return [];
+    return (await tx.subEvent.findMany({ where: { rankingListId: after.id }, select: { id: true }, orderBy: { id: 'asc' } })).map((row) => row.id);
   }
 }

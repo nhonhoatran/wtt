@@ -89,17 +89,22 @@ describe('ranking post-commit tails (real Postgres + Redis)', () => {
     expect(await dirtyAt(kit, w.subEventId)).not.toBeNull();
   });
 
-  it('list edit queues exactly the sub-events it dirtied; a rename that dirties nothing queues nothing', async () => {
+  it('a rules change on the list queues exactly its assigned sub-events', async () => {
     const spy = vi.spyOn(enqueuer(), 'enqueueRecompute');
     await kit.write('patch', `${API}/ranking-lists/${w.listId}`, cookie, { validityDays: 112 }).expect(200);
     expect(spy).toHaveBeenLastCalledWith([w.subEventId]);
     expect(await queued()).toHaveLength(1);
-    await clearJobs();
-    await resetDirty();
-    spy.mockClear();
+    expect(await dirtyAt(kit, w.subEventId)).not.toBeNull();
+  });
+
+  it('a rename leaves an already-dirty sub-event untouched (same mark, nothing queued, no lock taken on it)', async () => {
+    await kit.prisma.subEvent.update({ where: { id: w.subEventId }, data: { rankingDirtyAt: new Date('2099-01-01T00:00:00Z') } });
+    const marked = await dirtyAt(kit, w.subEventId);
+    const spy = vi.spyOn(enqueuer(), 'enqueueRecompute');
     await kit.write('patch', `${API}/ranking-lists/${w.listId}`, cookie, { name: `Renamed ${w.tag}` }).expect(200);
     expect(spy.mock.calls.flat(2)).toEqual([]);
-    expect(await dirtyAt(kit, w.subEventId)).toBeNull();
+    expect(await dirtyAt(kit, w.subEventId)).toBe(marked);
+    expect(await queued()).toHaveLength(0);
   });
 
   it('rules save: enqueue failure after commit gives 200 + warning with the version and the dirty mark committed', async () => {

@@ -5,13 +5,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { autoScheduleStale as stale, candidateMatchIds, writeAssignments } from './auto-schedule-apply.js';
 import { loadAutoSchedule } from './auto-schedule-data.js';
-import { isAutoScheduleWriteConflict } from './auto-schedule-conflict.js';
 import type { AutoScheduleApplyBody, AutoSchedulePreviewBody } from './auto-schedule-dtos.js';
 import { planAutoSchedule } from './auto-schedule-engine.js';
 import { lockScheduleScope } from './schedule-locks.js';
 import { loadScheduleTagContext } from './schedule-tag-context.js';
 import { SCHEDULE_TX_TIMEOUT_MS } from './schedule-tx.js';
-import { concurrentScheduleRetry } from './scheduling-errors.js';
 
 @Injectable()
 export class AutoScheduleService {
@@ -24,12 +22,11 @@ export class AutoScheduleService {
 
   /**
    * Two different 409s, on purpose. AUTO_SCHEDULE_STALE: the data the preview was built from changed (fingerprint, a candidate
-   * no longer writable); the operator must recompute the preview. CONCURRENT_UPDATE_RETRY: the database refused this write
-   * (deadlock, serialization or write conflict) without saying the preview is wrong; the same request may be retried.
+   * no longer writable); the operator must recompute the preview. A database refusal (deadlock, serialization, write conflict)
+   * is not caught here: the global filter answers 409 CONCURRENT_UPDATE_RETRY and logs its SQLSTATE; the same request may be retried.
    */
   async apply(eventId: string, body: AutoScheduleApplyBody) {
-    try {
-      return await this.committed.run(async (tx) => {
+    return this.committed.run(async (tx) => {
         // READ COMMITTED, locks first: SubEvent -> Session (candidate Match rows through the UPDATE). Every lock-taking writer
         // (manual schedule, start, confirm, draw edits) is then either finished or blocked before the snapshot below is
         // read, so a change that raced the lock wait shows up as a fingerprint mismatch (STALE). The UPDATE guard is the backstop.
@@ -51,9 +48,5 @@ export class AutoScheduleService {
           ...(matchNos.length > 0 && { tags: async () => CACHE_TAGS['schedule.update'](await loadScheduleTagContext(this.prisma, eventId, matchNos)) }),
         };
       }, { timeout: SCHEDULE_TX_TIMEOUT_MS });
-    } catch (error) {
-      if (isAutoScheduleWriteConflict(error)) throw concurrentScheduleRetry();
-      throw error;
-    }
   }
 }

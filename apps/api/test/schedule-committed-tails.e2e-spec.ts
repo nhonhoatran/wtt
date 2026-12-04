@@ -55,12 +55,14 @@ describe('schedule and session post-commit tails (real Postgres + Redis)', () =>
   });
 
   it('schedule: a swap returns the occupant id next to the view', async () => {
-    const [first, second] = [sf.singles[0]!, sf.singles[1]!];
-    const res = await kit.write('patch', `${API}/matches/${first.id}/schedule`, admin, { sessionId, tableId: sf.tableIds[0], orderInSession: 2, expectedScheduleVersion: (await match(first.id)).scheduleVersion, expectedOccupantId: second.id });
+    const [first, second] = [sf.singles[2]!, sf.singles[3]!];
+    expect((await place(first.id, 3)).status).toBe(200);
+    expect((await place(second.id, 4)).status).toBe(200);
+    const res = await kit.write('patch', `${API}/matches/${first.id}/schedule`, admin, { sessionId, tableId: sf.tableIds[0], orderInSession: 4, expectedScheduleVersion: (await match(first.id)).scheduleVersion, expectedOccupantId: second.id });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.swappedMatchId).toBe(second.id);
-    expect(res.body.data.orderInSession).toBe(2);
-    expect((await match(second.id)).orderInSession).toBe(1);
+    expect(res.body.data.orderInSession).toBe(4);
+    expect((await match(second.id)).orderInSession).toBe(3);
   });
 
   it('session update: a failing tag lookup after commit answers 200 with the refresh warning; the change is committed', async () => {

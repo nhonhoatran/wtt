@@ -537,7 +537,10 @@ return this.committed.run(
 | Đánh dấu xếp hạng trong transaction (`markRankingDirty`) | Dirty mark còn lại nếu enqueue lỗi. Quét dirty là lưới an toàn |
 
 - **Khóa dòng danh mục** (`common/crud/catalog-row-lock.ts`): update khóa `FOR NO KEY UPDATE`, delete khóa `FOR UPDATE`. Delete dùng `FOR UPDATE` để insert con đang chạy (FK xin `KEY SHARE`) xong trước, rồi kiểm tra "đang dùng" mới thấy dòng đó.
-- **Tail còn viết tay:** một số service vẫn gọi `revalidation.enqueue` và `enqueueRecompute` sau transaction của riêng chúng, ví dụ `AutoScheduleService.apply`. Chuyển sang runner ở W8 (plan P35). Route ghi mới dùng runner, không viết tail tay.
+- **`rankingSubEventIds`:** runner đánh dấu dirty (`markRankingDirty`: khóa SubEvent theo id tăng dần rồi `GREATEST`) cho **mọi** id được truyền, không chỉ enqueue. Chỉ truyền id thật sự nợ recompute: truyền cả sub-event đã dirty sẽ khóa chúng (chờ writer ngày thi đấu) và đẩy mốc dirty lên, làm job đang chạy không xóa được mốc.
+- **Hook danh mục `rankingTargets(tx, before, after)`** (`common/crud/catalog-crud.ts`, mặc định `[]`): chỉ chạy trong `updateRefreshed`. Trả id sub-event cần recompute sau khi sửa (đọc trong transaction); runner đánh dấu và enqueue. `RankingListsService` trả các sub-event gắn với bảng khi `validityDays` hoặc `groupStageByRank` đổi, ngược lại `[]`.
+- **Đã chuyển sang runner (P36a, P36c):** content, sponsor-order, media; ranking-rules save, ranking-snapshot publish, ranking-lists update, recompute request, auto-schedule apply, scheduling, sessions. Service trong `RankingJobsModule` không inject được runner (module runner import `RankingJobsModule`); route recompute nằm ở `RankingRecomputeModule`.
+- **Tail còn viết tay (chờ P36b/P37):** draws, entries, events, groups, players, sub-events, venue-tables còn gọi `revalidation.enqueue` / `enqueueRecompute` sau transaction của riêng chúng. Route ghi mới dùng runner, không viết tail tay.
 
 ## Route ghi admin mới phải đăng ký tag
 
