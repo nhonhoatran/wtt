@@ -10,3 +10,11 @@ export function seedWithoutOversizedGroupCount<T extends { groupCount?: number |
   delete rest.groupCount;
   return rest;
 }
+
+/**
+ * Whether a failed preview is only the oversized-draft fallback (hidden, the wizard restarts by itself).
+ * Only the first preview (`body === null`, the defaults query) can be that case; a refusal of the user's own edit must always show.
+ */
+export function isDraftSizingFallback(body: unknown, seed: { groupCount?: number | null }, failure: unknown): boolean {
+  return body === null && seedWithoutOversizedGroupCount(seed, failure) !== null;
+}
