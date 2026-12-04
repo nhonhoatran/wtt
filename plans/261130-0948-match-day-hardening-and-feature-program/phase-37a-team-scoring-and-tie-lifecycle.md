@@ -1,6 +1,6 @@
 # Phase 37a — Team scoring and tie lifecycle edge cases (Group AD)
 
-**Status: pending** · **Schema migration: undecided; default to no migration unless a required contract change proves otherwise.**
+**Status: completed (w8/p37a)** · **Schema migration: none.**
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-37a-team-scoring-and-tie-lifecycle.md`
 
@@ -35,3 +35,11 @@ Changing 0/0 globally can reorder best-placed results and existing group tie-bre
 ## Exit criteria
 
 Scoring policy and edge-case behavior are documented, tests prove the chosen semantics for every affected consumer, and no unrelated ranking order changes.
+
+## Implementation notes
+
+- Decision (criterion level): in tiebreak-resolvers.ts a 0/0 ratio counts as 0 (never a sweep or above a finite ratio). Before: 0/0 = 3/0 and 0/0 beat 5/1. compareRatio is unchanged; two n/0 stay level.
+- Best-placed ranking unchanged; golden pins in best-placed-zero-denominator.test.ts pass before and after. Open: 0/0 with played > 0 still beats finite ratios there (individual COUNT_PLAYED_ONLY walkovers; no best-placed for teams in v1).
+- Evidence: seeded team rule is AWARD_REMAINING_TO_WINNER with rubber criteria, but not default; a team group sub-event without an explicit rule resolves the default individual rule (no rubber ratio). Recorded as a known gap, not changed.
+- Reopen null score, stored official rubbers past a new decision point (3-2 to 4-1), withdrawal-walkover stored null totals vs derived standings, re-confirm without reason: all pinned as v1 in team-tie-scoring-policy.e2e-spec.ts. No un-start/started-slot change.
+- Not done: results-strip freshness on start/save-progress (no data/tag policy selected).

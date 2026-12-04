@@ -67,15 +67,23 @@ function valueOf(criterion: TiebreakCriterion, entryId: string, tieSet: Readonly
   }
 }
 
+/**
+ * A ratio with nothing contested (0/0, e.g. only walkovers under COUNT_PLAYED_ONLY) is worth 0 here, never
+ * a sweep: compareRatio alone would rank it above every finite ratio. The policy lives at the criterion on
+ * purpose; compareRatio (also used by best-placed ranking) is unchanged.
+ */
+const contestedRatio = (r: Ratio): Ratio => (r.num === 0 && r.den === 0 ? { num: 0, den: 1 } : r);
+const compareCriterionValue = (a: Ratio, b: Ratio): number => compareRatio(contestedRatio(a), contestedRatio(b));
+
 /** Orders `tieSet` by one criterion, best first; entries with equal value stay together in one class. */
 function splitByCriterion(criterion: TiebreakCriterion, tieSet: readonly string[], ctx: TieContext): string[][] {
   const members = new Set(tieSet);
   const scored = tieSet.map((id) => ({ id, value: valueOf(criterion, id, members, ctx) }));
-  scored.sort((a, b) => compareRatio(b.value, a.value));
+  scored.sort((a, b) => compareCriterionValue(b.value, a.value));
   const classes: string[][] = [];
   let previous: Ratio | undefined;
   for (const item of scored) {
-    if (previous && compareRatio(previous, item.value) === 0) classes[classes.length - 1]?.push(item.id);
+    if (previous && compareCriterionValue(previous, item.value) === 0) classes[classes.length - 1]?.push(item.id);
     else classes.push([item.id]);
     previous = item.value;
   }

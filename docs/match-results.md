@@ -338,6 +338,7 @@ Trạng thái trận con: "Chưa đấu", "Đang đấu", "Đã chốt", và "Kh
 - Thời lượng dự kiến của trận đồng đội = `estimatedMinutes` × số trận con của thể thức. Cảnh báo bận, xung đột lịch và xếp lịch tự động coi cả danh sách đội là VĐV của trận. Fingerprint xếp lịch tự động lên v4 (thêm danh sách đội). Xem [scheduling](./scheduling.md#trận-đồng-đội-w7).
 - Phiếu trận đồng đội có `rubbers: [{number, label}]` (nhãn `A – X`, `BC – YZ`, `Đôi`) và không có lưới ván.
 - BXH bảng đồng đội: chỉ trận con `OFFICIAL` 1..n được tính, ghi `rubbersFor`/`rubbersAgainst`. Thứ tự ITTF: điểm trận đồng đội; giữa các đội bằng điểm thì điểm đối đầu, tỷ số trận con, ván, điểm. Không có vòng loại và suất tốt nhất cho nội dung đồng đội v1.
+- Walkover đội do rút lui khỏi bảng lưu `games1/games2` là null và không có trận con; BXH suy ra từ luật (`AWARD_REMAINING_TO_WINNER`: đội thắng được tính đủ đa số trận con 3-0). Trận đồng đội được mở lại có `games1/games2` null, các trận con `OFFICIAL` giữ nguyên, trận rời BXH tới khi chốt lại. Sau khi lật một trận con, các trận con `OFFICIAL` sau điểm quyết định vẫn được lưu và tính (ví dụ 3-2 thành 4-1). Chốt lại trận con không đổi không cần lý do. Bỏ bắt đầu hay sửa VĐV của trận con đã bắt đầu vẫn là giới hạn v1. Đây là các quyết định v1 chưa đổi, có test ở `team-tie-scoring-policy.e2e-spec.ts`.
 - Chi tiết trận admin có `isTie` (danh sách) và `tie` (`TieView`: thể thức, đa số, tỷ số, `nextRubber`, đội hình, `lockedSlots`, danh sách hai đội có `hasPlayed`, trận con theo thể thức).
 
 ### Giới hạn v1 (quyết định của lead, ứng viên W8)
