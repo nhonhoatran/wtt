@@ -7,9 +7,10 @@ import { LocaleSwitcher } from './locale-switcher';
 import { MainNav } from './main-nav';
 import { RegistrationButton } from './registration-button';
 import { ResultsStrip } from './results-strip';
+import { SiteLogo } from './site-logo';
 import styles from './header.module.css';
 
-/** Wordmark is the site name from settings. `accountsOpen` false (master switch) drops the sign-in/account links. DOM order: skip link, header, results strip. */
+/** Home link shows the uploaded logo, the VTTF wordmark or the site name from settings (see SiteLogo). `accountsOpen` false (master switch) drops the sign-in/account links. DOM order: skip link, header, results strip. */
 export function SiteHeader({ locale, siteName, t, display, signedIn = false, accountsOpen = true }: { locale: Locale; siteName: string; t: Dictionary; display: SiteChromeDisplay; signedIn?: boolean; accountsOpen?: boolean }) {
   // Label from cookie presence only; a stale cookie lands on /account, which redirects to sign-in.
   const account = { href: `/${locale}/${signedIn ? 'account' : 'sign-in'}`, label: signedIn ? t.nav.account : t.nav.signIn };
@@ -24,8 +25,7 @@ export function SiteHeader({ locale, siteName, t, display, signedIn = false, acc
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href={`/${locale}`} className={styles.wordmark}>
-            <span className={styles.wordmarkText}>{siteName}</span>
-            <span aria-hidden="true" className={styles.mark} />
+            <SiteLogo siteName={siteName} logo={display.logo} logoStyle={display.logoStyle} />
           </Link>
           <MainNav locale={locale} items={items} t={t.nav} panelExtra={<>
             <Link href={`/${locale}/search`} className={styles.searchPanel}>{searchIcon}{t.search.title}</Link>

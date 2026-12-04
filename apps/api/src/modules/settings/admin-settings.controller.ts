@@ -3,9 +3,11 @@ import { APP_SETTING_GROUPS } from '@kamito/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { API_ENV } from '../../common/config/app-config.module.js';
+import { assertReadyMedia } from '../../common/crud/ready-media.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { parseBody } from '../../common/validation/parse-body.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { requireAuthContext } from '../auth/auth-context.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
@@ -17,6 +19,7 @@ export class AdminSettingsController {
   constructor(
     private readonly settings: AppSettingsService,
     private readonly revalidation: RevalidationEnqueueService,
+    private readonly prisma: PrismaService,
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
@@ -32,6 +35,8 @@ export class AdminSettingsController {
     const def = this.requireDefinition(key);
     const parsed = parseBody(z.object({ value: def.schema }), body);
     assertWithinEnvCeiling(key, parsed.value, this.env);
+    // Media settings hold a media id: refuse one that is unknown or still processing (422 on `value`).
+    if (def.editor?.kind === 'media' && typeof parsed.value === 'string') await assertReadyMedia(this.prisma, { value: parsed.value });
     await this.settings.update(def, parsed.value, requireAuthContext(req).user.id);
     return this.withRefresh({ data: { key, value: parsed.value } });
   }

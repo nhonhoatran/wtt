@@ -5,6 +5,8 @@ import { httpsUrlSchema } from './https-url.js';
 export const SITE_NAV_KEYS = ['news', 'videos', 'players', 'events', 'calendar', 'rankings', 'contact'] as const;
 export const SITE_SOCIAL_PLATFORMS = ['facebook', 'youtube', 'tiktok', 'instagram', 'zalo'] as const;
 
+export const SITE_LOGO_STYLES = ['WORDMARK', 'TEXT'] as const;
+export type SiteLogoStyle = (typeof SITE_LOGO_STYLES)[number];
 export type SiteNavKey = (typeof SITE_NAV_KEYS)[number];
 export type SiteSocialPlatform = (typeof SITE_SOCIAL_PLATFORMS)[number];
 
@@ -53,6 +55,24 @@ const registrationUrlSchema = z.union([z.literal(''), httpsUrlSchema]);
 
 /** Defaults are examples; admins change them on /settings. */
 export const publicSiteDisplaySettings = {
+  logoMediaId: defineAppSetting({
+    key: 'site.logoMediaId',
+    group: 'display',
+    label: 'Logo site',
+    description: 'Ảnh logo ở đầu trang công khai. Để trống thì hiện kiểu logo bên dưới.',
+    schema: z.string().uuid().nullable(),
+    defaultValue: null as string | null,
+    editor: { kind: 'media', purpose: 'site-logo' },
+  }),
+  logoStyle: defineAppSetting({
+    key: 'site.logoStyle',
+    group: 'display',
+    label: 'Kiểu logo đầu trang',
+    description: 'Dùng khi chưa tải ảnh logo: VTTF là logo chữ VTTF, Tên site là chữ tên site như trước đây.',
+    schema: z.enum(SITE_LOGO_STYLES),
+    defaultValue: 'WORDMARK' as SiteLogoStyle,
+    editor: { kind: 'choice', options: [{ value: 'WORDMARK', label: 'Logo chữ VTTF' }, { value: 'TEXT', label: 'Tên site (chữ)' }] },
+  }),
   navItems: defineAppSetting({
     key: 'site.nav.items',
     group: 'display',

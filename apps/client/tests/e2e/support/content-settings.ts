@@ -31,3 +31,6 @@ export const withSiteNavItems = (cms: ContentWorld, value: NavItems, run: () => 
 
 export const withPublicAccountsEnabled = (cms: ContentWorld, value: boolean, run: () => Promise<void>) =>
   withAppSetting(cms, publicAuthSettings.publicAccountsEnabled.key, value, run);
+
+export const withSiteLogoStyle = (cms: ContentWorld, value: 'WORDMARK' | 'TEXT', run: () => Promise<void>) =>
+  withAppSetting(cms, publicSiteDisplaySettings.logoStyle.key, value, run);

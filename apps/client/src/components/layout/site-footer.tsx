@@ -10,7 +10,7 @@ import { SponsorStrip } from '../content/sponsor-strip';
 import { FooterSocialLinks } from './footer-social-links';
 import styles from './footer.module.css';
 
-export async function SiteFooter({ siteName, locale, t, display }: { siteName: string; locale: Locale; t: Dictionary; display: SiteChromeDisplay }) {
+export async function SiteFooter({ siteName, locale, t, display }: { siteName: string; locale: Locale; t: Dictionary; display: Omit<SiteChromeDisplay, 'logo' | 'logoStyle'> }) {
   const footer = await getFooter().catch(() => null);
   const groups = new Map<string, PublicFooter['pages']>();
   for (const page of footer?.pages ?? []) {

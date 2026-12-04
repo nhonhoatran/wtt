@@ -58,7 +58,7 @@ describe('public site config and sitemap API (real Postgres)', () => {
     const { data } = (await site().expect(200)).body;
     expect(sortedPaths(data)).toEqual([
       'contactRateLimit', 'contactRateLimit.maxRequests', 'contactRateLimit.windowSeconds',
-      'display', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.showMatchPath', 'display.showMatchSummary', 'display.socialLinks', 'display.tagline', 'display.timezone',
+      'display', 'display.logo', 'display.logoStyle', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.showMatchPath', 'display.showMatchSummary', 'display.socialLinks', 'display.tagline', 'display.timezone',
       'publicAccountsEnabled',
       'rateLimit', 'rateLimit.maxRequests', 'rateLimit.maxTrackedIps', 'rateLimit.searchMaxRequests', 'rateLimit.windowSeconds', 'siteName', 'siteName.en', 'siteName.vi',
     ]);
@@ -74,6 +74,8 @@ describe('public site config and sitemap API (real Postgres)', () => {
       maxTrackedIps: publicSiteSettings.rateLimitMaxTrackedIps.defaultValue,
     });
     expect(data.display).toEqual({
+      logo: null,
+      logoStyle: 'WORDMARK',
       navItems: publicSiteDisplaySettings.navItems.defaultValue,
       socialLinks: [],
       tagline: null,

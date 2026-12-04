@@ -11,6 +11,7 @@ import {
   TextSettingEditor,
   TimezoneSettingEditor,
 } from './settings-editors/setting-value-editors';
+import { MediaUploadField } from '../components/media-upload-field';
 import { BilingualTextSettingEditor } from './settings-editors/bilingual-text-setting-editor';
 import { NavItemsSettingEditor } from './settings-editors/nav-items-setting-editor';
 import { SocialLinksSettingEditor } from './settings-editors/social-links-setting-editor';
@@ -52,6 +53,8 @@ function renderEditor(editor: AppSettingEditor, settingKey: string, label: strin
       return <NavItemsSettingEditor options={editor.options} maxItems={editor.maxItems} />;
     case 'social-links':
       return <SocialLinksSettingEditor platforms={editor.platforms} maxItems={editor.maxItems} />;
+    case 'media':
+      return <MediaUploadField purpose={editor.purpose} hint="PNG/JPG/WebP, nền trong hoặc trắng" />;
   }
 }
 
@@ -69,6 +72,7 @@ function describeDefault(item: SettingView): string {
   if (editor.kind === 'nav-items') {
     return (defaultValue as { key: string }[]).map((item) => editor.options.find((option) => option.value === item.key)?.label ?? item.key).join(', ');
   }
+  if (editor.kind === 'media') return 'Để trống (hiện kiểu logo đã chọn)';
   if (editor.kind === 'social-links') return (defaultValue as unknown[]).length === 0 ? 'Không có liên kết' : `${(defaultValue as unknown[]).length} liên kết`;
   return String(defaultValue);
 }

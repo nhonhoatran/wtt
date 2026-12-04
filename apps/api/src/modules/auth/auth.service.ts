@@ -28,8 +28,8 @@ export class AuthService {
   ) {}
 
   async me({ user }: AuthContext) {
-    const [listDefaultPageSize, siteName] = await Promise.all([this.pagination.defaultPageSize(), this.settings.get(appSettingRegistry.siteName)]);
-    return { ...user, permissions: permissionsFor(user.role), listDefaultPageSize, siteName };
+    const [listDefaultPageSize, siteName, logoStyle] = await Promise.all([this.pagination.defaultPageSize(), this.settings.get(appSettingRegistry.siteName), this.settings.get(appSettingRegistry.logoStyle)]);
+    return { ...user, permissions: permissionsFor(user.role), listDefaultPageSize, siteName, logoStyle };
   }
 
   /** Better Auth revokes every session and issues a fresh cookie, which we relay. */

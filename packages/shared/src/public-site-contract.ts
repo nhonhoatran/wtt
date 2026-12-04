@@ -1,6 +1,11 @@
-import type { SiteNavKey, SiteSocialPlatform } from './public-site-display-settings.js';
+import type { PublicImage } from './public-event-contract.js';
+import type { SiteLogoStyle, SiteNavKey, SiteSocialPlatform } from './public-site-display-settings.js';
 
 export interface PublicSiteDisplay {
+  /** Uploaded logo (site.logoMediaId); null = none, the header uses `logoStyle`. */
+  logo: PublicImage | null;
+  /** WORDMARK = VTTF SVG wordmark, TEXT = site name as text; ignored while `logo` is set. */
+  logoStyle: SiteLogoStyle;
   navItems: { key: SiteNavKey; labelVi?: string; labelEn?: string }[];
   socialLinks: { platform: SiteSocialPlatform; url: string }[];
   tagline: { vi: string; en: string } | null;

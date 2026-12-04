@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appSettingRegistry, findAppSetting, resolveAppSetting } from './app-setting-registry.js';
+import { MEDIA_PURPOSES } from './media/media-contract.js';
 import { publicSiteDisplaySettings as display } from './public-site-display-settings.js';
 
 describe('site.nav.items', () => {
@@ -115,5 +116,29 @@ describe('public.match.showSummary and public.match.showPath', () => {
     expect(def.schema.safeParse(false).success).toBe(true);
     for (const bad of ['true', 0, null]) expect(def.schema.safeParse(bad).success).toBe(false);
     expect(resolveAppSetting(def, 'nope')).toBe(expected);
+  });
+});
+
+describe('site.logoMediaId and site.logoStyle', () => {
+  it('logoMediaId is a nullable uuid with a site-logo media editor, default null', () => {
+    const def = display.logoMediaId;
+    expect(findAppSetting('site.logoMediaId')).toBe(def);
+    expect(def.group).toBe('display');
+    expect(def.defaultValue).toBeNull();
+    expect(def.editor).toEqual({ kind: 'media', purpose: 'site-logo' });
+    expect(MEDIA_PURPOSES).toContain('site-logo');
+    expect(def.schema.safeParse(null).success).toBe(true);
+    expect(def.schema.safeParse('3f2b8c1e-5a4d-4c6e-9b7a-1d2e3f4a5b6c').success).toBe(true);
+    for (const bad of ['', 'not-a-uuid', 5]) expect(def.schema.safeParse(bad).success).toBe(false);
+  });
+
+  it('logoStyle defaults to WORDMARK and only accepts WORDMARK or TEXT', () => {
+    const def = display.logoStyle;
+    expect(findAppSetting('site.logoStyle')).toBe(def);
+    expect(def.defaultValue).toBe('WORDMARK');
+    expect(def.editor).toMatchObject({ kind: 'choice' });
+    for (const ok of ['WORDMARK', 'TEXT']) expect(def.schema.safeParse(ok).success).toBe(true);
+    for (const bad of ['wordmark', 'IMAGE', '', null]) expect(def.schema.safeParse(bad).success).toBe(false);
+    expect(resolveAppSetting(def, 'nope')).toBe('WORDMARK');
   });
 });

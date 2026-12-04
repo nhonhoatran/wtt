@@ -14,8 +14,10 @@ export const SIDER_WIDTH = 240;
 const OVERVIEW_KEY = '/';
 const EXTERNAL_PREFIX = 'external:';
 const RESULTS_ITEM_KEY = 'results';
-const BRAND_TAGLINE = 'Quản trị giải đấu';
+export const BRAND_TAGLINE = 'Quản trị giải đấu';
 const BRAND_MARK_SIZE = 36;
+// Same file as the tab icon (apps/admin/public), so the sider needs no inline data URL.
+const BRAND_ICON_SRC = '/favicon.svg';
 
 type MenuEntry = NonNullable<MenuProps['items']>[number];
 
@@ -56,7 +58,9 @@ interface AdminSiderProps {
 export function AdminSider({ groups, showOverview, onNavigate }: AdminSiderProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const brandName = useGetIdentity<CurrentUser>().data?.siteName?.vi ?? appSettingRegistry.siteName.defaultValue.vi;
+  const identity = useGetIdentity<CurrentUser>().data;
+  const brandName = identity?.siteName?.vi ?? appSettingRegistry.siteName.defaultValue.vi;
+  const wordmark = (identity?.logoStyle ?? appSettingRegistry.logoStyle.defaultValue) === 'WORDMARK';
   const match = findMenuEntry(pathname, groups);
   const selected = match ? itemKey(match.item) : pathname === OVERVIEW_KEY ? (showOverview ? OVERVIEW_KEY : resultsHomeKey(groups)) : undefined;
   const activeSubmenu = match && match.group.placement === 'bottom' && match.group.items.length > 1 ? `group:${match.group.key}` : undefined;
@@ -79,14 +83,18 @@ export function AdminSider({ groups, showOverview, onNavigate }: AdminSiderProps
     <ConfigProvider theme={buildSiderTheme()}>
       <Flex vertical style={{ minHeight: '100%' }}>
         <Flex align="center" gap={12} style={{ padding: 16 }}>
-          <Flex
-            align="center"
-            justify="center"
-            aria-hidden
-            style={{ width: BRAND_MARK_SIZE, height: BRAND_MARK_SIZE, borderRadius: tokens.radius.card, background: tokens.color.primary, color: tokens.color.surface, fontWeight: 800 }}
-          >
-            {Array.from(brandName)[0]?.toUpperCase()}
-          </Flex>
+          {wordmark ? (
+            <img src={BRAND_ICON_SRC} width={BRAND_MARK_SIZE} height={BRAND_MARK_SIZE} alt="" aria-hidden />
+          ) : (
+            <Flex
+              align="center"
+              justify="center"
+              aria-hidden
+              style={{ width: BRAND_MARK_SIZE, height: BRAND_MARK_SIZE, borderRadius: tokens.radius.card, background: tokens.color.primary, color: tokens.color.surface, fontWeight: 800 }}
+            >
+              {Array.from(brandName)[0]?.toUpperCase()}
+            </Flex>
+          )}
           <Flex vertical>
             <Typography.Text strong style={{ color: tokens.color.surface, lineHeight: 1.2 }}>{brandName}</Typography.Text>
             <Typography.Text style={{ color: tokens.color.lineStrong, fontSize: 12 }}>{BRAND_TAGLINE}</Typography.Text>

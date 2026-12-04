@@ -26,6 +26,7 @@
 - [Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e)
 - [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
 - [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
+- [Thương hiệu VTTF (V1, P01b)](#thương-hiệu-vttf-v1-p01b)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -623,6 +624,22 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 - **Không có:** trang hay số trận riêng cho trận con, trận con trong hồ sơ VĐV, suất tốt nhất cho nội dung đồng đội.
 - **Cache:** đổi tên đội gửi `team.update` (thêm `schedule-<slug>`, `match-<slug>-<n>` của các trận của đội và `results-strip`); thành viên và đội trưởng gửi `entry.update`; lưu trận con làm mới `schedule-<slug>`, nên trang đội cũng mới. Chi tiết: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
 - **W8:** link đội ở hộp vô địch, tổng quan và lịch theo bàn; trang đội đã rút (hiện 404 dù nhánh còn link); dòng danh sách thành viên trên tab đăng ký; sắp và tìm tên đội có dấu ("Đ" xếp sau "z").
+
+## Thương hiệu VTTF (V1, P01b)
+
+| Setting | Mặc định | Tác dụng |
+|---|---|---|
+| `site.name` (có sẵn) | giữ nguyên | Tên site vi/en ở header, chân trang, metadata, sider admin, tiêu đề tab admin. |
+| `site.logoStyle` | `WORDMARK` | `WORDMARK`: header hiện logo chữ VTTF (SVG, `BRAND_WORDMARK` trong `packages/ui-tokens/src/brand-mark.ts`). `TEXT`: trả lại header cũ (tên site dạng chữ + vạch đỏ). Sider admin dùng biểu tượng SVG khi `WORDMARK`, chữ cái đầu của tên site khi `TEXT`. |
+| `site.logoMediaId` | trống | Ảnh logo tải lên (mục đích media `site-logo`). Có giá trị thì header hiện ảnh (alt = tên site), bỏ qua `logoStyle`. Chỉ nhận ảnh đã xử lý xong (READY), sai thì 422 trên trường `value`. Ảnh lỗi hoặc bị xóa sau đó: `display.logo` về null, header quay lại `logoStyle`. |
+
+`GET /site` trả thêm `display.logo` (`PublicImage | null`, biến thể rộng ≥ 320 px) và `display.logoStyle`; `GET /auth/me` trả thêm `logoStyle` cho sider admin.
+
+**Biểu tượng.** Một nguồn: `brandIconSvg()` (ô vuông `tokens.color.primary`, chữ trắng). Monogram "VT/TF" 2x2 cho cỡ từ 32 px, một chữ "V" cho favicon 16 px. `node scripts/generate-brand-icons.mjs` (cần build `packages/*` trước) ghi `apps/client/src/app/{icon.svg,apple-icon.png,favicon.ico}` và `apps/admin/public/favicon.svg`; `--check` so sánh và thoát 1 nếu lệch (SVG so từng byte, PNG/ICO so điểm ảnh). Next gắn `<link rel="icon">` và `apple-touch-icon` từ các file ở gốc `app/` cho mọi trang `[locale]`; `proxy.ts` loại `icon.svg` và `apple-icon.png` khỏi matcher (nếu không sẽ bị chuyển hướng 307 sang `/vi/...`).
+
+**Tên nội bộ `kamito` giữ nguyên** (`@kamito/*`, tên app và tiền tố cookie Better Auth `__Secure-kamito-public.session_token`, khóa localStorage `kamito.*`, `QUEUE_PREFIX` `kamito-tt:<env>`, tên DB, tiền tố mã `KMT`). Người dùng không thấy các tên này; đổi sẽ đăng xuất mọi khách, bỏ rơi job đang chờ và trạng thái trình duyệt đã lưu, và sửa hàng nghìn dòng import mà không có giá trị gì với người dùng.
+
+**Đổi tên site (vận hành, không cần deploy).** `/settings` → nhóm "Hiển thị site công khai" → đặt tên site tiếng Việt và tiếng Anh là "VTTF" (setting `site.name`). Logo thật: tải ảnh ở "Logo site". Về header cũ: đặt "Kiểu logo đầu trang" = "Tên site (chữ)" và xóa ảnh logo. Hoàn tác: xóa ảnh, khôi phục mặc định; các file icon là file tĩnh.
 
 ## Dữ liệu và cache
 
