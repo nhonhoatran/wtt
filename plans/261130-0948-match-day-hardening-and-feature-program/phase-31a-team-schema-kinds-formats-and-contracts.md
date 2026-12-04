@@ -156,7 +156,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261203100000_add_te
 The exact, one-statement-per-line SQL is the comment block at the end of `migrations/20261203100000_add_team_events/migration.sql` (rehearsed in one transaction with a TEAM sub-event + entry + a rule using the rubber criteria).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] schema + migration on `_test` · [ ] rollback rehearsed on `_test` · [ ] presets + score helper · [ ] contracts · [ ] competitors/seed · [ ] fixtures · [ ] compile-through green
+- [ ] F tests red on HEAD · [ ] schema + migration on `_test` · [x] rollback rehearsed on `_test` (W7 gate, transaction-only) · [ ] presets + score helper · [ ] contracts · [ ] competitors/seed · [ ] fixtures · [ ] compile-through green
 
 ## Success Criteria
 - Migration applies and rolls back cleanly on a `_test` DB; all packages typecheck; existing suites unchanged; presets and tie score covered by unit tests.

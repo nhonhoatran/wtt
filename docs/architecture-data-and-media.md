@@ -377,7 +377,7 @@ Mọi ghi liên quan đến đội đi theo **sub-event → entry → match**:
 - **Thời điểm:** chạy ngoài giờ thi đấu với `lock_timeout` ngắn. Đổi CHECK trên `Competitor` quét bảng dưới khóa `ACCESS EXCLUSIVE`; FK mới trên `Match` và `Player` lấy khóa ngắn.
 - **Thứ tự deploy:** migration, rồi api và worker, rồi client và admin. Lùi code chỉ an toàn khi chưa có môn "Đồng đội" nào: code cũ không đọc được giá trị `TEAM` và từ chối hai tiêu chí trận con. Nếu đã có, chạy bước 0 dưới đây trước.
 - **Bản gợi ý xếp lịch** tạo trước deploy (fingerprint v3) bị 409 `AUTO_SCHEDULE_STALE` một lần (W7 dùng v4). BTC chạy lại preview.
-- **Kiểm chứng:** reviewer 31a đã chạy bước 0 trong một transaction (có nội dung đồng đội, entry và luật dùng tiêu chí trận con) sau khi sửa thứ tự xóa (Draw → Match → Entry trước, để tránh 23503). Gate W7 chưa chạy rehearsal trên DB `_test` riêng.
+- **Kiểm chứng:** reviewer 31a đã chạy bước 0 trong một transaction (có nội dung đồng đội, entry và luật dùng tiêu chí trận con) sau khi sửa thứ tự xóa (Draw → Match → Entry trước, để tránh 23503). Gate W7 (2026-12-04) đã chạy lại trong một transaction trên DB `_test` riêng (`scripts/rehearse-w7-rollback.mjs`, 29 lệnh khớp với migration); bước 0 trên dữ liệu đồng đội thật chỉ được reviewer 31a kiểm.
 
 ### Rollback W7
 

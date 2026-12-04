@@ -1,0 +1,11 @@
+# docs-manager: W7 phase 33b docs (2026-12-04)
+- Source: commit b99dd4b, read tie-drawer-body, use-tie-actions, tie-lineup-editor, tie-rubbers-table, tie-rubber-score-panel, tie-rubber-labels, group-card/standings columns, tie-sheet-rubbers, print page, phase 33b file.
+- match-results.md: new "Drawer trận đồng đội (admin, P33b)" section; placeholder lines removed; header link added.
+- architecture-players-and-imports.md: 33b bullet replaces placeholder, links to the new section.
+- scheduling.md: print-sheet note describes the tie sheet as built (no longer "chưa xong").
+- development-roadmap.md: 33b marked on main (b99dd4b), 8/8 phases, item 13 bullet and team-row note updated.
+- project-changelog.md: W7 title and commit list now include 33b; Thêm bullet added; Kiểm chứng lists 33b numbers from the phase file (not re-run); "drawer 33b" removed from unchecked list.
+- Documented deviation: onConfirmed only after tie OFFICIAL; non-deciding rubber keeps drawer on tie.
+- Not verified: validate-docs.cjs did not finish in this session (hung/slow); links and anchors checked by hand; no invisible chars (node scan).
+- Test counts (admin 243/243, browser 71/71) copied from phase file, not re-run.
+- Unresolved: none in code; W7 gate (full regression, rollback rehearsal) still pending per changelog.

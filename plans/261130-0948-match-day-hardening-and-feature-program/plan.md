@@ -1,4 +1,4 @@
----
+---safe parts done on branch w8/p39 (4fc11a8, 7bc7f10), reviewed, not landed; retention purge deferred |done on branch w8/p35a (2689b29, a39f593), reviewed, not landed |in progress (w8/p35b) |done on branch w8/p36a (dc5af19, 8f617a7), reviewed, not landed |done on branch w8/p36b (86bc977), reviewed, not landed |done on branch w8/p36c (9eb3d2b, fa9b5dc), reviewed, not landed |done on branch w8/p37a (00f27b5, 89888a9), reviewed, not landed |done on branch w8/p37b (c0cbb80, 29afb7c), reviewed, not landed |
 title: "Match-day hardening and feature program"
 description: "Harden match-day writes and score entry, add match-day visibility, registration payment, format extensions, umpires and team events from the 2026-11-30 audit."
 status: in-progress
@@ -187,18 +187,30 @@ Groups U → V → W, at most 3 at once (W). 30a runs alone: one additive migrat
 Groups X → Y → Z → AA, at most 3 at once (Y, Z). 31a runs alone: one additive migration (TEAM enum values, `Team`/`TeamMember`/`TeamTieLineup`/`TeamRubber`, `Competitor.teamId`, `SubEvent.teamFormat`, standings rubbers) + presets, tie score, contracts, compile-through. A tie is an ordinary `Match` (rubbers won in `games1/games2`); rubbers are `TeamRubber` rows, so draws, schedule, umpires, reopen and brackets are reused. Outline 31–34 split by owner; numbering kept, W8 starts at 35. Defaults = the planner's recommended answers (Q1–Q8); each phase lists what changes under the alternatives. UI rules: [W7 checklist](ui-consistency-checklist-w7.md). Ownership: [matrix § W7](file-ownership-matrix.md#w7--team-events-groups-x--aa). Planner notes: [report](reports/planner-261203-w7-detailing.md).
 
 
-## W8 phases (detailed 2026-12-03; execution starts after the W7 gate)
+## W7 result (gate on 4004e40 + gate commit 1fe8613, docs e603973, 2026-12-04)
+- **GREEN; no product bug.** One spec bug fixed (wrong admin match-detail URL in the new tie-revalidation spec).
+- **Checks:**
+  - lint/typecheck 18/18 · build 9/9 (`--force`)
+  - root turbo test: API 1361/1361 (one load flake, rerun green), shared 320, ranking 43, competition 366, client 380, worker 128, admin 243, ui-tokens 10; root scripts 43 + 1 declared skip
+  - admin browser 271/271 · admin full-flow desktop + mobile pass
+  - client Playwright prod 239 pass / 0 fail / 33 declared skip (8 mobile tests hit the login limiter's 429 on the first run; rerun 14/14)
+  - new spec "a confirmed rubber revalidates the open tie and team pages" 14/14
+- **Rollback rehearsal** of 20261203100000_add_team_events on `kamito_tt_w1p07r_test` (`scripts/rehearse-w7-rollback.mjs`, one transaction, rolled back): PASS; script, docs and migration comment carry the same 29 statements. Transaction-only: the preflight refuses TEAM rows, so the data path (step 0 over real TEAM rows) was covered by the 31a review, not by this gate.
+- **Follow-ups (W8 phase 40):** the tie spec fast-forwards past the 30 s TTL, so it proves "fresh within one poll", not the revalidation path alone; test DBs need a higher `auth.login.ipMaxAttempts` (or paced sign-ins) for dense e2e runs; `best-placed-qualifiers` and `admin-registrations-concurrency` flake on the 5 s test timeout under load.
+- Report: [tester-261204-w7-regression-gate](reports/tester-261204-w7-regression-gate.md).
+
+## W8 phases (detailed 2026-12-03; execution started 2026-12-04)
 | # | Phase | Group | Status |
 |---|---|---|---|
-| 35a | [Admin match-day correctness](phase-35a-admin-match-day-correctness.md) | AB | pending |
-| 35b | [Admin shared helpers and list cleanup](phase-35b-admin-shared-helpers.md) | AB | pending |
-| 36a | [Committed-write tails: content and media](phase-36a-committed-write-tails-content-and-media.md) | AC | pending |
-| 36b | [Committed-write tails: entries and competition](phase-36b-committed-write-tails-entries-and-competition.md) | AC | pending |
-| 36c | [Committed-write tails: ranking and scheduling](phase-36c-committed-write-tails-ranking-scheduling.md) | AC | pending |
-| 37a | [Team scoring and tie lifecycle](phase-37a-team-scoring-and-tie-lifecycle.md) | AD | pending |
-| 37b | [Draw errors, withdrawals and placement](phase-37b-draw-errors-withdrawals-and-placement.md) | AD | pending |
+| 35a | [Admin match-day correctness](phase-35a-admin-match-day-correctness.md) | AB | done on branch w8/p35a (2689b29, a39f593), reviewed, not landed |
+| 35b | [Admin shared helpers and list cleanup](phase-35b-admin-shared-helpers.md) | AB | done on branch w8/p35b (40aed7d), review pending, not landed; API LIKE-escaping (req 5) not done |
+| 36a | [Committed-write tails: content and media](phase-36a-committed-write-tails-content-and-media.md) | AC | done on branch w8/p36a (dc5af19, 8f617a7), reviewed, not landed |
+| 36b | [Committed-write tails: entries and competition](phase-36b-committed-write-tails-entries-and-competition.md) | AC | done on branch w8/p36b (86bc977), reviewed, not landed |
+| 36c | [Committed-write tails: ranking and scheduling](phase-36c-committed-write-tails-ranking-scheduling.md) | AC | done on branch w8/p36c (9eb3d2b, fa9b5dc), reviewed, not landed |
+| 37a | [Team scoring and tie lifecycle](phase-37a-team-scoring-and-tie-lifecycle.md) | AD | done on branch w8/p37a (00f27b5, 89888a9), reviewed, not landed |
+| 37b | [Draw errors, withdrawals and placement](phase-37b-draw-errors-withdrawals-and-placement.md) | AD | done on branch w8/p37b (c0cbb80, 29afb7c), reviewed, not landed |
 | 38 | [Team and officials follow-ups](phase-38-team-and-officials-follow-ups.md) | AE | pending |
-| 39 | [Storage privacy and data lifecycle](phase-39-storage-privacy-and-data-lifecycle.md) | AF | pending |
+| 39 | [Storage privacy and data lifecycle](phase-39-storage-privacy-and-data-lifecycle.md) | AF | safe parts done on branch w8/p39 (4fc11a8, 7bc7f10), reviewed, not landed; retention purge deferred |
 | 40 | [Runtime, client and release hygiene](phase-40-runtime-client-and-release-hygiene.md) | AG | pending |
 
 Groups AB (admin) and AC (post-commit tail migration) are independent. AD follows the relevant W5/W7 evidence; AE depends on recorded W7 results; AF has explicit storage and retention policy gates; AG closes the release checks after behavior changes. Phase 36 tails are partitioned by service family; share the runner conventions, but avoid concurrent edits to runner wiring. Read the [W8 detailing report](reports/planner-261203-w8-detailing.md) before starting.
@@ -306,3 +318,16 @@ The lead took the recommended option A of every question in the [planner report]
 - Q7 A: team names everywhere; tie page with rubbers and line-ups once started; team page; the entries tab lists teams; no rubber pages; profiles don't list team rubbers yet.
 - Q8 A: the UI checklist's new files and copy are accepted, with the planner's departures (no rubber match number/page/drawer route; derived NOT_PLAYED; rosters in the tie detail; the drawer stays on the tie after a rubber confirm; teams/[teamSlug]; roster limits from the preset).
 Lead decisions: the planner's technical defaults are taken; groups X → Y → Z → AA, each phase with its own `_test` DB and Redis index.
+
+### Session 7 — 2026-12-04 (W8 execution, lead-chosen under the user's --auto instruction; owner to confirm)
+Lead decisions taken while running W8 (all reversible before landing; nothing W8 is on main yet):
+- P37a: a 0/0 ratio counts as 0 in the RUBBER/GAME/POINT tiebreaks and in best-placed, for individual and team events. It can change who qualifies in COUNT_PLAYED_ONLY groups with walkovers (proven on a 3-entry fixture). A read-only drift script (`scripts/check-group-standings-drift.mjs`) must run on real data before the W8 deploy.
+- P39: the orphan-receipt sweep waits 7 days before deleting the folder of a registration that no longer exists, and deletes nothing in a run where more than 20 folders, or more than half, have no row. Private imports ship behind `S3_IMPORTS_PRIVATE` (off); the move has only been rehearsed on local storage.
+- P36c: auto-schedule DB write conflicts now answer 409 CONCURRENT_UPDATE_RETRY (stale previews still AUTO_SCHEDULE_STALE); P35a keeps the preview on retry.
+- P36a: new audit action `media.complete.revert`.
+Open for the owner:
+1. After a reopen, the best-placed refill seats the next-ranked entry in a withdrawn group winner's place (conflicts with "no lucky loser"); kept as is, documented as a known limit (P37b).
+2. Retention duration and time origin for never-decided PENDING registrations and NEW_PROFILE partner/claimant data (P39 purge deferred until chosen).
+3. Confirm or veto 0/0 = 0 (above).
+4. Are the production/staging buckets versioned, and fronted by a CDN or custom domain (P39 runbook)?
+5. Should a team group sub-event pick the "Đồng đội (ITTF)" rule automatically? Today it falls back to the individual default (no rubber ratio) unless BTC chooses it (P37a).
