@@ -15,7 +15,7 @@ export class PublicSiteQuery {
   ) {}
 
   async config(): Promise<PublicSiteConfig> {
-    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, timezone] = await this.settings.getMany([
+    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone] = await this.settings.getMany([
       appSettingRegistry.siteName,
       publicSiteSettings.rateLimitWindowSeconds,
       publicSiteSettings.rateLimitMaxRequests,
@@ -30,13 +30,15 @@ export class PublicSiteQuery {
       rankingSettings.expiringSoonDays,
       rankingSettings.pointsGuidePageSlug,
       publicSiteDisplaySettings.matchRelatedLimit,
+      publicSiteDisplaySettings.matchShowSummary,
+      publicSiteDisplaySettings.matchShowPath,
       tournamentSettings.defaultTimezone,
     ]);
     return {
       siteName,
       rateLimit: { windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps },
       contactRateLimit: { windowSeconds: contactWindowSeconds, maxRequests: contactMaxRequests },
-      display: { navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, timezone },
+      display: { navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
     };
   }
 

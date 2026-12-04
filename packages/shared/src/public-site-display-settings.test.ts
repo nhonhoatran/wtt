@@ -102,3 +102,18 @@ describe('public.matchRelatedLimit and ranking.pointsGuidePageSlug', () => {
     for (const bad of ['a/b', '../x', 'a b?', 'x'.repeat(129)]) expect(def.schema.safeParse(bad).success).toBe(false);
   });
 });
+
+describe('public.match.showSummary and public.match.showPath', () => {
+  it.each([
+    ['public.match.showSummary', display.matchShowSummary, false],
+    ['public.match.showPath', display.matchShowPath, true],
+  ] as const)('%s is a boolean display switch defaulting to %s', (key, def, expected) => {
+    expect(findAppSetting(key)).toBe(def);
+    expect(def.group).toBe('display');
+    expect(def.defaultValue).toBe(expected);
+    expect(def.schema.safeParse(true).success).toBe(true);
+    expect(def.schema.safeParse(false).success).toBe(true);
+    for (const bad of ['true', 0, null]) expect(def.schema.safeParse(bad).success).toBe(false);
+    expect(resolveAppSetting(def, 'nope')).toBe(expected);
+  });
+});

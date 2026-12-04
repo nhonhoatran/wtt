@@ -12,6 +12,10 @@ export interface PublicSiteDisplay {
   rankingPointsGuideSlug: string | null;
   /** Related matches listed beside a match. */
   matchRelatedLimit: number;
+  /** false = hide the "Tóm tắt" sentence on the match page. */
+  showMatchSummary: boolean;
+  /** false = hide the "Đường đến trận này" block on the match page. */
+  showMatchPath: boolean;
   /** IANA zone the public site uses for calendar-day computations ("today"). */
   timezone: string;
 }

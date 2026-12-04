@@ -5,7 +5,7 @@ type HomeSections = typeof contentSettings.homeSections.defaultValue;
 type NavItems = typeof publicSiteDisplaySettings.navItems.defaultValue;
 
 /** Restore only the version written by this test, so concurrent external changes are never overwritten. */
-async function withAppSetting(cms: ContentWorld, key: string, value: SettingJson, run: () => Promise<void>): Promise<void> {
+export async function withAppSetting(cms: ContentWorld, key: string, value: SettingJson, run: () => Promise<void>): Promise<void> {
   const before = await cms.db.appSetting.findUnique({ where: { key } });
   const applied = await cms.db.appSetting.upsert({
     where: { key }, create: { key, value }, update: { value },

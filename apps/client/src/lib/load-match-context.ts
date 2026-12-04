@@ -8,6 +8,10 @@ export interface MatchContext {
   groupMatches: PublicMatchCard[] | null;
   /** How many neighbouring matches the sidebar lists. */
   listLimit: number;
+  /** The "Tóm tắt" sentence is shown (setting `public.match.showSummary`). */
+  showSummary: boolean;
+  /** The "Đường đến trận này" block is shown (setting `public.match.showPath`). */
+  showPath: boolean;
 }
 
 const KIND_PARAM: Record<PublicDrawKind, keyof typeof PUBLIC_DRAW_KINDS> = { MAIN: 'main', QUALIFYING: 'qualifying' };
@@ -39,5 +43,12 @@ export async function loadMatchContext(m: PublicMatchDetail): Promise<MatchConte
           .catch(() => null)
       : null,
   ]);
-  return { rounds, groupMatches, listLimit: config?.display?.matchRelatedLimit ?? appSettingRegistry.matchRelatedLimit.defaultValue };
+  const display = config?.display;
+  return {
+    rounds,
+    groupMatches,
+    listLimit: display?.matchRelatedLimit ?? appSettingRegistry.matchRelatedLimit.defaultValue,
+    showSummary: display?.showMatchSummary ?? appSettingRegistry.matchShowSummary.defaultValue,
+    showPath: display?.showMatchPath ?? appSettingRegistry.matchShowPath.defaultValue,
+  };
 }

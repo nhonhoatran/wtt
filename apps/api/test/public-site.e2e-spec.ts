@@ -58,7 +58,7 @@ describe('public site config and sitemap API (real Postgres)', () => {
     const { data } = (await site().expect(200)).body;
     expect(sortedPaths(data)).toEqual([
       'contactRateLimit', 'contactRateLimit.maxRequests', 'contactRateLimit.windowSeconds',
-      'display', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.socialLinks', 'display.tagline', 'display.timezone',
+      'display', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.showMatchPath', 'display.showMatchSummary', 'display.socialLinks', 'display.tagline', 'display.timezone',
       'rateLimit', 'rateLimit.maxRequests', 'rateLimit.maxTrackedIps', 'rateLimit.searchMaxRequests', 'rateLimit.windowSeconds', 'siteName', 'siteName.en', 'siteName.vi',
     ]);
   });
@@ -80,6 +80,8 @@ describe('public site config and sitemap API (real Postgres)', () => {
       rankingExpiringSoonDays: rankingSettings.expiringSoonDays.defaultValue,
       rankingPointsGuideSlug: null,
       matchRelatedLimit: publicSiteDisplaySettings.matchRelatedLimit.defaultValue,
+      showMatchSummary: false,
+      showMatchPath: true,
       timezone: tournamentSettings.defaultTimezone.defaultValue,
     });
   });
@@ -93,6 +95,8 @@ describe('public site config and sitemap API (real Postgres)', () => {
     await put(rankingSettings.expiringSoonDays.key, 14).expect(200);
     await put(rankingSettings.pointsGuidePageSlug.key, 'cach-tinh-diem').expect(200);
     await put(publicSiteDisplaySettings.matchRelatedLimit.key, 6).expect(200);
+    await put(publicSiteDisplaySettings.matchShowSummary.key, true).expect(200);
+    await put(publicSiteDisplaySettings.matchShowPath.key, false).expect(200);
     await put(tournamentSettings.defaultTimezone.key, 'Asia/Bangkok').expect(200);
     const tagline = { vi: 'Giải đấu bóng bàn', en: 'Table tennis tournaments' };
     await put(publicSiteDisplaySettings.tagline.key, tagline).expect(200);
@@ -106,7 +110,8 @@ describe('public site config and sitemap API (real Postgres)', () => {
       expect(display.navItems).toEqual([{ key: 'events', labelVi: 'Giải' }, { key: 'news' }]);
       expect(display.registrationUrl).toBe('https://dangky.example.vn');
       expect(display.rankingExpiringSoonDays).toBe(14);
-      expect(display).toMatchObject({ rankingPointsGuideSlug: 'cach-tinh-diem', matchRelatedLimit: 6, timezone: 'Asia/Bangkok' });
+      expect(display).toMatchObject({ rankingPointsGuideSlug: 'cach-tinh-diem', matchRelatedLimit: 6, showMatchSummary: true, showMatchPath: false, timezone: 'Asia/Bangkok' });
+      expect((await put(publicSiteDisplaySettings.matchShowPath.key, 'yes')).status).toBe(422);
       expect((await put(rankingSettings.pointsGuidePageSlug.key, 'a/b')).status).toBe(422);
       expect((await put(publicSiteDisplaySettings.matchRelatedLimit.key, 13)).status).toBe(422);
       expect((await put(tournamentSettings.defaultTimezone.key, 'Mars/Base')).status).toBe(422);
@@ -116,7 +121,7 @@ describe('public site config and sitemap API (real Postgres)', () => {
       expect((await put(publicSiteDisplaySettings.navItems.key, [{ key: 'news' }, { key: 'news' }])).status).toBe(422);
       expect((await put(publicSiteDisplaySettings.registrationUrl.key, 'http://insecure.example')).status).toBe(422);
     } finally {
-      for (const setting of [publicSiteDisplaySettings.socialLinks, publicSiteDisplaySettings.navItems, publicSiteDisplaySettings.registrationUrl, publicSiteDisplaySettings.tagline, publicSiteDisplaySettings.matchRelatedLimit, rankingSettings.expiringSoonDays, rankingSettings.pointsGuidePageSlug, tournamentSettings.defaultTimezone]) {
+      for (const setting of [publicSiteDisplaySettings.socialLinks, publicSiteDisplaySettings.navItems, publicSiteDisplaySettings.registrationUrl, publicSiteDisplaySettings.tagline, publicSiteDisplaySettings.matchRelatedLimit, publicSiteDisplaySettings.matchShowSummary, publicSiteDisplaySettings.matchShowPath, rankingSettings.expiringSoonDays, rankingSettings.pointsGuidePageSlug, tournamentSettings.defaultTimezone]) {
         await kit.write('delete', `${SETTINGS}/${setting.key}`, cookie).expect(200);
       }
     }
