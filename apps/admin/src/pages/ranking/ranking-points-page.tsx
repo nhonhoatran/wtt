@@ -42,7 +42,7 @@ export function RankingPointsPage() {
   const canDelete = useCan({ resource: 'rankings', action: 'delete' }).data?.can ?? false;
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<DeletablePoints | null>(null);
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useTable<PointsRow>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<PointsRow>({
     resource: RESOURCE,
     syncWithLocation: true,
     pagination: { pageSize },
@@ -66,6 +66,7 @@ export function RankingPointsPage() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'select', field: 'rankingListId', placeholder: 'Bảng xếp hạng', showSearch: true, ...options.lists },
           { kind: 'select', field: 'playerId', placeholder: 'Vận động viên', showSearch: true, ...options.players },

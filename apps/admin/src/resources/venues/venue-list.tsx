@@ -12,13 +12,14 @@ const RESOURCE = 'venues';
 export function VenueList() {
   const tableScroll = useTableScroll();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<VenueRecord>(RESOURCE, { field: 'name', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<VenueRecord>(RESOURCE, { field: 'name', order: 'asc' });
 
   return (
     <List title="Địa điểm & bàn" headerButtons={canCreate ? <CreateButton resource={RESOURCE}>Thêm địa điểm</CreateButton> : undefined}>
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo tên, địa chỉ hoặc thành phố' },
           { kind: 'select', field: 'isActive', placeholder: 'Trạng thái', options: ACTIVE_FILTER_OPTIONS },

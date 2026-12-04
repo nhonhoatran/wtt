@@ -58,9 +58,7 @@ export function OnlineRegistrationTable({ eventId, subEventId, canOverride, code
   const total = typeof tableProps.pagination === 'object' ? (tableProps.pagination.total ?? rows.length) : rows.length;
   const refresh = () => Promise.all([tableQuery.refetch(), onCountsChanged()]);
   // Refund rows are decided (REJECTED / CANCELLED), so the default PENDING status would hide every one of them.
-  // Refine keeps the page number when a filter changes: page 2 of another queue would be empty.
   const applyFilters = (next: CrudFilters, behavior?: 'merge' | 'replace') => {
-    setCurrentPage(1);
     setFilters(isRefundFilter(next) ? [...next, { field: 'status', operator: 'eq', value: undefined }] : next, behavior);
   };
   // A free event looks as it did before payments; a row that carries a payment keeps the column even if the fee was reset.
@@ -75,7 +73,7 @@ export function OnlineRegistrationTable({ eventId, subEventId, canOverride, code
   return (
     <Flex vertical gap="middle">
       <Flex justify="space-between" align="start" wrap gap="small">
-        <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={applyFilters} fields={showPayment ? [STATUS_FIELD, PAYMENT_FIELD] : [STATUS_FIELD]} />
+        <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={applyFilters} setCurrentPage={setCurrentPage} fields={showPayment ? [STATUS_FIELD, PAYMENT_FIELD] : [STATUS_FIELD]} />
         <Button icon={<DownloadOutlined />} href={apiUrl(`/admin/exports/registrations?${new URLSearchParams({ eventId, subEventId })}`)}>
           Xuất Excel
         </Button>

@@ -14,13 +14,14 @@ const PERMISSION = 'rankings';
 export function RankingListList() {
   const tableScroll = useTableScroll();
   const { canCreate } = useCatalogAccess(PERMISSION);
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<RankingListRecord>(RESOURCE, { field: 'order', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<RankingListRecord>(RESOURCE, { field: 'order', order: 'asc' });
 
   return (
     <List title="Bảng xếp hạng" headerButtons={canCreate ? <CreateButton resource={RESOURCE}>Thêm bảng xếp hạng</CreateButton> : undefined}>
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo mã hoặc tên' },
           { kind: 'select', field: 'competitorKind', placeholder: 'Đơn / đôi', options: RANKING_KIND_OPTIONS },

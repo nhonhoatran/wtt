@@ -18,7 +18,7 @@ export function UserList() {
   const tableScroll = useTableScroll();
   const { data: me } = useGetIdentity<CurrentUser>();
   const [tempPassword, setTempPassword] = useState<TempPasswordInfo | null>(null);
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useTable<UserRecord>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<UserRecord>({
     resource: 'users',
     syncWithLocation: true,
     pagination: { pageSize: me?.listDefaultPageSize },
@@ -30,6 +30,7 @@ export function UserList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo tên hoặc email' },
           { kind: 'select', field: 'role', placeholder: 'Vai trò', options: ROLE_OPTIONS },

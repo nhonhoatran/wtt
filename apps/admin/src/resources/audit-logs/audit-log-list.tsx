@@ -12,7 +12,7 @@ const json = (value: unknown) => (value === null || value === undefined ? '—' 
 export function AuditLogList() {
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useTable<AuditLogRecord>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<AuditLogRecord>({
     resource: 'audit-logs',
     syncWithLocation: true,
     pagination: { pageSize },
@@ -31,6 +31,7 @@ export function AuditLogList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           {
             kind: 'select',

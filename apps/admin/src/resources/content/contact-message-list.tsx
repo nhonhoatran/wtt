@@ -12,7 +12,7 @@ export function ContactMessageList() {
   const { message } = App.useApp();
   const [selected, setSelected] = useState<ContactMessageRecord | null>(null);
   const tableScroll = useTableScroll();
-  const { tableProps, searchFormProps, filters, setFilters, tableQuery } = useTable<ContactMessageRecord>({ resource: 'contact-messages', syncWithLocation: true, pagination: { pageSize: useListPageSize() }, sorters: { initial: [{ field: 'createdAt', order: 'desc' }] } });
+  const { tableProps, searchFormProps, filters, setFilters, setCurrentPage, tableQuery } = useTable<ContactMessageRecord>({ resource: 'contact-messages', syncWithLocation: true, pagination: { pageSize: useListPageSize() }, sorters: { initial: [{ field: 'createdAt', order: 'desc' }] } });
   const newCount = useQuery({ queryKey: ['contact-message-new-count'], queryFn: async () => (await apiFetch<{ data: ContactMessageRecord[]; total: number }>('/admin/contact-messages?page=1&pageSize=1&filter%5Bstatus%5D=NEW')).total, refetchInterval: 60_000 });
   const changeStatus = async (row: ContactMessageRecord, status: ContactMessageRecord['status']) => {
     try {
@@ -24,7 +24,7 @@ export function ContactMessageList() {
   };
   return <>
     <List title={<>Hộp thư liên hệ{newCount.data ? <Tag color="red" style={{ marginInlineStart: 8 }}>{newCount.data}</Tag> : null}</>}>
-      <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={setFilters} fields={[{ kind: 'search', field: 'q', placeholder: 'Tìm theo tên, email, nội dung' }, { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: CONTACT_STATUS_OPTIONS }]} />
+      <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={setFilters} setCurrentPage={setCurrentPage} fields={[{ kind: 'search', field: 'q', placeholder: 'Tìm theo tên, email, nội dung' }, { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: CONTACT_STATUS_OPTIONS }]} />
       <Table {...tableProps} rowKey="id" scroll={tableScroll}>
         <Table.Column<ContactMessageRecord> dataIndex="name" title="Người gửi" render={(name, row) => <Button type="link" onClick={() => { setSelected(row); if (row.status === 'NEW') void changeStatus(row, 'READ'); }}>{name}</Button>} />
         <Table.Column<ContactMessageRecord> dataIndex="email" title="Email" />

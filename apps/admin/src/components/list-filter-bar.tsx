@@ -14,6 +14,11 @@ interface ListFilterBarProps {
   fields: FilterFieldDef[];
   filters: CrudFilters;
   setFilters: (filters: CrudFilters, behavior?: 'merge' | 'replace') => void;
+  /**
+   * `setCurrentPage` from Refine's useTable. Refine keeps the page number when a filter changes, so a filter picked
+   * on page 2 would query a page that no longer exists; every filter change therefore returns to page 1.
+   */
+  setCurrentPage: (page: number) => void;
   /** `searchFormProps.form` from Refine's useTable. */
   searchForm?: FormInstance;
   /** Adds a removable chip per applied filter below the row, and names the clear button "Đặt lại". */
@@ -77,19 +82,23 @@ function chipsFor(def: FilterFieldDef, current: (field: string) => string | unde
   return [{ key: def.field, label, onClear: () => set([eq(def.field, undefined)]) }];
 }
 
-/** The one filter row above every admin table. Each change resets to page 1 (Refine's default). */
-export function ListFilterBar({ fields, filters, setFilters, searchForm, showActiveChips = false }: ListFilterBarProps) {
+/** The one filter row above every admin table. Each change returns the table to page 1 (see `setCurrentPage`). */
+export function ListFilterBar({ fields, filters, setFilters, setCurrentPage, searchForm, showActiveChips = false }: ListFilterBarProps) {
   const { token } = theme.useToken();
   // Phones: the search takes a full row and the other filters share rows instead of leaving half the width empty.
   const compact = Grid.useBreakpoint().md === false;
   // Bumped by "Xóa lọc" so the search box also drops text typed but not yet submitted.
   const [clearCount, setClearCount] = useState(0);
   const clearAll = () => {
+    setCurrentPage(1);
     setFilters([], 'replace');
     setClearCount((count) => count + 1);
   };
   const current = (field: string) => getDefaultFilter(field, filters, 'eq') as string | undefined;
-  const set = (next: CrudFilter[]) => setFilters(next, 'merge');
+  const set = (next: CrudFilter[]) => {
+    setCurrentPage(1);
+    setFilters(next, 'merge');
+  };
   const hasAny = filters.some((filter) => 'value' in filter && filter.value !== undefined && filter.value !== '');
 
   const chips: ActiveFilterChip[] = showActiveChips ? fields.flatMap((def) => chipsFor(def, current, (next) => set(next))) : [];

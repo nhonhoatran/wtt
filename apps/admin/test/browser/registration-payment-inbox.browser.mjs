@@ -90,6 +90,17 @@ test('changing a filter on page 2 asks for page 1', { timeout: 90_000 }, async (
   } finally { await context.close(); }
 });
 
+test('removing the filters on page 2 asks for page 1', { timeout: 90_000 }, async () => {
+  const { page, context, state } = await open(harness, 1440, TAB, { filler: 25 });
+  try {
+    await page.getByTitle('2', { exact: true }).click();
+    await expect.poll(() => state.lists.at(-1).get('page')).toBe('2');
+    await page.getByRole('button', { name: /Xóa lọc|Đặt lại/ }).click();
+    await expect.poll(() => state.lists.at(-1).get('page')).toBe('1');
+    assert.deepEqual(state.errors, []);
+  } finally { await context.close(); }
+});
+
 test('a failed payment action or a refused approve refreshes the stale row', { timeout: 90_000 }, async () => {
   const { page, context, state } = await open(harness, 1440, TAB);
   try {
@@ -109,7 +120,7 @@ test('a failed payment action or a refused approve refreshes the stale row', { t
     const modal = dialog(page, 'Duyệt đăng ký');
     const before = state.lists.length;
     await modal.getByRole('button', { name: /(?:^| )Duyệt$/ }).click();
-    await expect(modal.getByText('Chưa xác nhận đã nhận lệ phí')).toBeVisible();
+    await expect(modal.getByText('Chưa xác nhận đã nhận tiền')).toBeVisible();
     await expect.poll(() => state.lists.length).toBeGreaterThan(before);
     await modal.getByRole('button', { name: 'Hủy' }).click();
     await expect(row(page, 'Cường Ba').getByRole('button', DUYET)).toBeDisabled();

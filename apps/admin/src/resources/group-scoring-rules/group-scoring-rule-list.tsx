@@ -14,13 +14,14 @@ const unfinishedLabel = (value: GroupScoringRuleRecord['unfinishedMatchScoring']
 export function GroupScoringRuleList() {
   const tableScroll = useTableScroll();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<GroupScoringRuleRecord>(RESOURCE, { field: 'name', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<GroupScoringRuleRecord>(RESOURCE, { field: 'name', order: 'asc' });
 
   return (
     <List title="Luật vòng bảng" headerButtons={canCreate ? <CreateButton resource={RESOURCE}>Thêm luật</CreateButton> : undefined}>
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo tên' },
           { kind: 'select', field: 'isActive', placeholder: 'Trạng thái', options: ACTIVE_FILTER_OPTIONS },

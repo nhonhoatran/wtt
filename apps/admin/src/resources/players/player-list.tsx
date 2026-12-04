@@ -16,7 +16,7 @@ export function PlayerList() {
   const pageSize = useListPageSize();
   const canManage = useCan({ resource: 'players', action: 'manage' }).data?.can ?? false;
   const [mergeTarget, setMergeTarget] = useState<PlayerRecord | null>(null);
-  const { tableProps, searchFormProps, sorters, filters, setFilters, tableQuery } = useTable<PlayerRecord>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage, tableQuery } = useTable<PlayerRecord>({
     resource: 'players',
     syncWithLocation: true,
     pagination: { pageSize },
@@ -35,6 +35,7 @@ export function PlayerList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo tên hoặc mã VĐV' },
           { kind: 'select', field: 'gender', placeholder: 'Giới tính', options: GENDER_OPTIONS },

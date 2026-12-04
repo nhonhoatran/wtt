@@ -19,7 +19,7 @@ export function DisciplineList() {
   const tableScroll = useTableScroll();
   const { token } = theme.useToken();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<DisciplineRecord>(RESOURCE, { field: 'order', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<DisciplineRecord>(RESOURCE, { field: 'order', order: 'asc' });
 
   return (
     <List
@@ -29,6 +29,7 @@ export function DisciplineList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo mã hoặc tên' },
           { kind: 'select', field: 'competitorKind', placeholder: 'Đơn / đôi / đồng đội', options: COMPETITOR_KIND_OPTIONS },

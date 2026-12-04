@@ -16,7 +16,7 @@ export function EventList() {
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
   const canUpdate = useCan({ resource: 'tournaments', action: 'update' }).data?.can ?? false;
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useTable<EventRecord>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<EventRecord>({
     resource: 'events',
     syncWithLocation: true,
     pagination: { pageSize },
@@ -48,6 +48,7 @@ export function EventList() {
           searchForm={searchFormProps.form}
           filters={filters}
           setFilters={setFilters}
+          setCurrentPage={setCurrentPage}
           fields={[
             { kind: 'search', field: 'q', placeholder: 'Tìm theo tên hoặc slug' },
             { kind: 'select', field: 'year', placeholder: 'Năm', options: yearOptions() },
@@ -60,7 +61,10 @@ export function EventList() {
         <EventLifecycleTabs
           active={current('lifecycle') as EventRecord['lifecycle'] | undefined}
           counts={counts.data}
-          onChange={(lifecycle) => setFilters([{ field: 'lifecycle', operator: 'eq', value: lifecycle }], 'merge')}
+          onChange={(lifecycle) => {
+            setCurrentPage(1);
+            setFilters([{ field: 'lifecycle', operator: 'eq', value: lifecycle }], 'merge');
+          }}
         />
         <Table {...tableProps} rowKey="id" scroll={tableScroll} columns={eventListColumns(sorters, canUpdate)} />
       </Card>

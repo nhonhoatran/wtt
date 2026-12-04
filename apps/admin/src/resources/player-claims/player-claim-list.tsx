@@ -55,7 +55,7 @@ export function PlayerClaimList() {
   const pageSize = useListPageSize();
   const [decision, setDecision] = useState<ClaimDecision | null>(null);
   const [reviewing, setReviewing] = useState<Row | null>(null);
-  const { tableProps, searchFormProps, filters, setFilters, tableQuery } = useTable<Row>({
+  const { tableProps, searchFormProps, filters, setFilters, setCurrentPage, tableQuery } = useTable<Row>({
     resource: 'player-claims',
     syncWithLocation: true,
     pagination: { pageSize },
@@ -72,6 +72,7 @@ export function PlayerClaimList() {
           searchForm={searchFormProps.form}
           filters={filters}
           setFilters={setFilters}
+          setCurrentPage={setCurrentPage}
           fields={[
             { kind: 'search', field: 'q', placeholder: 'Tìm theo tên, email, mã VĐV' },
             { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: CLAIM_STATUS_OPTIONS },

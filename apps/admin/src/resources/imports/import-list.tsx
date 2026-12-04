@@ -40,7 +40,7 @@ function useEventOptions(selected?: string) {
 export function ImportList() {
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useTable<ImportJob>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<ImportJob>({
     resource: 'imports',
     syncWithLocation: true,
     pagination: { pageSize },
@@ -53,6 +53,7 @@ export function ImportList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'select', field: 'eventId', placeholder: 'Giải', options: events.options, showSearch: true, onSearch: events.onSearch },
           { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: IMPORT_STATUS_OPTIONS },

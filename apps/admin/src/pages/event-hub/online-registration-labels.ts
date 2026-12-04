@@ -104,6 +104,7 @@ export const PAYMENT_STATE_COLORS: Record<RegistrationPaymentState, string | und
 /** The three values the API accepts as filter[payment]. */
 export const PAYMENT_STATE_OPTIONS = PAYMENT_FILTER_VALUES.map((value) => ({ value, label: PAYMENT_STATE_LABELS[value] }));
 
+/** Same words as the API's PAYMENT_NOT_CONFIRMED message (registration-approval.service.ts): "tiền", like the "Đã nhận tiền" button. */
 export const PAYMENT_NOT_CONFIRMED_TOOLTIP = 'Chưa xác nhận đã nhận tiền';
 
 /** UNPAID is only worth a tag when the sweep cancelled the row; a visitor-cancelled unpaid row has nothing to say. */

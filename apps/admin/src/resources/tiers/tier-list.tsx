@@ -13,13 +13,14 @@ export function TierList() {
   const tableScroll = useTableScroll();
   const { token } = theme.useToken();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<TierRecord>(RESOURCE, { field: 'order', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<TierRecord>(RESOURCE, { field: 'order', order: 'asc' });
 
   return (
     <List title="Nhóm giải" headerButtons={canCreate ? <CreateButton resource={RESOURCE}>Thêm nhóm giải</CreateButton> : undefined}>
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo mã hoặc tên' },
           { kind: 'select', field: 'isActive', placeholder: 'Trạng thái', options: ACTIVE_FILTER_OPTIONS },

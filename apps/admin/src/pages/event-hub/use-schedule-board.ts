@@ -1,10 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { App } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, apiFetch } from '../../api/http-client';
-import { showWarnings } from '../../api/write-warnings';
+import { apiFetch } from '../../api/http-client';
+import { useApiMutation } from '../../api/use-api-mutation';
 import { matchesKey } from '../results/match-types';
 import { scheduleKey, sessionsKey, type ScheduleMatch, type ScheduleResponse } from './schedule-types';
+
+interface SlotWrite {
+  match: ScheduleMatch;
+  body: Record<string, unknown>;
+  doneText: string;
+}
 
 export interface SlotTarget {
   sessionId: string;
@@ -14,12 +20,14 @@ export interface SlotTarget {
   occupant: ScheduleMatch | null;
 }
 
-/** Selection plus the one PATCH call behind click-click, drag and "Bỏ xếp"; reloads the grid and panel after every outcome. */
+/**
+ * Local UI state: `picked` (the operator's selection) and `busy`. Server-derived: the grid rows, slot versions and
+ * conflicts, which the session grid refreshes every 15 s and then reconciles into `picked` (see schedule-pick.ts).
+ * Selection plus the one PATCH call behind click-click, drag and "Bỏ xếp"; reloads the grid and panel after every outcome. */
 export function useScheduleBoard(eventId: string) {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<ScheduleMatch | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!picked) return;
@@ -38,28 +46,36 @@ export function useScheduleBoard(eventId: string) {
     [queryClient, eventId],
   );
 
+  // Step-up, re-login, error toast, success text and warnings come from useApiMutation. A success reloads through its
+  // invalidation keys; a failure reloads below, because stale-version, occupied-slot and retry errors mean the screen is out of date.
+  const [reloading, setReloading] = useState(false);
+  const { run, busy: writing } = useApiMutation<SlotWrite, ScheduleResponse>({
+    call: ({ match, body }) =>
+      apiFetch<ScheduleResponse>(`/admin/matches/${match.id}/schedule`, { method: 'PATCH', body: { ...body, expectedScheduleVersion: match.scheduleVersion } }),
+    successText: (_, { doneText }) => doneText,
+    invalidate: [scheduleKey(eventId), sessionsKey(eventId), matchesKey(eventId)],
+    onSuccess: (res, { match }) => {
+      const conflictCount = res.data.conflicts?.length ?? 0;
+      if (conflictCount > 0) void message.warning(`Trận #${match.matchNo} đang trùng lịch (${conflictCount} cảnh báo)`);
+    },
+  });
+
+  const busy = writing || reloading;
+
   const send = useCallback(
     async (match: ScheduleMatch, body: Record<string, unknown>, doneText: string) => {
-      setBusy(true);
-      try {
-        const res = await apiFetch<ScheduleResponse>(`/admin/matches/${match.id}/schedule`, {
-          method: 'PATCH',
-          body: { ...body, expectedScheduleVersion: match.scheduleVersion },
-        });
-        message.success(doneText);
-        const conflictCount = res.data.conflicts?.length ?? 0;
-        if (conflictCount > 0) message.warning(`Trận #${match.matchNo} đang trùng lịch (${conflictCount} cảnh báo)`);
-        showWarnings(message, res.warnings);
-      } catch (error) {
-        message.error(error instanceof ApiError ? error.message : 'Không xếp lịch được');
-      } finally {
-        // Stale-version, occupied-slot and retry errors all mean the screen is out of date; every outcome reloads.
-        setPicked(null);
-        setBusy(false);
-        await reload();
+      const result = await run({ match, body, doneText });
+      setPicked(null);
+      if (result === null) {
+        setReloading(true);
+        try {
+          await reload();
+        } finally {
+          setReloading(false);
+        }
       }
     },
-    [message, reload],
+    [run, reload],
   );
 
   const moveTo = useCallback(

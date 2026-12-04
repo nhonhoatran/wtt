@@ -12,7 +12,7 @@ const RESOURCE = 'event-types';
 export function EventTypeList() {
   const tableScroll = useTableScroll();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<EventTypeRecord>(RESOURCE, { field: 'order', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<EventTypeRecord>(RESOURCE, { field: 'order', order: 'asc' });
   const { selectProps: tierSelect } = useSelect({
     resource: 'tiers',
     optionLabel: 'name',
@@ -25,6 +25,7 @@ export function EventTypeList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo mã hoặc tên' },
           {

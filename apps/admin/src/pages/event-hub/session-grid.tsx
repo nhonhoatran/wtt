@@ -1,4 +1,6 @@
-import { Button, Flex, Result, Skeleton, Table, Typography } from 'antd';
+import { App, Button, Flex, Result, Skeleton, Table, Typography } from 'antd';
+import { useEffect } from 'react';
+import { reconcilePick } from './schedule-pick';
 import { GridSlot, type ScheduleBoard } from './session-grid-cell';
 import { TruncatedNotice } from './truncated-notice';
 import { tableLabel, todayInZone, type SessionRecord } from './schedule-types';
@@ -24,7 +26,17 @@ interface SlotRow {
 
 /** Columns are the session's tables, rows are turns (existing matches plus one empty row to append to). */
 export function SessionGrid({ eventId, timeZone, session, canUpdate, board }: SessionGridProps) {
-  const matches = useSessionGridMatches(eventId, session.id, session.date === todayInZone(timeZone) && !board.picked);
+  const { message } = App.useApp();
+  // Keeps refreshing while a match is picked: slots and conflicts stay current, the pick is local state (see reconcilePick).
+  const matches = useSessionGridMatches(eventId, session.id, session.date === todayInZone(timeZone));
+  const { picked, setPicked } = board;
+  const gridMatches = matches.data?.data;
+  useEffect(() => {
+    if (!gridMatches) return;
+    const next = reconcilePick(picked, gridMatches);
+    if (next.dropped) void message.warning(`Trận #${next.dropped.matchNo} không còn xếp lịch được nữa, đã bỏ chọn`);
+    if (next.picked !== picked) setPicked(next.picked);
+  }, [gridMatches, picked, setPicked, message]);
 
   if (matches.isLoading) return <Skeleton active />;
   // A failed refresh keeps the grid it already has; only a grid that never loaded shows the error.

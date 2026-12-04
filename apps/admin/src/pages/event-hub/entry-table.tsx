@@ -32,7 +32,7 @@ export function EntryTable({ subEvent, canUpdate, onCountsChanged, onRoster, too
   const pageSize = useListPageSize();
   const [selected, setSelected] = useState<Key[]>([]);
   const seedInputs = useRef(new Map<string, HTMLInputElement>());
-  const { tableProps, searchFormProps, sorters, filters, setFilters, tableQuery } = useTable<EntryRecord>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage, tableQuery } = useTable<EntryRecord>({
     resource: entriesResource(subEvent.id),
     syncWithLocation: false,
     pagination: { pageSize },
@@ -67,7 +67,7 @@ export function EntryTable({ subEvent, canUpdate, onCountsChanged, onRoster, too
   return (
     <Flex vertical gap="middle">
       <Flex justify="space-between" align="start" wrap gap="small">
-        <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={setFilters} fields={filterFields} />
+        <ListFilterBar searchForm={searchFormProps.form} filters={filters} setFilters={setFilters} setCurrentPage={setCurrentPage} fields={filterFields} />
         {toolbarActions}
       </Flex>
       {panel}

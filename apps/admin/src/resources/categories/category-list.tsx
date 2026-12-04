@@ -18,7 +18,7 @@ const ageRange = ({ minAge, maxAge }: CategoryRecord) => {
 export function CategoryList() {
   const tableScroll = useTableScroll();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<CategoryRecord>(RESOURCE, { field: 'order', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<CategoryRecord>(RESOURCE, { field: 'order', order: 'asc' });
 
   return (
     <List
@@ -28,6 +28,7 @@ export function CategoryList() {
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo mã hoặc tên' },
           { kind: 'select', field: 'kind', placeholder: 'Loại', options: CATEGORY_KIND_OPTIONS },

@@ -29,7 +29,12 @@ const session = (id, code, name, endTime = '18:00') => ({
 });
 const sessions = [session('session-am', 'AM', 'Buổi sáng'), session('session-pm', 'PM', 'Buổi chiều'), session('session-open', 'OPEN', 'Chưa có giờ kết thúc', null)];
 
-async function setup(width, staleOnce = false) {
+const STALE = { code: 'AUTO_SCHEDULE_STALE', message: 'Lịch đã thay đổi. Hãy xem gợi ý mới.' };
+const RETRY = { code: 'CONCURRENT_UPDATE_RETRY', message: 'Lịch vừa được thay đổi đồng thời, thử lại' };
+const OTHER = { code: 'TABLE_CONFLICT', message: 'Bàn đang được dùng ở giải khác' };
+
+// `firstApplyError`: the 409 body the first apply answers with; later applies succeed.
+async function setup(width, firstApplyError = null) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: width < 600, hasTouch: width < 600 });
   const state = { previews: [], applies: [], reads: 0, errors: [] };
   page.on('pageerror', (error) => state.errors.push(error.message));
@@ -51,7 +56,7 @@ async function setup(width, staleOnce = false) {
     }
     if (endpoint.endsWith('/apply')) {
       state.applies.push(body);
-      if (staleOnce && state.applies.length === 1) return route.fulfill({ status: 409, json: { error: { code: 'AUTO_SCHEDULE_STALE', message: 'Lịch đã thay đổi. Hãy xem gợi ý mới.' } } });
+      if (firstApplyError && state.applies.length === 1) return route.fulfill({ status: 409, json: { error: firstApplyError } });
       return route.fulfill({ json: { data: { assignments: [{ matchId: 'match-1' }] } } });
     }
     return route.fulfill({ status: 404, json: { error: { message: 'Unexpected fixture request' } } });
@@ -107,7 +112,7 @@ for (const width of [390, 1440]) {
   });
 
   test(`stale 409 discards the old proposal and requires a fresh preview at ${width}px`, { timeout: 60_000 }, async () => {
-    const { page, state, open, modal, preview } = await setup(width, true);
+    const { page, state, open, modal, preview } = await setup(width, STALE);
     try {
       await open();
       await preview();
@@ -127,6 +132,44 @@ for (const width of [390, 1440]) {
         { sessionIds: ['session-am'], expectedFingerprint: '1'.repeat(64) },
         { sessionIds: ['session-am'], expectedFingerprint: '2'.repeat(64) },
       ]);
+      assert.deepEqual(state.errors, []);
+    } finally { await page.close(); }
+  });
+  test(`concurrent-update retry keeps the preview, says nothing about a stale preview, and applies on retry at ${width}px`, { timeout: 60_000 }, async () => {
+    const { page, state, open, modal, preview } = await setup(width, RETRY);
+    try {
+      await open();
+      await preview();
+      const reads = state.reads;
+      const apply = modal.getByRole('button', { name: /(?:^| )Áp dụng 1 trận$/ });
+      await apply.click();
+      await expect(modal.getByRole('alert').filter({ hasText: 'bấm Áp dụng lại' })).toBeVisible();
+      await expect(modal.getByText(STALE.message, { exact: true })).toHaveCount(0);
+      await expect(modal.locator('.ant-btn-loading')).toHaveCount(0);
+      await expect(apply).toBeEnabled();
+      assert.equal(state.reads, reads, 'a retry notice must not re-read the schedule');
+      await page.screenshot({ path: path.join(artifacts, `${width}-retry.png`), fullPage: true });
+      await apply.click();
+      await expect(modal).not.toBeVisible();
+      assert.deepEqual(state.applies, [
+        { sessionIds: ['session-am'], expectedFingerprint: '1'.repeat(64) },
+        { sessionIds: ['session-am'], expectedFingerprint: '1'.repeat(64) },
+      ]);
+      assert.equal(state.previews.length, 1, 'the same preview was applied again, no new preview');
+      assert.deepEqual(state.errors, []);
+    } finally { await page.close(); }
+  });
+
+  test(`an unrelated 409 keeps its own message and the old discard-and-refresh handling at ${width}px`, { timeout: 60_000 }, async () => {
+    const { page, state, open, modal, preview } = await setup(width, OTHER);
+    try {
+      await open();
+      await preview();
+      const reads = state.reads;
+      await modal.getByRole('button', { name: /(?:^| )Áp dụng 1 trận$/ }).click();
+      await expect(modal.getByRole('alert').filter({ hasText: OTHER.message })).toBeVisible();
+      await expect(modal.getByRole('button', { name: /(?:^| )Áp dụng 0 trận$/ })).toBeDisabled();
+      await expect.poll(() => state.reads).toBeGreaterThan(reads);
       assert.deepEqual(state.errors, []);
     } finally { await page.close(); }
   });

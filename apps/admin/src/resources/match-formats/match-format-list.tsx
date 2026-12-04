@@ -12,13 +12,14 @@ const RESOURCE = 'match-formats';
 export function MatchFormatList() {
   const tableScroll = useTableScroll();
   const { canCreate } = useCatalogAccess();
-  const { tableProps, searchFormProps, sorters, filters, setFilters } = useCatalogTable<MatchFormatRecord>(RESOURCE, { field: 'name', order: 'asc' });
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useCatalogTable<MatchFormatRecord>(RESOURCE, { field: 'name', order: 'asc' });
 
   return (
     <List title="Thể thức trận" headerButtons={canCreate ? <CreateButton resource={RESOURCE}>Thêm thể thức</CreateButton> : undefined}>
       <ListFilterBar searchForm={searchFormProps.form}
         filters={filters}
         setFilters={setFilters}
+        setCurrentPage={setCurrentPage}
         fields={[
           { kind: 'search', field: 'q', placeholder: 'Tìm theo tên' },
           { kind: 'select', field: 'isActive', placeholder: 'Trạng thái', options: ACTIVE_FILTER_OPTIONS },

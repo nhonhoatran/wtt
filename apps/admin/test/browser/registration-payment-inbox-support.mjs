@@ -76,7 +76,7 @@ export async function open(harness, width, url, { free = false, filler = 0, extr
       const found = state.rows.find((r) => r.id === post[1]);
       state.posts.push({ id: post[1], action: post[2], body: request.postDataJSON() });
       if (state.postStatus) return route.fulfill({ status: state.postStatus, json: { error: { code: 'REGISTRATION_NOT_PENDING', message: 'Yêu cầu đăng ký không còn ở trạng thái chờ duyệt' } } });
-      if (post[2] === 'approve' && found.payment && found.payment.state !== 'PAID') return route.fulfill({ status: 409, json: { error: { code: 'PAYMENT_NOT_CONFIRMED', message: 'Chưa xác nhận đã nhận lệ phí' } } });
+      if (post[2] === 'approve' && found.payment && found.payment.state !== 'PAID') return route.fulfill({ status: 409, json: { error: { code: 'PAYMENT_NOT_CONFIRMED', message: 'Chưa xác nhận đã nhận tiền' } } });
       const next = { confirm: 'PAID', unconfirm: 'AWAITING', refunded: 'REFUNDED' }[post[3]];
       if (next) found.payment = { ...found.payment, state: next, paidAt: next === 'PAID' ? '2026-12-01T00:00:00Z' : null };
       return route.fulfill({ json: { data: { id: found.id, state: found.payment?.state } } });

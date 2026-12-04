@@ -35,7 +35,7 @@ export function RankingSnapshotsPage() {
   const pageSize = useListPageSize();
   const canCreate = useCan({ resource: 'rankings', action: 'create' }).data?.can ?? false;
   const lists = useCatalogRows('ranking-lists', { isActive: '' });
-  const { tableProps, searchFormProps, sorters, filters, setFilters, tableQuery } = useTable<SnapshotRecord>({
+  const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage, tableQuery } = useTable<SnapshotRecord>({
     resource: 'ranking-snapshots',
     syncWithLocation: true,
     pagination: { pageSize },
@@ -54,6 +54,7 @@ export function RankingSnapshotsPage() {
         <ListFilterBar searchForm={searchFormProps.form}
           filters={filters}
           setFilters={setFilters}
+          setCurrentPage={setCurrentPage}
           fields={[
             { kind: 'select', field: 'listId', placeholder: 'Bảng xếp hạng', options: (lists.data ?? []).map((list) => ({ value: list.id, label: list.name })) },
             { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: SNAPSHOT_STATUS_OPTIONS },
