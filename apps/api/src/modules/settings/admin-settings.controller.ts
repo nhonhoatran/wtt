@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import { assertReadyMedia } from '../../common/crud/ready-media.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
-import { parseBody } from '../../common/validation/parse-body.js';
+import { fieldError, parseBody } from '../../common/validation/parse-body.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireAuthContext } from '../auth/auth-context.js';
@@ -35,8 +35,11 @@ export class AdminSettingsController {
     const def = this.requireDefinition(key);
     const parsed = parseBody(z.object({ value: def.schema }), body);
     assertWithinEnvCeiling(key, parsed.value, this.env);
-    // Media settings hold a media id: refuse one that is unknown or still processing (422 on `value`).
-    if (def.editor?.kind === 'media' && typeof parsed.value === 'string') await assertReadyMedia(this.prisma, { value: parsed.value });
+    // Media settings hold a media id: refuse one that is unknown, still processing or uploaded for another purpose (422 on `value`).
+    if (def.editor?.kind === 'media' && typeof parsed.value === 'string') {
+      await assertReadyMedia(this.prisma, { value: parsed.value });
+      await this.assertMediaPurpose(parsed.value, def.editor.purpose);
+    }
     await this.settings.update(def, parsed.value, requireAuthContext(req).user.id);
     return this.withRefresh({ data: { key, value: parsed.value } });
   }
@@ -54,6 +57,11 @@ export class AdminSettingsController {
   private async withRefresh<T extends object>(result: T) {
     const warnings = await this.revalidation.enqueue(() => CACHE_TAGS['settings.update']());
     return warnings.length > 0 ? { ...result, warnings } : result;
+  }
+
+  private async assertMediaPurpose(id: string, purpose: string) {
+    const media = await this.prisma.mediaAsset.findUnique({ where: { id }, select: { purpose: true } });
+    if (media?.purpose !== purpose) throw fieldError('value', 'Ảnh này được tải lên cho mục đích khác');
   }
 
   private requireDefinition(key: string) {

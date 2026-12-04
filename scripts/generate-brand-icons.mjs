@@ -1,9 +1,9 @@
 // Regenerates the committed VTTF icons from packages/ui-tokens/src/brand-mark.ts (built to dist first).
 // `--check` compares instead of writing and exits 1 on drift. Needs `pnpm turbo run build --filter="./packages/*"`.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const at = (relative) => fileURLToPath(new URL(relative, root));
@@ -38,10 +38,22 @@ export function icoPngs(ico) {
   });
 }
 
-async function sameImages(sharp, a, b) {
-  const raw = async (buf) => (await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true }));
+// Rasterisation differs slightly between libvips builds (macOS/Windows/Linux), mostly on anti-aliased edges.
+// Tolerate up to 8/255 per channel on at most 2% of pixels; a different design differs far more than that.
+const CHANNEL_TOLERANCE = 8;
+const MAX_DIFFERING_PIXELS = 0.02;
+
+export async function sameImages(sharp, a, b) {
+  const raw = async (buf) => sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const [x, y] = await Promise.all([raw(a), raw(b)]);
-  return x.info.width === y.info.width && x.info.height === y.info.height && x.data.equals(y.data);
+  if (x.info.width !== y.info.width || x.info.height !== y.info.height) return false;
+  let differing = 0;
+  for (let i = 0; i < x.data.length; i += 4) {
+    for (let c = 0; c < 4; c += 1) {
+      if (Math.abs(x.data[i + c] - y.data[i + c]) > CHANNEL_TOLERANCE) { differing += 1; break; }
+    }
+  }
+  return differing / (x.data.length / 4) <= MAX_DIFFERING_PIXELS;
 }
 
 /** SVG byte for byte; PNG and ICO by decoded pixels, because encoded bytes vary with the libvips build. */
@@ -95,7 +107,8 @@ async function main() {
   if (check) console.log('Brand icons are up to date');
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+// realpath so a symlink, junction or subst drive still runs main (--check must never pass silently).
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   main().catch((error) => {
     console.error(error);
     process.exit(1);

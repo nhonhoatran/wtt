@@ -39,7 +39,7 @@ test.describe('brand', () => {
   test('every locale page links the favicon and apple touch icon', async ({ page }) => {
     for (const locale of ['vi', 'en']) {
       await page.goto(`/${locale}`);
-      await expect(page.locator('head link[rel="icon"]').first()).toHaveAttribute('href', /icon/);
+      await expect(page.locator('head link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
       await expect(page.locator('head link[rel="apple-touch-icon"]')).toHaveCount(1);
     }
   });

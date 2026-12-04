@@ -14,13 +14,13 @@ describe('site.logoMediaId setting and /site logo (real Postgres)', () => {
   let adminId: string;
   const mediaIds: string[] = [];
 
-  const asset = async (status: 'READY' | 'PROCESSING') => {
+  const asset = async (status: 'READY' | 'PROCESSING', purpose = 'site-logo') => {
     const id = randomUUID();
     const row = await kit.prisma.mediaAsset.create({
       data: {
         id,
-        purpose: 'site-logo',
-        incomingKey: `incoming/site-logo/${id}`,
+        purpose,
+        incomingKey: `incoming/${purpose}/${id}`,
         declaredMime: 'image/png',
         declaredSize: 1000,
         status,
@@ -65,6 +65,11 @@ describe('site.logoMediaId setting and /site logo (real Postgres)', () => {
       const res = await kit.write('put', SETTING, cookie, { value }).expect(422);
       expect(res.body.error.fields).toHaveProperty('value');
     }
+  });
+
+  it('refuses READY media that was uploaded for another purpose', async () => {
+    const res = await kit.write('put', SETTING, cookie, { value: await asset('READY', 'tier-logo') }).expect(422);
+    expect(res.body.error.fields).toHaveProperty('value');
   });
 
   it('clears the logo with null and falls back to null when the media is no longer READY', async () => {

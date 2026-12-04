@@ -24,7 +24,11 @@ function AdminShell({ user }: { user: CurrentUser }) {
   // The tab title follows the site name once identity has loaded; index.html keeps the plain title until then.
   const siteNameVi = user.siteName?.vi;
   useEffect(() => {
-    if (siteNameVi) document.title = `${siteNameVi} · ${BRAND_TAGLINE}`;
+    if (!siteNameVi) return;
+    document.title = `${siteNameVi} · ${BRAND_TAGLINE}`;
+    return () => {
+      document.title = BRAND_TAGLINE;
+    };
   }, [siteNameVi]);
 
   const groups = visibleMenuGroups(user.role);
