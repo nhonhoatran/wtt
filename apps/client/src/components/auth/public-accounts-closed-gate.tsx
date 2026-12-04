@@ -12,7 +12,11 @@ import { PublicAccountsClosedNotice } from './public-accounts-closed-notice';
  * Runs before any session or account API call, so a closed site makes none.
  */
 export async function closedAccountsNotice(locale: Locale): Promise<ReactElement | null> {
-  if (await arePublicAccountsOpen()) return null;
+  return (await arePublicAccountsOpen()) ? null : accountsClosedNotice(locale);
+}
+
+/** The notice itself, for pages that learn of the closure from an API refusal while `/site` still said open. */
+export async function accountsClosedNotice(locale: Locale): Promise<ReactElement> {
   const signedIn = (await cookies()).has(PUBLIC_SESSION_COOKIE);
   return <PublicAccountsClosedNotice locale={locale} copy={getDictionary(locale).auth} signedIn={signedIn} signOutAction={signOutAction} />;
 }

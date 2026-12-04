@@ -336,7 +336,7 @@ Setting boolean, nhóm `publicAccounts`, mặc định **bật** (không đổi 
 
 | Phía | Khi tắt |
 |---|---|
-| API | Mọi route khách trả `403 { code: "PUBLIC_ACCOUNTS_CLOSED" }`: đăng ký, đăng nhập, xác minh email, gửi lại, quên và đặt lại mật khẩu, `me`, tìm VĐV, yêu cầu nhận hồ sơ, hồ sơ mới, đăng ký thi đấu (ngữ cảnh, danh sách, gửi, hủy), tải ảnh chuyển khoản, trận của tôi. Kiểm tra `PublicAccountsOpenGuard` chạy **trước** khi đọc phiên hay nội dung gửi lên. `sign-out` luôn được phép. |
+| API | Mọi route khách trả `403 { code: "PUBLIC_ACCOUNTS_CLOSED" }`: đăng ký, đăng nhập, xác minh email, gửi lại, quên và đặt lại mật khẩu, `me`, tìm VĐV, yêu cầu nhận hồ sơ, hồ sơ mới, đăng ký thi đấu (ngữ cảnh, danh sách, gửi, hủy), tải ảnh chuyển khoản, trận của tôi. Kiểm tra `PublicAccountsOpenGuard` chạy **trước** khi đọc phiên, kiểm tra dữ liệu gửi lên và gọi thư viện đăng nhập (JSON hỏng vẫn bị 400 từ bộ đọc nội dung). `sign-out` luôn được phép. |
 | Phiên đang có | **Giữ nguyên, không thu hồi**: bị chặn trong lúc tắt, bật lại thì dùng tiếp đến khi hết hạn bình thường (`PUBLIC_SESSION_SECONDS`). Không xóa dữ liệu nào. |
 | Client | `GET /site` trả `publicAccountsEnabled`. Header không còn "Đăng nhập"/"Tài khoản"; trang giải ẩn nút đăng ký thi đấu; bảy trang (`sign-up`, `sign-in`, `verify-email`, `forgot-password`, `reset-password`, `account`, `account/register/[eventSlug]`) hiện thông báo "Tài khoản người xem đang tạm đóng" (HTTP 200, vẫn noindex), kèm nút "Đăng xuất" nếu trình duyệt còn cookie phiên. |
 

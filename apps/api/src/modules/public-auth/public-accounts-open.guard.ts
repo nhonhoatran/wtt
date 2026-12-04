@@ -9,7 +9,7 @@ export const ALLOW_WHEN_PUBLIC_ACCOUNTS_CLOSED = 'allowWhenPublicAccountsClosed'
 export const AllowWhenPublicAccountsClosed = () => SetMetadata(ALLOW_WHEN_PUBLIC_ACCOUNTS_CLOSED, true);
 
 /**
- * Master switch `publicAccounts.enabled`. Runs before session lookup and body parsing, so a closed
+ * Master switch `publicAccounts.enabled`. Runs before request validation and the auth library (malformed JSON still gets 400 from the body parser), so a closed
  * answer reveals nothing about emails or sessions. Sessions are kept (dormant), never revoked.
  */
 @Injectable()

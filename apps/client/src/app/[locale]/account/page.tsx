@@ -4,7 +4,7 @@ import { MyMatchesSection } from '../../../components/account/my-matches-section
 import { MyPlayersSection } from '../../../components/account/my-players-section';
 import { MyRegistrationsSection } from '../../../components/account/my-registrations-section';
 import { AccountPanel } from '../../../components/auth/account-panel';
-import { closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
+import { accountsClosedNotice, closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { noindexPageMetadata } from '../../../lib/page-metadata';
@@ -15,6 +15,7 @@ import { uploadReceiptAction } from '../../../lib/public-account/receipt-actions
 import { cancelRegistrationAction } from '../../../lib/public-account/registration-actions';
 import { updateNameAction } from '../../../lib/public-auth/account-actions';
 import { signOutAction } from '../../../lib/public-auth/auth-actions';
+import { PublicAccountsClosedError } from '../../../lib/public-account/accounts-closed-error';
 import { getPublicSession } from '../../../lib/public-auth/public-session';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ registered?: string | string[]; review?: string | string[]; pay?: string | string[] }> };
@@ -31,12 +32,25 @@ export default async function AccountPage({ params, searchParams }: Props) {
   const closed = await closedAccountsNotice(locale);
   if (closed) return closed;
   const user = await getPublicSession();
-  if (!user) redirect(`/${locale}/sign-in`);
+  // A null session may be an ended one or a dormant one (closed while `/site` still said open): a loader call tells which.
+  const closedOr = async <T,>(load: Promise<T>): Promise<T | 'closed'> => load.catch((error: unknown) => {
+    if (error instanceof PublicAccountsClosedError) return 'closed' as const;
+    throw error;
+  });
+  if (!user) {
+    if (await closedOr(getMyClaims()) === 'closed') return accountsClosedNotice(locale);
+    redirect(`/${locale}/sign-in`);
+  }
   // A failed matches read only empties that section; claims and registrations (and cancelling) must keep working.
   const [{ registered, review, pay }, claims, registrations, matches] = await Promise.all([
-    searchParams, getMyClaims(), getMyRegistrations(),
-    getMyMatches().catch((error: unknown) => { console.error('account matches failed', error); return 'failed' as const; }),
+    searchParams, closedOr(getMyClaims()), closedOr(getMyRegistrations()),
+    closedOr(getMyMatches().catch((error: unknown) => {
+      if (error instanceof PublicAccountsClosedError) throw error;
+      console.error('account matches failed', error);
+      return 'failed' as const;
+    })),
   ]);
+  if (claims === 'closed' || registrations === 'closed' || matches === 'closed') return accountsClosedNotice(locale);
   // A 401 between the session check and the loaders means the session just ended.
   if (!claims || !registrations || !matches) redirect(`/${locale}/sign-in`);
   const dictionary = getDictionary(locale);

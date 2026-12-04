@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 import { defineAppSetting, defineNumberSetting } from './app-setting-definition.js';
 
 const group = 'publicAccounts' as const;

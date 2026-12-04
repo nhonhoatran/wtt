@@ -1,3 +1,4 @@
+// Flips the global `publicAccounts.enabled` switch: must run with --workers=1 (CI does), never in parallel with other account specs.
 import { expect } from './support/content-fixture';
 import { withPublicAccountsEnabled } from './support/content-settings';
 import { signInThroughForm, test } from './support/online-registration-world';
