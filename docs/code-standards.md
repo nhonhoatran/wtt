@@ -272,7 +272,7 @@ Giữ dạng env (chốt trong plan phase 04):
   { "error": { "code": "INVALID_QUERY", "message": "Invalid pagination query", "fields": { "page": "..." } } }
   ```
   `fields` chỉ có khi lỗi validate từng trường. Lỗi 500 luôn trả `INTERNAL_ERROR`, không lộ chi tiết.
-  Lỗi 409 có thể kèm khóa chi tiết. Filter chỉ giữ các khóa trong whitelist `DETAIL_KEYS` (`common/filters/http-exception.filter.ts`): `currentVersion`, `pendingSections`, `pendingGroups`, `groups`, `entryIds`, `withdrawnEntryIds`, `missingEntryIds`, `dirtySubEvents`, `preview`, `slots`, `candidates`. Khóa mới phải thêm vào whitelist, nếu không sẽ bị bỏ khỏi phản hồi.
+  Lỗi 409 và 422 có thể kèm khóa chi tiết (ví dụ `groups` của 422 `CANNOT_PLACE_GROUPS`). Filter chỉ giữ các khóa trong whitelist `DETAIL_KEYS` (`common/filters/http-exception.filter.ts`): `currentVersion`, `pendingSections`, `pendingGroups`, `groups`, `entryIds`, `withdrawnEntryIds`, `missingEntryIds`, `dirtySubEvents`, `preview`, `slots`, `candidates`. Khóa mới phải thêm vào whitelist, nếu không sẽ bị bỏ khỏi phản hồi.
 - **Mã HTTP theo loại lỗi:**
 
   | Loại | HTTP | Ví dụ `code` |
@@ -496,7 +496,7 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 - **Lý do thao tác sau công bố** dùng hằng số trong `@kamito/shared` (`DRAW_REASON_MIN_LENGTH`, `DRAW_REASON_MAX_LENGTH`). UI import cùng hằng số, không tự khai báo lại.
 - **Đưa VĐV vào một phía trận** phải gọi `settleDeferredWalkover` sau khi ghi (xem [walkover treo](./draws-and-groups.md#walkover-treo)). Quên gọi làm walkover treo không được hoàn tất.
 - **Mã trận** lấy từ `allocateMatchNumbers` dưới khóa dòng `EventMatchCounter`. Không tự đếm `matchNo` từ `max + 1`.
-- **Lỗi engine** là `DrawParamsError(code)`, đổi thành 422 bằng `runEngine` với cùng `code`. Không ném lỗi engine ra thẳng.
+- **Lỗi engine** là `DrawParamsError(code, message, details?)`; `details` là các trường có kiểu (ví dụ `groups`) để API không phải đọc câu tiếng Anh. `runEngine` đổi thành 422 với cùng `code`. Không ném lỗi engine ra thẳng.
 - **Nhãn vòng chỉ qua parser.** Mã vòng đọc bằng `describeRoundCode` (`packages/competition-engine/src/round-codes.ts`), nghịch đảo của các hàm sinh mã. Admin (`roundTitle`) và client (`roundLabel`) đều gọi hàm này. Không tách chuỗi `QF-`, `GR`, `R` bằng regex riêng trong màn mới. Ngoại lệ duy nhất là nhánh dự phòng cho mã `R{n}` tự khai (ví dụ R8, R24), vì parser chỉ nhận `R{n}` với n ≥ 16 và n là lũy thừa của 2. Bảng nhãn: [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05).
 
 ## Lịch và nhập tỷ số (phase 07)

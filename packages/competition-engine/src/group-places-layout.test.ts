@@ -38,7 +38,8 @@ describe('layoutGroupPlaces failure', () => {
     expect(failure.details.advancePerGroup).toBe(3);
     expect(failure.details.bestPlacedCount).toBe(0);
     expect(failure.details.groups).toEqual([...(failure.details.groups ?? [])].sort());
-    const named = failure.details.groups?.length ? `group ${failure.details.groups.slice(0, 4).join(', ')}` : 'the best-placed slots';
-    expect(failure.message).toContain(named);
+    // The search failed before any group was named: the message points at the best-placed slots instead.
+    expect(failure.details.groups).toEqual([]);
+    expect(failure.message).toContain('the best-placed slots');
   });
 });

@@ -8,10 +8,10 @@ import { DrawFixtureKit } from './support/draw-fixtures.js';
 import { cleanupDraws } from './support/draw-play-helpers.js';
 import { cleanupFixtures, createEventFixtures, type Fixtures } from './support/entries-fixtures.js';
 import { createScoringRule } from './support/group-test-helpers.js';
+import { overlapTransactions } from './support/lock-overlap.js';
 import { stepUp, winWithOneGameLost } from './support/match-flow-helpers.js';
 
 type Tx = Parameters<typeof loadDrawLocked>[0];
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Placement (SubEvent, MAIN draw, GROUP rows) and group-match reopen (SubEvent, GROUP draw + rows, MAIN draw) take their locks in
@@ -30,7 +30,6 @@ describe('placement vs group-match reopen: lock order and withdrawal scenarios (
   let groups: GroupInfo[];
   let matchId: string;
 
-  const interactive = <T>(fn: (tx: Tx) => Promise<T>) => kit.prisma.$transaction(fn as never, { timeout: 20_000, maxWait: 10_000 }) as Promise<T>;
   const placementLocks = async (tx: Tx) => {
     await loadDrawLocked(tx, mainId);
     await lockGroups(tx, groupDrawId);
@@ -38,38 +37,8 @@ describe('placement vs group-match reopen: lock order and withdrawal scenarios (
   const reopenLocks = async (tx: Tx) => {
     await loadMatchLockedAcrossDraws(tx, matchId);
   };
-  const boundedBy = (ms: number) => async (tx: Tx) => {
-    await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = '${ms}ms'`);
-  };
-
-  /** Runs `holder` to completion of its locks, keeps them while `during` runs, then commits. */
-  async function overlap(holder: (tx: Tx) => Promise<void>, waiter: (tx: Tx) => Promise<void>, waitMs: number) {
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => (release = resolve));
-    let acquired!: () => void;
-    const holding = new Promise<void>((resolve) => (acquired = resolve));
-    const first = interactive(async (tx) => {
-      await holder(tx);
-      acquired();
-      await held;
-    });
-    await holding;
-    const probe = await kit.prisma.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Draw" WHERE "id" = ${groupDrawId} FOR UPDATE NOWAIT`.then(
-      (rows) => ({ rows }),
-      (error: unknown) => ({ error }),
-    );
-    const second = interactive(async (tx) => {
-      await boundedBy(waitMs)(tx);
-      await waiter(tx);
-    }).then(
-      () => 'done' as const,
-      (error: { code?: string; message?: string; meta?: { code?: string } }) => `${error.code}/${error.meta?.code ?? ''}/${String(error.message).slice(0, 80)}`,
-    );
-    const outcome = await second;
-    release();
-    await first;
-    return { outcome, probe };
-  }
+  const overlap = (holder: (tx: Tx) => Promise<void>, waiter: (tx: Tx) => Promise<void>, releaseAfterWait: boolean) =>
+    overlapTransactions<Tx>(kit.prisma, { holder, waiter, waitMs: releaseAfterWait ? 10_000 : 700, releaseAfterWait });
 
   beforeAll(async () => {
     kit = await AuthTestKit.start();
@@ -95,33 +64,17 @@ describe('placement vs group-match reopen: lock order and withdrawal scenarios (
     await kit.close();
   }, 60_000);
 
-  it('placement holds its locks: reopen times out at the SubEvent lock holding nothing (no deadlock), then succeeds once placement commits', async () => {
-    const blocked = await overlap(placementLocks, reopenLocks, 700);
-    expect(blocked.outcome).toMatch(/55P03|lock timeout/);
-    // The GROUP draw row is free for a third session: the reopen never got past the SubEvent lock.
-    expect('rows' in blocked.probe).toBe(true);
-    const waited = await overlap(placementLocks, async () => undefined, 700);
-    expect(waited.outcome).toBe('done');
-    const t0 = Date.now();
-    const both = await Promise.all([
-      interactive(async (tx) => { await boundedBy(8000)(tx); await placementLocks(tx); await sleep(500); }),
-      sleep(100).then(() => interactive(async (tx) => { await boundedBy(8000)(tx); await reopenLocks(tx); })),
-    ]);
-    expect(both).toHaveLength(2);
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(450);
-  }, 60_000);
-
-  it('reopen holds its locks: placement times out at the SubEvent lock holding nothing, then succeeds once reopen commits', async () => {
-    const blocked = await overlap(reopenLocks, placementLocks, 700);
-    expect(blocked.outcome).toMatch(/55P03|lock timeout/);
-    expect('rows' in blocked.probe).toBe(false);
-    const t0 = Date.now();
-    const both = await Promise.all([
-      interactive(async (tx) => { await boundedBy(8000)(tx); await reopenLocks(tx); await sleep(500); }),
-      sleep(100).then(() => interactive(async (tx) => { await boundedBy(8000)(tx); await placementLocks(tx); })),
-    ]);
-    expect(both).toHaveLength(2);
-    expect(Date.now() - t0).toBeGreaterThanOrEqual(450);
+  it.each([
+    ['placement holds, reopen waits', () => placementLocks, () => reopenLocks],
+    ['reopen holds, placement waits', () => reopenLocks, () => placementLocks],
+  ])('%s: the waiter is blocked at the SubEvent lock, times out (not a deadlock), and finishes only after the holder commits', async (_label, holder, waiter) => {
+    const blocked = await overlap(holder(), waiter(), false);
+    expect(blocked.waitedOnSubEvent).toBe(true);
+    expect(blocked.outcome).toBe('55P03');
+    const resumed = await overlap(holder(), waiter(), true);
+    expect(resumed.waitedOnSubEvent).toBe(true);
+    expect(resumed.outcome).toBe('done');
+    expect(resumed.acquiredAt).toBeGreaterThanOrEqual(resumed.releasedAt);
   }, 60_000);
 
   it('real endpoints racing: place-group-qualifiers and a group-match reopen never 5xx and leave a consistent bracket', async () => {
@@ -178,6 +131,7 @@ describe('placement vs group-match reopen: lock order and withdrawal scenarios (
     expect((await bp.place(mainId)).status).toBe(200);
 
     const seats = await bp.positions(mainId);
+    // Current behaviour, not a confirmed rule: the refill seats the next-ranked entry of the group, and the withdrawn winner is not reseated (see the known limit in docs/draws-and-groups.md).
     expect(seats.filter((p) => p.entryId === winner)).toEqual([]);
     const own = seats.filter((p) => (p.sourceRef as { group?: string } | null)?.group === group.code);
     expect(own.length).toBeGreaterThan(0);

@@ -397,12 +397,14 @@ Các mục dưới đây chưa khắc phục trên `main`. Theo dõi ở [develo
 - Sửa tỷ số trong bảng của người nhất bảng đã rút có thể đổi cờ `qualified` của dòng đó khi BXH tính lại.
 - Xếp lại suất tốt nhất sau khi mở lại một trận bảng, rồi rút thêm một VĐV, có thể gặp `DRAW_STRUCTURE_LOCKED`.
 - Lỗi từ chối khi hòa (tie refusal) chưa có test e2e.
-- Xếp người đi tiếp khóa nhánh MAIN, rồi nhánh bảng và các bảng. Mở lại trận bảng khóa nhánh vòng loại, nhánh bảng (cùng các bảng), rồi MAIN (`loadMatchLockedAcrossDraws`). Hai thứ tự ngược nhau có thể deadlock. Lỗi này có trước W5, chuyển W8.
-- `DrawParamsError` chỉ có thông báo tiếng Anh, chưa có chi tiết có cấu trúc (`groups`). Chuyển W8.
+- Sau khi mở lại một trận bảng, xếp lại suất cho bảng có người nhất đã rút khỏi MAIN sẽ đưa VĐV xếp kế tiếp vào suất của người đã rút (đúng chữ của quy tắc “người rút được nhường suất cho người xếp kế”). Việc này mâu thuẫn với ý của “không có lucky loser” và “người giữ suất tốt nhất đã rút vẫn giữ suất”, vì mở lại đã gỡ ghế đó khỏi MAIN. Hành vi hiện tại được giữ nguyên và ghi lại ở `apps/api/test/draw-placement-reopen-contention.e2e-spec.ts`; cần quyết định nghiệp vụ trước khi đổi.
+- Màn admin (`apps/admin/src/api/http-client.ts`) chưa giữ các khóa chi tiết `groups`, `slots`, `candidates` của phản hồi lỗi; chưa có màn nào dùng chúng.
+
+Thứ tự khóa (đã kiểm, không đổi mã): mọi đường ghi nhánh đều mở bằng khóa SubEvent. Xếp người đi tiếp khóa SubEvent, nhánh MAIN, rồi các dòng `Group` (không khóa dòng nhánh GROUP). Mở lại trận bảng khóa SubEvent, rồi lần lượt nhánh vòng loại, nhánh bảng (cùng các bảng) và MAIN (`loadMatchLockedAcrossDraws`). Vì cả hai bắt đầu bằng khóa SubEvent nên bên đến sau chờ ở khóa đầu mà chưa giữ khóa nào, không có chu trình. `apps/api/test/draw-placement-reopen-contention.e2e-spec.ts` chạy hai giao dịch chồng nhau theo cả hai chiều với `lock_timeout`, và dùng `pg_stat_activity` để thấy bên chờ bị chặn ở câu lệnh khóa SubEvent. `DrawParamsError` mang chi tiết có cấu trúc (`details.groups`, `advancePerGroup`, `bestPlacedCount`).
 
 ## Mã lỗi
 
-Lỗi 409 mang thêm khóa chi tiết (whitelist trong `common/filters/http-exception.filter.ts`): `currentVersion`, `pendingSections`, `pendingGroups`, `groups`, `entryIds`, `withdrawnEntryIds`, `missingEntryIds`.
+Lỗi 409 và 422 mang thêm khóa chi tiết (whitelist trong `common/filters/http-exception.filter.ts`): `currentVersion`, `pendingSections`, `pendingGroups`, `groups`, `entryIds`, `withdrawnEntryIds`, `missingEntryIds`, `dirtySubEvents`, `preview`, `slots`, `candidates`.
 
 | Mã | HTTP | Khi nào |
 |---|---|---|

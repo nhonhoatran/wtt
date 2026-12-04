@@ -21,9 +21,10 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
 
 /**
  * Evidence only (no optimisation claim): fixture dimensions, elapsed ms and statement count of placement and assignBestPlaced
- * on a large supported shape. The numbers are printed as TIMING lines for the phase report; the assertions are loose guards.
+ * on a large supported shape. Opt-in (about 1 minute of setup): run with API_TIMING=1 and --silent=false so the TIMING lines show.
+ * The statement count includes reads after commit (revalidation tag context).
  */
-describe('placement and assignBestPlaced on a large shape (real Postgres)', () => {
+describe.runIf(process.env.API_TIMING === '1')('placement and assignBestPlaced on a large shape (real Postgres)', () => {
   let kit: AuthTestKit;
   let counting: PrismaClient;
   let fx: Fixtures;
@@ -65,7 +66,7 @@ describe('placement and assignBestPlaced on a large shape (real Postgres)', () =
     const t0 = performance.now();
     await service.place(mainId, main.version);
     const elapsed = [Math.round(performance.now() - t0)];
-    const counts = [queries.filter((q) => !/^s*(BEGIN|COMMIT)/i.test(q)).length];
+    const counts = [queries.filter((q) => !/^\s*(BEGIN|COMMIT)/i.test(q)).length];
     const positions = await kit.prisma.bracketPosition.count({ where: { drawId: mainId } });
     console.log(`TIMING place fixture=${SHAPE.entries} entries/${SHAPE.groupCount} groups of 4/advance ${SHAPE.advance}/best ${SHAPE.best}/bracket ${positions} ms=${elapsed.join(',')} median=${median(elapsed)} statements=${counts.join(',')}`);
     expect(positions).toBe(64);

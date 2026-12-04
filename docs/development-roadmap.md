@@ -146,8 +146,8 @@ Kế hoạch: [public-account-mvp](../plans/261128-1036-public-account-mvp/plan.
     - Quyết định: tuổi tối thiểu để dọn tài khoản chưa xác minh, CAPTCHA, xóa tài khoản, job CI cho Playwright tài khoản người xem.
 11. **W5 thể thức (plan 261130, nhóm S–T), việc còn mở:**
    - Cổng hồi quy W5 đang chạy, chưa có kết quả xanh. Phase 27e đã có trên `main` (`0289ca3`). Việc còn mở của site công khai: [public-site, mục W5](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
-   - Giới hạn đã biết, [draws-and-groups](./draws-and-groups.md#giới-hạn-đã-biết-w5): sửa tỷ số trong bảng của người nhất bảng đã rút có thể đổi cờ `qualified`; xếp lại suất tốt nhất sau khi mở lại trận bảng rồi rút thêm có thể gặp `DRAW_STRUCTURE_LOCKED`; tie refusal chưa có e2e; thứ tự khóa xếp vào nhánh chính và mở lại có thể deadlock (có trước W5).
-   - W8: `DrawParamsError` trả chi tiết có cấu trúc (`groups`) thay vì đọc thông báo tiếng Anh; thống nhất thứ tự khóa theo mục trên.
+   - Giới hạn đã biết, [draws-and-groups](./draws-and-groups.md#giới-hạn-đã-biết-w5): sửa tỷ số trong bảng của người nhất bảng đã rút có thể đổi cờ `qualified`; xếp lại suất tốt nhất sau khi mở lại trận bảng rồi rút thêm có thể gặp `DRAW_STRUCTURE_LOCKED`; tie refusal chưa có e2e; xếp lại sau khi mở lại trận bảng của người nhất đã rút đưa người xếp kế vào suất (chờ quyết định nghiệp vụ). Thứ tự khóa xếp và mở lại đã kiểm, không có deadlock.
+   - W8 (phase 37b, đã xong): `DrawParamsError` trả chi tiết có cấu trúc (`groups`); thứ tự khóa xếp và mở lại có bằng chứng không deadlock.
    - `pnpm --filter @kamito/client test:print` đã sửa trong `0289ca3` (lỗi từ W3). Lệnh này vẫn không nằm trong CI.
 
 12. **W6 officials (plan 261130, nhóm U–W), việc còn mở:**

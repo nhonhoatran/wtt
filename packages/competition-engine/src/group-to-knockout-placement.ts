@@ -90,7 +90,9 @@ export function placeGroupsInKnockout(params: GroupPlacementParams): GroupKnocko
       for (const group of groupCodes) {
         const oppositeIsTop = (winnerPosition.get(group) as number) > half;
         const open = Array.from({ length: half }, (_, i) => i + 1 + (oppositeIsTop ? 0 : half)).filter((p) => !placed.has(p));
-        if (open.length === 0) throw new DrawParamsError('CANNOT_PLACE', `No free slot opposite the winner of group ${group}`);
+        if (open.length === 0) {
+          throw new DrawParamsError('CANNOT_PLACE', `No free slot opposite the winner of group ${group}`, { groups: [group], advancePerGroup, bestPlacedCount });
+        }
         place(placed, open[rng.int(open.length)] as number, {
           source: 'GROUP_PLACE',
           sourceRef: { type: 'GROUP_PLACE', group, place: 2 },
