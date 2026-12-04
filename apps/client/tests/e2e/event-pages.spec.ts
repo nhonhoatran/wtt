@@ -155,7 +155,7 @@ test.describe('groups tab', () => {
   });
 
   test('the summary line is hidden by default and each switch flips its block', async ({ page, world, cms }) => {
-    const url = `${base(world.world.slug)}/matches/${world.playedMatchNo}`;
+    const url = `${base(world.ranking.eventSlug)}/matches/${world.ranking.playedMatchNo}`; // ranking fixture final: official, has a path
     const summary = page.getByText('Tóm tắt:');
     const path = page.getByRole('heading', { name: 'Đường đến trận này' });
     await page.goto(url);
@@ -168,11 +168,10 @@ test.describe('groups tab', () => {
     await withAppSetting(cms, 'public.match.showPath', false, async () => {
       await page.goto(url);
       await expect(path).toHaveCount(0);
-      await expect(page.getByRole('heading', { name: 'Điểm từng ván' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(`Trận #${world.ranking.playedMatchNo}`);
     });
   });
 });
-
 
 test.describe('players tab', () => {
   test('lists the confirmed MS entries only', async ({ page, world }) => {
