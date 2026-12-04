@@ -5,6 +5,7 @@ import type { PublicAccountErrorCode } from '@kamito/shared';
 const ERRORS: Record<PublicAccountErrorCode, { status: number; message: string }> = {
   UNAUTHORIZED: { status: 401, message: 'Unauthorized' },
   PLAYER_NOT_OWNED: { status: 403, message: 'Player is not linked to this account' },
+  PUBLIC_ACCOUNTS_CLOSED: { status: 403, message: 'Public accounts are closed' },
   SUB_EVENT_NOT_FOUND: { status: 404, message: 'Sub-event not found' },
   PLAYER_NOT_FOUND: { status: 404, message: 'Player not found' },
   EVENT_NOT_FOUND: { status: 404, message: 'Event not found' },

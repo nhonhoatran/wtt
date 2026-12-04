@@ -350,6 +350,7 @@ Hai API:
 | `site.tagline` | display | `null` (ẩn) | `null`, hoặc đủ cả tiếng Việt lẫn tiếng Anh (mỗi bản không rỗng, tối đa 300 ký tự) | — |
 | `site.registrationUrl` | display | trống (ẩn nút) | trống hoặc đường dẫn `https`, tối đa 2048 ký tự | — |
 | `public.matchRelatedLimit` | display | 4 | 1–12 | trận. Số trận cùng bảng hoặc cùng vòng ở cột bên của trang chi tiết trận |
+| `publicAccounts.enabled` | publicAccounts | bật | bật/tắt | công tắc tổng tài khoản người xem. Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` (trừ đăng xuất), phiên cũ giữ nguyên. Xem [public-site](./public-site.md#công-tắc-tổng-publicaccountsenabled) |
 | `publicAuth.rateLimit.windowSeconds` | publicAccounts | 900 | 60–86400 | giây. Cửa sổ dùng chung cho mọi giới hạn tài khoản người xem |
 | `publicAuth.signIn.ipMaxRequests` | publicAccounts | 20 | 3–1000 | lần mỗi IP. Đăng nhập, xác minh, đặt lại mật khẩu |
 | `publicAuth.signUp.ipMaxRequests` | publicAccounts | 5 | 1–1000 | lần mỗi IP. Đăng ký |

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { RegistrationForm } from '../../../../../components/account/registration-form';
+import { closedAccountsNotice } from '../../../../../components/auth/public-accounts-closed-gate';
 import { format, getDictionary } from '../../../../../i18n/get-dictionary';
 import { isLocale } from '../../../../../i18n/locales';
 import { pickLocalized } from '../../../../../i18n/pick-localized';
@@ -23,6 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RegisterPage({ params }: Props) {
   const { locale, eventSlug } = await params;
   if (!isLocale(locale) || !SLUG.test(eventSlug)) notFound();
+  const closed = await closedAccountsNotice(locale);
+  if (closed) return closed;
   const context = await getRegistrationContext(eventSlug);
   if (context === null) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/register/${eventSlug}`)}`);
   if (context === 'not-found') notFound();

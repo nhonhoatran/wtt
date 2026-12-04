@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { SignUpForm } from '../../../components/auth/sign-up-form';
+import { closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { signUpAction } from '../../../lib/public-auth/auth-actions';
@@ -19,6 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SignUpPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const closed = await closedAccountsNotice(locale);
+  if (closed) return closed;
   if (await getPublicSession()) redirect(`/${locale}/account`);
   const dictionary = getDictionary(locale);
   const t = dictionary.auth;

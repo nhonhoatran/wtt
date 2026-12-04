@@ -46,6 +46,7 @@ async function failureState(response: Response, copy: AuthCopy, spec: { invalidT
   if (response.status === 429) return { status: 'error', message: copy.common.rateLimited };
   if (response.status === 503) return { status: 'error', message: copy.common.unavailable };
   if (response.status === 401) return { status: 'error', message: spec.unauthorized?.(copy) ?? copy.common.error };
+  if (response.status === 403 && code === 'PUBLIC_ACCOUNTS_CLOSED') return { status: 'error', message: copy.common.accountsClosed };
   if (response.status === 403 && code === 'EMAIL_NOT_VERIFIED') return { status: 'error', code: 'EMAIL_NOT_VERIFIED', message: copy.signIn.notVerified };
   if (response.status === 400 && code === 'INVALID_TOKEN') return { status: 'error', code: 'INVALID_TOKEN', message: spec.invalidToken?.(copy) ?? copy.validation.token };
   if (response.status === 422) {

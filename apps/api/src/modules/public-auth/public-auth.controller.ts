@@ -3,6 +3,7 @@ import { PUBLIC_AUTH_ROUTES, PUBLIC_AUTH_SEGMENT, VERIFIED_CLIENT_IP_HEADER } fr
 import type { Request, Response } from 'express';
 import { SsrInternalGuard } from '../../common/guards/ssr-internal.guard.js';
 import { Public } from '../access-control/access-decorators.js';
+import { AllowWhenPublicAccountsClosed, PublicAccountsOpenGuard } from './public-accounts-open.guard.js';
 import { PublicAuthService } from './public-auth.service.js';
 import { PublicSessionGuard, type PublicAuthRequest } from './public-session.guard.js';
 
@@ -10,7 +11,7 @@ const R = PUBLIC_AUTH_ROUTES;
 
 /** Exactly the nine routes of contract C1. Callable only by the client's server (SSR secret), never by browsers. */
 @Public()
-@UseGuards(SsrInternalGuard)
+@UseGuards(SsrInternalGuard, PublicAccountsOpenGuard)
 @Controller(PUBLIC_AUTH_SEGMENT)
 export class PublicAuthController {
   constructor(private readonly service: PublicAuthService) {}
@@ -28,6 +29,7 @@ export class PublicAuthController {
   }
 
   @Post(R.signOut)
+  @AllowWhenPublicAccountsClosed()
   @HttpCode(200)
   signOut(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     return this.service.signOut(req.headers.cookie, res);

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { SignInForm } from '../../../components/auth/sign-in-form';
+import { closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { signInAction } from '../../../lib/public-auth/auth-actions';
@@ -20,6 +21,8 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 export default async function SignInPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const closed = await closedAccountsNotice(locale);
+  if (closed) return closed;
   if (await getPublicSession()) redirect(`/${locale}/account`);
   const { reset, next } = await searchParams;
   const t = getDictionary(locale).auth;

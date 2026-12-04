@@ -26,6 +26,8 @@ export interface PublicSiteConfig {
   rateLimit: { windowSeconds: number; maxRequests: number; searchMaxRequests: number; maxTrackedIps: number };
   contactRateLimit: { windowSeconds: number; maxRequests: number };
   display: PublicSiteDisplay;
+  /** Master switch `publicAccounts.enabled`; false closes every visitor-account feature. */
+  publicAccountsEnabled: boolean;
 }
 
 export interface PublicSitemap {

@@ -1,4 +1,4 @@
-import { contentSettings, publicSiteDisplaySettings } from '@kamito/shared';
+import { contentSettings, publicAuthSettings, publicSiteDisplaySettings } from '@kamito/shared';
 import type { ContentWorld, SettingJson } from './content-fixture';
 
 type HomeSections = typeof contentSettings.homeSections.defaultValue;
@@ -28,3 +28,6 @@ export const withHomeSections = (cms: ContentWorld, value: HomeSections, run: ()
 
 export const withSiteNavItems = (cms: ContentWorld, value: NavItems, run: () => Promise<void>) =>
   withAppSetting(cms, publicSiteDisplaySettings.navItems.key, value, run);
+
+export const withPublicAccountsEnabled = (cms: ContentWorld, value: boolean, run: () => Promise<void>) =>
+  withAppSetting(cms, publicAuthSettings.publicAccountsEnabled.key, value, run);

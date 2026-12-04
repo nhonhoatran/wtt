@@ -330,6 +330,18 @@ Quy tắc:
 - **Honeypot.** `HoneypotField` là ô `website` ẩn. Có giá trị thì API trả 202 và bỏ qua.
 - **Thông báo.** Action trả `AuthActionState` (`auth-action-state.ts`), có mã field và chuỗi i18n `vi`/`en`. Lỗi mạng hoặc 5xx hiện thông báo chung. Form đăng ký và quên mật khẩu không xác nhận email có tồn tại.
 
+### Công tắc tổng `publicAccounts.enabled`
+
+Setting boolean, nhóm `publicAccounts`, mặc định **bật** (không đổi gì khi triển khai). Tắt ở `/settings` thì mọi tính năng của tài khoản người xem đóng cùng lúc. VĐV do BTC tạo, hộp thư duyệt hồ sơ và đăng ký của BTC, trang kết quả công khai và "theo dõi VĐV" trên trình duyệt không bị ảnh hưởng.
+
+| Phía | Khi tắt |
+|---|---|
+| API | Mọi route khách trả `403 { code: "PUBLIC_ACCOUNTS_CLOSED" }`: đăng ký, đăng nhập, xác minh email, gửi lại, quên và đặt lại mật khẩu, `me`, tìm VĐV, yêu cầu nhận hồ sơ, hồ sơ mới, đăng ký thi đấu (ngữ cảnh, danh sách, gửi, hủy), tải ảnh chuyển khoản, trận của tôi. Kiểm tra `PublicAccountsOpenGuard` chạy **trước** khi đọc phiên hay nội dung gửi lên. `sign-out` luôn được phép. |
+| Phiên đang có | **Giữ nguyên, không thu hồi**: bị chặn trong lúc tắt, bật lại thì dùng tiếp đến khi hết hạn bình thường (`PUBLIC_SESSION_SECONDS`). Không xóa dữ liệu nào. |
+| Client | `GET /site` trả `publicAccountsEnabled`. Header không còn "Đăng nhập"/"Tài khoản"; trang giải ẩn nút đăng ký thi đấu; bảy trang (`sign-up`, `sign-in`, `verify-email`, `forgot-password`, `reset-password`, `account`, `account/register/[eventSlug]`) hiện thông báo "Tài khoản người xem đang tạm đóng" (HTTP 200, vẫn noindex), kèm nút "Đăng xuất" nếu trình duyệt còn cookie phiên. |
+
+Quy tắc vận hành: **chỉ tắt khi không còn đăng ký trực tuyến nào đang chờ chuyển khoản.** Tải ảnh chuyển khoản cũng bị đóng (không có ngoại lệ), nên người đã đăng ký nhưng chưa nộp ảnh sẽ không nộp được; BTC xử lý các đăng ký đó ở hộp thư đăng ký của admin hoặc tắt sau khi hết hạn đăng ký. Hoàn tác: bật lại (hoặc xóa giá trị để về mặc định). Mỗi request khách đọc thêm một dòng setting theo khóa chính.
+
 ### Index, robots và sitemap
 
 | Thành phần | Quy tắc |

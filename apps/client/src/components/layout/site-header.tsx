@@ -9,8 +9,8 @@ import { RegistrationButton } from './registration-button';
 import { ResultsStrip } from './results-strip';
 import styles from './header.module.css';
 
-/** Wordmark is the site name from settings. DOM order: skip link, header, results strip. */
-export function SiteHeader({ locale, siteName, t, display, signedIn = false }: { locale: Locale; siteName: string; t: Dictionary; display: SiteChromeDisplay; signedIn?: boolean }) {
+/** Wordmark is the site name from settings. `accountsOpen` false (master switch) drops the sign-in/account links. DOM order: skip link, header, results strip. */
+export function SiteHeader({ locale, siteName, t, display, signedIn = false, accountsOpen = true }: { locale: Locale; siteName: string; t: Dictionary; display: SiteChromeDisplay; signedIn?: boolean; accountsOpen?: boolean }) {
   // Label from cookie presence only; a stale cookie lands on /account, which redirects to sign-in.
   const account = { href: `/${locale}/${signedIn ? 'account' : 'sign-in'}`, label: signedIn ? t.nav.account : t.nav.signIn };
   const items = resolveNavItems(display.navItems, locale, t.nav);
@@ -30,13 +30,13 @@ export function SiteHeader({ locale, siteName, t, display, signedIn = false }: {
           <MainNav locale={locale} items={items} t={t.nav} panelExtra={<>
             <Link href={`/${locale}/search`} className={styles.searchPanel}>{searchIcon}{t.search.title}</Link>
             <RegistrationButton {...register} className={styles.registerPanel} />
-            <Link href={account.href} className={styles.accountPanel}>{account.label}</Link>
+            {accountsOpen && <Link href={account.href} className={styles.accountPanel}>{account.label}</Link>}
           </>} />
           <div className={styles.actions}>
             <Link href={`/${locale}/search`} className={styles.searchBar} aria-label={t.search.title}>{searchIcon}</Link>
             <LocaleSwitcher current={locale} label={t.nav.language} switchLabel={t.nav.switchTo} />
             <RegistrationButton {...register} className={styles.registerBar} />
-            <Link href={account.href} className={styles.accountBar}>{account.label}</Link>
+            {accountsOpen && <Link href={account.href} className={styles.accountBar}>{account.label}</Link>}
           </div>
         </div>
       </header>

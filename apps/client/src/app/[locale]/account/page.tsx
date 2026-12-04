@@ -4,6 +4,7 @@ import { MyMatchesSection } from '../../../components/account/my-matches-section
 import { MyPlayersSection } from '../../../components/account/my-players-section';
 import { MyRegistrationsSection } from '../../../components/account/my-registrations-section';
 import { AccountPanel } from '../../../components/auth/account-panel';
+import { closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { noindexPageMetadata } from '../../../lib/page-metadata';
@@ -27,6 +28,8 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 export default async function AccountPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const closed = await closedAccountsNotice(locale);
+  if (closed) return closed;
   const user = await getPublicSession();
   if (!user) redirect(`/${locale}/sign-in`);
   // A failed matches read only empties that section; claims and registrations (and cancelling) must keep working.

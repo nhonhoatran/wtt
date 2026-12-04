@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { appSettingRegistry, contentSettings, publicSiteDisplaySettings, publicSiteSettings, rankingSettings, tournamentSettings, type PublicSiteConfig, type PublicSitemap } from '@kamito/shared';
+import { appSettingRegistry, contentSettings, publicAuthSettings, publicSiteDisplaySettings, publicSiteSettings, rankingSettings, tournamentSettings, type PublicSiteConfig, type PublicSitemap } from '@kamito/shared';
 import { sanitizeRichHtmlOrNull } from '../../common/html/sanitize-rich-html.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { publicScope } from '../public-scope/public-scope.js';
@@ -15,7 +15,7 @@ export class PublicSiteQuery {
   ) {}
 
   async config(): Promise<PublicSiteConfig> {
-    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone] = await this.settings.getMany([
+    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone, publicAccountsEnabled] = await this.settings.getMany([
       appSettingRegistry.siteName,
       publicSiteSettings.rateLimitWindowSeconds,
       publicSiteSettings.rateLimitMaxRequests,
@@ -33,12 +33,14 @@ export class PublicSiteQuery {
       publicSiteDisplaySettings.matchShowSummary,
       publicSiteDisplaySettings.matchShowPath,
       tournamentSettings.defaultTimezone,
+      publicAuthSettings.publicAccountsEnabled,
     ]);
     return {
       siteName,
       rateLimit: { windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps },
       contactRateLimit: { windowSeconds: contactWindowSeconds, maxRequests: contactMaxRequests },
       display: { navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
+      publicAccountsEnabled,
     };
   }
 
