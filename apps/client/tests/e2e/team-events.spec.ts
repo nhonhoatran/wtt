@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/content-fixture';
+import { withContentAdmin } from './support/content-admin';
 import { GROUP_CODE, KO_CODE, createTeamEventsWorld, type TeamEventsWorld } from './support/team-events-world';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
@@ -98,19 +99,39 @@ test('English pages use the English copy and team names', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Rubbers', exact: true })).toBeVisible();
 });
 
-test('a live tie page picks up a finished rubber on its own refresh', async ({ page, request }) => {
+test('a confirmed rubber revalidates the open tie and team pages', async ({ page, request, cms }) => {
   const url = `/vi/events/${w.slug}/matches/${w.liveNo}`;
   await page.clock.install();
   await page.goto(url);
-  const second = page.getByRole('table', { name: 'Các trận' }).locator('tbody tr').nth(1);
-  const board = page.getByRole('region', { name: 'Đang đấu' });
-  await expect(second).toContainText('Đang đấu');
-  await expect(board).toContainText('0 – 1');
-  await w.finishLiveRubber();
-  await w.refresh();
-  await expect.poll(async () => (await request.get(url)).text(), { timeout: 30_000 }).toContain('0 – 2');
-  // One period (matchday TTL 30 s, +20 % jitter) later the open page refreshes itself.
+  const second = page.getByRole('table', { name: 'C\u00e1c tr\u1eadn' }).locator('tbody tr').nth(1);
+  const board = page.getByRole('region', { name: '\u0110ang \u0111\u1ea5u' });
+  await expect(second).toContainText('\u0110ang \u0111\u1ea5u');
+  await expect(board).toContainText('0 \u2013 1');
+
+  const teamPage = await page.context().newPage();
+  await teamPage.clock.install();
+  await teamPage.goto(`/vi/events/${w.slug}/teams/${w.teams[2]!.slug}`);
+  await expect(teamPage.locator('#content')).toContainText('0 \u2013 1');
+
+  await withContentAdmin(cms, request, async (cookie) => {
+    const api = process.env.API_INTERNAL_URL!;
+    const headers = { Cookie: cookie, Origin: new URL(process.env.ADMIN_PUBLIC_URL!).origin };
+    const detailResponse = await request.get(`${api}/api/v1/admin/matches/${w.liveMatchId}`, { headers });
+    expect(detailResponse.status()).toBe(200);
+    const { data: detail } = await detailResponse.json() as { data: { version: number } };
+    const confirmResponse = await request.put(`${api}/api/v1/admin/matches/${w.liveMatchId}/rubbers/2`, {
+      headers,
+      data: { expectedVersion: detail.version, confirm: true, resultType: 'NORMAL', games: Array.from({ length: 3 }, () => ({ score1: 11, score2: 5 })) },
+    });
+    expect(confirmResponse.status()).toBe(200);
+  });
+
+  // Both open event pages poll on the match-day interval; advance their clocks instead of revalidating fixture data.
+  await page.bringToFront();
   await page.clock.fastForward(40_000);
-  await expect(second).toContainText('Đã có kết quả');
-  await expect(board).toContainText('0 – 2');
+  await expect(second).toContainText('\u0110\u00e3 c\u00f3 k\u1ebft qu\u1ea3');
+  await expect(board).toContainText('1 \u2013 1');
+  await teamPage.bringToFront();
+  await teamPage.clock.fastForward(40_000);
+  await expect(teamPage.locator('#content')).toContainText('1 \u2013 1');
 });

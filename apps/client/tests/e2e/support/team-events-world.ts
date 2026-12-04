@@ -15,10 +15,8 @@ export interface TeamEventsWorld {
   winner: TeamRow;
   officialNo: number;
   liveNo: number;
+  liveMatchId: string;
   finalNo: number;
-  /** Finishes rubber 2 of the LIVE tie for side 2, as the desk would. */
-  finishLiveRubber: () => Promise<void>;
-  refresh: () => Promise<void>;
   cleanup: () => Promise<void>;
 }
 
@@ -134,10 +132,7 @@ export async function createTeamEventsWorld(cms: ContentWorld): Promise<TeamEven
     })) });
     await refresh();
     return {
-      slug, teams, winner: t1, officialNo: sf1.matchNo, liveNo: sf2.matchNo, finalNo: final.matchNo, refresh, cleanup,
-      finishLiveRubber: async () => {
-        await db.teamRubber.update({ where: { matchId_number: { matchId: sf2.id, number: 2 } }, data: rubberWon(2) });
-      },
+      slug, teams, winner: t1, officialNo: sf1.matchNo, liveNo: sf2.matchNo, liveMatchId: sf2.id, finalNo: final.matchNo, cleanup,
     };
   } catch (error) {
     await cleanup();
