@@ -408,6 +408,7 @@ Ràng buộc:
 ### Nhật ký thao tác `/api/v1/admin/audit-logs`
 
 - `GET /` cần `audit-logs.list`. Chỉ đọc. Không có route ghi, sửa, hay xóa.
+- Trang và tổng đếm đọc trong một `$transaction` REPEATABLE READ tại `audit-logs/audit-log-query.service.ts` (phase 40b, chờ merge). Tên người thực hiện tra thêm sau transaction, nên có thể `null` khi tài khoản đã xóa.
 - Query: `page`, `pageSize`, `sort=createdAt:asc|desc` (mặc định `desc`), `filter[actorId]`, `filter[entity]`, `filter[action]` (so khớp tiền tố, ví dụ `user.` hoặc `setting.`), `filter[from]` và `filter[to]` (ngày ISO, lọc trên `createdAt`).
 - Response: `{ data, total, page, pageSize }`. Mỗi dòng có thêm `actorName` (lấy từ `User.name`, `null` nếu actor là `SYSTEM`).
 - Ngày không đọc được → 400 `INVALID_QUERY`.
@@ -439,7 +440,8 @@ Các route nghiệp vụ không liệt kê ở đây. Quyền của từng route
   4. Ghi phải có Origin đúng → 403 `ORIGIN_MISMATCH`.
 - Chỉ ADMIN có quyền `queues`.
 - Request polling của UI (đường dẫn `/api/*` bên trong bull-board) **không** làm mới `lastSeenAt`. Chỉ thao tác của người dùng mới gia hạn phiên.
-- Bull-board dùng cùng factory producer với API (`createProducerQueue`, fail fast). Nếu Redis không sẵn sàng từ lúc API khởi động, trang này vẫn chờ mà không báo lỗi (xem [Giới hạn đã biết](#giới-hạn-đã-biết)).
+- Bull-board dùng cùng factory producer với API (`createProducerQueue`, fail fast).
+- Khi Redis không sẵn sàng (từ lúc khởi động hoặc rớt sau đó), request `/api/*` của bull-board chờ tối đa 2 giây rồi nhận `503 QUEUES_UNAVAILABLE`, không có thông điệp của driver. Trang HTML và tài nguyên tĩnh không đổi. Kiểm phiên chạy trước, nên người chưa đăng nhập vẫn nhận 401 và không biết trạng thái Redis. Sẵn sàng được đọc từ trạng thái client ioredis của từng queue (`bull-board-readiness.ts`, phase 40a, chờ merge).
 - Một `Queue` BullMQ cho mỗi giá trị trong `QueueName` (`packages/shared/src/queue-names.ts`). Có processor cho `media`, `import`, `revalidate` và `public-mail` (email tài khoản người xem, xem [mục trên](#tài-khoản-người-xem-public)). `maintenance` chưa có processor.
 
 ## Tài khoản người xem (public)
@@ -666,7 +668,7 @@ Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase
 | — | E2E (`apps/api/test/*.e2e-spec.ts`, 13 file) | Đã chạy 2026-11-12 trên Postgres + Redis dev local: API 18 file / 87 test pass |
 | — | CLI `create-admin` chết ở câu hỏi thứ hai khi stdin là pipe | Đã sửa (một line reader dùng chung, có test) |
 | — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên. Danh sách nhập tỷ số và lưới session hôm nay đã gắn (nhóm D, 2026-11-30) | **Còn mở** (W8) |
-| — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Còn mở** (W8) |
+| — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Đã làm** (40a, `w8/p40-int`, chờ merge): 503 `QUEUES_UNAVAILABLE` sau tối đa 2 giây, kể cả khi Redis rớt sau khi khởi động |
 | W6 | Dashboard "trận chờ xử lý" (`GET /admin/dashboard/pending-matches`, quyền `matches.list`) không lọc theo trọng tài | **Đã làm** (38c, `w8/p38-int`, chờ merge): trọng tài chỉ thấy trận mình được nhập. Thẻ đếm tổng hợp vẫn tính cả giải |
 | W6 | Chưa có gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ). Cột trọng tài trong xuất lịch và kết quả đã có, sau switch `exports.umpireColumn` (38c) | **Còn mở** (gợi ý, W8 theo plan W6) |
 | W6 | Chi tiết trận không lọc theo phạm vi: trọng tài đọc được trận của người khác, với `canEnter` = false | Cố ý |

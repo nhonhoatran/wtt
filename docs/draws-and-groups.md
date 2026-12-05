@@ -183,7 +183,7 @@ Mã vòng do engine sinh (`knockoutRoundCode`, `qualifyingRoundCode`, `groupRoun
 - **Vòng loại đếm từ chung kết.** `QF-k` là vòng cách chung kết của mục vòng loại k vòng. `QF-1` luôn là lượt quyết định, bất kể mục có bao nhiêu vòng.
 - **`roundNumber` trong payload admin.** Danh sách trận, phiếu trận và dashboard trả `roundNumber` (thứ tự vòng trong nhánh, tính từ đầu). Admin truyền số này vào `roundTitle(code, roundNumber)` để đánh số lượt vòng loại.
 - **Admin bảng xếp hạng** dùng `stageLabel` riêng (`apps/admin/src/pages/ranking/ranking-stage-labels.ts`), ví dụ "Vòng loại – trước vòng cuối N vòng". Không đi qua `roundTitle`.
-- **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng phía client (`apps/client/src/i18n/ranking-stage-label.ts`) truyền số k của `QF-k` làm `number`. Bảng hiện QF-3 là "Lượt 3", còn thẻ trận của cùng vòng hiện "Lượt 1". Phase 05 không sửa phần này. Chi tiết: [public-site](./public-site.md#nhãn-vòng-trên-site-phase-05).
+- **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng phía client (`apps/client/src/i18n/ranking-stage-label.ts`) đọc mã qua cùng `describeRoundCode` từ phase 40d, nhưng vẫn khác thẻ trận: bảng QF-3 là "Lượt 3", còn thẻ trận cùng vòng là "Lượt 1", vì thẻ đánh số theo thứ tự trong nhánh. Đổi chữ là quyết định của chủ dự án (chưa làm). Chi tiết: [public-site](./public-site.md#nhãn-vòng-trên-site-phase-05).
 
 ## Walkover treo
 

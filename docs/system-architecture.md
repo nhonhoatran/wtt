@@ -172,7 +172,7 @@ job lỗi + heartbeat worker ──> Redis ──> /api/v1/health/jobs (monitor)
 | Thành phần | Vai trò | Mã nguồn |
 |---|---|---|
 | Cấu hình SDK và heartbeat dùng chung | Options, scrubber, reporter không ném lỗi; khóa heartbeat | `packages/shared/src/error-tracking.ts`, `packages/shared/src/worker-heartbeat.ts` |
-| api | Báo lỗi ≥ 500 (trừ `DB_BUSY_RETRY`, có giới hạn tần suất) kèm route template. Cảnh báo job, cache 5 giây | `common/error-tracking/api-error-tracking.ts`, `common/filters/http-exception.filter.ts`, `modules/health/job-health.service.ts`, `health-jobs.controller.ts`, `admin-job-health.controller.ts` |
+| api | Báo lỗi ≥ 500 kèm route template. Sáu mã hạ tầng (`QUEUES_UNAVAILABLE`, `QUEUE_UNAVAILABLE`, `DB_BUSY_RETRY`, `SERVICE_UNAVAILABLE`, `RECEIPT_UPLOAD_UNAVAILABLE`, `CLIENT_ABORTED`) tối đa một báo cáo mỗi phút, theo từng tiến trình (phase 40a). Cảnh báo job, cache 5 giây | `common/error-tracking/api-error-tracking.ts`, `common/filters/http-exception.filter.ts`, `common/filters/error-report-throttle.ts`, `modules/health/job-health.service.ts`, `health-jobs.controller.ts`, `admin-job-health.controller.ts` |
 | worker | Báo lỗi job cuối cùng; heartbeat; `/health`; dừng song song có deadline | `apps/worker/src/worker-activity.ts`, `worker-heartbeat.ts`, `worker-health-server.ts`, `worker-shutdown.ts`, `worker-error-tracking.ts` |
 | client | Hook server (`instrumentation.ts`); SDK trình duyệt tải động khi có DSN; `connect-src` của CSP thêm origin của DSN | `apps/client/src/instrumentation.ts`, `src/lib/error-tracking/`, `src/components/layout/error-tracking-init.tsx`, `src/lib/content-security-policy.ts` |
 | admin | SDK trình duyệt (`onUncaughtError`, `onCaughtError`); DSN lấy từ `/config.json`; thẻ "Hàng đợi xử lý" | `apps/admin/src/error-tracking.ts`, `pages/dashboard/failed-jobs-card.tsx` |
@@ -203,7 +203,7 @@ Dừng worker: compose đặt `stop_grace_period: 30s`; deadline mặc định 2
 | Thư tài khoản người xem | 202; dòng outbox bị xóa | [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public) |
 
 - **Request admin.** Timeout theo loại request (đọc 30 giây, ghi 75 giây, trong trận 20 giây), header nền `x-kamito-background` để polling không gia hạn phiên, và modal đăng nhập lại khi hết phiên giữa lúc làm việc. Chi tiết: [code-standards](./code-standards.md#request-và-ghi-ở-admin-phase-04), [auth-and-rbac](./auth-and-rbac.md#admin-hết-phiên-giữa-lúc-làm-việc).
-- **Giới hạn đã biết (W8):** worker-side producer chưa qua factory; bull-board vẫn chờ nếu Redis không sẵn sàng từ lúc API khởi động; polling admin còn lại chưa gắn header nền.
+- **Giới hạn đã biết (W8):** worker-side producer chưa qua factory; polling admin còn lại chưa gắn header nền.
 
 ## Ghi sau commit và CommittedWriteRunner (nhóm C)
 
@@ -306,7 +306,7 @@ Liên kết VĐV, hồ sơ mới và đăng ký trực tuyến (phase 16): [onli
 | Media (public) | `modules/media/media-public-files.controller.ts` | `GET /api/v1/media/public/*`, chỉ khi `MEDIA_PUBLIC_BASE_URL` trống (dev) |
 | MediaQueue | `modules/media/media-queue.ts` | Producer cho queue `media` (BullMQ). `jobId = media-<id>`, 3 lần thử, backoff 5 giây |
 | Storage | `modules/storage/object-storage.provider.ts`, `storage.module.ts`; `createObjectStorage` trong `@kamito/shared/object-storage` | Chọn driver theo `STORAGE_DRIVER`. Symbol `OBJECT_STORAGE` |
-| Bull-board | `modules/queue/bull-board-mount.ts` | UI hàng đợi trên Express, guard theo phiên và quyền `queues` |
+| Bull-board | `modules/queue/bull-board-mount.ts` | UI hàng đợi trên Express, guard theo phiên và quyền `queues`. Khi Redis không sẵn sàng, API `/api/*` trả 503 `QUEUES_UNAVAILABLE` sau tối đa 2 giây (`bull-board-readiness.ts`, phase 40a) |
 | CLI | `cli/create-admin.ts` | Tạo hoặc khôi phục ADMIN đầu tiên, xác nhận DB target trước khi ghi |
 | Prisma | `modules/prisma/prisma.service.ts` | `PrismaClient` + `@prisma/adapter-pg`. Đóng kết nối khi tắt |
 | Redis | `modules/queue/redis-connection.provider.ts` | `enableOfflineQueue: false`: lệnh lỗi ngay khi Redis mất. Chờ ready tối đa 5 giây lúc boot. Dùng chung cho queue, bull-board, và khóa đăng nhập |
