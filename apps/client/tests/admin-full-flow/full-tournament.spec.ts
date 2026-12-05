@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { todayInTimezone } from '@kamito/shared';
 import { addContents, addExistingSingles, addReplacementEntry, createEvent, importEntries } from './events-and-imports';
 import { createDraw, openDraw, placeQualifiers, publishEvent, replaceUnplayed, type DrawFixture } from './draws';
 import { amendResult, confirmResult, openResult, reopenResult, resultRows, type MatchDetail, type ResultRow } from './results';
@@ -151,14 +152,16 @@ test('runs the eight-step tournament workflow through the real admin and operato
       const detail = await openResult(operator, rows.find((row) => row.ready)!);
       const side = detail.side1!.displayName === champion.displayName ? 1 : 2;
       await confirmResult(operator, publicPage, world, newer, detail, evidence, side);
-      const built = await snapshot(page, world, world.ranking.ms, world.today, evidence);
+      // The date is read at this step (as editWinnerRule does), not taken from the seed: a run can cross midnight.
+      const today = todayInTimezone('Asia/Ho_Chi_Minh');
+      const built = await snapshot(page, world, world.ranking.ms, today, evidence);
       const winnerRow = built.rows.find((row) => row.player.fullName === champion.displayName)!;
       expect(winnerRow).toBeDefined();
       expect(winnerRow.breakdown.find((row) => row.eventId === event.id && row.stageCode === 'W')?.points).toBe(world.ranking.oldWinnerPoints);
       expect(winnerRow.breakdown.find((row) => row.eventId === newer.id && row.stageCode === 'W')?.points).toBe(world.ranking.newWinnerPoints);
       await publishSnapshot(page, world, built.id);
       await publicRanking(publicPage, world, world.ranking.ms, built.rows, newer, world.ranking.newWinnerPoints);
-      await journal(8, 'One UI matrix edit changes new event points without changing the previously ended event', { effectiveFrom: world.today, oldWinnerPoints: world.ranking.oldWinnerPoints, newWinnerPoints: world.ranking.newWinnerPoints, snapshotId: built.id });
+      await journal(8, 'One UI matrix edit changes new event points without changing the previously ended event', { effectiveFrom: today, oldWinnerPoints: world.ranking.oldWinnerPoints, newWinnerPoints: world.ranking.newWinnerPoints, snapshotId: built.id });
     });
     evidence.status = 'PASSED';
     expect(evidence.steps.map((step) => step.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);

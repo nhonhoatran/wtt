@@ -31,9 +31,9 @@ async function startCollector(port: number): Promise<{ server: Server; envelopes
 const errorEvents = (envelopes: string[]) => envelopes.filter((body) => body.includes('"type":"event"'));
 
 test.describe('error tracking with a DSN', () => {
-  test.skip(!process.env.ERROR_TRACKING_BROWSER_DSN, 'Needs ERROR_TRACKING_BROWSER_DSN');
-
   test('a browser error reaches the collector scrubbed', async ({ page }) => {
+    // Only this test needs the browser DSN; the server-hook test below sets its own server DSN.
+    test.skip(!process.env.ERROR_TRACKING_BROWSER_DSN, 'Needs ERROR_TRACKING_BROWSER_DSN');
     const collector = await startCollector(BROWSER_PORT);
     try {
       await page.goto('/vi');
