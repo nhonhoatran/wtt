@@ -335,7 +335,7 @@ Hai API:
 | `public.rateLimit.searchMaxRequests` | publicAccess | 60 | 5–10 000 | lần tìm kiếm mỗi IP trong cửa sổ |
 | `public.rateLimit.maxTrackedIps` | publicAccess | 100 000 | 1 000–1 000 000 | IP được theo dõi trong bộ nhớ |
 | `draw.defaultSeedPercent` | draw | 25 | 5–50 | % VĐV được gieo hạt khi sinh nhánh |
-| `draw.defaultGroupSize` | draw | 4 | 3–16 | VĐV mỗi bảng |
+| `draw.defaultGroupSize` | draw | 4 | 3–20 | VĐV mỗi bảng. Trần 20 khớp `MAX_GROUP_SIZE` của engine ([draws-and-groups](./draws-and-groups.md#vòng-bảng)) |
 | `draw.defaultAdvancePerGroup` | draw | 2 | 1–4 | VĐV đi tiếp mỗi bảng (1 = nhất bảng, 4 = nhất đến hạng 4). Chỉ là giá trị khởi đầu, server kẹp theo bảng nhỏ nhất ([draws-and-groups](./draws-and-groups.md#đi-tiếp-và-suất-tốt-nhất)) |
 | `draw.defaultQualifierCount` | draw | 4 | 1–64 | suất vòng loại |
 | `ranking.defaultValidityDays` | ranking | 365 | 1–3650 | ngày. Điểm hết hạn sau số ngày này kể từ ngày kết thúc giải (phase 09) |
@@ -350,6 +350,10 @@ Hai API:
 | `site.tagline` | display | `null` (ẩn) | `null`, hoặc đủ cả tiếng Việt lẫn tiếng Anh (mỗi bản không rỗng, tối đa 300 ký tự) | — |
 | `site.registrationUrl` | display | trống (ẩn nút) | trống hoặc đường dẫn `https`, tối đa 2048 ký tự | — |
 | `public.matchRelatedLimit` | display | 4 | 1–12 | trận. Số trận cùng bảng hoặc cùng vòng ở cột bên của trang chi tiết trận |
+| `public.match.showSummary` | display | tắt | bật/tắt | dòng "Tóm tắt" dưới bảng điểm trang trận. Mặc định tắt là ngoại lệ có chủ đích (quyết định D1), nên sau deploy V1 dòng này ẩn. Xem [public-site](./public-site.md#thương-hiệu-vttf-v1-p01b) |
+| `public.match.showPath` | display | bật | bật/tắt | mục "Đường đến trận này" ở trang trận |
+| `site.logoStyle` | display | `WORDMARK` | `WORDMARK` (logo chữ VTTF), `TEXT` (tên site dạng chữ) | chỉ dùng khi chưa có ảnh logo. Mặc định `WORDMARK` là ngoại lệ có chủ đích (quyết định D5): header đổi sang logo chữ sau deploy nếu chưa đặt `TEXT` |
+| `site.logoMediaId` | display | trống (`null`) | id ảnh đã xử lý xong (mục đích `site-logo`), hoặc trống | ảnh logo đầu trang. Có ảnh thì bỏ qua `site.logoStyle` |
 | `publicAccounts.enabled` | publicAccounts | bật | bật/tắt | công tắc tổng tài khoản người xem. Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` (trừ đăng xuất), phiên cũ giữ nguyên. Xem [public-site](./public-site.md#công-tắc-tổng-publicaccountsenabled) |
 | `publicAuth.rateLimit.windowSeconds` | publicAccounts | 900 | 60–86400 | giây. Cửa sổ dùng chung cho mọi giới hạn tài khoản người xem |
 | `publicAuth.signIn.ipMaxRequests` | publicAccounts | 20 | 3–1000 | lần mỗi IP. Đăng nhập, xác minh, đặt lại mật khẩu |

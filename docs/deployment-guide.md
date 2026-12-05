@@ -447,6 +447,15 @@ Từ W8, tỷ lệ 0/0 ở các tiêu chí phá hòa và xếp hạng suất t�
 
 Một migration `20261203090000_add_match_officials`: hai giá trị enum `UMPIRE` và `CHIEF_REFEREE`, cột trọng tài trên bàn buổi và trận, cột tên tổng trọng tài của giải. Chạy ngoài giờ thi đấu, đặt `lock_timeout` cho phiên chạy, migration trước api và worker. Tạo tài khoản trọng tài trong 24 giờ sau khi cấp mật khẩu tạm. Bước 0 và rollback đầy đủ: [architecture-data-and-media](./architecture-data-and-media.md#migration-w6-2026-12-02).
 
+### Thương hiệu VTTF và icon (V1, 2026-12-04)
+
+Không có migration và không có biến môi trường mới.
+
+- **Hành vi sau deploy:** `site.logoStyle` mặc định `WORDMARK`, header đổi sang logo chữ VTTF; `public.match.showSummary` mặc định tắt, dòng "Tóm tắt" trang trận ẩn. Đặt lại ở `/settings` trước hoặc ngay sau deploy nếu không muốn.
+- **Icon là file tĩnh** trong `apps/client/src/app/` và `apps/admin/public/favicon.svg`. Khi đổi `packages/ui-tokens/src/brand-mark.ts`, build gói trước rồi sinh lại: `pnpm turbo run build --filter="./packages/*"`, sau đó `node scripts/generate-brand-icons.mjs`. Commit các file icon đã sinh.
+- **Kiểm tra lệch:** `node scripts/generate-brand-icons.mjs --check` thoát 1 nếu lệch (cần gói đã build). PNG và ICO so theo điểm ảnh, và script bỏ qua sai khác nhỏ ở mép do bản libvips khác nhau (xem chú thích đầu `scripts/generate-brand-icons.mjs`). Lệch thật thì sinh lại và commit.
+- **Logo thật** thay bằng `site.logoMediaId` ở `/settings`, không cần build lại hay deploy.
+
 ## Tạo admin đầu tiên
 
 Chạy một lần cho mỗi database, sau khi migration đã áp dụng. Code không có tài khoản mặc định.

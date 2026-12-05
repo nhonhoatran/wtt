@@ -117,7 +117,7 @@ packages/
   ui-tokens/  tokens.ts -> tokens.css, antd-theme.ts
 docker/       Dockerfile x4, admin-nginx.conf, admin-api-proxy.conf, admin-security-headers.conf,
               admin-entrypoint.sh, migrate-entrypoint.sh
-scripts/      print-db-target.mjs (+ test)
+scripts/      print-db-target.mjs (+ test), generate-brand-icons.mjs (+ test; icon VTTF, `--check`)
 docs/         tài liệu dự án
 ```
 
