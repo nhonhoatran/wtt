@@ -83,7 +83,6 @@
 
 .lotMark {
   display: inline-block;
-  margin-left: 6px;
   padding: 0 4px;
   border-radius: var(--radius-button);
   background: var(--color-surface-muted);

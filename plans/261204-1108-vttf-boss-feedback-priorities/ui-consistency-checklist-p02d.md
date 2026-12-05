@@ -21,7 +21,7 @@ Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 
 - [ ] columns - the shared `standingsColumns`, no per-card copy - 2 of 2
 - [ ] lot mark - the existing `<Tag>Bốc thăm</Tag>` inside the name cell after "Đi tiếp" (best-placed already shows it there); wrapped in the antd Tooltip "Xếp bằng bốc thăm tự động", hover and focus as table-board-card.tsx does (`trigger={['hover','focus']}`) - the shared piece, 1 of 2 consumers wired today; group rows get it by carrying `byLot`; the Tag is focusable, so it carries `role="note"` and an `aria-label` repeating the tooltip, like table-board-card.tsx:14 and session-grid-cell.tsx - 2 of 2 focusable tooltip anchors
-- [ ] override - a group with lot-decided ranks and no open tie shows an info Alert with "Xếp tay" that opens the existing manual tiebreak modal (rows with `byLot` are listed with their rank range) - the existing "Phá hòa" Alert, same layout
+- [ ] override - a group with lot-decided ranks and no open tie shows an info Alert with "Xếp tay" that opens the existing manual tiebreak modal (rows with `byLot` are listed with their rank range) - the existing "Phá hòa" Alert, same layout; the "Xếp tay" button keeps the default style on purpose, only the required "Phá hòa" action is primary
 - [ ] data - `GroupStanding.byLot?: boolean` in draw-types.ts, optional like StandingsRow.byLot - the shared row type
 - [ ] open tie - rank shows "—" (em dash) while rank is null and the manual-tiebreak prompt stays; a lot-ordered block shows real ranks and no prompt - behaviour follows the API (needsManualTiebreak false)
 - [ ] note under the table - the best-placed card prints one; the group card is outside this phase's file list, so the tag and tooltip carry the meaning there - the one precedent, 1 of 1, not copied
@@ -32,7 +32,7 @@ Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 Search: `StandingsRowCells`, `pageStyles.note`, `t.bestPlaced` over apps/client/src/components/groups.
 
 - [ ] cells - the shared StandingsRowCells; the mark goes in its rank cell, so both tables get it - 2 of 2
-- [ ] mark - the small tinted badge the cell family already uses (`.lotMark` copies `.seed`: surface-muted background, muted text token, radius-button, 11px, weight 600), theme tokens only; one real space between rank and mark in the text; wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot") - 1 precedent in the file (`.seed`), copied
+- [ ] mark - the small tinted badge the cell family already uses (`.lotMark` copies `.seed` without its side margin, the real space is the gap: surface-muted background, muted text token, radius-button, 11px, weight 600), theme tokens only; one real space between rank and mark in the text; wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot") - 1 precedent in the file (`.seed`), copied
 - [ ] note - one `<p className={pageStyles.note}>` under the card inside the group's section, text from `t.lotNote`, shown only when some row has byLot - same element and class as best-placed notes, 1 of 1
 - [ ] row data - `StandingsRowData.byLot?: boolean` optional (best-placed rows already carry it; group rows now do)
 - [ ] strings - no literals in components; `groups.lotMark` and `groups.lotNote` are the same keys phase 02a adds (commit 7d18365 carries a stand-in copy) - 3 of 3 existing groups notes use the dictionary (provisional, mixedSizes, byLot)
