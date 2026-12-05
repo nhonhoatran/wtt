@@ -89,3 +89,95 @@ test('the team is renamed from the roster dialog; a refusal shows under the inpu
     await expect(page.locator('.ant-table').getByText('Hà Nội B', { exact: true })).toBeVisible();
   } finally { await page.close(); }
 });
+
+test('Esc while renaming drops only the draft: the dialog stays open, focus returns to the link, a second Esc closes the dialog', { timeout: 90_000 }, async () => {
+  const { page, state, dialog } = await openRoster();
+  try {
+    const link = dialog.getByRole('button', { name: 'Đổi tên đội' });
+    await link.click();
+    const input = dialog.getByLabel('Tên đội');
+    await input.fill('Bản nháp');
+    await input.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel('Tên đội')).toHaveCount(0);
+    await expect(link).toBeFocused();
+    await link.click();
+    await expect(dialog.getByLabel('Tên đội')).toHaveValue('Hà Nội A'); // the draft is gone
+    await dialog.getByLabel('CLB').press('Escape'); // the club input cancels too
+    await expect(dialog).toBeVisible();
+    await expect(link).toBeFocused();
+    await link.press('Escape');
+    await expect(dialog).toBeHidden();
+    assert.deepEqual(state.writes, []);
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
+test('the captain row has "Bỏ đội trưởng": it sends {playerId:null} and the tag goes; read-only roles see the tag and no link', { timeout: 90_000 }, async () => {
+  const { page, state, dialog } = await openRoster();
+  try {
+    await expect(dialog.getByText('Đội trưởng', { exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Bỏ đội trưởng: Trần Văn Bình' })).toHaveCount(0); // only the captain has it
+    await dialog.getByRole('button', { name: 'Bỏ đội trưởng: Nguyễn Văn An' }).click();
+    await expect(page.locator('.ant-message').getByText('Đã bỏ đội trưởng')).toBeVisible();
+    assert.deepEqual(state.writes.at(-1), { method: 'PUT', endpoint: '/admin/entries/e1/team-captain', body: { playerId: null } });
+    await expect(dialog.getByText('Đội trưởng', { exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: /^Bỏ đội trưởng/ })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Đặt làm đội trưởng: Nguyễn Văn An' })).toBeVisible();
+  } finally { await page.close(); }
+  const readOnly = await openRoster({ role: 'RESULTS_OPERATOR' });
+  try {
+    await expect(readOnly.dialog.getByText('Đội trưởng', { exact: true })).toBeVisible();
+    await expect(readOnly.dialog.getByRole('button', { name: /đội trưởng/i })).toHaveCount(0);
+    assert.deepEqual(readOnly.state.writes, []);
+  } finally { await readOnly.page.close(); }
+});
+
+test('the last add fills the team: the full line ends in a full stop and takes focus; a dialog opened full does not steal it', { timeout: 90_000 }, async () => {
+  const opened = await open(ENTRIES);
+  const { page, state } = opened;
+  try {
+    const roster = state.entries[0].team.members;
+    for (const id of ['3', '4']) roster.push({ ...roster[0], playerId: id, fullName: `Thành viên ${id}`, code: `P${id}`, isCaptain: false });
+    await page.reload();
+    await page.getByRole('button', { name: 'Thành viên: Hà Nội A' }).click();
+    const dialog = rosterDialog(page, 'Hà Nội A');
+    await expect(dialog.getByText(/^Đã đủ/)).toHaveCount(0);
+    await pickLookupPlayer(dialog, page);
+    await dialog.getByRole('button', { name: 'Thêm vào đội' }).click();
+    const full = dialog.getByText('Đã đủ 5 VĐV.', { exact: true });
+    await expect(full).toBeVisible();
+    await expect(full).toHaveAttribute('role', 'status');
+    await expect(full).toBeFocused();
+    await dialog.getByRole('button', { name: 'Đóng' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Thành viên: Hà Nội A' }).click();
+    await expect(dialog.getByText('Đã đủ 5 VĐV.', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Đã đủ 5 VĐV.', { exact: true })).not.toBeFocused();
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
+test('the entries toolbar names what it adds: Thêm VĐV, Thêm cặp, Thêm đội', { timeout: 90_000 }, async () => {
+  const { page, state } = await open(ENTRIES);
+  try {
+    await expect(page.getByRole('button', { name: /^plus Thêm đội$/ })).toBeVisible();
+    await page.route('**/api/v1/admin/events/e1/sub-events', async (route) => {
+      const base = {
+        name: null, format: 'KNOCKOUT', hasQualifying: false, hasThirdPlaceMatch: false, maxEntries: null, entryFeeVnd: 0, matchFormatId: 'mf', groupScoringRuleId: null, rankingListId: null,
+        category: null, matchFormat: { id: 'mf', name: 'BO5', bestOf: 5, pointsPerGame: 11, winBy: 2 }, groupScoringRule: null, rankingList: null,
+      };
+      const as = (id, code, kind, teamFormat = null) => ({ ...base, id, code, teamFormat, discipline: { id: `d-${id}`, code, name: code, competitorKind: kind, genderRule: 'MEN' } });
+      const team = as('s1', 'MT', 'TEAM', 'FIVE_SINGLES');
+      await route.fulfill({ json: { data: [team, as('s2', 'MD', 'DOUBLES'), as('s3', 'MS', 'SINGLES')] } });
+    });
+    await page.reload();
+    await page.locator('.ant-segmented-item').filter({ hasText: 'MD' }).click();
+    await expect(page.getByRole('button', { name: /^plus Thêm cặp$/ })).toBeVisible();
+    await page.getByRole('button', { name: /^plus Thêm cặp$/ }).click();
+    await expect(page.getByText('Thêm cặp vào MD', { exact: true })).toBeVisible();
+    await page.locator('.ant-segmented-item').filter({ hasText: 'MS' }).click();
+    await expect(page.getByRole('button', { name: /^plus Thêm VĐV$/ })).toBeVisible();
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});

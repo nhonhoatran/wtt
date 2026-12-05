@@ -49,9 +49,9 @@ export const TIE_DECIDED = refusal('TIE_DECIDED', 'Trận đồng đội đã ph
 const SESSION = { id: 'ss1', eventId: 'e1', venueId: null, date: '2026-11-30', code: 'S1', name: null, nameEn: null, startTime: '08:00', endTime: null, tables: [{ tableId: 'tb1', code: 'T1', displayName: null, order: 1, umpire: null }], matchCount: 2 };
 const SHEET_EVENT = { id: 'e1', name: 'Giải QA', nameEn: null, timezone: 'Asia/Ho_Chi_Minh' };
 const RUBBER_LABELS = PRESET.rubbers.map((r, i) => ({ number: i + 1, label: `${r.side1.join('')} – ${r.side2.join('')}` }));
-const sheet = (matchNo, rubbers) => ({
+const sheet = (matchNo, rubbers, bestOf = 5) => ({
   matchId: `m${matchNo}`, matchNo, sessionCode: 'S1', sessionDate: '2026-11-30', tableCode: 'T1', tableName: null, orderInSession: matchNo - 6, umpireName: null, scheduledAt: null,
-  subEventCode: rubbers ? 'MT' : 'MS', subEventName: null, roundCode: 'G1', roundNumber: 1, groupCode: 'A', bestOf: 5, pointsPerGame: 11, winBy: 2,
+  subEventCode: rubbers ? 'MT' : 'MS', subEventName: null, roundCode: 'G1', roundNumber: 1, groupCode: 'A', bestOf, pointsPerGame: 11, winBy: 2,
   side1: { name: rubbers ? 'CLB Hà Nội' : 'An Nguyễn', club: '' }, side2: { name: rubbers ? 'CLB Sài Gòn' : 'Bình Trần', club: '' }, rubbers,
 });
 
@@ -128,8 +128,8 @@ function write(s, kind, number, body) {
   return { json: { data: detailOf(s) } };
 }
 
-/** Opens /results on tie t1 as `role`; `override(kind, body, server)` may answer a write instead of the mock server. */
-export async function openTie(width, { role = 'ADMIN', state = tieState(), override, url = '/results?event=e1&match=t1' } = {}) {
+/** Opens /results on tie t1 as `role` (`bestOf`: games per rubber on the printed sheets); `override(kind, body, server)` may answer a write instead of the mock server. */
+export async function openTie(width, { role = 'ADMIN', state = tieState(), override, url = '/results?event=e1&match=t1', bestOf = 5 } = {}) {
   const context = await harness.browser.newContext({ viewport: { width, height: 900 }, isMobile: width < 600, hasTouch: width < 600 });
   const page = await context.newPage();
   const server = { state, writes: [], errors: [] };
@@ -144,7 +144,7 @@ export async function openTie(width, { role = 'ADMIN', state = tieState(), overr
     if (endpoint === '/admin/events/e1') return route.fulfill({ json: { data: EVENT } });
     if (endpoint === '/admin/officials') return route.fulfill({ json: { data: [] } });
     if (endpoint === '/admin/events/e1/sessions') return route.fulfill({ json: { data: [SESSION] } });
-    if (endpoint === '/admin/events/e1/match-sheets') return route.fulfill({ json: { data: { event: SHEET_EVENT, sheets: [sheet(7, RUBBER_LABELS), sheet(8, null)], truncated: false } } });
+    if (endpoint === '/admin/events/e1/match-sheets') return route.fulfill({ json: { data: { event: SHEET_EVENT, sheets: [sheet(7, RUBBER_LABELS, bestOf), sheet(8, null)], truncated: false } } });
     if (endpoint === '/admin/events/e1/matches') {
       const { games: _g, format: _f, officialBy: _o, amendedAt: _a, amendedBy: _b, tie: _t, ...row } = detailOf(server.state);
       return route.fulfill({ json: { data: [row], total: 1, page: 1, pageSize: 20, truncated: false } });

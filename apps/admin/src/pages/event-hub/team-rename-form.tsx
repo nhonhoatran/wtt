@@ -1,6 +1,6 @@
 import type { TeamView } from '@kamito/shared';
 import { Button, Flex, Input } from 'antd';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AddEntryFeedbackText } from './add-entry-feedback';
 import { TEAM_CLUB_INPUT_WIDTH, TEAM_TEXT_MAX } from './entry-labels';
 import type { AddEntryFeedback } from './use-add-entry';
@@ -16,10 +16,19 @@ interface TeamRenameFormProps {
 export function TeamRenameForm({ team, saving, onSave }: TeamRenameFormProps) {
   const [draft, setDraft] = useState<{ name: string; club: string } | null>(null);
   const [feedback, setFeedback] = useState<AddEntryFeedback | null>(null);
+  const link = useRef<HTMLAnchorElement | HTMLButtonElement>(null);
+  // After the form closes focus returns to the link, so a following Esc still reaches the dialog.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!draft && refocus.current) {
+      refocus.current = false;
+      link.current?.focus();
+    }
+  }, [draft]);
 
   if (!draft) {
     return (
-      <Button type="link" size="small" style={{ padding: 0, alignSelf: 'flex-start' }} onClick={() => setDraft({ name: team.name, club: team.club ?? '' })}>
+      <Button ref={link} type="link" size="small" style={{ padding: 0, alignSelf: 'flex-start' }} onClick={() => setDraft({ name: team.name, club: team.club ?? '' })}>
         Đổi tên đội
       </Button>
     );
@@ -36,16 +45,30 @@ export function TeamRenameForm({ team, saving, onSave }: TeamRenameFormProps) {
     if (!name || unchanged || saving) return;
     const refused = await onSave(name, club);
     setFeedback(refused);
-    if (!refused) setDraft(null);
+    if (!refused) {
+      refocus.current = true;
+      setDraft(null);
+    }
   };
   const cancel = () => {
+    refocus.current = true;
     setFeedback(null);
     setDraft(null);
   };
 
   return (
     <Flex vertical gap="small">
-      <Flex gap="small" wrap align="center">
+      {/* Esc cancels the rename only; the dialog stays open. */}
+      <Flex
+        gap="small"
+        wrap
+        align="center"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          cancel();
+        }}
+      >
         <Input
           aria-label="Tên đội"
           placeholder="Tên đội"

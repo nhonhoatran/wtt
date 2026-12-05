@@ -98,6 +98,7 @@ export function useTeamRoster(entry: EntryRecord & { team: TeamView }, onChanged
     addWithReason: (reason: string) => (lastPlayerId.current ? addMember(lastPlayerId.current, reason) : Promise.resolve(false)),
     removeMember: (member: TeamMemberView) => run(`team-members/${member.playerId}`, { method: 'DELETE' }, 'Đã bỏ khỏi đội', member),
     setCaptain: (member: TeamMemberView) => run('team-captain', { method: 'PUT', body: { playerId: member.playerId } }, 'Đã đặt đội trưởng', member),
+    clearCaptain: (member: TeamMemberView) => run('team-captain', { method: 'PUT', body: { playerId: null } }, 'Đã bỏ đội trưởng', member),
     rename,
     createPlayer: (fullName: string, gender: Gender) => createLookupPlayer(message, fullName, gender, setFeedback),
   };

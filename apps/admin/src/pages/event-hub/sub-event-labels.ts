@@ -57,6 +57,8 @@ export const matchFormatSummary = (format: Pick<SubEventRecord['matchFormat'], '
 
 /** Unit next to an entry count: players for singles, pairs for doubles, teams for team events. */
 export const ENTRY_UNIT_LABELS: Record<CompetitorKind, string> = { SINGLES: 'VĐV', DOUBLES: 'cặp', TEAM: 'đội' };
+/** Toolbar button that opens the add panel; matches the panel title "Thêm {unit} vào {code}". */
+export const ADD_ENTRY_LABELS: Record<CompetitorKind, string> = { SINGLES: 'Thêm VĐV', DOUBLES: 'Thêm cặp', TEAM: 'Thêm đội' };
 /** Title of the entry name column (entries table, standings). */
 export const ENTRY_NAME_TITLES: Record<CompetitorKind, string> = { SINGLES: 'VĐV', DOUBLES: 'Cặp', TEAM: 'Đội' };
 
