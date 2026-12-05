@@ -44,6 +44,14 @@ export function formatMonth(month: string, locale: Locale): string {
   return dayFormat(locale, { month: 'long', year: 'numeric' }).format(asDate(`${month}-01`));
 }
 
+/** "03/2026": month and year of a calendar date (YYYY-MM-DD), independent of the server time zone. */
+export function formatMonthYear(day: string, locale: Locale): string {
+  // Built from parts: vi-VN prints "tháng 03, 2026" for this pattern.
+  const parts = dayFormat(locale, { month: '2-digit', year: 'numeric' }).formatToParts(asDate(day));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('month')}/${part('year')}`;
+}
+
 /** Short day label for a date chooser: "T7 14/11" / "Sat 14/11". */
 export function formatDay(day: string, locale: Locale): string {
   return dayFormat(locale, { weekday: 'short', day: '2-digit', month: '2-digit' }).format(asDate(day));
