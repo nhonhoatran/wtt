@@ -146,7 +146,7 @@ export class GroupStandingsService {
         action: 'group.autoLot',
         entity: 'Group',
         entityId: groupId,
-        before: { lots: previous.filter((r) => r.byLot).map((r) => ({ entryId: r.entryId, rank: r.rank })) },
+        before: { lots: previous.filter((r) => r.byLot).sort((x, y) => (x.rank ?? 0) - (y.rank ?? 0)).map((r) => ({ entryId: r.entryId, rank: r.rank })) },
         after: { drawId: group.drawId, groupCode: group.code, lots },
       },
       tx,

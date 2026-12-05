@@ -67,6 +67,9 @@ export class GroupScoringRulesService extends CatalogCrudService<GroupScoringRul
     if (autoLots && !criteria.includes('DRAW_OF_LOTS')) {
       throw fieldError('autoDrawLots', 'Thêm tiêu chí “Bốc thăm” vào danh sách tiêu chí trước');
     }
+    if (autoLots && criteria[criteria.length - 1] !== 'DRAW_OF_LOTS') {
+      throw fieldError('autoDrawLots', 'Đưa tiêu chí “Bốc thăm” xuống cuối danh sách, vì các tiêu chí sau nó không còn được xét');
+    }
     const isDefault = await resolveDefaultFlag(tx, 'GroupScoringRule.default', tx.groupScoringRule, input, existing);
     const data = {
       ...input,

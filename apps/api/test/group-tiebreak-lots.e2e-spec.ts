@@ -105,6 +105,9 @@ describe('automatic lot and disqualified-loss points for group ties (real Postgr
   it('validates the rule fields and requires DRAW_OF_LOTS for automatic lots', async () => {
     const noCriterion = await postRule('bad', { autoDrawLots: true, tiebreakers: ['GAME_RATIO'] }).expect(422);
     expect(noCriterion.body.error.fields.autoDrawLots).toBe('Thêm tiêu chí “Bốc thăm” vào danh sách tiêu chí trước');
+    const notLast = await postRule('first', { autoDrawLots: true, tiebreakers: ['DRAW_OF_LOTS', 'GAME_RATIO'] }).expect(422);
+    expect(notLast.body.error.fields.autoDrawLots).toContain('cuối danh sách');
+    await postRule('lots-off-first', { autoDrawLots: false, tiebreakers: ['DRAW_OF_LOTS', 'GAME_RATIO'] }).expect(201).then((r) => ruleIds.push(r.body.data.id));
     await postRule('range', { pointsDisqualifiedLoss: 101 }).expect(422);
     await postRule('negative', { pointsDisqualifiedLoss: -1 }).expect(422);
     const fresh = await newRule('fresh');
@@ -168,6 +171,22 @@ describe('automatic lot and disqualified-loss points for group ties (real Postgr
     const pub = (await publicGet(kit, process.env.SSR_INTERNAL_SECRET!, `events/${slug}/groups/XD`).expect(200)).body.data.groups as { code: string; standings: { byLot: boolean; rank: number }[] }[];
     expect(pub.find((g) => g.code === groupA.code)!.standings.map((s) => [s.rank, s.byLot])).toEqual([[1, true], [2, true], [3, true]]);
     expect(pub.find((g) => g.code === groupB.code)!.standings.every((s) => s.byLot === false)).toBe(true);
+  });
+
+  it('lets manual ranks override a lot: byLot clears and the audit records the change', async () => {
+    const lotOrder = (await standings(groupA.id)).map((r) => r.entryId);
+    const reversed = [...lotOrder].reverse();
+    const group = await kit.prisma.group.findUniqueOrThrow({ where: { id: groupA.id } });
+    const ranks = Object.fromEntries(reversed.map((id, i) => [id, i + 1]));
+    await kit.write('patch', `${API}/groups/${groupA.id}/manual-ranks`, cookie, { ranks, reason: 'BTC xếp tay thay bốc thăm', expectedVersion: group.version }).expect(200);
+    const rows = await standings(groupA.id);
+    expect(rows.map((r) => r.entryId)).toEqual(reversed);
+    expect(rows.every((r) => !r.byLot && !r.needsManualTiebreak && r.manualRank === r.rank)).toBe(true);
+    const audits = await lotAudits(groupA.id);
+    expect(audits).toHaveLength(2);
+    const cleared = audits.find((a) => (a.after as { lots: unknown[] }).lots.length === 0)!;
+    expect((cleared.before as { lots: { entryId: string }[] }).lots.map((l) => l.entryId)).toEqual(lotOrder);
+    expect(await kit.prisma.auditLog.count({ where: { entityId: groupA.id, action: 'group.manualRanks' } })).toBe(1);
   });
 
   it('places the qualifiers instead of stopping at MANUAL_TIEBREAK_PENDING', async () => {

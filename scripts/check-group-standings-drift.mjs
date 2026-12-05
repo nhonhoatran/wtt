@@ -41,7 +41,8 @@ async function main() {
   const { isGroupPlaced } = await load('../apps/api/dist/modules/draws/groups-placed-guard.js');
 
   const prisma = createPrismaClient({ connectionString: raw });
-  const service = new GroupStandingsService();
+  // Audit stub: this script only calls compute, which never writes audit rows.
+  const service = new GroupStandingsService({ record: async () => {} });
   const report = { placed: [], unplaced: [], errors: [] };
   try {
     const groups = await prisma.group.findMany({
