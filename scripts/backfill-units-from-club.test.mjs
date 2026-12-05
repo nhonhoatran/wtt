@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { assertApplyAllowed, checkTarget, codeFromKey, groupClubs, guessKind, isRealDate, isRunAsScript, parseCsv, toCsv, validateRows } from './backfill-units-from-club.mjs';
+import { assertApplyAllowed, assertFromDateAllowed, checkTarget, codeFromKey, groupClubs, guessKind, isRealDate, isRunAsScript, parseCsv, toCsv, validateRows } from './backfill-units-from-club.mjs';
 
 test('groups club spellings by normalized key, most used spelling first', () => {
   const groups = groupClubs([
@@ -83,4 +83,13 @@ test('apply needs --production unless the database name ends in _test', () => {
   assertApplyAllowed('db.example.com:5432/app', true);
   assert.throws(() => assertApplyAllowed('db.example.com:5432/app', false), /--production/);
   assert.throws(() => assertApplyAllowed('localhost:5433/kamito_dev', false), /--production/);
+});
+
+test('--from-date cannot be later than today in Vietnam time', () => {
+  const now = new Date('2026-12-05T20:00:00Z'); // already 2026-12-06 in Vietnam
+  assertFromDateAllowed('2026-12-06', now);
+  assertFromDateAllowed('2026-01-01', now);
+  assert.throws(() => assertFromDateAllowed('2026-12-07', now), /after today/);
+  assert.throws(() => assertFromDateAllowed('2026-02-30', now), /real date/);
+  assert.throws(() => assertFromDateAllowed(undefined, now), /real date/);
 });

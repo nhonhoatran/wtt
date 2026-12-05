@@ -155,6 +155,13 @@ async function propose(db, target) {
   console.error(`Dry run on ${target}: nothing written to the database${out ? `; proposal saved to ${out}` : ''}`);
 }
 
+/** Same rule as the API: a stint cannot start after today in Vietnam time. Checked before any connection is made. */
+export function assertFromDateAllowed(fromDate, now = new Date()) {
+  if (!isRealDate(fromDate)) throw new Error('--from-date YYYY-MM-DD (a real date) is required with --apply');
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  if (fromDate > today) throw new Error(`--from-date ${fromDate} is after today (${today}, Asia/Ho_Chi_Minh); a stint cannot start in the future`);
+}
+
 const SYSTEM_AUDIT = { actorType: 'SYSTEM', actorId: 'system' };
 
 async function apply(db, target, file) {
@@ -195,6 +202,7 @@ async function apply(db, target, file) {
 async function main() {
   const raw = process.env.DATABASE_URL;
   if (!raw) throw new Error('DATABASE_URL required');
+  if (option('--apply')) assertFromDateAllowed(option('--from-date'));
   const target = checkTarget(raw, option('--confirm-target'));
   const { createPrismaClient } = await import('../packages/db/dist/index.js');
   const db = createPrismaClient({ connectionString: raw });
