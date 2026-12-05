@@ -183,3 +183,27 @@ test('the entries toolbar names what it adds: Thêm VĐV, Thêm cặp, Thêm đ�
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });
+
+test('a refused captain write returns focus to the clicked button and leaves no stale focus behind', { timeout: 90_000 }, async () => {
+  const { page, state, dialog } = await openRoster();
+  try {
+    state.refuse = (method, action) => (action === 'team-captain' ? refuse(409, 'TEAM_BUSY', 'Không đổi được đội trưởng') : null);
+    const clear = dialog.getByRole('button', { name: 'Bỏ đội trưởng: Nguyễn Văn An' });
+    await clear.click();
+    await expect(page.locator('.ant-message').getByText('Không đổi được đội trưởng')).toBeVisible();
+    await expect(clear).toBeEnabled();
+    await expect(clear).toBeFocused();
+    await expect(dialog.getByText('Đội trưởng', { exact: true })).toBeVisible();
+    // No stale pending focus: moving on to another control keeps focus there across re-renders.
+    const rename = dialog.getByRole('button', { name: 'Đổi tên đội' });
+    await rename.focus();
+    await dialog.getByRole('button', { name: 'Đặt làm đội trưởng: Trần Văn Bình' }).hover();
+    await expect(rename).toBeFocused();
+    // The same on the set path.
+    const set = dialog.getByRole('button', { name: 'Đặt làm đội trưởng: Trần Văn Bình' });
+    await set.click();
+    await expect(set).toBeEnabled();
+    await expect(set).toBeFocused();
+    assert.deepEqual(state.writes.map((write) => write.body), [{ playerId: null }, { playerId: '2' }]);
+  } finally { await page.close(); }
+});
