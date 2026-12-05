@@ -54,4 +54,11 @@ describe('allocateGroups', () => {
     expect(() => groupCodes(27)).toThrow(DrawParamsError);
     expect(groupSizes(7, 2)).toEqual([4, 3]);
   });
+
+  it('caps a group at 20 entries', () => {
+    expect(groupSizes(20, 1)).toEqual([20]);
+    expect(() => groupSizes(21, 1)).toThrow(DrawParamsError);
+    expect(() => groupSizes(41, 2)).toThrow(DrawParamsError);
+    expect(groupSizes(40, 2)).toEqual([20, 20]);
+  });
 });

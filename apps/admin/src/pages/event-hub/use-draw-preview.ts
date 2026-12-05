@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
+import { isDraftSizingFallback, seedWithoutOversizedGroupCount } from './draw-preview-fallback';
 import type { DrawKind, DrawPreview, DrawPreviewBody } from './draw-types';
 
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
@@ -31,9 +32,10 @@ export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupFiel
  */
 export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: DrawPreviewInitial) {
   // A redraw starts from the draft's own numbers, so an untouched commit reproduces it.
-  const [seed] = useState<DrawPreviewBody>(() => ({ kind, ...initial }));
+  const [seed, setSeed] = useState<DrawPreviewBody>(() => ({ kind, ...initial }));
   const [body, setBody] = useState<DrawPreviewBody | null>(null);
   const [debouncing, setDebouncing] = useState(false);
+  const [resetFromDraft, setResetFromDraft] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const defaults = useQuery({
@@ -52,6 +54,14 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   });
 
   useEffect(() => () => clearTimeout(timer.current), []);
+  // The draft's group count no longer fits (group above the cap): reopen with default sizing so the form stays editable.
+  useEffect(() => {
+    const fallback = seedWithoutOversizedGroupCount(seed, defaults.error);
+    if (fallback) {
+      setSeed(fallback);
+      setResetFromDraft(true);
+    }
+  }, [seed, defaults.error]);
 
   const schedule = (next: DrawPreviewBody) => {
     setDebouncing(true);
@@ -66,10 +76,12 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   return {
     defaults: defaults.data,
     preview: live.data ?? defaults.data,
-    loading: defaults.isLoading,
+    loading: defaults.isLoading || seedWithoutOversizedGroupCount(seed, defaults.error) !== null,
     calculating: debouncing || live.isFetching,
-    error: failure ? (failure instanceof ApiError ? failure.message : 'Không tính được xem trước') : null,
+    error: failure && !isDraftSizingFallback(body, seed, failure) ? (failure instanceof ApiError ? failure.message : 'Không tính được xem trước') : null,
     body: body ?? seed,
+    /** The draft's group count no longer fit, so the form restarted from the default sizing. */
+    resetFromDraft,
     schedule,
     refetch: () => (body !== null ? live.refetch() : defaults.refetch()),
   };

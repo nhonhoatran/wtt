@@ -145,7 +145,7 @@ export const tournamentSettings = {
     description: 'Điền sẵn khi chia bảng; số bảng = số VĐV chia cho giá trị này, làm tròn lên.',
     unit: 'VĐV',
     min: 3,
-    max: 16,
+    max: 20,
     defaultValue: 4,
   }),
   defaultAdvancePerGroup: defineNumberSetting({

@@ -1,11 +1,11 @@
-import { contentSettings, publicSiteDisplaySettings } from '@kamito/shared';
+import { contentSettings, publicAuthSettings, publicSiteDisplaySettings } from '@kamito/shared';
 import type { ContentWorld, SettingJson } from './content-fixture';
 
 type HomeSections = typeof contentSettings.homeSections.defaultValue;
 type NavItems = typeof publicSiteDisplaySettings.navItems.defaultValue;
 
 /** Restore only the version written by this test, so concurrent external changes are never overwritten. */
-async function withAppSetting(cms: ContentWorld, key: string, value: SettingJson, run: () => Promise<void>): Promise<void> {
+export async function withAppSetting(cms: ContentWorld, key: string, value: SettingJson, run: () => Promise<void>): Promise<void> {
   const before = await cms.db.appSetting.findUnique({ where: { key } });
   const applied = await cms.db.appSetting.upsert({
     where: { key }, create: { key, value }, update: { value },
@@ -28,3 +28,9 @@ export const withHomeSections = (cms: ContentWorld, value: HomeSections, run: ()
 
 export const withSiteNavItems = (cms: ContentWorld, value: NavItems, run: () => Promise<void>) =>
   withAppSetting(cms, publicSiteDisplaySettings.navItems.key, value, run);
+
+export const withPublicAccountsEnabled = (cms: ContentWorld, value: boolean, run: () => Promise<void>) =>
+  withAppSetting(cms, publicAuthSettings.publicAccountsEnabled.key, value, run);
+
+export const withSiteLogoStyle = (cms: ContentWorld, value: 'WORDMARK' | 'TEXT', run: () => Promise<void>) =>
+  withAppSetting(cms, publicSiteDisplaySettings.logoStyle.key, value, run);

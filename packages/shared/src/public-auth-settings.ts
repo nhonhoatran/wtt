@@ -1,8 +1,18 @@
-import { defineNumberSetting } from './app-setting-definition.js';
+import { z } from 'zod';
+import { defineAppSetting, defineNumberSetting } from './app-setting-definition.js';
 
 const group = 'publicAccounts' as const;
 
 export const publicAuthSettings = {
+  publicAccountsEnabled: defineAppSetting({
+    key: 'publicAccounts.enabled',
+    group,
+    label: 'Cho phép tài khoản người xem',
+    description: 'Tắt thì không ai đăng ký, đăng nhập, nhận hồ sơ hay đăng ký thi đấu trực tuyến được. VĐV do BTC tạo không bị ảnh hưởng.',
+    schema: z.boolean(),
+    defaultValue: true,
+    editor: { kind: 'boolean' },
+  }),
   publicAuthWindowSeconds: defineNumberSetting({
     key: 'publicAuth.rateLimit.windowSeconds',
     group,

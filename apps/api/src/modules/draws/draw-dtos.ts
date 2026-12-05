@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MIN_GROUP_SIZE } from '@kamito/competition-engine';
+import { MAX_GROUP_SIZE, MIN_GROUP_SIZE } from '@kamito/competition-engine';
 import { DRAW_REASON_MAX_LENGTH, DRAW_REASON_MIN_LENGTH } from '@kamito/shared';
 
 const kind = z.enum(['MAIN', 'QUALIFYING', 'GROUP'], { message: 'Chọn loại nhánh' });
@@ -10,7 +10,7 @@ const paramFields = {
   seedCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').optional(),
   qualifierCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').optional(),
   groupCount: z.number().int('Phải là số nguyên').min(1, 'Tối thiểu 1 bảng').optional(),
-  groupSize: z.number().int('Phải là số nguyên').min(MIN_GROUP_SIZE, `Tối thiểu ${MIN_GROUP_SIZE} VĐV`).optional(),
+  groupSize: z.number().int('Phải là số nguyên').min(MIN_GROUP_SIZE, `Tối thiểu ${MIN_GROUP_SIZE} VĐV`).max(MAX_GROUP_SIZE, `Tối đa ${MAX_GROUP_SIZE} VĐV mỗi bảng`).optional(),
   advancePerGroup: z.number().int('Phải là số nguyên').min(1, 'Tối thiểu 1 VĐV đi tiếp mỗi bảng').max(4, 'Tối đa 4 VĐV đi tiếp mỗi bảng').optional(),
   bestPlacedCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').max(63, 'Tối đa 63').optional(),
 };

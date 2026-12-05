@@ -19,6 +19,7 @@ import { pickLocalized } from '../../../../i18n/pick-localized';
 import { loadEventPage } from '../../../../lib/event-page';
 import { eventPageMetadata } from '../../../../lib/page-metadata';
 import { sportsEventStructuredData } from '../../../../lib/json-ld';
+import { arePublicAccountsOpen } from '../../../../lib/public-accounts-open';
 import { getEventContent, getHomeContent, getMatches } from '../../../../lib/public-data';
 import { serverEnv } from '../../../../lib/server-env';
 
@@ -37,11 +38,12 @@ export default async function EventOverviewPage({ params }: OverviewProps) {
   const { locale, event, t } = await loadEventPage(params);
   // Same query strings as the matches tab, so both pages share one cache entry per state; a finished event has no live or upcoming matches.
   const wantMatches = event.tabs.matches && event.lifecycle !== 'COMPLETED';
-  const [content, home, live, upcoming] = await Promise.all([
+  const [content, home, live, upcoming, accountsOpen] = await Promise.all([
     getEventContent(event.slug),
     wantMatches ? getHomeContent().catch(() => null) : null,
     wantMatches ? getMatches(event.slug, '?state=live', false).catch(() => null) : null,
     wantMatches ? getMatches(event.slug, '?state=upcoming', false).catch(() => null) : null,
+    arePublicAccountsOpen(),
   ]);
   const limit = home?.itemsPerSection ?? contentSettings.homeItemsPerSection.defaultValue;
   const matches = [...(live?.items ?? NO_MATCHES), ...(upcoming?.items ?? NO_MATCHES)].slice(0, limit);
@@ -72,7 +74,7 @@ export default async function EventOverviewPage({ params }: OverviewProps) {
           )}
           {matches.length > 0 && <EventLiveMatches event={event} matches={matches} locale={locale} t={t} />}
           {event.subEvents.length > 0 && <SubEventCards event={event} locale={locale} t={t} />}
-          <EventRegistrationCta locale={locale} event={event} now={new Date()} copy={t.event.registration} />
+          <EventRegistrationCta locale={locale} event={event} now={new Date()} copy={t.event.registration} accountsOpen={accountsOpen} />
           {content && content.articles.length > 0 && (
             <section aria-labelledby="event-news">
               <SectionHeading id="event-news" title={o.news} />

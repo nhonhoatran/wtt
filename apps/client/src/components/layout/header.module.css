@@ -54,11 +54,42 @@
   background: var(--color-primary);
 }
 
+/* Image logo or SVG wordmark: sized by height so the 56px header never grows. */
+.logoImage,
+.logoWordmark {
+  display: block;
+}
+
+.logoImage {
+  width: auto;
+  height: auto;
+  max-height: 36px;
+  max-width: 200px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.logoWordmark {
+  height: 22px;
+  width: auto;
+}
+
 @media (max-width: 640px) {
   .wordmark {
     max-width: 12em;
     font-size: 16px;
     line-height: 1.2;
+  }
+
+  .logoImage {
+    width: auto;
+    max-height: 28px;
+    max-width: 140px;
+    object-position: left center;
+  }
+
+  .logoWordmark {
+    height: 18px;
   }
 }
 

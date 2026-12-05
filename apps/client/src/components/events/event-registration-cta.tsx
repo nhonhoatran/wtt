@@ -6,8 +6,9 @@ import { formatInstantDate } from '../../lib/format-date-time';
 import { registrationCtaState } from '../account/registration-form-state';
 import styles from './event-registration-cta.module.css';
 
-/** Online registration entry on the event overview. Reads no session: the register page handles sign-in and `next`. */
-export function EventRegistrationCta({ locale, event, now, copy }: { locale: Locale; event: PublicEventDetail; now: Date; copy: Dictionary['event']['registration'] }) {
+/** Online registration entry on the event overview; hidden entirely while public accounts are closed. Reads no session: the register page handles sign-in and `next`. */
+export function EventRegistrationCta({ locale, event, now, copy, accountsOpen = true }: { locale: Locale; event: PublicEventDetail; now: Date; copy: Dictionary['event']['registration']; accountsOpen?: boolean }) {
+  if (!accountsOpen) return null;
   const state = registrationCtaState(event, now);
   if (state.kind === 'hidden') return null;
   return (

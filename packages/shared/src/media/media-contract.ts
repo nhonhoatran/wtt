@@ -9,6 +9,7 @@ export const MEDIA_PURPOSES = [
   'sponsor-logo',
   'sponsor-logo-dark',
   'player-photo',
+  'site-logo',
 ] as const;
 export type MediaPurpose = (typeof MEDIA_PURPOSES)[number];
 

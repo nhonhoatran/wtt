@@ -102,8 +102,8 @@ export default async function MatchPage({ params }: MatchPageProps) {
               <MatchScoreTable match={m} locale={locale} t={t.match} />
             </>
           )}
-          <MatchSummary match={m} locale={locale} t={t} followUp={followUp} />
-          {context.rounds && <MatchPath rounds={context.rounds} match={m} locale={locale} t={t} />}
+          {context.showSummary && <MatchSummary match={m} locale={locale} t={t} followUp={followUp} />}
+          {context.showPath && context.rounds && <MatchPath rounds={context.rounds} match={m} locale={locale} t={t} />}
         </div>
         <MatchSidebar
           match={m}

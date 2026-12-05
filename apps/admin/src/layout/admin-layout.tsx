@@ -6,7 +6,7 @@ import { Navigate, Outlet } from 'react-router';
 import type { CurrentUser } from '../providers/current-user';
 import { BreadcrumbProvider } from './admin-breadcrumb';
 import { AdminHeader } from './admin-header';
-import { AdminSider, SIDER_WIDTH } from './admin-sider';
+import { AdminSider, BRAND_TAGLINE, SIDER_WIDTH } from './admin-sider';
 import { homeKind, SHELL_LABELS, visibleMenuGroups } from './menu-groups';
 import { OfflineBanner } from './offline-banner';
 
@@ -20,6 +20,16 @@ function AdminShell({ user }: { user: CurrentUser }) {
   useEffect(() => {
     if (!compact) setDrawerOpen(false);
   }, [compact]);
+
+  // The tab title follows the site name once identity has loaded; index.html keeps the plain title until then.
+  const siteNameVi = user.siteName?.vi;
+  useEffect(() => {
+    if (!siteNameVi) return;
+    document.title = `${siteNameVi} · ${BRAND_TAGLINE}`;
+    return () => {
+      document.title = BRAND_TAGLINE;
+    };
+  }, [siteNameVi]);
 
   const groups = visibleMenuGroups(user.role);
   const home = homeKind(user.role);

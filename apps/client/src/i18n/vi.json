@@ -597,7 +597,8 @@
       "rateLimited": "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
       "unavailable": "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.",
       "jsRequired": "Vui lòng bật JavaScript để sử dụng biểu mẫu này.",
-      "passwordHint": "Mật khẩu từ {min} đến {max} ký tự."
+      "passwordHint": "Mật khẩu từ {min} đến {max} ký tự.",
+      "accountsClosed": "Tài khoản người xem đang tạm đóng. Vui lòng thử lại sau."
     },
     "validation": {
       "name": "Tên cần từ 2 đến 120 ký tự.",
@@ -662,6 +663,10 @@
       "saved": "Đã lưu thay đổi.",
       "signOut": "Đăng xuất",
       "memberSince": "Tham gia từ {date}"
+    },
+    "closed": {
+      "title": "Tài khoản người xem đang tạm đóng",
+      "body": "Ban tổ chức đang tạm đóng đăng ký, đăng nhập và đăng ký thi đấu trực tuyến. Kết quả và lịch thi đấu vẫn xem bình thường."
     }
   },
   "account": {
@@ -827,7 +832,8 @@
       "PAYMENT_NOT_AWAITING": "Đăng ký này không còn chờ chuyển khoản.",
       "PAYMENT_UNAVAILABLE": "Chưa thể nhận lệ phí cho nội dung này lúc này. Vui lòng thử lại sau.",
       "SERVICE_UNAVAILABLE": "Hệ thống đang bận. Vui lòng thử lại sau ít phút.",
-      "generic": "Có lỗi xảy ra. Vui lòng thử lại."
+      "generic": "Có lỗi xảy ra. Vui lòng thử lại.",
+      "PUBLIC_ACCOUNTS_CLOSED": "Tài khoản người xem đang tạm đóng. Vui lòng thử lại sau."
     }
   }
 }

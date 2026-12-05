@@ -1,6 +1,7 @@
 import { REVALIDATE_SECRET_HEADER, publicCacheTags } from '@kamito/shared';
 import { withContentAdmin } from './support/content-admin';
 import { expect, test } from './support/content-fixture';
+import { withAppSetting } from './support/content-settings';
 
 const base = (slug: string) => `/vi/events/${slug}`;
 
@@ -151,6 +152,24 @@ test.describe('groups tab', () => {
     await expect(table.locator('thead th')).toHaveText(['Bên thi đấu', 'Ván 1', 'Ván 2', 'Ván 3', 'Ván thắng']);
     await expect(table.locator('tbody tr').first().locator('td')).toHaveText(['11', '11', '11', '3']);
     await expect(table.locator('tbody tr').nth(1).locator('td')).toHaveText(['5', '5', '5', '0']);
+  });
+
+  test('the summary line is hidden by default and each switch flips its block', async ({ page, world, cms }) => {
+    const url = `${base(world.ranking.eventSlug)}/matches/${world.ranking.playedMatchNo}`; // ranking fixture final: official, has a path
+    const summary = page.getByText('Tóm tắt:');
+    const path = page.getByRole('heading', { name: 'Đường đến trận này' });
+    await page.goto(url);
+    await expect(summary).toHaveCount(0);
+    await expect(path).toBeVisible();
+    await withAppSetting(cms, 'public.match.showSummary', true, async () => {
+      await page.goto(url);
+      await expect(summary).toBeVisible();
+    });
+    await withAppSetting(cms, 'public.match.showPath', false, async () => {
+      await page.goto(url);
+      await expect(path).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(`Trận #${world.ranking.playedMatchNo}`);
+    });
   });
 });
 

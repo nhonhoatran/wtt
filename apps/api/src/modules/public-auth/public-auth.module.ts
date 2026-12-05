@@ -8,6 +8,7 @@ import { PublicAuthRateLimiter } from './public-auth-rate-limiter.service.js';
 import { PublicAuthController } from './public-auth.controller.js';
 import { PublicAuthService } from './public-auth.service.js';
 import { PublicMailEnqueueService } from './public-mail-enqueue.service.js';
+import { PublicAccountsOpenGuard } from './public-accounts-open.guard.js';
 import { PublicSessionGuard } from './public-session.guard.js';
 
 @Module({
@@ -15,6 +16,7 @@ import { PublicSessionGuard } from './public-session.guard.js';
   providers: [
     SsrInternalGuard,
     PublicSessionGuard,
+    PublicAccountsOpenGuard,
     PublicAuthRateLimiter,
     PublicMailEnqueueService,
     {
@@ -24,6 +26,6 @@ import { PublicSessionGuard } from './public-session.guard.js';
     },
     PublicAuthService,
   ],
-  exports: [PublicSessionGuard, PUBLIC_AUTH_INSTANCE, PublicAuthRateLimiter, SsrInternalGuard],
+  exports: [PublicSessionGuard, PublicAccountsOpenGuard, PUBLIC_AUTH_INSTANCE, PublicAuthRateLimiter, SsrInternalGuard],
 })
 export class PublicAuthModule {}

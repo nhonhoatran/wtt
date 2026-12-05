@@ -38,6 +38,7 @@ export const PUBLIC_AUTH_PAGES = ['account', 'sign-in', 'sign-up', 'verify-email
 export const PUBLIC_PRIVACY_PAGE_SLUG = 'chinh-sach-bao-mat';
 
 export type PublicAuthErrorCode =
+  | 'PUBLIC_ACCOUNTS_CLOSED'
   | 'SSR_ONLY'
   | 'CLIENT_IP_REQUIRED'
   | 'VALIDATION_FAILED'

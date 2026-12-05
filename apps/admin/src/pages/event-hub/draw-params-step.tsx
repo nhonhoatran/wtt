@@ -1,5 +1,5 @@
 import { Form, InputNumber, Radio, type FormInstance } from 'antd';
-import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, MIN_GROUP_SIZE } from './draw-labels';
+import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, MAX_GROUP_SIZE, MIN_GROUP_SIZE } from './draw-labels';
 import type { EntrySubEvent } from './entry-labels';
 import type { DrawKind } from './draw-types';
 import type { DrawParamValues } from './use-draw-preview';
@@ -19,12 +19,13 @@ interface NumberField {
   label: string;
   extra?: string;
   min: number;
+  max?: number;
 }
 
 const NUMBER_FIELDS: Record<PlainField, NumberField> = {
   seedCount: { label: 'Số hạt giống', min: 0 },
   qualifierCount: { label: 'Số suất dành cho vòng loại', extra: 'Các suất này để trống trong nhánh chính cho tới khi vòng loại xong.', min: 0 },
-  groupSize: { label: 'Số VĐV mỗi bảng', extra: 'Số bảng sẽ tính theo số này.', min: MIN_GROUP_SIZE },
+  groupSize: { label: 'Số VĐV mỗi bảng', extra: `Từ ${MIN_GROUP_SIZE} đến ${MAX_GROUP_SIZE} VĐV. Số bảng sẽ tính theo số này.`, min: MIN_GROUP_SIZE, max: MAX_GROUP_SIZE },
   groupCount: { label: 'Số bảng', extra: 'Sửa số bảng thì số VĐV mỗi bảng tính theo số này.', min: 1 },
 };
 
@@ -63,10 +64,10 @@ export function DrawParamsStep({ form, kind, subEvent, initialValues, groupCount
         </Form.Item>
       );
     }
-    const { label, extra, min } = NUMBER_FIELDS[name];
+    const { label, extra, min, max } = NUMBER_FIELDS[name];
     return (
       <Form.Item key={name} name={name} label={label} extra={extra}>
-        <InputNumber<number> min={min} precision={0} />
+        <InputNumber<number> min={min} max={max} precision={0} />
       </Form.Item>
     );
   };

@@ -1,5 +1,5 @@
 import { expect, test } from './support/content-fixture';
-import { withSiteNavItems } from './support/content-settings';
+import { withSiteLogoStyle, withSiteNavItems } from './support/content-settings';
 import { readFileSync } from 'node:fs';
 import type { E2eWorldFile } from './support/world-file';
 
@@ -31,6 +31,37 @@ test.describe('locale', () => {
       await page.goto('/');
       await expect(page).toHaveURL(/\/en$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    });
+  });
+});
+
+test.describe('brand', () => {
+  test('every locale page links the favicon and apple touch icon', async ({ page }) => {
+    for (const locale of ['vi', 'en']) {
+      await page.goto(`/${locale}`);
+      await expect(page.locator('head link[rel="icon"][type="image/svg+xml"]')).toHaveCount(1);
+      await expect(page.locator('head link[rel="apple-touch-icon"]')).toHaveCount(1);
+    }
+  });
+
+  test('icon files are served without a locale redirect', async ({ request }) => {
+    const expected = [['/icon.svg', 'image/svg+xml'], ['/apple-icon.png', 'image/png'], ['/favicon.ico', /^image\/(x-icon|vnd\.microsoft\.icon)/]] as const;
+    for (const [path, type] of expected) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).toMatch(type);
+    }
+  });
+
+  test('header shows the VTTF wordmark by default and the site name text when set to TEXT', async ({ page, cms }) => {
+    await page.goto('/vi');
+    const home = page.locator('header').getByRole('link', { name: 'Giải bóng bàn Kamito' }).first();
+    await expect(home.locator('svg[role="img"] polygon')).toHaveCount(4);
+    await expect(home).toHaveAttribute('href', '/vi');
+    await withSiteLogoStyle(cms, 'TEXT', async () => {
+      await page.goto('/vi');
+      await expect(page.locator('header').getByRole('link', { name: 'Giải bóng bàn Kamito' }).first()).toBeVisible();
+      await expect(page.locator('header svg[role="img"]')).toHaveCount(0);
     });
   });
 });

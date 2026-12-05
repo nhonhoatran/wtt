@@ -1,7 +1,32 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-03. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-04. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-04 — V1 yêu cầu phản hồi của chủ dự án: switch trang trận, thương hiệu VTTF, tắt tài khoản người xem, giới hạn bảng 20 (01a–01d)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 01a, 01b, 01c, 01d). Nhánh `v1/integration`, HEAD `ed4b76a`, nằm trên V0 (`2646eaa`). Chưa merge vào `main`, chờ chủ dự án duyệt. Không có migration, không đổi schema.
+
+### Thêm
+- **Switch trang trận** (01a): `public.match.showSummary` (mặc định tắt, ẩn dòng "Tóm tắt") và `public.match.showPath` (mặc định bật). Chi tiết: [public-site](./public-site.md#thương-hiệu-vttf-v1-p01b).
+- **Thương hiệu VTTF** (01b): `site.logoStyle` (`WORDMARK` mặc định, hoặc `TEXT`) và `site.logoMediaId` (ảnh logo, mục đích `site-logo`). `GET /site` trả `display.logo` và `display.logoStyle`. Icon và favicon sinh từ một nguồn (`packages/ui-tokens/src/brand-mark.ts`) bằng `scripts/generate-brand-icons.mjs`.
+- **Công tắc tổng tài khoản người xem** (01c): `publicAccounts.enabled` (mặc định bật). Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` cho mọi route khách, trừ đăng xuất. Phiên đang có được giữ nguyên.
+
+### Đổi
+- **Giới hạn bảng** (01d): `draw.defaultGroupSize` tối đa 16 → 20. Engine, API và wizard từ chối bảng quá 20 VĐV (422 `GROUP_TOO_LARGE`, cả khi đặt `groupCount` tay). Chi tiết: [draws-and-groups](./draws-and-groups.md#vòng-bảng).
+- Sider admin dùng biểu tượng SVG khi `logoStyle` là `WORDMARK`, tiêu đề tab admin khôi phục.
+
+### Sửa
+- Wizard bốc thăm, nút "Bốc lại": khi nháp có số bảng vượt trần 20 thì mở lại với cỡ bảng mặc định và có cảnh báo, không còn kẹt ở `GROUP_TOO_LARGE`. Lỗi bốc lại vẫn hiện sau khi sửa tham số.
+- Trường upload ảnh trong `/settings` tự xóa giá trị khi người dùng xóa hết (và sau khi reset setting).
+- Khách có cookie phiên công khai không còn gặp error boundary khi tài khoản đã đóng và `/site` còn cache cũ (trang đóng hiển thị thông báo, HTTP 200).
+
+### Breaking và lưu ý triển khai
+- **Hai mặc định có hiệu lực ngay sau deploy, không phải mặc định cũ:** trang trận ẩn dòng "Tóm tắt" (`showSummary` tắt), header hiện logo chữ VTTF (`logoStyle` = `WORDMARK`). Muốn giữ kiểu cũ: đặt `site.logoStyle` = `TEXT`, bật `public.match.showSummary` nếu cần.
+- Đổi tên hiển thị thành VTTF là thao tác ở `/settings` (`site.name`), không cần deploy. Tên nội bộ `kamito` giữ nguyên.
+- Bảng trên 20 VĐV bị từ chối (`GROUP_TOO_LARGE`).
+
+Commit trên `v1/integration`: `0dec1e0`, `eb7848e` (01a); `42c8496`, `c40aa6e` (01c); `bab92be`, `2dc33c4`, `0c3f978` (01b); `ffb55d9`, `859defe`, `1887921`, `ed4b76a` (01d).
 
 ## 2026-12-03 — W7 nội dung đồng đội: đội, danh sách thành viên, trận con, BXH đồng đội, admin và site công khai (31a–34b, kể cả 33b)
 

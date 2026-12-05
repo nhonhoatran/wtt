@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { ForgotPasswordForm } from '../../../components/auth/forgot-password-form';
+import { closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { forgotPasswordAction } from '../../../lib/public-auth/email-token-actions';
@@ -18,6 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ForgotPasswordPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const closed = await closedAccountsNotice(locale);
+  if (closed) return closed;
   if (await getPublicSession()) redirect(`/${locale}/account`);
   const t = getDictionary(locale).auth;
   return (

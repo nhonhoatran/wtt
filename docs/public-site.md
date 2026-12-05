@@ -26,6 +26,7 @@
 - [Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e)
 - [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
 - [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
+- [Thương hiệu VTTF (V1, P01b)](#thương-hiệu-vttf-v1-p01b)
 - [Dữ liệu và cache](#dữ-liệu-và-cache)
 - [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
 - [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
@@ -240,7 +241,7 @@ Tiền tố `/api/v1/public`. Các API đọc nội dung dùng `GET`, `@Public()
 - Bảng đấu `events/:slug/groups/:subEventCode` (W5): trường `bestPlaced` là `null` khi không có suất tốt nhất. Khi có, `rows` chỉ hiện khi mọi bảng đã có ứng viên (không có mã VĐV, chỉ có `side`); `qualified` và `byLot` chỉ bật khi đã chốt. Giao diện đọc trường này từ P27e, xem [mục W5](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e). Quy tắc: [draws-and-groups](./draws-and-groups.md#xếp-hạng-suất-tốt-nhất-q4-q5).
 - Cả hai trường luôn có mặt trong payload. Client đọc bằng `?? null` (`groups/[subEventCode]/page.tsx`, `bracket-board.tsx`) vì bản cache cũ có thể chưa có trường.
 
-Setting hiển thị (nhóm `display` trên `/settings`, trả qua `site.display`): `site.nav.items` (key menu không trùng, nhãn tuỳ chọn), `site.socialLinks` (nền tảng trong danh sách cố định, URL https), `site.tagline` (hai ngôn ngữ, `null` thì ẩn), `site.registrationUrl` (https, rỗng thì ẩn nút). Ngưỡng nhãn "sắp hết hạn" là `ranking.expiringSoonDays` (nhóm `ranking`, 0 đến 365, 0 là tắt). `site.display` còn trả `rankingPointsGuideSlug` (từ `ranking.pointsGuidePageSlug`; `null` thì ẩn link "Cách tính điểm" ở trang xếp hạng, có slug nhưng trang chưa công bố thì cũng ẩn), `matchRelatedLimit` (từ `public.matchRelatedLimit`, 1 đến 12, số trận liên quan ở cột bên trang trận) và `timezone` (dùng lại `event.defaultTimezone`; site công khai tính "hôm nay" theo múi giờ này, ví dụ nhãn "sắp hết hạn"). Mọi giá trị mặc định chỉ là ví dụ; các setting này đi qua `settings.update` nên có audit và làm mới tag `settings`.
+Setting hiển thị (nhóm `display` trên `/settings`, trả qua `site.display`): `site.nav.items` (key menu không trùng, nhãn tuỳ chọn), `site.socialLinks` (nền tảng trong danh sách cố định, URL https), `site.tagline` (hai ngôn ngữ, `null` thì ẩn), `site.registrationUrl` (https, rỗng thì ẩn nút). Ngưỡng nhãn "sắp hết hạn" là `ranking.expiringSoonDays` (nhóm `ranking`, 0 đến 365, 0 là tắt). `site.display` còn trả `rankingPointsGuideSlug` (từ `ranking.pointsGuidePageSlug`; `null` thì ẩn link "Cách tính điểm" ở trang xếp hạng, có slug nhưng trang chưa công bố thì cũng ẩn), `matchRelatedLimit` (từ `public.matchRelatedLimit`, 1 đến 12, số trận liên quan ở cột bên trang trận) và `timezone` (dùng lại `event.defaultTimezone`; site công khai tính "hôm nay" theo múi giờ này, ví dụ nhãn "sắp hết hạn"). Hai công tắc ở trang trận (nhóm `display`): `public.match.showSummary` (mặc định tắt, dòng "Tóm tắt" dưới bảng điểm bị ẩn) và `public.match.showPath` (mặc định bật, mục "Đường đến trận này"); `site.display` trả `showMatchSummary` và `showMatchPath`, trang trận đọc qua `loadMatchContext`, mất kết nối API thì dùng mặc định; thành phần vẫn giữ, chỉ ẩn khi hiển thị. Mọi giá trị mặc định chỉ là ví dụ; các setting này đi qua `settings.update` nên có audit và làm mới tag `settings`.
 
 Quy tắc phạm vi và trả về:
 - Các query giải và thi đấu đi qua predicate dùng chung `publicScope` (`modules/public-scope/public-scope.ts`): giải `PUBLISHED` và không hủy, draw `PUBLISHED`, entry `CONFIRMED`, trận thuộc draw đã công bố. CMS dùng trạng thái công bố và thời điểm đăng riêng.
@@ -329,6 +330,18 @@ Quy tắc:
 - **Token trong link.** `useFragmentToken()` đọc `#token=` một lần sau khi mount, rồi xóa khỏi thanh địa chỉ bằng `history.replaceState`. Trang xác minh chỉ gửi khi người dùng bấm nút, không tự submit, để trình quét thư không xác minh thay người dùng.
 - **Honeypot.** `HoneypotField` là ô `website` ẩn. Có giá trị thì API trả 202 và bỏ qua.
 - **Thông báo.** Action trả `AuthActionState` (`auth-action-state.ts`), có mã field và chuỗi i18n `vi`/`en`. Lỗi mạng hoặc 5xx hiện thông báo chung. Form đăng ký và quên mật khẩu không xác nhận email có tồn tại.
+
+### Công tắc tổng `publicAccounts.enabled`
+
+Setting boolean, nhóm `publicAccounts`, mặc định **bật** (không đổi gì khi triển khai). Tắt ở `/settings` thì mọi tính năng của tài khoản người xem đóng cùng lúc. VĐV do BTC tạo, hộp thư duyệt hồ sơ và đăng ký của BTC, trang kết quả công khai và "theo dõi VĐV" trên trình duyệt không bị ảnh hưởng.
+
+| Phía | Khi tắt |
+|---|---|
+| API | Mọi route khách trả `403 { code: "PUBLIC_ACCOUNTS_CLOSED" }`: đăng ký, đăng nhập, xác minh email, gửi lại, quên và đặt lại mật khẩu, `me`, tìm VĐV, yêu cầu nhận hồ sơ, hồ sơ mới, đăng ký thi đấu (ngữ cảnh, danh sách, gửi, hủy), tải ảnh chuyển khoản, trận của tôi. Kiểm tra `PublicAccountsOpenGuard` chạy **trước** khi đọc phiên, kiểm tra dữ liệu gửi lên và gọi thư viện đăng nhập (JSON hỏng vẫn bị 400 từ bộ đọc nội dung). `sign-out` luôn được phép. |
+| Phiên đang có | **Giữ nguyên, không thu hồi**: bị chặn trong lúc tắt, bật lại thì dùng tiếp đến khi hết hạn bình thường (`PUBLIC_SESSION_SECONDS`). Không xóa dữ liệu nào. |
+| Client | `GET /site` trả `publicAccountsEnabled`. Header không còn "Đăng nhập"/"Tài khoản"; trang giải ẩn nút đăng ký thi đấu; bảy trang (`sign-up`, `sign-in`, `verify-email`, `forgot-password`, `reset-password`, `account`, `account/register/[eventSlug]`) hiện thông báo "Tài khoản người xem đang tạm đóng" (HTTP 200, vẫn noindex), kèm nút "Đăng xuất" nếu trình duyệt còn cookie phiên. |
+
+Quy tắc vận hành: **chỉ tắt khi không còn đăng ký trực tuyến nào đang chờ chuyển khoản.** Tải ảnh chuyển khoản cũng bị đóng (không có ngoại lệ), nên người đã đăng ký nhưng chưa nộp ảnh sẽ không nộp được; BTC xử lý các đăng ký đó ở hộp thư đăng ký của admin hoặc tắt sau khi hết hạn đăng ký. Hoàn tác: bật lại (hoặc xóa giá trị để về mặc định). Mỗi request khách đọc thêm một dòng setting theo khóa chính.
 
 ### Index, robots và sitemap
 
@@ -611,6 +624,22 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 - **Không có:** trang hay số trận riêng cho trận con, trận con trong hồ sơ VĐV, suất tốt nhất cho nội dung đồng đội.
 - **Cache:** đổi tên đội gửi `team.update` (thêm `schedule-<slug>`, `match-<slug>-<n>` của các trận của đội và `results-strip`); thành viên và đội trưởng gửi `entry.update`; lưu trận con làm mới `schedule-<slug>`, nên trang đội cũng mới. Chi tiết: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
 - **W8:** link đội ở hộp vô địch, tổng quan và lịch theo bàn; trang đội đã rút (hiện 404 dù nhánh còn link); dòng danh sách thành viên trên tab đăng ký; sắp và tìm tên đội có dấu ("Đ" xếp sau "z").
+
+## Thương hiệu VTTF (V1, P01b)
+
+| Setting | Mặc định | Tác dụng |
+|---|---|---|
+| `site.name` (có sẵn) | giữ nguyên | Tên site vi/en ở header, chân trang, metadata, sider admin, tiêu đề tab admin. |
+| `site.logoStyle` | `WORDMARK` | `WORDMARK`: header hiện logo chữ VTTF (SVG, `BRAND_WORDMARK` trong `packages/ui-tokens/src/brand-mark.ts`). `TEXT`: trả lại header cũ (tên site dạng chữ + vạch đỏ). Sider admin dùng biểu tượng SVG khi `WORDMARK`, chữ cái đầu của tên site khi `TEXT`. |
+| `site.logoMediaId` | trống | Ảnh logo tải lên (mục đích media `site-logo`). Có giá trị thì header hiện ảnh (alt = tên site), bỏ qua `logoStyle`. Chỉ nhận ảnh đã xử lý xong (READY), sai thì 422 trên trường `value`. Ảnh lỗi hoặc bị xóa sau đó: `display.logo` về null, header quay lại `logoStyle`. |
+
+`GET /site` trả thêm `display.logo` (`PublicImage | null`, biến thể rộng ≥ 320 px) và `display.logoStyle`; `GET /auth/me` trả thêm `logoStyle` cho sider admin.
+
+**Biểu tượng.** Một nguồn: `brandIconSvg()` (ô vuông `tokens.color.primary`, chữ trắng). Monogram "VT/TF" 2x2 cho cỡ từ 32 px, một chữ "V" cho favicon 16 px. `node scripts/generate-brand-icons.mjs` (cần build `packages/*` trước) ghi `apps/client/src/app/{icon.svg,apple-icon.png,favicon.ico}` và `apps/admin/public/favicon.svg`; `--check` so sánh và thoát 1 nếu lệch (SVG so từng byte, PNG/ICO so điểm ảnh). Next gắn `<link rel="icon">` và `apple-touch-icon` từ các file ở gốc `app/` cho mọi trang `[locale]`; `proxy.ts` loại `icon.svg` và `apple-icon.png` khỏi matcher (nếu không sẽ bị chuyển hướng 307 sang `/vi/...`).
+
+**Tên nội bộ `kamito` giữ nguyên** (`@kamito/*`, tên app và tiền tố cookie Better Auth `__Secure-kamito-public.session_token`, khóa localStorage `kamito.*`, `QUEUE_PREFIX` `kamito-tt:<env>`, tên DB, tiền tố mã `KMT`). Người dùng không thấy các tên này; đổi sẽ đăng xuất mọi khách, bỏ rơi job đang chờ và trạng thái trình duyệt đã lưu, và sửa hàng nghìn dòng import mà không có giá trị gì với người dùng.
+
+**Đổi tên site (vận hành, không cần deploy).** `/settings` → nhóm "Hiển thị site công khai" → đặt tên site tiếng Việt và tiếng Anh là "VTTF" (setting `site.name`). Logo thật: tải ảnh ở "Logo site". Về header cũ: đặt "Kiểu logo đầu trang" = "Tên site (chữ)" và xóa ảnh logo. Hoàn tác: xóa ảnh, khôi phục mặc định; các file icon là file tĩnh.
 
 ## Dữ liệu và cache
 

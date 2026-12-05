@@ -57,6 +57,16 @@ export interface SocialLinksSettingEditor {
   maxItems: number;
 }
 
+/** Uploaded image (media id or null); `purpose` is the media upload purpose. */
+export interface MediaSettingEditor {
+  kind: 'media';
+  purpose: string;
+  /** Sentence shown under the picker. */
+  hint?: string;
+  /** What "Mặc định" reads when the default is empty. */
+  emptyLabel?: string;
+}
+
 export type AppSettingEditor =
   | NumberSettingEditor
   | TextSettingEditor
@@ -67,7 +77,8 @@ export type AppSettingEditor =
   | BilingualTextSettingEditor
   | NavItemsSettingEditor
   | SocialLinksSettingEditor
-  | ChoiceSettingEditor;
+  | ChoiceSettingEditor
+  | MediaSettingEditor;
 
 export const APP_SETTING_GROUPS = [
   { key: 'event', label: 'Giải đấu' },

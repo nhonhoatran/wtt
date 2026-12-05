@@ -28,6 +28,12 @@ describe('previewDraw QUALIFYING', () => {
 });
 
 describe('previewDraw GROUP', () => {
+  it('refuses a largest group above 20 entries and derives 3 groups from groupSize 20', () => {
+    expect(() => previewDraw({ kind: 'GROUP', entryCount: 45, groupCount: 2, advancePerGroup: 2 })).toThrow(DrawParamsError);
+    expect(previewDraw({ kind: 'GROUP', entryCount: 40, groupCount: 2, advancePerGroup: 2 })).toMatchObject({ groupCount: 2 });
+    expect(previewDraw({ kind: 'GROUP', entryCount: 60, groupSize: 20, advancePerGroup: 2 })).toMatchObject({ groupCount: 3 });
+  });
+
   it('derives the group count from the group size and sizes the follow-up knockout', () => {
     expect(previewDraw({ kind: 'GROUP', entryCount: 16, groupSize: 4, advancePerGroup: 2 })).toMatchObject({ groupCount: 4, size: 8, byeCount: 0, seedCount: 4 });
     expect(previewDraw({ kind: 'GROUP', entryCount: 18, groupSize: 4 })).toMatchObject({ groupCount: 5, size: 16, byeCount: 6 });

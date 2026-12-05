@@ -34,6 +34,7 @@ export const PUBLIC_NEW_PROFILE_NAME_MAX = 120;
 export const PERSON_MIN_BIRTH_DATE = '1900-01-01';
 
 export type PublicAccountErrorCode =
+  | 'PUBLIC_ACCOUNTS_CLOSED'
   | 'SUB_EVENT_NOT_FOUND'
   | 'PLAYER_NOT_FOUND'
   | 'PLAYER_UNAVAILABLE'

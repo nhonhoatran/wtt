@@ -10,6 +10,8 @@ export interface CurrentUser {
   mustChangePassword: boolean;
   listDefaultPageSize: number;
   siteName: { vi: string; en: string };
+  /** `site.logoStyle`: WORDMARK shows the VTTF icon in the sider, TEXT the first letter of the site name. */
+  logoStyle: 'WORDMARK' | 'TEXT';
 }
 
 let pending: Promise<CurrentUser | null> | null = null;

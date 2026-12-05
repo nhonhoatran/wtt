@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { VerifyEmailForm } from '../../../components/auth/verify-email-form';
+import { closedAccountsNotice } from '../../../components/auth/public-accounts-closed-gate';
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { resendVerificationAction, verifyEmailAction } from '../../../lib/public-auth/email-token-actions';
@@ -17,6 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VerifyEmailPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const closed = await closedAccountsNotice(locale);
+  if (closed) return closed;
   const t = getDictionary(locale).auth;
   return (
     <main id="content" className="container">

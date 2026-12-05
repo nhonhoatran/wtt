@@ -597,7 +597,8 @@
       "rateLimited": "Too many attempts. Please try again in a few minutes.",
       "unavailable": "The service is temporarily unavailable. Please try again later.",
       "jsRequired": "Please enable JavaScript to use this form.",
-      "passwordHint": "Password must be {min} to {max} characters."
+      "passwordHint": "Password must be {min} to {max} characters.",
+      "accountsClosed": "Visitor accounts are temporarily closed. Please try again later."
     },
     "validation": {
       "name": "Name must be 2 to 120 characters.",
@@ -662,6 +663,10 @@
       "saved": "Changes saved.",
       "signOut": "Sign out",
       "memberSince": "Member since {date}"
+    },
+    "closed": {
+      "title": "Visitor accounts are temporarily closed",
+      "body": "The organisers have paused sign-up, sign-in and online registration for now. Results and schedules are still available as usual."
     }
   },
   "account": {
@@ -827,7 +832,8 @@
       "PAYMENT_NOT_AWAITING": "This registration is no longer awaiting a transfer.",
       "PAYMENT_UNAVAILABLE": "The fee for this competition cannot be accepted right now. Please try again later.",
       "SERVICE_UNAVAILABLE": "The service is busy right now. Please try again in a few minutes.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "PUBLIC_ACCOUNTS_CLOSED": "Visitor accounts are temporarily closed. Please try again later."
     }
   }
 }

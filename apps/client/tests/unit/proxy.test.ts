@@ -113,6 +113,8 @@ it('charges runtime sitemap requests against the search budget without locale ne
     }
   }
   expect(unstable_doesMiddlewareMatch({ config, url: 'http://site.test/robots.txt' })).toBe(false);
+  for (const icon of ['/icon.svg', '/apple-icon.png', '/favicon.ico']) expect(unstable_doesMiddlewareMatch({ config, url: `http://site.test${icon}` }), icon).toBe(false);
+  expect(unstable_doesMiddlewareMatch({ config, url: 'http://site.test/vi/icon.svg' })).toBe(true);
 });
 
 const AUTH_PAGES = ['account', 'sign-in', 'sign-up', 'verify-email', 'forgot-password', 'reset-password'];

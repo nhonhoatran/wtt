@@ -44,6 +44,7 @@ export function MediaUploadField({ value, onChange, purpose, previewUrl, hint }:
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const alive = useRef(true);
+  const previousValue = useRef(value);
   const config = useQuery({
     queryKey: ['media-upload-config'],
     queryFn: async () => (await apiFetch<{ data: UploadConfig }>('/admin/media/config')).data,
@@ -60,6 +61,17 @@ export function MediaUploadField({ value, onChange, purpose, previewUrl, hint }:
   useEffect(() => {
     if (previewUrl) setUrl(previewUrl);
   }, [previewUrl]);
+
+  // The form cleared the value from outside (e.g. a settings reset): drop the picked image's state too.
+  useEffect(() => {
+    const cleared = Boolean(previousValue.current) && !value;
+    previousValue.current = value;
+    if (!cleared) return;
+    setPhase((current) => (current === 'ready' ? 'idle' : current));
+    setUrl(null);
+    setError(null);
+    setPendingId(null);
+  }, [value]);
 
   // An existing value without a known URL (edit form): look it up once.
   useEffect(() => {

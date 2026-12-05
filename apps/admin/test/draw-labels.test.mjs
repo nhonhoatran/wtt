@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, bestPlacedTitle, mainEntryCount, roundTitle, sideSourceLabel, thirdPlaceTooSmall } from '../src/pages/event-hub/draw-labels.ts';
+import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, MAX_GROUP_SIZE, MIN_GROUP_SIZE, bestPlacedTitle, mainEntryCount, roundTitle, sideSourceLabel, thirdPlaceTooSmall } from '../src/pages/event-hub/draw-labels.ts';
+import { MAX_GROUP_SIZE as ENGINE_MAX_GROUP_SIZE, MIN_GROUP_SIZE as ENGINE_MIN_GROUP_SIZE } from '@kamito/competition-engine';
 import { drawSummaryText, drawViewSummaryText } from '../src/pages/event-hub/draw-summary-text.ts';
 
 test('qualifying decider is named, other qualifying rounds use the round number', () => {
@@ -75,4 +76,28 @@ test('the summary of an existing draw reads the stored best-placed count and the
   assert.match(drawViewSummaryText('GROUP', { groups, advancePerGroup: 2, bestPlacedCount: 1 }), /2 đi tiếp mỗi bảng · 1 hạng 3 tốt nhất$/);
   assert.doesNotMatch(drawViewSummaryText('GROUP', { groups, advancePerGroup: 2, bestPlacedCount: null }), /tốt nhất/);
   assert.match(drawViewSummaryText('MAIN', { size: 8, positions: [], rounds: [{ code: '3P' }] }), /nhánh 8 · có tranh hạng Ba$/);
+});
+
+test('group size bounds mirror the engine', () => {
+  assert.equal(MIN_GROUP_SIZE, ENGINE_MIN_GROUP_SIZE);
+  assert.equal(MAX_GROUP_SIZE, ENGINE_MAX_GROUP_SIZE);
+});
+
+test('a redraw seed drops a group count that now makes a group above the cap', async () => {
+  const { seedWithoutOversizedGroupCount } = await import('../src/pages/event-hub/draw-preview-fallback.ts');
+  const seed = { kind: 'GROUP', groupCount: 2, advancePerGroup: 2 };
+  assert.deepEqual(seedWithoutOversizedGroupCount(seed, { code: 'GROUP_TOO_LARGE' }), { kind: 'GROUP', advancePerGroup: 2 });
+  assert.equal(seedWithoutOversizedGroupCount(seed, { code: 'ADVANCE_TOO_LARGE' }), null);
+  assert.equal(seedWithoutOversizedGroupCount({ kind: 'GROUP' }, { code: 'GROUP_TOO_LARGE' }), null);
+  assert.equal(seedWithoutOversizedGroupCount(seed, null), null);
+});
+
+test('only the first preview hides the oversized-draft refusal; a refused edit stays visible', async () => {
+  const { isDraftSizingFallback } = await import('../src/pages/event-hub/draw-preview-fallback.ts');
+  const seed = { kind: 'GROUP', groupCount: 2 };
+  const tooLarge = { code: 'GROUP_TOO_LARGE' };
+  assert.equal(isDraftSizingFallback(null, seed, tooLarge), true);
+  assert.equal(isDraftSizingFallback({ kind: 'GROUP', groupSize: 25 }, seed, tooLarge), false);
+  assert.equal(isDraftSizingFallback(null, seed, { code: 'OTHER' }), false);
+  assert.equal(isDraftSizingFallback(null, { kind: 'GROUP' }, tooLarge), false);
 });
