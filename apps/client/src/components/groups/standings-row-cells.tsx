@@ -66,7 +66,7 @@ export function StandingsRowCells({ row, locale, t, afterName, nameExtra, team =
     <>
       <td>
         {row.rank ?? '–'}
-        {row.byLot && <span className={styles.lotMark}>{t.lotMark}</span>}
+        {row.byLot && <>{' '}<span className={styles.lotMark}>{t.lotMark}</span></>}
         {row.qualified && <span className="visually-hidden"> ({t.qualified})</span>}
       </td>
       <th scope="row" className={styles.nameCol}>

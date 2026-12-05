@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { PublicGroup, PublicGroupStandingRow } from '@kamito/shared';
+import type { PublicBestPlaced, PublicGroup, PublicGroupStandingRow } from '@kamito/shared';
 import { describe, expect, it } from 'vitest';
+import { BestPlacedStandings } from '../../src/components/groups/best-placed-standings';
 import { GroupStandings } from '../../src/components/groups/group-standings';
 import { getDictionary } from '../../src/i18n/get-dictionary';
 import type { Locale } from '../../src/i18n/locales';
@@ -43,5 +44,27 @@ describe('group standings lot mark', () => {
     const html = render('en', [row(1, 'An', true), row(2, 'Bình', true), row(3, 'Cường', false)]);
     expect(html.match(/By lot/g)).toHaveLength(2);
     expect(html).toContain('Some places were decided by an automatic draw of lots.');
+  });
+});
+
+describe('best-placed table lot mark', () => {
+  const bestPlaced = (final: boolean): PublicBestPlaced => ({
+    place: 2,
+    slots: 1,
+    final,
+    rows: [row(1, 'An', true), row(2, 'Bình', true)].map(({ rank, side, played, won, lost, matchPoints, gamesFor, gamesAgainst, qualified, byLot }) => ({ rank: rank as number, group: 'A', side, played, won, lost, matchPoints, gamesFor, gamesAgainst, qualified, byLot })),
+  });
+  const render = (final: boolean) => renderToStaticMarkup(createElement(BestPlacedStandings, { bestPlaced: bestPlaced(final), mixedSizes: false, locale: 'vi', t: getDictionary('vi').groups, headingId: 'best-placed' }));
+
+  it('hides the lot mark while the table is provisional', () => {
+    expect(render(false)).not.toMatch(/Bốc thăm/);
+  });
+
+  it('shows the lot mark once the table is final', () => {
+    expect(render(true).match(/Bốc thăm/g)).toHaveLength(2);
+  });
+
+  it('keeps a space between the rank and the mark', () => {
+    expect(render(true)).toMatch(/1 <span class="[^"]*lotMark[^"]*">Bốc thăm/);
   });
 });
