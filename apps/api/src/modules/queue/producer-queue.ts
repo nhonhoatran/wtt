@@ -7,14 +7,13 @@ import { createReportThrottle, type ReportThrottle } from '../../common/filters/
 /** Fixed: internal reliability knob. Callers have already committed, so a dead Redis must fail fast instead of hanging a request. */
 export const PRODUCER_ENQUEUE_TIMEOUT_MS = 2_000;
 
-/** ioredis emits one error per reconnect attempt: log it at most once a minute per queue name, with the count held back. */
-const connectionLogThrottles = new Map<string, ReportThrottle>();
-function connectionLogThrottle(name: string): ReportThrottle {
-  let throttle = connectionLogThrottles.get(name);
-  if (!throttle) {
-    throttle = createReportThrottle({ codes: [name] });
-    connectionLogThrottles.set(name, throttle);
-  }
+/** ioredis emits one error per reconnect attempt: log it at most once a minute per queue name and logger (so ImportQueue, MediaQueue and the dashboard do not hide each other), with the count held back. */
+const connectionLogThrottles = new WeakMap<Logger, Map<string, ReportThrottle>>();
+function connectionLogThrottle(logger: Logger, name: string): ReportThrottle {
+  let byName = connectionLogThrottles.get(logger);
+  if (!byName) connectionLogThrottles.set(logger, (byName = new Map()));
+  let throttle = byName.get(name);
+  if (!throttle) byName.set(name, (throttle = createReportThrottle({ codes: [name] })));
   return throttle;
 }
 
@@ -31,7 +30,7 @@ export function createProducerQueue<D = unknown>(
     connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 },
     prefix: env.QUEUE_PREFIX,
   });
-  const throttle = connectionLogThrottle(name);
+  const throttle = connectionLogThrottle(logger, name);
   queue.on('error', (error) => {
     if (!throttle.shouldReport(name)) return;
     const suppressed = throttle.suppressedSince(name);
