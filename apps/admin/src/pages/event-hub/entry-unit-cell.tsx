@@ -1,6 +1,6 @@
-import { Flex, Typography } from 'antd';
+import { App, Flex, Typography } from 'antd';
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../../api/http-client';
+import { ApiError, apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
 import { UnitSelect, unitLabel } from '../../components/unit-select';
 import type { EntryRecord, EntryWriteResult } from './entry-labels';
@@ -15,6 +15,7 @@ interface EntryUnitCellProps {
 
 /** The unit snapshot of one entry; saved as soon as another unit is picked or the choice is cleared. */
 export function EntryUnitCell({ entry, onSaved }: EntryUnitCellProps) {
+  const { message } = App.useApp();
   const [value, setValue] = useState<string | null>(entry.unit?.id ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,8 +26,10 @@ export function EntryUnitCell({ entry, onSaved }: EntryUnitCellProps) {
     toastErrors: false,
     messages: { UNIT_INACTIVE: 'Đơn vị này đã ngừng sử dụng', UNIT_NOT_FOUND: 'Không tìm thấy đơn vị' },
     onSuccess: onSaved,
-    onError: ({ text }) => {
-      setError(text);
+    onError: ({ error, code, text }) => {
+      // Only a refusal about the unit itself stays under the control; anything else is a toast.
+      if (code === 'UNIT_INACTIVE' || code === 'UNIT_NOT_FOUND') setError(text);
+      else void message.error(error instanceof ApiError ? text : 'Không lưu được đơn vị');
       setValue(entry.unit?.id ?? null);
     },
   });
@@ -46,6 +49,7 @@ export function EntryUnitCell({ entry, onSaved }: EntryUnitCellProps) {
         placeholder="—"
         disabled={patch.busy}
         status={error ? 'error' : undefined}
+        aria-invalid={Boolean(error)}
         aria-label={`Đơn vị của ${entry.competitor.displayName}`}
         style={{ width: UNIT_SELECT_WIDTH }}
       />

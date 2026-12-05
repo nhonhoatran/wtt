@@ -45,7 +45,7 @@ for (const width of WIDTHS) {
   });
 
   test(`player: an overlapping start date is refused under the date field at ${width}px`, { timeout: 90_000 }, async () => {
-    const fail = (method, endpoint) => (endpoint === '/admin/players/p1/units' ? [409, 'UNIT_STINT_OVERLAP', 'overlap'] : null);
+    const fail = (method, endpoint) => (endpoint === '/admin/players/p1/units' ? [422, 'UNIT_STINT_OVERLAP', 'overlap', { fromDate: 'Ngày bắt đầu trùng hoặc nằm trước các giai đoạn đơn vị đã có của VĐV' }] : null);
     const { page, state } = await open('/players/p1/edit', { width, fail });
     try {
       await page.getByRole('button', { name: 'Chuyển đơn vị' }).click();
@@ -55,6 +55,51 @@ for (const width of WIDTHS) {
       await dialog.getByRole('button', { name: 'Chuyển đơn vị' }).click();
       await expect(dialog.getByText('Ngày bắt đầu trùng hoặc nằm trước các giai đoạn đơn vị đã có của VĐV')).toBeVisible();
       assert.equal(state.writes.length, 1);
+    } finally { await page.close(); }
+  });
+
+  test(`player: a stint is corrected with field errors and deleted after a confirm at ${width}px`, { timeout: 90_000 }, async () => {
+    const fail = (method, endpoint) => (method === 'PATCH' && endpoint === '/admin/players/p1/units/st1' ? [422, 'VALIDATION_FAILED', 'bad', { toDate: 'Ngày kết thúc không được sau hôm nay' }] : null);
+    const { page, state } = await open('/players/p1/edit', { width, fail });
+    try {
+      await page.getByRole('button', { name: /^Sửa đơn vị Hà Nội/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Ghi chú').fill('Sửa lại');
+      await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+      await expect(dialog.getByText('Ngày kết thúc không được sau hôm nay')).toBeVisible();
+      assert.equal(state.writes[0].method, 'PATCH');
+      assert.equal(state.writes[0].body.note, 'Sửa lại');
+      assert.equal(state.writes[0].body.toDate, null);
+      await dialog.getByRole('button', { name: 'Hủy' }).click();
+      await page.getByRole('button', { name: /^Xóa đơn vị Hà Nội/ }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Xóa', exact: true }).click();
+      await expect.poll(() => state.writes.length).toBe(2);
+      assert.deepEqual([state.writes[1].method, state.writes[1].endpoint], ['DELETE', '/admin/players/p1/units/st1']);
+    } finally { await page.close(); }
+  });
+
+  test(`player: a failed history load offers a retry at ${width}px`, { timeout: 90_000 }, async () => {
+    const { page, state } = await open('/players/p1/edit', { width, stintsFail: true });
+    try {
+      // The shared query client retries a failed read before it gives up.
+      await expect(page.getByText('Không tải được lịch sử đơn vị')).toBeVisible({ timeout: 30_000 });
+      state.stintsDown = false;
+      await page.getByRole('button', { name: 'Thử lại' }).click();
+      await expect(page.getByText('Hiện tại', { exact: true })).toBeVisible();
+    } finally { await page.close(); }
+  });
+
+  test(`player: a failure that names no field is a toast, not a field error at ${width}px`, { timeout: 90_000 }, async () => {
+    const fail = (method, endpoint) => (endpoint === '/admin/players/p1/units' ? [500, 'INTERNAL', 'Lỗi máy chủ'] : null);
+    const { page } = await open('/players/p1/edit', { width, fail });
+    try {
+      await page.getByRole('button', { name: 'Chuyển đơn vị' }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('combobox', { name: 'Đơn vị' }).click();
+      await option(page, 'TP Hồ Chí Minh').click();
+      await dialog.getByRole('button', { name: 'Chuyển đơn vị' }).click();
+      await expect(page.locator('.ant-message').getByText('Lỗi máy chủ')).toBeVisible();
+      await expect(dialog.locator('.ant-form-item-explain-error')).toHaveCount(0);
     } finally { await page.close(); }
   });
 
@@ -88,6 +133,8 @@ for (const width of WIDTHS) {
       await page.getByRole('button', { name: 'Thêm VĐV' }).click();
       await page.getByRole('combobox', { name: 'Thêm VĐV' }).fill('Cường');
       await option(page, 'Lê Văn Cường').click();
+      // The player's current unit is already in the field, so nothing is sent for it.
+      await expect(page.locator('.ant-select').filter({ has: page.getByRole('combobox', { name: 'Đơn vị', exact: true }) })).toContainText('HANOI – Hà Nội');
       await page.getByRole('button', { name: 'Thêm vào danh sách' }).click();
       await expect.poll(() => state.writes.length).toBe(1);
       assert.equal(state.writes[0].endpoint, '/admin/sub-events/s1/entries');

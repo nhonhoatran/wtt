@@ -28,7 +28,7 @@ function UnitFields() {
       <Form.Item name="kind" label="Loại" rules={[{ required: true, message: 'Chọn loại' }]}>
         <Select options={UNIT_KIND_OPTIONS} placeholder="Chọn loại" />
       </Form.Item>
-      <IsActiveField extra="Tắt để không chọn được cho đăng ký mới mà vẫn giữ dữ liệu cũ." />
+      <IsActiveField />
     </>
   );
 }

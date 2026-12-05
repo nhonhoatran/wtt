@@ -21,12 +21,12 @@ const subEvent = {
   discipline: { id: 'ds', code: 'MS', name: 'Đơn nam', competitorKind: 'SINGLES', genderRule: 'MEN' }, category: null, matchFormat: { id: 'mf', name: 'BO5', bestOf: 5, pointsPerGame: 11, winBy: 2 }, groupScoringRule: null, rankingList: null,
 };
 const me = { data: { id: 'a', name: 'QA', email: 'qa@example.test', role: 'ADMIN', permissions: [], mustChangePassword: false, listDefaultPageSize: 20, siteName: { vi: 'QA', en: 'QA' } } };
-const refuse = (status, code, message) => ({ status, json: { error: { code, message } } });
+const refuse = (status, code, message, fields) => ({ status, json: { error: { code, message, ...(fields && { fields }) } } });
 
-export async function open(path, { width = 1440, fail = null } = {}) {
+export async function open(path, { width = 1440, fail = null, stintsFail = false } = {}) {
   const page = await harness.browser.newPage({ viewport: { width, height: 1000 } });
   const state = {
-    errors: [], writes: [], units: [HN, HCM],
+    errors: [], writes: [], stintsDown: stintsFail, units: [HN, HCM],
     entries: [entry('e1', 'Nguyễn Văn An', HN), entry('e2', 'Trần Văn Bình', null)],
     stints: [{ id: 'st1', unit: HN, fromDate: '2024-01-01', toDate: null, note: null }],
   };
@@ -62,7 +62,10 @@ export async function open(path, { width = 1440, fail = null } = {}) {
     if (endpoint.startsWith('/admin/units/')) return route.fulfill({ json: { data: state.units.find((row) => endpoint.endsWith(row.id)) } });
     if (endpoint === '/admin/media/config') return route.fulfill({ json: { data: { allowedTypes: ['image/png'], maxBytes: 1048576 } } });
     if (endpoint === '/admin/players/p1') return route.fulfill({ json: { data: player } });
-    if (endpoint === '/admin/players/p1/units') return route.fulfill({ json: { data: state.stints } });
+    if (endpoint === '/admin/players/p1/units') {
+      if (state.stintsDown) return route.fulfill(refuse(500, 'INTERNAL', 'boom'));
+      return route.fulfill({ json: { data: state.stints } });
+    }
     if (endpoint === '/admin/players/lookup') return route.fulfill({ json: { data: [lookup] } });
     if (endpoint === '/admin/events/e1/sub-events') return route.fulfill({ json: { data: [subEvent] } });
     if (endpoint === '/admin/events/e1/entry-counts') return route.fulfill({ json: { data: [{ subEventId: 's1', confirmed: state.entries.length, withdrawn: 0, seeded: 0 }] } });

@@ -13,8 +13,8 @@ export interface AddEntryFeedback {
 interface AddBody {
   playerIds: string[];
   stage: EntryStage;
-  /** Sent only when the operator chose a unit; otherwise the API takes it from the players' profiles. */
-  unitId?: string;
+  /** Sent only when the operator chose a unit; otherwise the API takes it from the players' profiles (null clears it). */
+  unitId?: string | null;
 }
 
 /** POST an entry; a refusal is kept as feedback under the lookup so the operator can fix it or override it. */
@@ -45,8 +45,8 @@ export function useAddEntry(subEventId: string, onAdded: () => Promise<unknown>)
     }
   };
 
-  const add = (playerIds: string[], stage: EntryStage, unitId?: string) => {
-    last.current = { playerIds, stage, ...(unitId && { unitId }) };
+  const add = (playerIds: string[], stage: EntryStage, unitId?: string | null) => {
+    last.current = { playerIds, stage, ...(unitId !== undefined && { unitId }) };
     return send(last.current);
   };
 

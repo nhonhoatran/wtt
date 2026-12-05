@@ -3,6 +3,7 @@ import { Button, Flex, Radio, Select, Typography, type RefSelectProps } from 'an
 import { useRef, useState } from 'react';
 import { PlayerLookupSelect } from '../../components/player-lookup-select';
 import { UnitSelect } from '../../components/unit-select';
+import { defaultEntryUnit } from '@kamito/shared';
 import { GENDER_OPTIONS, type Gender, type PlayerLookupItem } from '../../resources/players/player-labels';
 import { AddEntryFeedbackText } from './add-entry-feedback';
 import { ENTRY_STAGE_OPTIONS, genderForRule, isDoubles, type EntryStage, type EntrySubEvent } from './entry-labels';
@@ -25,9 +26,12 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const gender = genderForRule(subEvent.discipline.genderRule);
   const [slots, setSlots] = useState<Slots>([null, null]);
   const [stage, setStage] = useState<EntryStage>('MAIN');
-  const [unitId, setUnitId] = useState<string | null>(null);
+  // `undefined` = untouched: the field shows the players' shared current unit and sends nothing.
+  const [chosenUnit, setChosenUnit] = useState<string | null | undefined>(undefined);
   const [pendingNew, setPendingNew] = useState<{ name: string; slot: 0 | 1 } | null>(null);
   const refs = [useRef<RefSelectProps>(null), useRef<RefSelectProps>(null)] as const;
+  const profileUnit = defaultEntryUnit({ kind: 'players', playerUnitIds: (doubles ? slots : [slots[0]]).map((player) => player?.unit?.id ?? null) }).unitId;
+  const unitId = chosenUnit === undefined ? profileUnit : chosenUnit;
   const { add, addWithReason, createPlayer, feedback, clearFeedback, saving } = useAddEntry(subEvent.id, onAdded);
 
   const focus = (slot: 0 | 1) => setTimeout(() => refs[slot].current?.focus());
@@ -39,7 +43,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const afterAdd = (added: boolean) => {
     if (added) {
       setSlots([null, null]);
-      setUnitId(null);
+      setChosenUnit(undefined);
       focus(0);
     }
     return added;
@@ -48,7 +52,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const submit = async (picked: Slots = slots) => {
     const ids = (doubles ? picked : [picked[0]]).map((player) => player?.id);
     if (ids.some((id) => !id)) return;
-    afterAdd(await add(ids as string[], stage, unitId ?? undefined));
+    afterAdd(await add(ids as string[], stage, chosenUnit));
   };
 
   const createAndUse = async (name: string, slot: 0 | 1, playerGender: Gender) => {
@@ -97,7 +101,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
         {subEvent.hasQualifying && (
           <Select value={stage} onChange={setStage} options={ENTRY_STAGE_OPTIONS} aria-label="Vòng" style={{ minWidth: 130 }} />
         )}
-        <UnitSelect value={unitId} onChange={setUnitId} placeholder="Đơn vị (mặc định theo hồ sơ)" aria-label="Đơn vị" style={{ width: UNIT_WIDTH }} />
+        <UnitSelect value={unitId} onChange={setChosenUnit} placeholder="Đơn vị (mặc định theo hồ sơ)" aria-label="Đơn vị" style={{ width: UNIT_WIDTH }} />
         <Button type="primary" icon={<PlusOutlined />} disabled={!ready} loading={saving} onClick={() => void submit()}>
           {doubles ? 'Thêm cặp' : 'Thêm vào danh sách'}
         </Button>
