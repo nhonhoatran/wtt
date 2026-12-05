@@ -35,7 +35,7 @@ test('an official tie lists its five rubbers, the unplayed ones, and both orders
   for (const i of [0, 1, 2]) await expect(rows.nth(i)).toContainText('3 – 0');
   for (const i of [3, 4]) await expect(rows.nth(i)).toContainText('Không thi đấu');
   await expect(page.getByRole('heading', { level: 2, name: 'Thứ tự thi đấu' })).toBeVisible();
-  const lineups = page.locator('dl[aria-label^="Thứ tự thi đấu · "]');
+  const lineups = page.locator('dl[aria-labelledby^="lineup-"]');
   await expect(lineups).toHaveCount(2);
   await expect(lineups.first()).toContainText(w.winner.members[0]!);
   await expect(lineups.first().locator('dt')).toHaveText(['A', 'B', 'C']);
@@ -71,6 +71,19 @@ test('the entries tab lists teams and leads to a team page with members, captain
   for (const no of [w.officialNo, w.finalNo]) await expect(page.locator(`#content a[href="/vi/events/${w.slug}/matches/${no}"]:visible`).first()).toBeVisible();
   await expectNoAxeViolations(page);
   expect((await request.get(`/vi/events/${w.slug}/teams/no-such-team`)).status()).toBe(404);
+});
+
+test('a withdrawn team page answers 404', async ({ request }) => {
+  expect((await request.get(`/vi/events/${w.slug}/teams/${w.withdrawn.slug}`)).status()).toBe(404);
+  expect((await request.get(`/vi/events/${w.slug}/teams/${w.winner.slug}`)).status()).toBe(200);
+});
+
+test('a team in the schedule table links to its team page', async ({ page }) => {
+  await page.goto(`/vi/events/${w.slug}/info`);
+  const link = page.locator(`[data-schedule-table="T1"] a[href="/vi/events/${w.slug}/teams/${w.winner.slug}"]`);
+  await expect(link).toHaveText(w.winner.name);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/vi/events/${w.slug}/teams/${w.winner.slug}$`));
 });
 
 test('group standings of a team event count rubbers', async ({ page }) => {

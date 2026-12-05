@@ -24,6 +24,7 @@ const ERRORS: Record<PublicAccountErrorCode, { status: number; message: string }
   RECEIPT_TOO_LARGE: { status: 413, message: 'Receipt is too large' },
   RECEIPT_UPLOAD_UNAVAILABLE: { status: 503, message: 'Receipt upload is unavailable' },
   ENTRY_INELIGIBLE: { status: 422, message: 'Not eligible' },
+  TEAM_REGISTRATION_UNSUPPORTED: { status: 422, message: 'Team sub-events take no online registration' },
   VALIDATION_FAILED: { status: 422, message: 'Invalid request' },
   RATE_LIMITED: { status: 429, message: 'Too many requests' },
   SERVICE_UNAVAILABLE: { status: 503, message: 'Service unavailable' },

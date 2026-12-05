@@ -3,7 +3,7 @@ import type { Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { ScrollRegion } from '../common/scroll-region';
 import tableStyles from '../matches/match-score-table.module.css';
-import { SidePlayers } from '../players/side-players';
+import { PlayerNames } from '../players/player-names';
 import playerStyles from '../players/players.module.css';
 
 /** Members of a team: number, public name (profile link when public) with the captain mark, club. */
@@ -24,7 +24,7 @@ export function TeamRosterTable({ members, caption, locale, t }: { members: Publ
             <tr key={i}>
               <td>{i + 1}</td>
               <th scope="row" className={tableStyles.nameCol}>
-                <SidePlayers side={{ seed: null, quota: null, players: [member], team: null }} locale={locale} />
+                <PlayerNames players={[member]} locale={locale} />
                 {member.isCaptain && <span className={playerStyles.club}>{t.teams.captain}</span>}
               </th>
               <td className={tableStyles.nameCol}>{member.club ?? ''}</td>

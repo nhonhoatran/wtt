@@ -825,6 +825,7 @@
       "REGISTRATION_LIMIT": "Bạn đã đạt số đăng ký tối đa.",
       "REGISTRATION_NOT_FOUND": "Không tìm thấy đăng ký.",
       "REGISTRATION_NOT_PENDING": "Đăng ký này đã được xử lý.",
+      "TEAM_REGISTRATION_UNSUPPORTED": "Nội dung đồng đội không nhận đăng ký trực tuyến. Vui lòng liên hệ ban tổ chức.",
       "SUB_EVENT_NOT_FOUND": "Không tìm thấy nội dung thi đấu.",
       "EVENT_NOT_FOUND": "Không tìm thấy giải đấu.",
       "RECEIPT_TOO_LARGE": "Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn.",

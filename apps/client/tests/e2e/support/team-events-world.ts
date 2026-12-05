@@ -13,6 +13,8 @@ export interface TeamEventsWorld {
   teams: TeamRow[];
   /** Side 1 of the OFFICIAL tie: won it, so it also plays the final. */
   winner: TeamRow;
+  /** A team whose only entry is WITHDRAWN: its team page answers 404. */
+  withdrawn: TeamRow;
   officialNo: number;
   liveNo: number;
   liveMatchId: string;
@@ -35,7 +37,7 @@ export async function createTeamEventsWorld(cms: ContentWorld): Promise<TeamEven
   const db = cms.db;
   const tag = randomUUID().slice(0, 8);
   const slug = `${cms.tag}-teams`;
-  const created = { eventId: '', disciplineId: '', playerIds: [] as string[], teamIds: [] as string[], competitorIds: [] as string[] };
+  const created = { eventId: '', disciplineId: '', venueId: '', playerIds: [] as string[], teamIds: [] as string[], competitorIds: [] as string[] };
   const refresh = async () => {
     const response = await fetch(`${process.env.E2E_SITE_URL}/api/revalidate`, {
       method: 'POST',
@@ -51,6 +53,7 @@ export async function createTeamEventsWorld(cms: ContentWorld): Promise<TeamEven
     await db.team.deleteMany({ where: { id: { in: created.teamIds } } });
     await db.player.deleteMany({ where: { id: { in: created.playerIds } } });
     await db.event.deleteMany({ where: { id: created.eventId } });
+    if (created.venueId) await db.venue.deleteMany({ where: { id: created.venueId } });
     if (created.disciplineId) await db.discipline.deleteMany({ where: { id: created.disciplineId } });
   };
   const addTeam = async (subEventId: string, n: number): Promise<TeamRow> => {
@@ -130,9 +133,20 @@ export async function createTeamEventsWorld(cms: ContentWorld): Promise<TeamEven
     await db.groupStanding.createMany({ data: groupTeams.map((team, i) => ({
       groupId: group.id, entryId: team.entryId, rank: i + 1, ...(i === 0 ? { played: 2, won: 2, matchPoints: 4, rubbersFor: 5, rubbersAgainst: 1 } : {}),
     })) });
+    const withdrawn = await addTeam(grouped.id, 8);
+    await db.entry.update({ where: { id: withdrawn.entryId }, data: { status: 'WITHDRAWN' } });
+
+    // The final (side 1 = a team) sits on a table of today's session, so the schedule lists it.
+    const venue = await db.venue.create({ data: { name: `Địa điểm ${tag}`, tables: { create: [{ code: 'T1', order: 0 }] } }, include: { tables: true } });
+    created.venueId = venue.id;
+    const session = await db.eventSession.create({ data: {
+      eventId: event.id, venueId: venue.id, code: 'S01', name: 'Buổi sáng', nameEn: 'Morning', date: new Date(today), startTime: new Date(`${today}T00:00:00Z`),
+      tables: { create: [{ tableId: venue.tables[0]!.id, order: 0 }] },
+    } });
+    await db.match.update({ where: { id: final.id }, data: { sessionId: session.id, tableId: venue.tables[0]!.id, orderInSession: 1, scheduledAt: new Date(`${today}T03:00:00Z`) } });
     await refresh();
     return {
-      slug, teams, winner: t1, officialNo: sf1.matchNo, liveNo: sf2.matchNo, liveMatchId: sf2.id, finalNo: final.matchNo, cleanup,
+      slug, teams, winner: t1, withdrawn, officialNo: sf1.matchNo, liveNo: sf2.matchNo, liveMatchId: sf2.id, finalNo: final.matchNo, cleanup,
     };
   } catch (error) {
     await cleanup();

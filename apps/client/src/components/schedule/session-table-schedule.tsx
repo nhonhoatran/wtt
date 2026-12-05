@@ -60,7 +60,7 @@ export function SessionTableSchedule({ schedule, locale, t }: { schedule: Public
                       </td>
                       <td>{[match.side1, match.side2].map((side, i) => (
                         <div key={i} className={styles.side}>
-                          <span className={match.winnerSide === i + 1 ? styles.winner : undefined}>{side ? <SidePlayers side={side} locale={locale} /> : sideSourceLabel(t.bracket, i === 0 ? match.side1Source : match.side2Source)}</span>
+                          <span className={match.winnerSide === i + 1 ? styles.winner : undefined}>{side ? <SidePlayers side={side} locale={locale} eventSlug={schedule.event.slug} /> : sideSourceLabel(t.bracket, i === 0 ? match.side1Source : match.side2Source)}</span>
                           {side && sideClubs(side) && <span className={styles.detail}>{sideClubs(side)}</span>}
                         </div>
                       ))}</td>
