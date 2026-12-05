@@ -4,6 +4,7 @@ import type { CreateTeamEntryBody, UpdateTeamBody } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { EntryEligibilityService, ineligible, type EntryIssue, type SubEventRules } from '../entries/entry-eligibility.service.js';
 import { entryNotFound } from '../entries/entry-errors.js';
+import { assertUsableUnit } from '../units/assert-usable-unit.js';
 import { ENTRY_INCLUDE, entryAuditFields, toEntryView } from '../entries/entry-view.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
@@ -44,7 +45,7 @@ export async function lockTeamEntry(tx: Tx, entryId: string) {
   await tx.$queryRaw`SELECT "id" FROM "Entry" WHERE "id" = ${entryId} FOR UPDATE`;
   const entry = await tx.entry.findUniqueOrThrow({
     where: { id: entryId },
-    select: { subEventId: true, competitor: { select: { team: { select: { id: true, name: true, nameEn: true, club: true, captainPlayerId: true } } } } },
+    select: { subEventId: true, competitor: { select: { team: { select: { id: true, name: true, nameEn: true, club: true, unitId: true, captainPlayerId: true } } } } },
   });
   const team = entry.competitor.team;
   if (!team) throw notATeamEntry();
@@ -75,9 +76,11 @@ export class TeamEntryService {
         const full = await this.eligibility.capacityIssues(tx, subEvent);
         if (full.length > 0) throw ineligible(full);
         const slug = await nextTeamSlug(tx, body.name);
-        const team = await tx.team.create({ data: { slug, name: body.name, nameEn: body.nameEn ?? null, club: body.club ?? null } });
+        const unitId = body.unitId ?? null;
+        if (unitId) await assertUsableUnit(tx, unitId);
+        const team = await tx.team.create({ data: { slug, name: body.name, nameEn: body.nameEn ?? null, club: body.club ?? null, unitId } });
         const competitor = await createTeamCompetitor(tx, team.id, team.name);
-        const entry = await tx.entry.create({ data: { subEventId, competitorId: competitor.id, status: 'CONFIRMED' }, include: ENTRY_INCLUDE });
+        const entry = await tx.entry.create({ data: { subEventId, competitorId: competitor.id, status: 'CONFIRMED', unitId }, include: ENTRY_INCLUDE });
         await this.audit.record(
           { action: 'entry.create', entity: 'Entry', entityId: entry.id, after: { subEventId, competitorId: competitor.id, teamId: team.id, name: team.name, slug, ...entryAuditFields(entry) } },
           tx,
@@ -97,11 +100,18 @@ export class TeamEntryService {
       if (body.name !== undefined && body.name !== team.name) data.name = body.name;
       if (body.nameEn !== undefined && (body.nameEn ?? null) !== team.nameEn) data.nameEn = body.nameEn ?? null;
       if (body.club !== undefined && (body.club ?? null) !== team.club) data.club = body.club ?? null;
+      const unitChanged = body.unitId !== undefined && (body.unitId ?? null) !== team.unitId;
+      if (unitChanged) {
+        if (body.unitId) await assertUsableUnit(tx, body.unitId);
+        data.unit = body.unitId ? { connect: { id: body.unitId } } : { disconnect: true };
+      }
       if (Object.keys(data).length > 0) {
         await tx.team.update({ where: { id: team.id }, data });
+        // The entry keeps a snapshot of the team's unit; changing the team's unit here changes it too.
+        if (unitChanged) await tx.entry.update({ where: { id: entryId }, data: { unitId: body.unitId ?? null } });
         if (data.name) await tx.competitor.update({ where: { teamId: team.id }, data: { displayName: body.name } });
         await this.audit.record(
-          { action: 'team.update', entity: 'Team', entityId: team.id, before: { name: team.name, nameEn: team.nameEn, club: team.club }, after: { entryId, ...data } },
+          { action: 'team.update', entity: 'Team', entityId: team.id, before: { name: team.name, nameEn: team.nameEn, club: team.club, unitId: team.unitId }, after: { entryId, ...data, ...(unitChanged && { unit: undefined, unitId: body.unitId ?? null }) } },
           tx,
         );
       }

@@ -9,7 +9,8 @@ export const INSTRUCTIONS = [
   '6. Mã nội dung chọn từ danh sách thả xuống (danh sách bên dưới). Giới tính: Nam / Nữ.',
   '7. Vòng: Chính hoặc Loại (để trống = Chính). Suất: Thường, Đặc cách hoặc Từ vòng loại (để trống = Thường).',
   '8. Hạt giống: số nguyên từ 1, để trống nếu không là hạt giống. Mỗi hạt giống chỉ dùng một lần trong cùng nội dung và vòng.',
-  '9. Không đổi tên, thứ tự cột ở dòng đầu. Dòng trống được bỏ qua.',
+  '9. Mã đơn vị (cột cuối, không bắt buộc): mã trong danh mục Đơn vị của Liên đoàn. Để trống = lấy đơn vị hiện tại của VĐV.',
+  '10. Không đổi tên, thứ tự cột ở dòng đầu. Dòng trống được bỏ qua.',
 ];
 
 export const PLAYER_SHEET_COLUMNS = [

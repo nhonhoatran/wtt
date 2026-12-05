@@ -31,7 +31,7 @@ export interface ParsedSlot {
 
 export interface ParsedRow {
   subEvent: SubEventInfo | null;
-  header: Pick<RowData, 'subEventCode' | 'stage' | 'quotaType' | 'stageGiven' | 'quotaTypeGiven' | 'seed' | 'notes'>;
+  header: Pick<RowData, 'subEventCode' | 'stage' | 'quotaType' | 'stageGiven' | 'quotaTypeGiven' | 'seed' | 'notes' | 'unitCode'>;
   slots: ParsedSlot[];
   errors: string[];
 }
@@ -39,6 +39,7 @@ export interface ParsedRow {
 const MAX_NAME = 120;
 const MAX_CLUB = 120;
 const MAX_NOTES = 500;
+const MAX_UNIT_CODE = 40;
 const MIN_BIRTH_YEAR = 1900;
 /** TEAM_IMPORT_UNSUPPORTED: teams and rosters are added in the admin only (same wording as the API revalidation). */
 export const TEAM_IMPORT_MESSAGE = 'Nội dung đồng đội không nhập từ Excel, hãy thêm đội ở Danh sách đăng ký';
@@ -103,10 +104,13 @@ export function mapEntryRow(raw: EntryImportRawRow, subEvents: Map<string, SubEv
   const notes = (raw.notes ?? '').trim();
   if (notes.length > MAX_NOTES) errors.push(`Ghi chú dài quá ${MAX_NOTES} ký tự`);
 
+  const unitCode = (raw.unitCode ?? '').trim().toUpperCase();
+  if (unitCode.length > MAX_UNIT_CODE) errors.push(`Mã đơn vị dài quá ${MAX_UNIT_CODE} ký tự`);
+
   const slots = [parseSlot(raw, 1, currentYear, errors), parseSlot(raw, 2, currentYear, errors)].filter((slot): slot is ParsedSlot => slot !== null);
   if (!slots.some((slot) => slot.slot === 1)) errors.push('Thiếu VĐV 1');
   if (subEvent?.competitorKind === 'SINGLES' && slots.some((slot) => slot.slot === 2)) errors.push('Nội dung đơn không có VĐV 2');
   if (subEvent?.competitorKind === 'DOUBLES' && slots.length < 2) errors.push('Nội dung đôi cần đủ VĐV 1 và VĐV 2');
 
-  return { subEvent, header: { subEventCode: codeText, stage, quotaType, stageGiven: !!raw.stage, quotaTypeGiven: !!raw.quotaType, seed, notes: notes || null }, slots, errors };
+  return { subEvent, header: { subEventCode: codeText, stage, quotaType, stageGiven: !!raw.stage, quotaTypeGiven: !!raw.quotaType, seed, notes: notes || null, unitCode: unitCode || null }, slots, errors };
 }

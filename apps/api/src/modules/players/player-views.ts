@@ -1,5 +1,6 @@
 import type { Player, Prisma } from '@kamito/db';
 import { can, type UserRoleName } from '@kamito/shared';
+import type { UnitBrief } from '@kamito/shared';
 import { formatDateOnly } from '../events/date-only.js';
 
 type Reader = Pick<Prisma.TransactionClient, 'entry'>;
@@ -36,7 +37,7 @@ export function toPlayerListItem(player: Player, entryCount: number, role: UserR
 
 export type MergedIntoRef = { id: string; code: string; fullName: string } | null;
 
-export function toPlayerDetail(player: Player, extra: { entryCount: number; pairCount: number; mergedInto: MergedIntoRef }, role: UserRoleName) {
+export function toPlayerDetail(player: Player, extra: { entryCount: number; pairCount: number; mergedInto: MergedIntoRef; unit: UnitBrief | null }, role: UserRoleName) {
   const { entryCount, ...rest } = extra;
   return {
     ...toPlayerListItem(player, entryCount, role),

@@ -15,6 +15,8 @@ export interface EvaluationContext {
   enteredPlayers: Set<string>;
   /** `<subEventId>|<stage>|<seed>` -> entry id holding that seed. */
   existingSeeds: Map<string, string>;
+  /** Active units by upper-cased code. */
+  unitsByCode: Map<string, string>;
 }
 
 export const competitorKey = (subEventId: string, playerIds: string[]) => `${subEventId}|${[...playerIds].sort().join(',')}`;
@@ -37,6 +39,9 @@ export class RowEvaluator {
     const { context } = this;
     const parsed = mapEntryRow(raw, context.subEvents, context.currentYear);
     const messages = [...parsed.errors];
+    const unitCode = parsed.header.unitCode;
+    const unitId = unitCode ? (context.unitsByCode.get(unitCode) ?? null) : null;
+    if (unitCode && !unitId) messages.push(`Mã đơn vị "${unitCode}" không có trong danh mục`);
     const candidates: Record<string, string[]> = {};
     const players: RowPlayer[] = [];
     const known = new Map<string, KnownPlayer>();
@@ -73,7 +78,7 @@ export class RowEvaluator {
       rowNo,
       status: messages.length ? 'ERROR' : needsConfirm ? 'NEEDS_CONFIRM' : 'VALID',
       plannedAction,
-      data: { ...parsed.header, subEventId: parsed.subEvent?.id ?? null, players, ...(messages.length && overridable ? { overridable: true } : {}) },
+      data: { ...parsed.header, subEventId: parsed.subEvent?.id ?? null, unitId, players, ...(messages.length && overridable ? { overridable: true } : {}) },
       messages,
       candidates,
     };

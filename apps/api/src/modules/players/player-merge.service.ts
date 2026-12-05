@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { findOrCreateCompetitor, lockPlayersForUpdate, lockSubEventsInOrder, orderPairIds, refreshCompetitorNames, type Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
+import { MERGE_UNIT_STINTS_KEPT_WARNING, moveUnitStints } from '../units/player-unit-history-merge.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RANKING_SNAPSHOT_REBUILD_SUGGESTED } from '../ranking-jobs/ranking-enqueue.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
@@ -56,6 +57,7 @@ export class PlayerMergeService {
       await this.moveSingles(tx, targetId, sourceId);
       const pairMoves = await this.movePairs(tx, targetId, sourceId);
       const teamMoves = await this.moveTeamRows(tx, targetId, sourceId);
+      const unitStints = await moveUnitStints(tx, targetId, sourceId);
       const { claimMoves, registrationMoves } = await moveAccountLinks(tx, targetId, sourceId);
       await refreshCompetitorNames(tx, targetId);
       const rebuildSuggested = await this.moveRankingRows(tx, targetId, sourceId);
@@ -68,14 +70,14 @@ export class PlayerMergeService {
           entityId: targetId,
           reason,
           before: { sourceId, sourceCode: analysis.source.code, sourceName: analysis.source.fullName, entryIds: movedEntryIds, pairIds: pairMoves.map((move) => move.fromPairId) },
-          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, teams: teamMoves, claimMoves, registrationMoves },
+          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, teams: teamMoves, unitStints, claimMoves, registrationMoves },
         },
         tx,
       );
       return {
-        data: { targetId, sourceId, movedEntries: movedEntryIds.length, movedPairs: pairMoves.length, movedTeams: teamMoves.length },
+        data: { targetId, sourceId, movedEntries: movedEntryIds.length, movedPairs: pairMoves.length, movedTeams: teamMoves.length, movedUnitStints: unitStints.moved },
         rankingSubEventIds: planned,
-        warnings: rebuildSuggested ? [RANKING_SNAPSHOT_REBUILD_SUGGESTED] : [],
+        warnings: [...(rebuildSuggested ? [RANKING_SNAPSHOT_REBUILD_SUGGESTED] : []), ...(unitStints.kept > 0 ? [MERGE_UNIT_STINTS_KEPT_WARNING] : [])],
         tags: async () => CACHE_TAGS['player.merge'](await loadPlayerTagContext(this.prisma, [targetId, sourceId])),
       };
     });

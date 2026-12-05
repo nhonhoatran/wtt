@@ -106,3 +106,23 @@ export function normalizeUnitKey(text: string): string {
   }
   return key;
 }
+
+/** What `Entry.unitId` defaults to; `ambiguous` means a pair from two different units, so BTC must pick one. */
+export interface EntryUnitDefault {
+  unitId: string | null;
+  ambiguous: boolean;
+}
+
+export type EntryUnitSource =
+  /** Singles or doubles: the current unit of each player (null = no open stint). */
+  | { kind: 'players'; playerUnitIds: readonly (string | null)[] }
+  /** Team: the unit chosen for the team. */
+  | { kind: 'team'; teamUnitId: string | null };
+
+/** Singles take the current unit; a pair takes the shared unit, or the only one it has; two different units are ambiguous. */
+export function defaultEntryUnit(source: EntryUnitSource): EntryUnitDefault {
+  if (source.kind === 'team') return { unitId: source.teamUnitId, ambiguous: false };
+  const distinct = [...new Set(source.playerUnitIds.filter((id): id is string => id !== null))];
+  if (distinct.length > 1) return { unitId: null, ambiguous: true };
+  return { unitId: distinct[0] ?? null, ambiguous: false };
+}

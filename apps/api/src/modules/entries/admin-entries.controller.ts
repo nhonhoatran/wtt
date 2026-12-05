@@ -38,6 +38,13 @@ export class AdminEntriesController {
     return this.entries.create(id, parseBody(createEntryBody, body), requireAuthContext(req).user.role);
   }
 
+  @Post('sub-events/:id/entries/fill-units')
+  @HttpCode(200)
+  @RequirePermission('tournaments', 'update')
+  fillUnits(@Param('id') id: string) {
+    return this.entries.fillUnits(id);
+  }
+
   @Post('entries/bulk')
   @HttpCode(200)
   @RequirePermission('tournaments', 'update')

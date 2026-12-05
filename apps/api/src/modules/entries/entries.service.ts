@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { competitorPlayerIds, entriesInLockedDraw, lockSubEvent, type Prisma } from '@kamito/db';
 import type { UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
@@ -13,9 +13,13 @@ import type { CreateEntryBody, UpdateEntryBody } from './entry-dtos.js';
 import { EntryCreationService, issueSummary } from './entry-creation.service.js';
 import { EntryEligibilityService } from './entry-eligibility.service.js';
 import { DRAFT_DRAW_WARNING, entryNotFound, mapSeedConflict, PUBLISHED_DRAW_HINT } from './entry-errors.js';
+import { fillEntryUnits } from './entry-unit-fill.js';
+import { assertUsableUnit } from '../units/assert-usable-unit.js';
 import { ENTRY_INCLUDE, entryAuditFields, toEntryView } from './entry-view.js';
 
 type Tx = Prisma.TransactionClient;
+
+const subEventNotFound = () => new NotFoundException({ code: 'SUB_EVENT_NOT_FOUND', message: 'Không tìm thấy nội dung thi đấu' });
 
 @Injectable()
 export class EntriesService {
@@ -31,7 +35,7 @@ export class EntriesService {
     try {
       const result = await this.committed.run(async (tx) => {
         const created = await this.creation.createInTx(tx, subEventId, body, role);
-        return { data: created.view, rankingSubEventIds: created.rankingDirty, tags: () => this.creation.tags(created) };
+        return { data: created.view, warnings: created.warnings, rankingSubEventIds: created.rankingDirty, tags: () => this.creation.tags(created) };
       });
       return { ...result, warnings: result.warnings ?? [] };
     } catch (error) {
@@ -64,6 +68,10 @@ export class EntriesService {
           data.seed = body.seed;
         }
         if (body.notes !== undefined && body.notes !== entry.notes) data.notes = body.notes;
+        if (body.unitId !== undefined && body.unitId !== entry.unitId) {
+          if (body.unitId !== null) await assertUsableUnit(tx, body.unitId);
+          data.unitId = body.unitId;
+        }
 
         let override: ReturnType<EntryEligibilityService['resolveOverride']> = null;
         if (body.status === 'WITHDRAWN' && entry.status === 'CONFIRMED') {
@@ -113,6 +121,19 @@ export class EntriesService {
     } catch (error) {
       throw mapSeedConflict(error, body.seed);
     }
+  }
+
+  /** Sets the unit on entries that have none, from the players' current units; ambiguous pairs are listed, not changed. */
+  async fillUnits(subEventId: string) {
+    return this.committed.run(async (tx) => {
+      if (!(await tx.subEvent.findUnique({ where: { id: subEventId }, select: { id: true } }))) throw subEventNotFound();
+      const result = await fillEntryUnits(tx, subEventId);
+      await this.audit.record(
+        { action: 'entry.fillUnits', entity: 'SubEvent', entityId: subEventId, after: { filled: result.filled, ambiguous: result.ambiguous.length } },
+        tx,
+      );
+      return { data: result };
+    });
   }
 
   /** Withdrawing from a published draw would break the bracket; a draft draw only needs a redraw. */

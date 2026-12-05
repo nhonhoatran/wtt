@@ -10,6 +10,7 @@ const notes = z
   .nullable()
   .optional()
   .transform((value) => (value === undefined ? undefined : value || null));
+const unitId = z.string().uuid('Đơn vị không hợp lệ').nullable().optional();
 const overrideReason = z.string().trim().min(5, 'Lý do ghi đè tối thiểu 5 ký tự').max(500).optional();
 
 export const createEntryBody = z.object({
@@ -18,6 +19,8 @@ export const createEntryBody = z.object({
   quotaType: quotaType.optional(),
   seed: seed.nullable().optional(),
   notes,
+  /** Registering unit; omitted = default from the players' current units, null = none. */
+  unitId,
   overrideReason,
 });
 export type CreateEntryBody = z.infer<typeof createEntryBody>;
@@ -28,6 +31,7 @@ export const updateEntryBody = z.object({
   seed: seed.nullable().optional(),
   status: z.enum(['CONFIRMED', 'WITHDRAWN'], { message: 'Trạng thái không hợp lệ' }).optional(),
   notes,
+  unitId,
   overrideReason,
 });
 export type UpdateEntryBody = z.infer<typeof updateEntryBody>;

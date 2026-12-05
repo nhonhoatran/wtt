@@ -47,7 +47,7 @@ async function existingEntry(tx: Tx, subEventId: string, playerIds: string[]): P
   if (!competitor) return null;
   return tx.entry.findUnique({
     where: { subEventId_competitorId: { subEventId, competitorId: competitor.id } },
-    select: { id: true, status: true, stage: true, quotaType: true, seed: true, notes: true, eligibilityOverrideReason: true },
+    select: { id: true, status: true, stage: true, quotaType: true, seed: true, notes: true, unitId: true, eligibilityOverrideReason: true },
   });
 }
 
@@ -65,6 +65,11 @@ export async function commitRow(
 ): Promise<RowOutcome> {
   const subEvent = data.subEventId ? settings.subEventsById.get(data.subEventId) : undefined;
   if (!subEvent) return fail('Nội dung không còn tồn tại');
+
+  // The unit may have been switched off or deleted between the preview and the commit.
+  if (data.unitId && !(await tx.unit.findFirst({ where: { id: data.unitId, isActive: true }, select: { id: true } }))) {
+    return fail(`Mã đơn vị "${data.unitCode ?? ''}" không còn dùng được, hãy kiểm tra lại file`);
+  }
 
   const { known } = state;
   const resolved: Resolved[] = [];

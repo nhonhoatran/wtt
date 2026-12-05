@@ -21,6 +21,7 @@ import { EventTypesModule } from './modules/event-types/event-types.module.js';
 import { GroupScoringRulesModule } from './modules/group-scoring-rules/group-scoring-rules.module.js';
 import { MatchFormatsModule } from './modules/match-formats/match-formats.module.js';
 import { TiersModule } from './modules/tiers/tiers.module.js';
+import { UnitsModule } from './modules/units/units.module.js';
 import { VenuesModule } from './modules/venues/venues.module.js';
 import { EntriesModule } from './modules/entries/entries.module.js';
 import { EventPlayersModule } from './modules/event-players/event-players.module.js';
@@ -76,6 +77,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     EventsModule,
     SubEventsModule,
     TiersModule,
+    UnitsModule,
     EventTypesModule,
     CategoriesModule,
     DisciplinesModule,

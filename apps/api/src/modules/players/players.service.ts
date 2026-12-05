@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadPlayerTagContext } from '../revalidation/public-tag-context.js';
 import type { CreatePlayerBody, LookupQuery, UpdatePlayerBody } from './player-dtos.js';
+import { loadCurrentUnits } from '../units/unit-brief.js';
 import { resolveBirth } from './player-birth.js';
 import { mapPlayerSlugConflict, PlayerCreationService } from './player-creation.service.js';
 import { auditFields, countEntriesByPlayer, diffFields, PLAYER_LOOKUP_SELECT, toPlayerDetail, toPlayerListItem } from './player-views.js';
@@ -59,26 +60,37 @@ export class PlayersService {
     return { ...page, data: page.data.map((player) => toPlayerListItem(player, counts.get(player.id) ?? 0, role)) };
   }
 
-  async get(id: string, role: UserRoleName, db: Pick<Prisma.TransactionClient, 'player' | 'entry'> = this.prisma) {
+  async get(id: string, role: UserRoleName, db: Pick<Prisma.TransactionClient, 'player' | 'entry' | 'playerUnitHistory'> = this.prisma) {
     const player = await db.player.findUnique({
       where: { id },
       include: { mergedInto: { select: { id: true, code: true, fullName: true } }, _count: { select: { pairsAsA: true, pairsAsB: true } } },
     });
     if (!player) throw notFound();
     const counts = await countEntriesByPlayer(db, [id]);
+    const unit = (await loadCurrentUnits(db, [id])).get(id) ?? null;
     return toPlayerDetail(
       player,
-      { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto },
+      { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto, unit },
       role,
     );
   }
 
   async lookup(query: LookupQuery) {
+    return { data: await this.withCurrentUnit(await this.lookupRows(query)) };
+  }
+
+  /** Add-entry forms prefill the unit from here. */
+  private async withCurrentUnit<T extends { id: string }>(rows: T[]) {
+    const units = await loadCurrentUnits(this.prisma, rows.map((row) => row.id));
+    return rows.map((row) => ({ ...row, unit: units.get(row.id) ?? null }));
+  }
+
+  private async lookupRows(query: LookupQuery) {
     const base: PlayerWhere = { isActive: true, mergedIntoId: null, ...(query.gender && { gender: query.gender }) };
     const select = PLAYER_LOOKUP_SELECT;
     const q = query.q?.trim();
     if (!q) {
-      return { data: await this.prisma.player.findMany({ where: base, select, orderBy: [{ normalizedName: 'asc' }, { id: 'asc' }], take: query.limit }) };
+      return await this.prisma.player.findMany({ where: base, select, orderBy: [{ normalizedName: 'asc' }, { id: 'asc' }], take: query.limit });
     }
     const exact = await this.prisma.player.findMany({ where: { ...base, code: { equals: q, mode: 'insensitive' } }, select, take: query.limit });
     const rest = await this.prisma.player.findMany({
@@ -87,7 +99,7 @@ export class PlayersService {
       orderBy: [{ normalizedName: 'asc' }, { id: 'asc' }],
       take: query.limit - exact.length,
     });
-    return { data: [...exact, ...rest] };
+    return [...exact, ...rest];
   }
 
   async create(body: CreatePlayerBody, role: UserRoleName) {

@@ -187,6 +187,8 @@ export const CACHE_TAGS = {
   'player.create': playerCreateTags,
   'player.update': playerTags,
   'player.merge': playerTags,
+  // Unit rename: the profile hero and unit history of players with a stint in the unit.
+  'unit.write': (c: { playerSlugs: string[] }) => c.playerSlugs.map(t.player),
   'settings.update': () => [t.settings()],
   'ranking.publish': (c: RankingTagContext) => [t.rankings(), t.ranking(c.listCode), t.players(), ...c.playerSlugs.map(t.player)],
   'content.write': () => [t.articles(), t.videos(), t.pages(), t.sponsors(), t.home(), t.settings()],

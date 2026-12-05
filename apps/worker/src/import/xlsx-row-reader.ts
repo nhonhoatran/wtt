@@ -1,4 +1,4 @@
-import { ENTRY_IMPORT_COLUMNS, normalizePersonName, type EntryImportRawRow } from '@kamito/shared';
+import { ENTRY_IMPORT_COLUMNS, normalizePersonName, type EntryImportColumn, type EntryImportRawRow } from '@kamito/shared';
 import ExcelJS from 'exceljs';
 import { unzipSync, zipSync } from 'fflate';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -26,9 +26,13 @@ export function cellText(value: ExcelJS.CellValue): string {
 
 const headerKey = (text: string) => normalizePersonName(text);
 
+const COLUMNS: readonly EntryImportColumn[] = ENTRY_IMPORT_COLUMNS;
+
 function assertHeader(header: ExcelJS.Row | undefined): void {
-  ENTRY_IMPORT_COLUMNS.forEach((column, i) => {
+  COLUMNS.forEach((column, i) => {
     const actual = header ? cellText(header.getCell(i + 1).value) : '';
+    // Files written before an optional column existed leave its header cell empty; a different text still fails.
+    if (column.optional && header && !actual) return;
     if (headerKey(actual) !== headerKey(column.header)) {
       throw new ImportFailure(`Cột ${i + 1} phải có tiêu đề "${column.header}", file đang có "${actual || '(trống)'}"`);
     }
