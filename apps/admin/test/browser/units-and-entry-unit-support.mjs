@@ -4,7 +4,8 @@ import { useHarness } from './request-foundation-support.mjs';
 export { expect } from './request-foundation-support.mjs';
 export const harness = useHarness();
 
-export const AMBIGUOUS = 'Cặp VĐV thuộc hai đơn vị khác nhau (ENTRY_UNIT_AMBIGUOUS): hãy chọn đơn vị đăng ký cho cặp này';
+export const AMBIGUOUS = 'ENTRY_UNIT_AMBIGUOUS';
+export const AMBIGUOUS_TEXT = 'Cặp VĐV thuộc hai đơn vị khác nhau: hãy chọn đơn vị đăng ký cho cặp này';
 export const HN = { id: 'u1', code: 'HANOI', name: 'Hà Nội', nameEn: null, kind: 'PROVINCE', isActive: true };
 export const HCM = { id: 'u2', code: 'HCM', name: 'TP Hồ Chí Minh', nameEn: null, kind: 'PROVINCE', isActive: true };
 const player = { id: 'p1', code: 'KMT001', fullName: 'Nguyễn Văn An', gender: 'MALE', birthYear: 1990, club: 'CLB A', mergedIntoId: null, mergedInto: null, pairCount: 0, isActive: true, unit: HN };

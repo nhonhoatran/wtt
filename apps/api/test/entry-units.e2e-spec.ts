@@ -192,12 +192,15 @@ describe('entry unit (real Postgres)', () => {
 
   it('fill-units sets only empty units where the default is clear and lists ambiguous pairs', async () => {
     const [a, b] = [await unit('F1'), await unit('F2')];
-    const [p1, p2, p3, p4, p5] = [await man('f1'), await man('f2'), await man('f3'), await man('f4'), await man('f5')];
+    const [p1, p2, p3, p4, p5, p6] = [await man('f1'), await man('f2'), await man('f3'), await man('f4'), await man('f5'), await man('f6')];
     // Entries are made before the stints, so every unit is empty.
     const single = (await enter('MS', { playerIds: [p1.id] }).expect(201)).body.data.id as string;
     const kept = (await enter('MS', { playerIds: [p2.id], unitId: b.id }).expect(201)).body.data.id as string;
     const bare = (await enter('MS', { playerIds: [p5.id] }).expect(201)).body.data.id as string;
     const mixed = (await enter('MD', { playerIds: [p3.id, p4.id] }).expect(201)).body.data.id as string;
+    const gone = (await enter('MS', { playerIds: [p6.id] }).expect(201)).body.data.id as string;
+    await kit.admin.write('patch', `${API}/entries/${gone}`, admin, { status: 'WITHDRAWN' }).expect(200);
+    await addStint(kit.admin, admin, p6.id, a.id, '2026-01-01');
     await addStint(kit.admin, admin, p1.id, a.id, '2026-01-01');
     await addStint(kit.admin, admin, p2.id, a.id, '2026-01-01');
     await addStint(kit.admin, admin, p3.id, a.id, '2026-01-01');
@@ -209,6 +212,10 @@ describe('entry unit (real Postgres)', () => {
     expect(await entryUnit(single)).toBe(a.id);
     expect(await entryUnit(kept)).toBe(b.id);
     expect(await entryUnit(bare)).toBeNull();
+    expect(await entryUnit(gone)).toBeNull();
+    const trail = await prisma().auditLog.findMany({ where: { entityId: single, action: 'entry.update' } });
+    expect(trail.some((row) => (row.after as { unitId?: string; bulk?: string }).unitId === a.id && (row.after as { bulk?: string }).bulk === 'fillUnits')).toBe(true);
+    expect(await prisma().auditLog.count({ where: { entityId: gone, action: 'entry.update', after: { path: ['bulk'], equals: 'fillUnits' } } })).toBe(0);
 
     const doubles = await kit.admin.write('post', `${API}/sub-events/${fx.subEvents.MD}/entries/fill-units`, admin).expect(200);
     expect(doubles.body.data.ambiguous).toContain(mixed);

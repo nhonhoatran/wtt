@@ -1,7 +1,7 @@
 // Units catalog create, "Chuyển đơn vị" on a player and the entry "Đơn vị" controls: real admin code, mocked HTTP only.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AMBIGUOUS, ENTRIES, expect, open, option } from './units-and-entry-unit-support.mjs';
+import { AMBIGUOUS_TEXT, ENTRIES, expect, open, option } from './units-and-entry-unit-support.mjs';
 
 const WIDTHS = [1440, 390];
 
@@ -92,7 +92,7 @@ for (const width of WIDTHS) {
       await expect.poll(() => state.writes.length).toBe(1);
       assert.equal(state.writes[0].endpoint, '/admin/sub-events/s1/entries');
       assert.equal('unitId' in state.writes[0].body, false);
-      await expect(page.getByText(AMBIGUOUS)).toBeVisible();
+      await expect(page.getByText(AMBIGUOUS_TEXT)).toBeVisible();
       await page.getByRole('button', { name: 'Điền đơn vị từ hồ sơ VĐV' }).click();
       await expect(page.getByText('Đã điền 1 đơn vị; 1 cặp khác đơn vị, cần chọn tay')).toBeVisible();
       assert.equal(state.writes[1].endpoint, '/admin/sub-events/s1/entries/fill-units');

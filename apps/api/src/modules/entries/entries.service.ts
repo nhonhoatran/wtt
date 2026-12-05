@@ -127,7 +127,13 @@ export class EntriesService {
   async fillUnits(subEventId: string) {
     return this.committed.run(async (tx) => {
       if (!(await tx.subEvent.findUnique({ where: { id: subEventId }, select: { id: true } }))) throw subEventNotFound();
-      const result = await fillEntryUnits(tx, subEventId);
+      const { changes, ...result } = await fillEntryUnits(tx, subEventId);
+      for (const change of changes) {
+        await this.audit.record(
+          { action: 'entry.update', entity: 'Entry', entityId: change.entryId, before: { unitId: null }, after: { unitId: change.unitId, bulk: 'fillUnits' } },
+          tx,
+        );
+      }
       await this.audit.record(
         { action: 'entry.fillUnits', entity: 'SubEvent', entityId: subEventId, after: { filled: result.filled, ambiguous: result.ambiguous.length } },
         tx,
