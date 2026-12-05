@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
 import { ENTRY_STAGE_LABELS, ENTRY_STATUS_LABELS, isTeam, QUOTA_LABELS, teamRosterLine, type EntryRecord, type EntrySubEvent } from './entry-labels';
 import { EntrySeedCell } from './entry-seed-cell';
+import { EntryUnitCell, entryUnitText } from './entry-unit-cell';
 import { ENTRY_NAME_TITLES } from './sub-event-labels';
 
 interface EntryColumnsOptions {
@@ -15,6 +16,8 @@ interface EntryColumnsOptions {
   registerSeedInput: (entryId: string, element: HTMLInputElement | null) => void;
   moveSeedFocus: (entry: EntryRecord, backwards: boolean) => boolean;
   setStatus: (entry: EntryRecord, status: EntryRecord['status']) => Promise<void>;
+  /** Refreshes the table after an entry unit is saved. */
+  onUnitSaved: () => unknown;
   /** Opens the roster dialog of a team entry. */
   onRoster: (entry: EntryRecord) => void;
   onError: (error: unknown) => void;
@@ -43,7 +46,7 @@ const teamCell = (entry: EntryRecord) => (
   </Flex>
 );
 
-export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, moveSeedFocus, setStatus, onRoster, onError }: EntryColumnsOptions): ColumnsType<EntryRecord> {
+export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, moveSeedFocus, setStatus, onUnitSaved, onRoster, onError }: EntryColumnsOptions): ColumnsType<EntryRecord> {
   const team = isTeam(subEvent);
   const columns: ColumnsType<EntryRecord> = [
     {
@@ -80,6 +83,11 @@ export function entryColumns({ subEvent, canUpdate, sorters, registerSeedInput, 
             ))}
           </Flex>
         ),
+    },
+    {
+      key: 'unit',
+      title: 'Đơn vị',
+      render: (_, entry) => (canUpdate && entry.status === 'CONFIRMED' ? <EntryUnitCell entry={entry} onSaved={onUnitSaved} /> : entryUnitText(entry)),
     },
   ];
   // Team sub-events take no ranking points.

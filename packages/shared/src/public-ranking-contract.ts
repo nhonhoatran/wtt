@@ -83,6 +83,19 @@ export interface PublicPlayerEvent extends PublicNamed {
   endDate: string;
 }
 
+/** Unit of a public profile; no internal id, no admin notes. */
+export interface PublicUnit {
+  code: string;
+  name: string;
+  nameEn: string | null;
+}
+
+export interface PublicPlayerUnitStint {
+  unit: PublicUnit;
+  fromDate: string;
+  toDate: string | null;
+}
+
 export interface PublicPlayerProfile extends PublicPlayerListItem {
   noindex: boolean;
   countryCode: string;
@@ -93,6 +106,10 @@ export interface PublicPlayerProfile extends PublicPlayerListItem {
   events: PublicPlayerEvent[];
   /** Wins and losses over the same match set as the player's results list. */
   record: { wins: number; losses: number };
+  /** Current unit (open stint); null when the player has none. */
+  unit: PublicUnit | null;
+  /** Newest first. */
+  unitHistory: PublicPlayerUnitStint[];
 }
 
 export interface PublicPlayerRedirect {

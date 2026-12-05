@@ -1,6 +1,7 @@
 import {
   AppstoreOutlined,
   AuditOutlined,
+  BankOutlined,
   BarChartOutlined,
   CalendarOutlined,
   ContactsOutlined,
@@ -121,6 +122,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
     items: [
       { key: 'ranking-lists', label: 'Danh mục BXH', path: '/ranking-lists', resource: 'rankings', icon: BarChartOutlined },
       { key: 'tiers', label: 'Nhóm giải', path: '/tiers', resource: 'tournaments', icon: TagsOutlined },
+      { key: 'units', label: 'Đơn vị (Đoàn/CLB)', path: '/units', resource: 'tournaments', icon: BankOutlined },
       { key: 'disciplines', label: 'Nội dung chuẩn', path: '/disciplines', resource: 'tournaments', icon: AppstoreOutlined },
       { key: 'categories', label: 'Nhóm tuổi / trình độ', path: '/categories', resource: 'tournaments', icon: UnorderedListOutlined },
       { key: 'match-formats', label: 'Thể thức trận', path: '/match-formats', resource: 'tournaments', icon: ProfileOutlined },

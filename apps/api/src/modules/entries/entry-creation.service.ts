@@ -11,6 +11,7 @@ import { loadEntryTagContext } from '../revalidation/public-tag-context.js';
 import { RevalidationEnqueueService } from '../revalidation/revalidation-enqueue.service.js';
 import type { CreateEntryBody } from './entry-dtos.js';
 import { EntryEligibilityService, type EntryIssue } from './entry-eligibility.service.js';
+import { resolveCreateUnit } from './entry-unit-fill.js';
 import { ENTRY_INCLUDE, entryAuditFields, toEntryView } from './entry-view.js';
 
 type Tx = Prisma.TransactionClient;
@@ -20,6 +21,8 @@ export interface EntryCreationResult {
   rankingDirty: string[];
   playerIds: string[];
   subEventId: string;
+  /** Admin-visible notes known inside the transaction (an ambiguous pair unit). */
+  warnings: string[];
 }
 
 export const issueSummary = (issues: EntryIssue[]) => issues.map(({ code, message, playerId }) => ({ code, message, playerId }));
@@ -54,12 +57,14 @@ export class EntryCreationService {
     if (existing?.status === 'CONFIRMED') {
       throw new ConflictException({ code: 'ALREADY_ENTERED', message: `${competitor.displayName} đã có đăng ký trong nội dung này` });
     }
+    const { unitId, warnings } = await resolveCreateUnit(tx, body.unitId, body.playerIds);
     const data = {
       status: 'CONFIRMED' as const,
       stage,
       quotaType: body.quotaType ?? 'DIRECT',
       seed: body.seed ?? null,
       notes: body.notes ?? null,
+      unitId,
       eligibilityOverrideReason: override?.reason ?? null,
     };
     const row = existing
@@ -79,7 +84,7 @@ export class EntryCreationService {
     if (override) {
       await this.audit.record({ action: 'entry.override', entity: 'Entry', entityId: row.id, reason: override.reason, after: { issues: issueSummary(override.issues) } }, tx);
     }
-    return { view: toEntryView(row), rankingDirty, playerIds: body.playerIds, subEventId };
+    return { view: toEntryView(row), rankingDirty, playerIds: body.playerIds, subEventId, warnings };
   }
 
   /** Public tags of a created entry; read after commit. */
@@ -89,7 +94,7 @@ export class EntryCreationService {
 
   /** For callers that run their own transaction (registration approval): ranking recompute + public refresh; returns admin-visible warnings. */
   async afterCommit(result: EntryCreationResult): Promise<string[]> {
-    const warnings = await this.ranking.enqueueRecompute(result.rankingDirty);
+    const warnings = [...result.warnings, ...(await this.ranking.enqueueRecompute(result.rankingDirty))];
     warnings.push(...(await this.revalidation.enqueue(() => this.tags(result))));
     return warnings;
   }

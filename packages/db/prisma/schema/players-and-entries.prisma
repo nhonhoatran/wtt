@@ -60,6 +60,7 @@ model Player {
   captainOfTeams      Team[]                @relation("TeamCaptain")
   teamMemberships     TeamMember[]
   tieLineupSlots      TeamTieLineup[]
+  unitHistory         PlayerUnitHistory[]
 
   @@index([normalizedName])
   @@index([normalizedPublicName])
@@ -137,6 +138,9 @@ model Entry {
   pointsAtEntry             Int?
   eligibilityOverrideReason String?
   notes                     String?
+  // Unit registered for this sub-event (D2); snapshot, BTC-editable. Null = none.
+  unitId                    String?
+  unit                      Unit?                 @relation(fields: [unitId], references: [id], onDelete: Restrict)
   createdAt                 DateTime              @default(now())
   updatedAt                 DateTime              @updatedAt
   bracketPositions          BracketPosition[]
@@ -151,6 +155,7 @@ model Entry {
   @@unique([subEventId, stage, seed])
   @@index([subEventId, status])
   @@index([competitorId])
+  @@index([unitId])
 }
 
 // Match-day presence: one row per (event, player); undo deletes the row. Not shown publicly.

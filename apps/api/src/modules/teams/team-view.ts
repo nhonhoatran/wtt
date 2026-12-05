@@ -1,4 +1,5 @@
 import type { Prisma } from '@kamito/db';
+import { UNIT_BRIEF_SELECT, toUnitBrief } from '../units/unit-brief.js';
 import type { TeamMemberView, TeamView } from '@kamito/shared';
 
 /** Line-up rows of ties that have a started rubber; `hasPlayed` keeps those of the member's own team entry. */
@@ -14,6 +15,7 @@ export const TEAM_SELECT = {
   name: true,
   nameEn: true,
   club: true,
+  unit: { select: UNIT_BRIEF_SELECT },
   captainPlayerId: true,
   members: {
     orderBy: [{ createdAt: 'asc' }, { playerId: 'asc' }],
@@ -41,5 +43,5 @@ export function toTeamView(team: TeamRow, entryId: string): TeamView {
     isCaptain: player.id === team.captainPlayerId,
     hasPlayed: player.tieLineupSlots.some(({ match }) => match.side1EntryId === entryId || match.side2EntryId === entryId),
   }));
-  return { id: team.id, slug: team.slug, name: team.name, nameEn: team.nameEn, club: team.club, captainPlayerId: team.captainPlayerId, members };
+  return { id: team.id, slug: team.slug, name: team.name, nameEn: team.nameEn, club: team.club, unit: toUnitBrief(team.unit), captainPlayerId: team.captainPlayerId, members };
 }

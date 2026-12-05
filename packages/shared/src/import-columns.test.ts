@@ -20,3 +20,12 @@ describe('quota labels', () => {
     expect(parseQuota('Vòng loại')).toBe('QUALIFIER');
   });
 });
+
+describe('optional trailing column', () => {
+  it('unit code is the last column and the only optional one', () => {
+    const columns: readonly { key: string; optional?: boolean }[] = ENTRY_IMPORT_COLUMNS;
+    expect(columns.at(-1)).toMatchObject({ key: 'unitCode', header: 'Mã đơn vị', optional: true });
+    expect(columns.filter((column) => column.optional)).toHaveLength(1);
+    expect(columns).toHaveLength(16);
+  });
+});

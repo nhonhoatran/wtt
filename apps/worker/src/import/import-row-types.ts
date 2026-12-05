@@ -23,6 +23,9 @@ export interface RowData {
   quotaTypeGiven?: boolean;
   seed: number | null;
   notes: string | null;
+  /** Registering unit from the optional "Mã đơn vị" column; absent in previews staged before units existed. */
+  unitCode?: string | null;
+  unitId?: string | null;
   players: RowPlayer[];
   /** Every message is an eligibility rule an ADMIN may override at commit. */
   overridable?: boolean;

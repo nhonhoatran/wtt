@@ -1,4 +1,5 @@
 import { allocatePlayerIdentity, findOrCreateCompetitor, type Prisma } from '@kamito/db';
+import { defaultEntryUnit } from '@kamito/shared';
 import type { BatchState, CommitSettings, CreatedEntities, RowOutcome } from './commit-types.js';
 import type { RowData, RowPlayer } from './import-row-types.js';
 import type { KnownPlayer } from './player-matcher.js';
@@ -14,10 +15,11 @@ export interface ExistingEntry {
   quotaType: RowData['quotaType'];
   seed: number | null;
   notes: string | null;
+  unitId: string | null;
   eligibilityOverrideReason: string | null;
 }
 
-type EntryFields = Pick<ExistingEntry, 'stage' | 'quotaType' | 'seed' | 'notes' | 'eligibilityOverrideReason' | 'status'>;
+type EntryFields = Pick<ExistingEntry, 'stage' | 'quotaType' | 'seed' | 'notes' | 'unitId' | 'eligibilityOverrideReason' | 'status'>;
 
 async function createMissingPlayers(tx: Tx, resolved: Resolved[], settings: CommitSettings, state: BatchState) {
   const created: string[] = [];
@@ -47,6 +49,14 @@ async function createMissingPlayers(tx: Tx, resolved: Resolved[], settings: Comm
   return { playerIds, createdPlayerIds: created, newPlayerKeys };
 }
 
+/** The unit column wins; a blank cell takes the players' current unit (a pair from two units gets none). */
+async function unitForNewEntry(tx: Tx, data: RowData, playerIds: string[]): Promise<string | null> {
+  if (data.unitId) return data.unitId;
+  const stints = await tx.playerUnitHistory.findMany({ where: { playerId: { in: playerIds }, toDate: null }, select: { playerId: true, unitId: true } });
+  const byPlayer = new Map(stints.map((stint) => [stint.playerId, stint.unitId]));
+  return defaultEntryUnit({ kind: 'players', playerUnitIds: playerIds.map((id) => byPlayer.get(id) ?? null) }).unitId;
+}
+
 /** Fields a file may change on an existing entry: blank cells keep the stored value. */
 function updatePatch(existing: ExistingEntry, data: RowData, overrideReason: string | null): Partial<EntryFields> {
   const wanted: Partial<EntryFields> = {
@@ -54,6 +64,7 @@ function updatePatch(existing: ExistingEntry, data: RowData, overrideReason: str
     quotaType: data.quotaTypeGiven ? data.quotaType : undefined,
     seed: data.seed ?? undefined,
     notes: data.notes ?? undefined,
+    unitId: data.unitId ?? undefined,
     status: 'CONFIRMED',
     eligibilityOverrideReason: overrideReason ?? undefined,
   };
@@ -96,7 +107,8 @@ export async function writeEntry(
     }
   } else {
     const competitor = await findOrCreateCompetitor(tx, playerIds);
-    const fields = { stage: data.stage, quotaType: data.quotaType, seed: data.seed, notes: data.notes, status: 'CONFIRMED' as const, eligibilityOverrideReason: overrideReason };
+    const unitId = await unitForNewEntry(tx, data, playerIds);
+    const fields = { stage: data.stage, quotaType: data.quotaType, seed: data.seed, notes: data.notes, unitId, status: 'CONFIRMED' as const, eligibilityOverrideReason: overrideReason };
     const created = await tx.entry.create({ data: { subEventId, competitorId: competitor.id, ...fields }, select: { id: true } });
     entryId = created.id;
     state.audits.push(auditRow(settings, 'entry.create', entryId, null, { subEventId, competitorId: competitor.id, ...fields }));

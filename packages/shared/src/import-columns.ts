@@ -1,3 +1,11 @@
+export interface EntryImportColumn {
+  key: string;
+  header: string;
+  width: number;
+  /** An optional column may be missing from the header row of an uploaded file (it is then read as empty). */
+  optional?: boolean;
+}
+
 /** Column order of the ENTRIES sheet; the template, the validator and the export all use it. */
 export const ENTRY_IMPORT_COLUMNS = [
   { key: 'subEventCode', header: 'Mã nội dung', width: 14 },
@@ -15,7 +23,9 @@ export const ENTRY_IMPORT_COLUMNS = [
   { key: 'quotaType', header: 'Suất (Thường/Đặc cách/Từ vòng loại)', width: 22 },
   { key: 'seed', header: 'Hạt giống', width: 10 },
   { key: 'notes', header: 'Ghi chú', width: 30 },
-] as const;
+  // Trailing and optional: files written before units existed (15 columns) stay valid.
+  { key: 'unitCode', header: 'Mã đơn vị', width: 12, optional: true },
+] as const satisfies readonly EntryImportColumn[];
 
 export type EntryImportColumnKey = (typeof ENTRY_IMPORT_COLUMNS)[number]['key'];
 export type EntryImportRawRow = Partial<Record<EntryImportColumnKey, string>>;

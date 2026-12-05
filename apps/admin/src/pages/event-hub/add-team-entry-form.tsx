@@ -2,6 +2,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Input } from 'antd';
 import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { UnitSelect } from '../../components/unit-select';
 import { AddEntryFeedbackText } from './add-entry-feedback';
 import { showWarnings, TEAM_CLUB_INPUT_WIDTH, TEAM_NAME_INPUT_WIDTH, TEAM_TEXT_MAX, type EntryRecord, type EntrySubEvent, type EntryWriteResult } from './entry-labels';
 import type { AddEntryFeedback } from './use-add-entry';
@@ -18,6 +19,7 @@ export function AddTeamEntryForm({ subEvent, onAdded }: AddTeamEntryFormProps) {
   const { message } = App.useApp();
   const [name, setName] = useState('');
   const [club, setClub] = useState('');
+  const [unitId, setUnitId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<AddEntryFeedback | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -28,11 +30,12 @@ export function AddTeamEntryForm({ subEvent, onAdded }: AddTeamEntryFormProps) {
     try {
       const res = await apiFetch<EntryWriteResult<EntryRecord>>(`/admin/sub-events/${subEvent.id}/team-entries`, {
         method: 'POST',
-        body: { name: teamName, club: club.trim() || null },
+        body: { name: teamName, club: club.trim() || null, ...(unitId && { unitId }) },
       });
       setFeedback(null);
       setName('');
       setClub('');
+      setUnitId(null);
       message.success(`Đã thêm ${res.data.competitor.displayName}`);
       showWarnings(message, res.warnings);
       await onAdded(res.data);
@@ -69,6 +72,7 @@ export function AddTeamEntryForm({ subEvent, onAdded }: AddTeamEntryFormProps) {
           onPressEnter={() => void submit()}
           style={{ width: TEAM_CLUB_INPUT_WIDTH }}
         />
+        <UnitSelect value={unitId} onChange={setUnitId} placeholder="Đơn vị (không bắt buộc)" aria-label="Đơn vị" style={{ width: TEAM_CLUB_INPUT_WIDTH }} />
         <Button type="primary" icon={<PlusOutlined />} disabled={!name.trim()} loading={saving} onClick={() => void submit()}>
           Thêm đội
         </Button>

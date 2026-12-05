@@ -10,38 +10,6 @@ enum DrawStatus {
   PUBLISHED
 }
 
-model Draw {
-  id              String            @id @default(uuid())
-  subEventId      String
-  subEvent        SubEvent          @relation(fields: [subEventId], references: [id], onDelete: Cascade)
-  kind            DrawKind
-  status          DrawStatus        @default(DRAFT)
-  size            Int?
-  seedCount       Int               @default(0)
-  qualifierCount  Int?
-  groupCount      Int?
-  // 1..4; set on a GROUP draw and on the MAIN draw built from its groups.
-  advancePerGroup Int?
-  // GROUP draws: entries of place advancePerGroup+1 that also advance, best across groups first; null = none (never 0).
-  bestPlacedCount Int?
-  matchFormatId   String?
-  matchFormat     MatchFormat?      @relation(fields: [matchFormatId], references: [id], onDelete: SetNull)
-  // Seed of the RNG used to generate the draw; makes a draw reproducible for disputes.
-  randomSeed      String
-  publishedAt     DateTime?
-  startDate       DateTime?         @db.Date
-  version         Int               @default(0)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  positions       BracketPosition[]
-  rounds          Round[]
-  groups          Group[]
-  matches         Match[]
-
-  @@unique([subEventId, kind])
-  @@index([matchFormatId])
-}
-
 enum PositionSource {
   ENTRY
   BYE

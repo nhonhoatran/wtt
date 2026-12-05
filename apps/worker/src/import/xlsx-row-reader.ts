@@ -1,4 +1,4 @@
-import { ENTRY_IMPORT_COLUMNS, normalizePersonName, type EntryImportRawRow } from '@kamito/shared';
+import { ENTRY_IMPORT_COLUMNS, normalizePersonName, type EntryImportColumn, type EntryImportRawRow } from '@kamito/shared';
 import ExcelJS from 'exceljs';
 import { unzipSync, zipSync } from 'fflate';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -26,13 +26,27 @@ export function cellText(value: ExcelJS.CellValue): string {
 
 const headerKey = (text: string) => normalizePersonName(text);
 
-function assertHeader(header: ExcelJS.Row | undefined): void {
-  ENTRY_IMPORT_COLUMNS.forEach((column, i) => {
+const COLUMNS: readonly EntryImportColumn[] = ENTRY_IMPORT_COLUMNS;
+
+/** Header text of the status column an entries export carries after the template columns. */
+const EXPORT_STATUS_HEADER = 'Trạng thái';
+
+/** Checks the header row; returns the indexes of optional columns the file does not have (their cells are then read as empty). */
+function assertHeader(header: ExcelJS.Row | undefined): Set<number> {
+  const absent = new Set<number>();
+  COLUMNS.forEach((column, i) => {
     const actual = header ? cellText(header.getCell(i + 1).value) : '';
+    // Files written before an optional column existed leave its header cell empty, and an older entries export has the
+    // status column there; both mean the column is absent. Any other text still fails.
+    if (column.optional && header && (!actual || headerKey(actual) === headerKey(EXPORT_STATUS_HEADER))) {
+      absent.add(i);
+      return;
+    }
     if (headerKey(actual) !== headerKey(column.header)) {
       throw new ImportFailure(`Cột ${i + 1} phải có tiêu đề "${column.header}", file đang có "${actual || '(trống)'}"`);
     }
   });
+  return absent;
 }
 
 const SHEET_ENTRY = /^xl\/worksheets\/sheet\d+\.xml$/;
@@ -78,16 +92,17 @@ async function collectRows(file: string, maxRows: number): Promise<SheetRow[]> {
     }
     first = false;
     let headerChecked = false;
+    let absent = new Set<number>();
     for await (const row of sheet) {
       if (!headerChecked) {
         headerChecked = true;
-        assertHeader(row.number === 1 ? row : undefined);
+        absent = assertHeader(row.number === 1 ? row : undefined);
         if (row.number === 1) continue;
       }
       const cells: EntryImportRawRow = {};
       let filled = false;
       ENTRY_IMPORT_COLUMNS.forEach((column, i) => {
-        const text = cellText(row.getCell(i + 1).value);
+        const text = absent.has(i) ? '' : cellText(row.getCell(i + 1).value);
         if (text) filled = true;
         cells[column.key] = text;
       });

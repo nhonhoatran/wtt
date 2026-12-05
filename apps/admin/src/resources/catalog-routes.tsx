@@ -13,6 +13,8 @@ import { MatchFormatCreate, MatchFormatEdit } from './match-formats/match-format
 import { MatchFormatList } from './match-formats/match-format-list';
 import { TierCreate, TierEdit } from './tiers/tier-form';
 import { TierList } from './tiers/tier-list';
+import { UnitCreate, UnitEdit } from './units/unit-form';
+import { UnitList } from './units/unit-list';
 import { VenueCreate, VenueEdit } from './venues/venue-form';
 import { VenueList } from './venues/venue-list';
 
@@ -31,6 +33,7 @@ const CATALOGS: CatalogPages[] = [
   { name: 'categories', label: 'Nhóm tuổi / trình độ', List: CategoryList, Create: CategoryCreate, Edit: CategoryEdit },
   { name: 'match-formats', label: 'Thể thức trận', List: MatchFormatList, Create: MatchFormatCreate, Edit: MatchFormatEdit },
   { name: 'group-scoring-rules', label: 'Luật vòng bảng', List: GroupScoringRuleList, Create: GroupScoringRuleCreate, Edit: GroupScoringRuleEdit },
+  { name: 'units', label: 'Đơn vị (Đoàn/CLB)', List: UnitList, Create: UnitCreate, Edit: UnitEdit },
   { name: 'venues', label: 'Địa điểm & bàn', List: VenueList, Create: VenueCreate, Edit: VenueEdit },
 ];
 

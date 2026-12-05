@@ -95,6 +95,7 @@ export function EntryTable({ subEvent, canUpdate, onCountsChanged, onRoster, too
             registerSeedInput: (id, element) => (element ? seedInputs.current.set(id, element) : seedInputs.current.delete(id)),
             moveSeedFocus,
             setStatus,
+            onUnitSaved: reload,
             onRoster,
             onError: (error) => message.error(error instanceof ApiError ? error.message : 'Không thực hiện được'),
           })}

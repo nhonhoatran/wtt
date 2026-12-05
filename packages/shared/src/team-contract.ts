@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PlayerGender } from './entry-eligibility.js';
+import type { UnitBrief } from './unit-contract.js';
 import type { TeamTieFormatCode } from './team-tie-formats.js';
 import type { RubberState } from './team-tie-score.js';
 
@@ -22,6 +23,8 @@ export const createTeamEntryBody = z.object({
   name: z.string({ message: 'Nhập tên đội' }).trim().min(1, 'Nhập tên đội').max(TEAM_TEXT_MAX, `Tên đội tối đa ${TEAM_TEXT_MAX} ký tự`),
   nameEn: optionalText,
   club: optionalText,
+  /** Registering unit of the team (V2); null clears it. */
+  unitId: z.string().uuid('Đơn vị không hợp lệ').nullable().optional(),
 });
 export type CreateTeamEntryBody = z.infer<typeof createTeamEntryBody>;
 
@@ -76,6 +79,7 @@ export interface TeamView {
   name: string;
   nameEn: string | null;
   club: string | null;
+  unit: UnitBrief | null;
   captainPlayerId: string | null;
   members: TeamMemberView[];
 }

@@ -64,6 +64,7 @@ export class EntriesExportService {
           quotaType: true,
           seed: true,
           notes: true,
+          unit: { select: { code: true } },
           subEvent: { select: { code: true } },
           competitor: {
             select: {
@@ -82,7 +83,7 @@ export class EntriesExportService {
           ? ['', team.name, '', '', team.club ?? '', '', team.members.map((m) => m.player.fullName).join(', '), '', '', '']
           : [...playerCells(first), ...playerCells(second)];
         sheet
-          .addRow([entry.subEvent.code, ...sides, STAGE_EXPORT_LABELS[entry.stage], QUOTA_EXPORT_LABELS[entry.quotaType], entry.seed ?? '', entry.notes ?? '', STATUS_LABELS[entry.status]])
+          .addRow([entry.subEvent.code, ...sides, STAGE_EXPORT_LABELS[entry.stage], QUOTA_EXPORT_LABELS[entry.quotaType], entry.seed ?? '', entry.notes ?? '', entry.unit?.code ?? '', STATUS_LABELS[entry.status]])
           .commit();
       }
       if (entries.length < PAGE) break;
