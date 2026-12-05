@@ -384,7 +384,9 @@
       "byLot": "Equal on every figure, ranked by lot."
     },
     "team": "Team",
-    "rubbers": "Rubbers"
+    "rubbers": "Rubbers",
+    "lotMark": "By lot",
+    "lotNote": "Some places were decided by an automatic draw of lots."
   },
   "players": {
     "title": "Players",

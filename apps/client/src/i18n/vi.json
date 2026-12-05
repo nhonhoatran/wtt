@@ -384,7 +384,9 @@
       "byLot": "Bằng chỉ số, xếp bằng bốc thăm."
     },
     "team": "Đội",
-    "rubbers": "Trận con"
+    "rubbers": "Trận con",
+    "lotMark": "Bốc thăm",
+    "lotNote": "Có thứ hạng xếp bằng bốc thăm tự động."
   },
   "players": {
     "title": "Vận động viên",
