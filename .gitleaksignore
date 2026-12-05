@@ -1,0 +1,12 @@
+# Reviewed false positives (generic-api-key): e2e setting-key names, an internal health URL in docs, a test token sentinel.
+# Only these exact findings are ignored; any new finding still fails the scan.
+58bdf67da56eec2274f60f8d60de2fa0e3652515:apps/client/tests/e2e/support/registration-payment-bank.ts:generic-api-key:5
+58bdf67da56eec2274f60f8d60de2fa0e3652515:apps/client/tests/e2e/support/registration-payment-bank.ts:generic-api-key:6
+4fc11a86663b2a5763c706280a74c73445e43ebd:apps/client/tests/e2e/support/registration-payment-bank.ts:generic-api-key:5
+4fc11a86663b2a5763c706280a74c73445e43ebd:apps/client/tests/e2e/support/registration-payment-bank.ts:generic-api-key:6
+ba55221927fffe825be60e94db8b14a32eef01a8:apps/client/tests/e2e/support/registration-payment-world.ts:generic-api-key:9
+ba55221927fffe825be60e94db8b14a32eef01a8:apps/client/tests/e2e/support/registration-payment-world.ts:generic-api-key:10
+fa92311f96831b30d13c699034f32926ad7a0acb:plans/261130-0948-match-day-hardening-and-feature-program/reports/fullstack-developer-261130-p12-observability.md:generic-api-key:51
+8bd27d8756ac141048c11eee826c08c196efd9a9:docs/deployment-guide.md:generic-api-key:484
+b32ad16a7903c19a4c5dce024b4076aac4d0c77c:packages/shared/src/error-tracking.test.ts:generic-api-key:12
+405bb52638854124c3da79fd4e8431c48a04c7bc:packages/shared/src/error-tracking.test.ts:generic-api-key:12
