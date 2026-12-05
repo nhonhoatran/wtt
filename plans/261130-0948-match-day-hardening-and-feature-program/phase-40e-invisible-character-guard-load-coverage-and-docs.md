@@ -82,3 +82,7 @@ Revert the branch commit (CI step and script go together).
 
 ## Next steps
 - Phase 40 exit: full gate (lint, typecheck, build, all tests, admin browser, client Playwright prod, full-flow) on main with 40a–40e; then VTTF V4 may start.
+
+## Carried from 40b review (2026-12-05)
+- `prismaListQuery` (and its code-standards row) still runs page and count in an array `$transaction` at READ COMMITTED, so they can read different snapshots. Pass `isolationLevel: RepeatableRead` as 40b did, assert it in its unit test, and update the code-standards row. If that file is out of 40e's ownership, record it as a follow-up instead.
+- Lists moved into batch transactions now carry Prisma's 5 s transaction timeout (previously bounded only by the 15 s statement timeout). Document it in the docs step; change it only with evidence.
