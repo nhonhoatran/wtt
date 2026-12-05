@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { PublicEventDetail, PublicMatchCard } from '@kamito/shared';
 import { EventLiveMatches } from '../../src/components/events/event-live-matches';
+import { NowAndNextMatches } from '../../src/components/matches/now-and-next-matches';
 import { HomeTodayMatches } from '../../src/components/home/home-today-matches';
 import { getDictionary } from '../../src/i18n/get-dictionary';
 
@@ -38,4 +39,16 @@ describe('now-and-next sections keep their markup', () => {
       expect(html).toMatchSnapshot();
     });
   }
+
+  it('the shared component renders what each wrapper renders for the same copy and classes', () => {
+    const t = getDictionary('vi');
+    const link = (label: string) => ({ href: '/vi/events/giai-a/matches', label });
+    const base = { event, matches, locale: 'vi' as const, t };
+    const eventHtml = renderToStaticMarkup(createElement(NowAndNextMatches, { ...base, headingId: 'event-live-matches', title: t.event.overview.liveMatches, link: link(t.event.overview.allMatches) }));
+    expect(eventHtml).toBe(renderToStaticMarkup(createElement(EventLiveMatches, base)));
+    const homeHtml = renderToStaticMarkup(createElement(HomeTodayMatches, base));
+    expect(homeHtml).toContain('class="container"');
+    expect(homeHtml).toContain('_matchGrid_');
+    expect(eventHtml).not.toContain('_matchGrid_');
+  });
 });
