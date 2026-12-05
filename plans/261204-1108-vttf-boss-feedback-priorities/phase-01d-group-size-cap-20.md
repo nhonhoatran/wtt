@@ -3,7 +3,7 @@
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-01d-group-size-cap-20.md`
 Blocked by: phase 00 picks landed (W8 p37b edits `packages/competition-engine/src/types.ts` and `apps/api/src/modules/draws/draw-format-rules.ts`). Worktree `F:/wtt-wt/v1-p01d`, branch `v1/p01d`. Parallel with 01a, 01c, 01b (no shared files).
 
-> **Status (2026-12-04):** implemented + code-reviewed on branch `v1/p01d` (f601894, 55c5f72), review fixes applied. Not merged; pending integration gate. Review: [code-reviewer-261204-p01d-group-cap](reports/code-reviewer-261204-p01d-group-cap.md).
+> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01d` f601894, 55c5f72). Reviewed, review fixes applied. Awaiting owner review before merge into `main`. Review: [code-reviewer-261204-p01d-group-cap](reports/code-reviewer-261204-p01d-group-cap.md). Admin wizard check: [ui-verify-261204-v1-admin](reports/ui-verify-261204-v1-admin.md).
 
 ## Context Links
 - plan.md row 1d; gap analysis row A1 (PDF: groups 3..20; DTO has no max; setting max 16)
@@ -11,7 +11,7 @@ Blocked by: phase 00 picks landed (W8 p37b edits `packages/competition-engine/sr
 - Engine: `packages/competition-engine/src/group-allocation.ts` (`MIN_GROUP_SIZE = 3`, `MAX_GROUPS = 26`, `groupSizes`), `draw-preview.ts` (`resolveGroupCount`, GROUP branch)
 
 ## Overview
-Priority P0 · status pending · effort S (~2 h).
+Priority P0 · status done on `v1/integration`, awaiting owner merge · effort S (~2 h).
 Refuse any group draw whose largest group would exceed 20 entries, at every layer (admin input, API DTO + Vietnamese message, engine guard), and let the default-size setting go up to 20. `MAX_GROUPS` stays 26.
 
 ## Key Insights
@@ -74,10 +74,14 @@ pnpm --filter @kamito/api exec vitest run src/modules/draws/draw-format-rules.te
 - [x] DTO, format rule, setting max
 - [x] Admin input max + mirror test
 - [x] Docs
-- [ ] `ui-consistency:verifying` passed
+- [ ] `ui-consistency:verifying` passed (code-level check in `ui-verify-261204-v1-admin`, all findings fixed by `ed4b76a`; rendered check open)
 
 ## Success Criteria
-No path (wizard, API, engine) produces a group larger than 20; refusal text is Vietnamese in the wizard; setting accepts 20; all existing draw suites green; new tests fail on HEAD.
+- [x] No path (wizard, API, engine) produces a group larger than 20 (unit and e2e suites green on `ed4b76a`)
+- [ ] Refusal text is Vietnamese in the wizard (code-level only, not rendered)
+- [x] Setting accepts 20 (shared suite green)
+- [x] All existing draw suites green (full API run: only the 2 login-limit specs red)
+- [ ] New tests fail on HEAD (not recorded)
 
 ## Risk Assessment
 | Risk | L×I | Mitigation |

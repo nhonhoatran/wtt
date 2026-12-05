@@ -3,7 +3,7 @@
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-01c-public-accounts-master-switch.md`
 Blocked by: 01a merged (same contract/query/e2e helper files). Worktree `F:/wtt-wt/v1-p01c`, branch `v1/p01c`. Before: 01b.
 
-> **Status (2026-12-04):** implemented + code-reviewed on branch `v1/p01c` (b2e2b48, 63d82fb), review fixes applied. Not merged; pending integration gate. Review: [code-reviewer-261204-p01c-public-accounts-switch](reports/code-reviewer-261204-p01c-public-accounts-switch.md).
+> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01c` b2e2b48, 63d82fb). Reviewed, review fixes applied. Awaiting owner review before merge into `main`. Review: [code-reviewer-261204-p01c-public-accounts-switch](reports/code-reviewer-261204-p01c-public-accounts-switch.md).
 
 ## Context Links
 - plan.md row 1c; gap analysis row C1 (`public-auth-instance.ts:50 disableSignUp:false`)
@@ -11,7 +11,7 @@ Blocked by: 01a merged (same contract/query/e2e helper files). Worktree `F:/wtt-
 - Settings group `publicAccounts` already exists: `packages/shared/src/public-auth-settings.ts`
 
 ## Overview
-Priority P0 · status pending · effort S+ (~5 h).
+Priority P0 · status done on `v1/integration`, awaiting owner merge · effort S+ (~5 h).
 One global switch closes every visitor-account feature (sign-up, sign-in, email/password flows, claims, online registration, my matches). Staff-created players, admin inboxes and public pages stay as they are.
 
 ## Key Insights
@@ -79,11 +79,14 @@ pnpm --filter @kamito/client test && pnpm --filter @kamito/client test:e2e publi
 - [x] Setting, contracts, guard, wiring
 - [x] `/site` field + client helper, header, CTA, 7 pages, copy
 - [x] Tests (API) + docs
-- [ ] Playwright `public-accounts-switch.spec.ts` (pending integration gate)
-- [ ] `ui-consistency:verifying` passed
+- [x] Playwright `public-accounts-switch.spec.ts` (3/3 desktop passed; mobile skip declared in-spec)
+- [ ] `ui-consistency:verifying` passed (code-level check OK in `ui-verify-261204-v1-public`; rendered check open)
 
 ## Success Criteria
-Default: no visible or API change (all existing public-account suites green). Switch off at `/settings`: every listed route 403 with the code, sign-out works, pages show the notice, no account link anywhere; switch on: prior sessions work again.
+- [x] Default: no visible or API change (full API run green except 2 login-limit specs; `public-account.spec.ts` 5/5 desktop + mobile)
+- [x] Switch off: listed routes 403 with the code, sign-out works, notice shown, no account link (API `public-accounts-switch` spec in full API run; Playwright desktop)
+- [x] Switch on: prior sessions work again (API spec, dormant session case)
+- [ ] Rendered check of notice and header at 375 px and both locales (open, see `ui-verify-261204-v1-public`)
 
 ## Risk Assessment
 | Risk | L×I | Mitigation |

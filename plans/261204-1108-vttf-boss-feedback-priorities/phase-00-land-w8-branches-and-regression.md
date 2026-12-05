@@ -11,7 +11,7 @@ Executed by: lead (picks) + `tester` (gate). Fixes go to the owning W8 phase age
 - Worktrees: `F:/wtt-wt/{p35a,p35b,p36a,p36b,p36c,p37a,p37b,p39}` (one per `w8/*` branch)
 
 ## Overview
-Priority P0 · status pending · effort M (picks + per-branch checks ~2 h, gate ~5 h wall clock).
+Priority P0 · status **DONE** (2026-12-04; landed on local `main`, not pushed) · effort M (picks + per-branch checks ~2 h, gate ~5 h wall clock).
 Cherry-pick the eight reviewed W8 branches onto `main` in the decided order, check each step, then run one W8 regression gate on the landed tree. No push.
 
 ## Key Insights
@@ -75,17 +75,17 @@ None added here. W8 brings its own reviewed defaults: P39 private imports behind
 - [x] Preflight + BASE recorded
 - [x] Picks 1–8, each with cherry check, build/typecheck/lint, focused tests
 - [x] Gate items 1–7 (verdict and gaps in Result)
-- [ ] Report committed; no push (commit status not verified)
+- [x] Report committed (`7e0273c`). Not pushed: owner action
 
 ## Success Criteria
 Gate GREEN on the landed SHA, every item recorded like the W7 table:
-1. `pnpm turbo run lint typecheck --force` 18/18; `pnpm turbo run build --force` 9/9.
-2. Root `pnpm test` (turbo, all packages) + `node --test "scripts/**/*.test.mjs"`; counts ≥ W7 counts plus new W8 tests.
-3. `NODE_ENV=test pnpm test:admin-browser` all pass; admin full-flow desktop + mobile pass, fixtures cleaned.
-4. Client Playwright production mode (P14 overrides) 0 fail; declared skips only. Before the run, on the gate DB only, raise `auth.login.ipMaxAttempts` (W7 follow-up) and record the value.
-5. `prisma migrate status` on the gate DB: up to date, same migration count as W7 (32); no new folder in `packages/db/prisma/migrations`.
-6. Opt-in timing spec once: `API_TIMING=1 pnpm --filter @kamito/api exec vitest run test/draw-placement-timing.e2e-spec.ts`; record numbers (no threshold).
-7. Read-only drift script on the gate DB (`MIGRATE_CONFIRM_TARGET=<host:port/db> node scripts/check-group-standings-drift.mjs`): record exit code and drift count. Production run stays an owner action before deploy (Session 7).
+1. [x] `pnpm turbo run lint typecheck --force` 18/18; `pnpm turbo run build --force` 9/9 (run on 3ef3f2b; client-only change since).
+2. [x] Root `pnpm test` (turbo, all packages) + `node --test "scripts/**/*.test.mjs"`; counts ≥ W7 counts plus new W8 tests (run on 3ef3f2b; API 1414 pass, scripts 45 + 1 skip).
+3. [x] `NODE_ENV=test pnpm test:admin-browser` all pass (285/285 on 2646eaa); admin full-flow desktop + mobile pass, fixtures cleaned.
+4. [x] Client Playwright production mode, CSP enforce: 247 pass, 0 fail on 2646eaa. `auth.login.ipMaxAttempts` raised to 500 on gate DB and recorded.
+5. [x] `prisma migrate status` on the gate DB: 32 migrations, up to date; no new migration folder.
+6. [x] Opt-in timing spec: 2/2 pass; placement 483 ms median, assignBestPlaced 0.2 ms median (no threshold).
+7. [x] Read-only drift script run: exit 0, drift 0. **Gap:** gate DB has 0 groups, so the drift count is vacuous. Real count needs a populated DB or the production dry run (owner).
 Flakes: rerun once, report both runs (W7 rule); a red rerun is a failure.
 
 ## Risk Assessment

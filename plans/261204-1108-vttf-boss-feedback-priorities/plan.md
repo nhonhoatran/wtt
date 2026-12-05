@@ -1,6 +1,6 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0 xong 2646eaa; V1 đang tích hợp)
+status: in-progress (V0 xong trên main 2646eaa; V1 xong trên v1/integration ed4b76a, chờ owner duyệt merge)
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d (~8d tuần tự) · V3 ~7d (~5d) · V4 ~10d (~9d); V3 và V4 chạy được 2 luồng song song"
 created: 2026-12-04
@@ -24,11 +24,11 @@ blocks: []
 ## Phase
 | Ưu tiên | # | Phase | Cỡ | Công tắc chính (mặc định) | Phụ thuộc | Trạng thái |
 |---|---|---|---|---|---|---|
-| P0 | 00 | [Land W8 + regression](phase-00-land-w8-branches-and-regression.md) | M | — | — | xong (2646eaa) |
-| P0 | 01a | [Ẩn "Tóm tắt" / "Đường đến trận"](phase-01a-public-match-summary-and-path-switches.md) | S | `public.match.showSummary` (false), `showPath` (true) | 00 | đã làm + review trên v1/p01a (af69306, f1f7ac8), chờ gate tích hợp |
-| P0 | 01b | [Tên, logo, favicon VTTF](phase-01b-vttf-brand-name-logo-and-favicon.md) | S+ | `site.logoStyle` (WORDMARK), `site.logoMediaId` (null) | 01c | đã làm + review trên v1/p01b (13668bb, 139d9e0), chờ gate tích hợp |
-| P0 | 01c | [Công tắc tài khoản công khai](phase-01c-public-accounts-master-switch.md) | S+ | `publicAccounts.enabled` (true) | 01a | đã làm + review trên v1/p01c (b2e2b48, 63d82fb), chờ gate tích hợp |
-| P0 | 01d | [Trần 20 đội/bảng](phase-01d-group-size-cap-20.md) | S | — (kiểm tra dữ liệu) | 00 | đã làm + review trên v1/p01d (f601894, 55c5f72), chờ gate tích hợp |
+| P0 | 00 | [Land W8 + regression](phase-00-land-w8-branches-and-regression.md) | M | — | — | **xong** (main 2646eaa, gate W8 xanh, chưa push) |
+| P0 | 01a | [Ẩn "Tóm tắt" / "Đường đến trận"](phase-01a-public-match-summary-and-path-switches.md) | S | `public.match.showSummary` (false), `showPath` (true) | 00 | **xong** trên v1/integration ed4b76a (v1/p01a: af69306, f1f7ac8); chờ owner duyệt merge |
+| P0 | 01b | [Tên, logo, favicon VTTF](phase-01b-vttf-brand-name-logo-and-favicon.md) | S+ | `site.logoStyle` (WORDMARK), `site.logoMediaId` (null) | 01c | **xong** trên v1/integration ed4b76a (v1/p01b: 13668bb, 139d9e0); chờ owner duyệt merge |
+| P0 | 01c | [Công tắc tài khoản công khai](phase-01c-public-accounts-master-switch.md) | S+ | `publicAccounts.enabled` (true) | 01a | **xong** trên v1/integration ed4b76a (v1/p01c: b2e2b48, 63d82fb); chờ owner duyệt merge |
+| P0 | 01d | [Trần 20 đội/bảng](phase-01d-group-size-cap-20.md) | S | — (kiểm tra dữ liệu) | 00 | **xong** trên v1/integration ed4b76a (v1/p01d: f601894, 55c5f72); chờ owner duyệt merge |
 | — | 38 | Phase 38 của plan 261130 (đội + trọng tài) | — | — | V1 | pending (trước V2) |
 | P1 | 02a | [Đơn vị, lịch sử CLB, đơn vị của entry](phase-02a-units-catalog-player-unit-history-and-entry-unit.md) 🗄 | M | — | 38 | pending |
 | P1 | 02d | [Truất quyền 0đ, bốc thăm tự động](phase-02d-tiebreak-disqualified-points-and-automatic-lot.md) 🗄 | S | `pointsDisqualifiedLoss` (null), `autoDrawLots` (false) | 38 | pending |
@@ -48,7 +48,7 @@ blocks: []
 🗄 = có migration. Phase 40 của plan 261130 chạy song song với V2, xong trước V4 và trước gate GĐ1.
 
 ## Thứ tự chạy
-- **V0** chạy một mình. Gate W8 xanh thì mới merge V1.
+- **V0** xong, gate W8 xanh trên 2646eaa. **V1** xong trên v1/integration; gate V1 xanh trừ 2 test API login-limit (xem việc owner #1). Merge vào main chờ owner duyệt.
 - **V1:** 01a và 01d chạy song song → 01c → 01b. Ba phase 01a, 01c, 01b sửa chung contract `/site` nên phải nối tiếp nhau.
 - **V2:** nhóm A gồm 02a và 02d → nhóm B gồm 02b và 02e → nhóm C là 02c. Migration vẫn tạo từng cái một.
 - **V3 và V4** chạy được thành 2 luồng sau V2, nếu các file dùng chung được sửa lần lượt theo thứ tự trong báo cáo V3–V4. Có 2 nhóm file: (i) i18n, nhãn audit, registry settings; (ii) `match-progress.service.ts`, `reopen-apply.ts`.
@@ -62,3 +62,15 @@ blocks: []
 - Trước khi bật `membership.requiredForEntry`: đánh dấu Miễn hoặc Đã thu cho đủ VĐV.
 - Thử bấm từng điểm trên 2 bàn trước khi bật cho cả giải.
 - Báo sếp: bảng vòng tròn 5 đội trong PDF in sai (cặp 2–4 lặp lại, thiếu cặp 2–3 và 4–5); code hiện tại đúng.
+
+## Việc owner còn mở (cập nhật 2026-12-04)
+1. Gate DB `auth.login.ipMaxAttempts`=500 làm đỏ 2 test API (`auth`, `login-hardening`). Chọn: xóa dòng (về 5) hoặc duyệt tăng timeout spec.
+2. Full-flow desktop bước 2 (WD MAIN draw POST) đỏ 1/4 lần, 3 lần sau xanh. Theo dõi trên v1/integration.
+3. Veto P37a 0/0 = 0 (`00f27b5`, `89888a9`)? Mặc định: giữ, đã ghi.
+4. Dry run drift trên prod trước khi deploy W8 (gate DB có 0 nhóm, chưa đo được drift thật).
+5. Bật CSP `enforce` ở prod? CI đang chạy enforce.
+6. Duyệt merge `v1/integration` vào main; push khi nào (origin/main `af3e7ed`, chưa push).
+7. Xóa hoặc giữ nhánh `w8/*`, `v1/*` và worktree `F:/wtt-wt/*` sau khi merge.
+8. Phase 38 (plan 261130) chạy trước V2; phase 40 chạy cùng V2, xong trước V4.
+
+**Người điều phối:** hoàn tất plan. Việc kế: merge V1 sau duyệt → phase 38 → V2 (02a+02d → 02b+02e → 02c). Không bỏ dở V2–V5.
