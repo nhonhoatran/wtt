@@ -1,9 +1,11 @@
 import type { Prisma } from '@kamito/db';
+import { UNIT_BRIEF_SELECT, toUnitBrief } from '../units/unit-brief.js';
 import { TEAM_SELECT, teamPlayers, toTeamView } from '../teams/team-view.js';
 
 const PLAYER_BRIEF = { select: { id: true, code: true, fullName: true, gender: true, birthYear: true, club: true } } as const;
 
 export const ENTRY_INCLUDE = {
+  unit: { select: UNIT_BRIEF_SELECT },
   competitor: {
     select: {
       id: true,
@@ -31,6 +33,7 @@ export function toEntryView(entry: EntryRow) {
     quotaType: entry.quotaType,
     seed: entry.seed,
     notes: entry.notes,
+    unit: toUnitBrief(entry.unit),
     eligibilityOverrideReason: entry.eligibilityOverrideReason,
     rankingAtEntry: entry.rankingAtEntry,
     pointsAtEntry: entry.pointsAtEntry,
@@ -40,6 +43,6 @@ export function toEntryView(entry: EntryRow) {
   };
 }
 
-export function entryAuditFields(entry: { status: string; stage: string; quotaType: string; seed: number | null; notes: string | null }) {
-  return { status: entry.status, stage: entry.stage, quotaType: entry.quotaType, seed: entry.seed, notes: entry.notes };
+export function entryAuditFields(entry: { status: string; stage: string; quotaType: string; seed: number | null; notes: string | null; unitId: string | null }) {
+  return { status: entry.status, stage: entry.stage, quotaType: entry.quotaType, seed: entry.seed, notes: entry.notes, unitId: entry.unitId };
 }

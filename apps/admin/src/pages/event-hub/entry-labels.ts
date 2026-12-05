@@ -18,6 +18,7 @@ export interface EntryPlayer {
   gender: Gender;
   birthYear: number | null;
   club: string | null;
+  unit?: { id: string; code: string; name: string } | null;
 }
 
 export interface EntryRecord {
@@ -34,6 +35,8 @@ export interface EntryRecord {
   createdAt: string;
   /** TEAM: displayName is the team name and players its members. */
   competitor: { id: string; type: 'PLAYER' | 'PAIR' | 'TEAM'; displayName: string; players: EntryPlayer[] };
+  /** Unit snapshot of the entry (defaults from the players' current unit). */
+  unit: { id: string; code: string; name: string } | null;
   team: TeamView | null;
 }
 

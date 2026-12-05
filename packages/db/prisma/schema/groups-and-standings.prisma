@@ -45,6 +45,8 @@ model GroupStanding {
   qualified           Boolean @default(false)
   needsManualTiebreak Boolean @default(false)
   manualRank          Int?
+  // Rank decided by the automatic lot (GroupScoringRule.autoDrawLots).
+  byLot               Boolean @default(false)
 
   @@id([groupId, entryId])
   @@index([entryId])

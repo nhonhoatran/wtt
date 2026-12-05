@@ -40,6 +40,8 @@ Migration theo thứ tự:
 30. `packages/db/prisma/migrations/20261202150000_add_knockout_formats` (W5, P27a: cột, enum và CHECK của thể thức đi tiếp và tranh hạng Ba; chi tiết và rollback ở [Migration W5](#migration-w5-2026-12-02))
 31. `packages/db/prisma/migrations/20261203090000_add_match_officials` (W6, P30a: vai trò trọng tài, trọng tài theo bàn và theo trận, `amendedAt`/`amendedById`; chi tiết và rollback ở [Migration W6](#migration-w6-2026-12-02))
 32. `packages/db/prisma/migrations/20261203100000_add_team_events` (W7, P31a: giá trị enum `TEAM`, bảng `Team`, `TeamMember`, `TeamTieLineup`, `TeamRubber`, cột `Competitor.teamId`, `SubEvent.teamFormat`, `GroupStanding.rubbersFor/rubbersAgainst`; chi tiết và rollback ở [Migration W7](#migration-w7-2026-12-03))
+33. `packages/db/prisma/migrations/20261205130000_add_units` (V2 nhóm A, 02a: enum `UnitKind`, bảng `Unit`, `PlayerUnitHistory`, cột `Entry.unitId` và `Team.unitId`, index unique từng phần và CHECK ngày; chỉ thêm. Chi tiết và rollback ở [Migration V2 nhóm A](#migration-v2-nhóm-a-2026-12-05))
+34. `packages/db/prisma/migrations/20261205130100_add_group_rule_dq_points_and_lots` (V2 nhóm A, 02d: `GroupScoringRule.pointsDisqualifiedLoss`, `GroupScoringRule.autoDrawLots`, `GroupStanding.byLot`, CHECK điểm 0–100; chỉ thêm. Chi tiết và rollback ở [Migration V2 nhóm A](#migration-v2-nhóm-a-2026-12-05))
 
 Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `teams.prisma` (W7: đội, thành viên, đội hình và trận con), `online-registration.prisma` (`Registration`, `PlayerClaim`, cột thanh toán, cột đối tác tự nhập và `answers`; `Event.registrationQuestions` nằm trong `tournament-event.prisma`).
 
@@ -425,3 +427,16 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261203100000_add_te
 ```
 
 - **Mất khi lùi:** mọi đội, thành viên, đội hình, trận con và cột trận con của BXH bảng. Nhật ký thao tác (`team.*`, `match.lineup.save`, `match.rubber.*`) vẫn còn.
+
+## Migration V2 nhóm A (2026-12-05)
+
+Hai migration, đều chỉ thêm: không `DROP`, không đổi dữ liệu cũ, không đụng `GroupScoringRule_single_default`. Áp theo thứ tự `20261205130000_add_units`, rồi `20261205130100_add_group_rule_dq_points_and_lots`. Nghiệp vụ: [đơn vị thi đấu](./architecture-players-and-imports.md#đơn-vị-thi-đấu-v2-nhóm-a-02a), [truất quyền và bốc thăm](./draws-and-groups.md#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d).
+
+| Migration | Thay đổi | Khóa và thời điểm | Rollback |
+|---|---|---|---|
+| `20261205130000_add_units` | Enum `UnitKind`; bảng `Unit` (`code` unique); bảng `PlayerUnitHistory` (FK tới `Player` là cascade, tới `Unit` là restrict); cột `Entry.unitId`, `Team.unitId` (nullable, không default); index `Entry_unitId_idx`; index unique từng phần `PlayerUnitHistory_open_key` (mỗi VĐV tối đa một dòng `toDate IS NULL`); CHECK `PlayerUnitHistory_dates_check` (`toDate >= fromDate`) | Ngoài giờ thi đấu. Index và FK trên `Entry` và `Team` giữ khóa ghi trong lúc tạo; các bảng mới còn trống | SQL trong file migration. Xuất `Unit`, `PlayerUnitHistory`, `Entry(id, unitId)`, `Team(id, unitId)` trước nếu đã có dữ liệu; lùi sẽ mất dữ liệu đơn vị đã nhập |
+| `20261205130100_add_group_rule_dq_points_and_lots` | `GroupScoringRule.pointsDisqualifiedLoss` (INTEGER, null), `GroupScoringRule.autoDrawLots` (BOOLEAN, mặc định `false`), `GroupStanding.byLot` (BOOLEAN, mặc định `false`), CHECK `pointsDisqualifiedLoss` trong 0–100 | Ngoài giờ thi đấu. Khóa ngắn trên hai bảng luật và BXH bảng | SQL trong file migration. Lùi mất hai công tắc đã đặt và cờ `byLot`; các bảng phải tính lại |
+
+- **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker. API kiểm migration chờ khi khởi động và tự dừng nếu còn (xem [system-architecture](./system-architecture.md)).
+- **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này, nên sau khi lùi code có thể chạy SQL rollback an toàn. Lùi SQL khi code mới còn chạy làm API lỗi.
+- **Dữ liệu đơn vị ban đầu** không đến từ migration mà từ script [backfill](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05), chạy sau khi đã có CSV đã duyệt.

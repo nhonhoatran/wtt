@@ -12,11 +12,13 @@ export interface GroupScoringRuleRecord {
   pointsLoss: number;
   pointsWalkoverLoss: number;
   pointsUnfinishedLoss: number;
+  pointsDisqualifiedLoss: number | null;
   unfinishedMatchScoring: 'COUNT_PLAYED_ONLY' | 'AWARD_REMAINING_TO_WINNER';
   awardedGamePoints: number | null;
   withdrawalPolicy: 'KEEP_PLAYED_RESULTS' | 'VOID_ALL_RESULTS' | null;
   withdrawalPolicyMissing: boolean;
   tiebreakers: TiebreakCriterion[];
+  autoDrawLots: boolean;
   isDefault: boolean;
   isActive: boolean;
   /** Server flag: a drawn sub-event uses this rule. */
@@ -43,7 +45,7 @@ interface FieldsProps {
   policyLocked?: boolean;
 }
 
-function GroupScoringRuleFields({ isDefault, rulesLocked, policyLocked }: FieldsProps) {
+export function GroupScoringRuleFields({ isDefault, rulesLocked, policyLocked }: FieldsProps) {
   const mode = Form.useWatch('unfinishedMatchScoring');
   const withdrawal = Form.useWatch('withdrawalPolicy');
   const { token } = theme.useToken();
@@ -68,6 +70,14 @@ function GroupScoringRuleFields({ isDefault, rulesLocked, policyLocked }: Fields
       <Form.Item name="pointsUnfinishedLoss" label="Điểm khi thua trận dang dở" rules={requiredPoints('Nhập điểm')}>
         <InputNumber min={0} max={100} precision={0} disabled={rulesLocked} />
       </Form.Item>
+      <Form.Item
+        name="pointsDisqualifiedLoss"
+        label="Điểm khi bị truất quyền"
+        extra="Để trống: tính như trận dang dở. Luật ITTF/VN: 0."
+        getValueFromEvent={(value: number | null) => value ?? null}
+      >
+        <InputNumber min={0} max={100} precision={0} placeholder="Như trận dang dở" disabled={rulesLocked} />
+      </Form.Item>
       <Form.Item name="unfinishedMatchScoring" label="Cách tính trận dang dở" rules={[{ required: true, message: 'Chọn cách tính' }]}>
         <Select options={UNFINISHED_OPTIONS} placeholder="Chọn cách tính" disabled={rulesLocked} />
       </Form.Item>
@@ -89,6 +99,14 @@ function GroupScoringRuleFields({ isDefault, rulesLocked, policyLocked }: Fields
         <TiebreakerListField disabled={rulesLocked} />
       </Form.Item>
       <Form.Item
+        name="autoDrawLots"
+        label="Tự bốc thăm khi vẫn hòa"
+        valuePropName="checked"
+        extra="Bảng đã đấu xong mà các VĐV vẫn bằng nhau ở mọi tiêu chí thì hệ thống bốc thăm và ghi nhật ký. Cần tiêu chí “Bốc thăm” trong danh sách."
+      >
+        <Switch disabled={rulesLocked} />
+      </Form.Item>
+      <Form.Item
         name="isDefault"
         label="Mặc định"
         valuePropName="checked"
@@ -107,7 +125,7 @@ export function GroupScoringRuleCreate() {
       resource="group-scoring-rules"
       title="Thêm luật vòng bảng"
       saveText="Tạo luật"
-      initialValues={{ isDefault: false, tiebreakers: [] }}
+      initialValues={{ isDefault: false, autoDrawLots: false, pointsDisqualifiedLoss: null, tiebreakers: [] }}
     >
       <GroupScoringRuleFields />
     </CatalogCreatePage>

@@ -456,6 +456,14 @@ Không có migration và không có biến môi trường mới.
 - **Kiểm tra lệch:** `node scripts/generate-brand-icons.mjs --check` thoát 1 nếu lệch (cần gói đã build). PNG và ICO so theo điểm ảnh, và script bỏ qua sai khác nhỏ ở mép do bản libvips khác nhau (xem chú thích đầu `scripts/generate-brand-icons.mjs`). Lệch thật thì sinh lại và commit.
 - **Logo thật** thay bằng `site.logoMediaId` ở `/settings`, không cần build lại hay deploy.
 
+### Migration V2 nhóm A (2026-12-05)
+
+Hai migration, chỉ thêm, chạy ngoài giờ thi đấu: `20261205130000_add_units`, rồi `20261205130100_add_group_rule_dq_points_and_lots`. Chi tiết và rollback: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-a-2026-12-05). Không có biến môi trường mới. Mọi công tắc mới tắt mặc định, nên deploy không đổi kết quả giải đang có.
+
+1. Thứ tự: `migrate deploy`, rồi api và worker, rồi client và admin.
+2. **Đơn vị ban đầu (tùy chọn, trước khi BTC cần đơn vị).** Chạy thử, không ghi DB: `pnpm build`, rồi `DATABASE_URL=... node scripts/backfill-units-from-club.mjs --out <file.csv>`. BTC duyệt CSV (mã, tên, loại; hai dòng cùng mã phải cùng tên và loại). Sau đó `--apply <file.csv> --from-date YYYY-MM-DD` chạy trên DB `_test` trước, rồi trên DB thật với `--production` (và `--confirm-target` nếu không phải local `_test`). Đăng ký không được backfill: điền theo từng nội dung bằng "Điền đơn vị từ hồ sơ VĐV". Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#backfill-từ-playerclub).
+3. **Luật ITTF/VN (truất quyền 0 điểm, tự bốc thăm).** `MIGRATE_CONFIRM_TARGET=<host:port/database> pnpm --filter @kamito/db seed:config` tạo thêm luật này nếu chưa có; luật có sẵn không đổi. BTC chọn luật ITTF/VN cho nội dung trước khi bốc thăm, vì luật bị khóa sau bốc thăm. Chi tiết: [truất quyền và bốc thăm](./draws-and-groups.md#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d).
+
 ## Tạo admin đầu tiên
 
 Chạy một lần cho mỗi database, sau khi migration đã áp dụng. Code không có tài khoản mặc định.

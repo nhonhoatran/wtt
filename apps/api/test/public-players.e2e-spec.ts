@@ -117,6 +117,7 @@ describe('public players and profiles (real Postgres)', () => {
       'slug', 'name', 'nameEn', 'club', 'photo', 'gender', 'ranks', 'noindex', 'countryCode', 'handedness', 'age', 'bio', 'bioEn', 'record', 'record.wins', 'record.losses',
       ...['rank', 'points', 'movement', 'asOfDate', 'list', 'list.code', 'list.name', 'list.nameEn', 'list.competitorKind', 'list.genderRule', 'list.category'].map((key) => `ranks[].${key}`),
       'events', ...['slug', 'name', 'nameEn', 'startDate', 'endDate'].map((key) => `events[].${key}`),
+      'unit', 'unitHistory',
     ].sort());
     const raw = JSON.stringify(data);
     for (const hidden of ['phone', 'email', 'birthDate', 'birthYear', 'normalizedName', privateProfile(world.tag).phone, privateProfile(world.tag).email, privateProfile(world.tag).legalName]) expect(raw).not.toContain(hidden);

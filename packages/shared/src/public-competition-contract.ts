@@ -84,6 +84,8 @@ export interface PublicGroupStandingRow {
   rubbersFor: number;
   rubbersAgainst: number;
   qualified: boolean;
+  /** Rank settled by the automatic lot (the group still tied after every criterion). */
+  byLot: boolean;
 }
 
 export interface PublicGroup {

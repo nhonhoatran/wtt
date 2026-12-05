@@ -6,6 +6,7 @@ import {
   type MatchContribution,
   type MatchFormatInput,
 } from './group-match-scoring.js';
+import { drawLots } from './group-lot-draw.js';
 import { resolveTie, type EntryTotals } from './tiebreak-resolvers.js';
 import { DrawParamsError } from './types.js';
 
@@ -20,6 +21,8 @@ export interface GroupStandingsInput {
   manualRanks?: Readonly<Record<string, number>>;
   /** Withdrawn entries keep their rank for display but never qualify; the slot passes to the next eligible entry. */
   withdrawnEntryIds?: readonly string[];
+  /** Seed of the automatic lot (`rule.autoDrawLots`); without it ties stay manual. */
+  lotKey?: string;
 }
 
 export interface GroupStandingRow extends EntryTotals {
@@ -33,6 +36,8 @@ export interface GroupStandingRow extends EntryTotals {
   qualified: boolean;
   needsManualTiebreak: boolean;
   manualRank: number | null;
+  /** Rank decided by the automatic lot. */
+  byLot: boolean;
 }
 
 export interface GroupStandingsResult {
@@ -58,6 +63,7 @@ function emptyRow(entryId: string): GroupStandingRow {
     qualified: false,
     needsManualTiebreak: false,
     manualRank: null,
+    byLot: false,
   };
 }
 
@@ -73,7 +79,7 @@ function manualOrder(block: readonly string[], firstPosition: number, manual: Re
 
 /** Pure; always recomputes from scratch. */
 export function calculateGroupStandings(input: GroupStandingsInput): GroupStandingsResult {
-  const { entryIds, matches, rule, format, advancePerGroup, manualRanks = {}, withdrawnEntryIds = [] } = input;
+  const { entryIds, matches, rule, format, advancePerGroup, manualRanks = {}, withdrawnEntryIds = [], lotKey } = input;
   const withdrawn = new Set(withdrawnEntryIds);
   if (new Set(entryIds).size !== entryIds.length) throw new DrawParamsError('INVALID_PARAMS', 'Duplicate entry in group');
   const rows = new Map(entryIds.map((id) => [id, emptyRow(id)]));
@@ -103,6 +109,8 @@ export function calculateGroupStandings(input: GroupStandingsInput): GroupStandi
   }
 
   const complete = matches.filter((m) => !m.isVoided && m.resultType !== 'BYE').every((m) => m.status === 'OFFICIAL');
+  // Lots only settle a finished group that has results (a fully voided group stays manual); an unfinished one keeps the provisional shared rank.
+  const lotsEnabled = complete && contributions.length > 0 && lotKey !== undefined && rule.autoDrawLots === true && rule.tiebreakers.includes('DRAW_OF_LOTS');
   const ctx = { totals: rows as ReadonlyMap<string, EntryTotals>, contributions };
 
   const byPoints = new Map<number, string[]>();
@@ -115,11 +123,14 @@ export function calculateGroupStandings(input: GroupStandingsInput): GroupStandi
     for (const block of resolveTie(byPoints.get(points) as string[], rule.tiebreakers, ctx)) {
       const firstPosition = ordered.length + 1;
       const manual = block.length > 1 ? manualOrder(block, firstPosition, manualRanks) : null;
-      (manual ?? block).forEach((id) => {
+      const lot = block.length > 1 && !manual && lotsEnabled;
+      const members = lot ? drawLots(block, `${lotKey}:${firstPosition}:${[...block].sort().join(',')}`) : (manual ?? block);
+      members.forEach((id, i) => {
         const row = rowOf(id);
-        row.rank = manual ? (manualRanks[id] as number) : firstPosition;
+        row.rank = manual ? (manualRanks[id] as number) : lot ? firstPosition + i : firstPosition;
         row.manualRank = manual ? (manualRanks[id] as number) : null;
-        row.needsManualTiebreak = block.length > 1 && !manual;
+        row.needsManualTiebreak = block.length > 1 && !manual && !lot;
+        row.byLot = lot;
         ordered.push(row);
       });
     }

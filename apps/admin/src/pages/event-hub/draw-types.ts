@@ -111,6 +111,8 @@ export interface GroupStanding {
   qualified: boolean;
   needsManualTiebreak: boolean;
   manualRank: number | null;
+  /** Rank decided by the automatic lot. */
+  byLot?: boolean;
 }
 
 export interface GroupRecord {

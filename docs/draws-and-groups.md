@@ -18,6 +18,7 @@
 - [Walkover treo](#walkover-treo)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Khóa luật sau bốc thăm (phase 02)](#khóa-luật-sau-bốc-thăm-phase-02)
+- [Truất quyền, bốc thăm tự động và xếp tay (V2, 02d)](#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d)
 - [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)
 - [Mã lỗi](#mã-lỗi)
 - [Chưa làm](#chưa-làm)
@@ -58,7 +59,7 @@ Kiểm thử: 18 file, 178 test, độ phủ dòng 99.57% (`plans/reports/tester
 
 ## Mô hình dữ liệu
 
-Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`. Migration: `20261113030544_add_draws_rounds_matches_games`, `20261113030600_add_groups_and_standings`. Cả hai chỉ thêm bảng, cột nullable và FK. Migration W5 `20261202150000_add_knockout_formats` (cột, enum, CHECK, rollback): [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02).
+Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`. Migration: `20261113030544_add_draws_rounds_matches_games`, `20261113030600_add_groups_and_standings`. Cả hai chỉ thêm bảng, cột nullable và FK. Migration W5 `20261202150000_add_knockout_formats` (cột, enum, CHECK, rollback): [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02). Migration V2 nhóm A `20261205130100_add_group_rule_dq_points_and_lots` thêm `GroupScoringRule.pointsDisqualifiedLoss`, `GroupScoringRule.autoDrawLots` và `GroupStanding.byLot`: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-a-2026-12-05).
 
 | Model | Vai trò | Ràng buộc chính |
 |---|---|---|
@@ -70,7 +71,7 @@ Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`. Migration: `
 | `EventMatchCounter` | Bộ đếm `matchNo` theo giải | `allocateMatchNumbers` upsert dưới khóa dòng. Bộ đếm không lùi khi sinh lại nháp, nên số trận có thể hở. Đây là chủ ý |
 | `Group` | Một bảng | unique `(drawId, code)`. `version` để khóa lạc quan khi nhập hạng tay |
 | `GroupMember` | VĐV trong bảng | PK `(groupId, entryId)`, `slot` |
-| `GroupStanding` | Dòng BXH | PK `(groupId, entryId)`. Tính lại toàn bộ khi recompute, không sửa tăng dần. `rank`, `qualified`, `needsManualTiebreak`, `manualRank` |
+| `GroupStanding` | Dòng BXH | PK `(groupId, entryId)`. Tính lại toàn bộ khi recompute, không sửa tăng dần. `rank`, `qualified`, `needsManualTiebreak`, `manualRank`, `byLot` (V2: hạng do bốc thăm tự động quyết, xem [mục V2](#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d)) |
 
 **Khóa cấu trúc (derived).** `isStructureLocked(tx, drawId)` trả true khi có trận `LIVE` hoặc `OFFICIAL` không phải BYE. Không lưu cột. Khi bị khóa: không sinh lại, không swap, không bỏ công bố (`DRAW_STRUCTURE_LOCKED`).
 
@@ -153,7 +154,7 @@ Entry trong `impacts` được chuyển thành `EntryBrief` (`hydrateImpacts`). 
 - **Chia bảng.** Số bảng lấy từ `groupCount`, hoặc từ `groupSize` (mặc định `draw.defaultGroupSize`). Mỗi bảng có 3..20 VĐV (`MIN_GROUP_SIZE`, `MAX_GROUP_SIZE`), tối đa 26 bảng; bảng lớn nhất `ceil(số VĐV / số bảng)` vượt 20 thì từ chối 422 `GROUP_TOO_LARGE` (cả khi đặt `groupCount` tay), `groupSize` > 20 bị DTO từ chối `VALIDATION_FAILED`. Pot xếp theo hạt giống rồi điểm (`byStrength`). Pot đầu giữ thứ tự, các pot sau xáo trộn bằng RNG.
 - **Lịch.** Vòng tròn trong mỗi bảng. Vòng mã `GR1…`, `scopeKey = G-<mã bảng>`.
 - **BXH.** `GroupStandingsService` tính lại toàn bộ từ trận của bảng. Trận bị `isVoided` và trận BYE không tính. Phá hòa theo tiêu chí của `GroupScoringRule`. So tỷ lệ bằng `compareRatio` (không chia, mẫu số 0 được xử lý). Ở các tiêu chí phá hòa (`tiebreak-resolvers.ts`), tỷ lệ 0/0 (chưa có gì để so, ví dụ chỉ có walkover khi luật là `COUNT_PLAYED_ONLY`) được tính bằng 0, thấp hơn mọi tỷ lệ có số liệu và không bao giờ thắng một tỷ lệ hữu hạn; n/0 (n > 0) vẫn thắng mọi tỷ lệ hữu hạn, hai n/0 bằng nhau. Quy tắc **0/0 = 0** áp dụng cho nội dung đơn và đồng đội, và cho tỷ lệ ván, tỷ lệ điểm của xếp hạng suất tốt nhất (`compareContestedRatio` trong `ratio-compare.ts`); `compareRatio` giữ nguyên. Đây là quyết định của trưởng nhóm kỹ thuật ngày 2026-12-04 theo chỉ thị --auto của chủ dự án, chủ dự án có thể phủ quyết. Chỉ khác kết quả khi luật là `COUNT_PLAYED_ONLY` hoặc có tiêu chí tỷ lệ tổng; luật `AWARD_REMAINING_TO_WINNER` không sinh 0/0 ở bảng đã đấu xong. Trước khi triển khai, chạy `scripts/check-group-standings-drift.mjs` (xem [deployment-guide](./deployment-guide.md#kiểm-tra-lệch-bxh-bảng-w8)).
-- **Hòa không tự phá được.** Đặt `needsManualTiebreak`. Admin nhập hạng tay bằng `PATCH /groups/:id/manual-ranks`. Hạng phải phủ đúng khối hòa, mỗi VĐV một hạng, liên tiếp từ hạng cao nhất của khối (422 `INVALID_MANUAL_RANKS`).
+- **Hòa không tự phá được.** Đặt `needsManualTiebreak`. Admin nhập hạng tay bằng `PATCH /groups/:id/manual-ranks`. Hạng phải phủ đúng khối hòa, mỗi VĐV một hạng, liên tiếp từ hạng cao nhất của khối (422 `INVALID_MANUAL_RANKS`). Nếu luật bật tự bốc thăm và bảng đã đấu xong, khối đó được bốc thay vì xếp tay: xem [mục V2](#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d).
 - **Sang nhánh chính.** Sinh MAIN bằng `POST /sub-events/:id/draws {kind: MAIN}` sau khi nhánh GROUP đã công bố (409 `GROUP_DRAW_NOT_PUBLISHED` nếu chưa). Nhì bảng được đặt vào nửa nhánh đối diện với nhất cùng bảng, để hai người cùng bảng không gặp nhau trước chung kết (`group-to-knockout-placement.ts`). Khi mọi bảng đã đấu xong và không còn hòa, gọi `place-group-qualifiers`.
 - **Rút lui giữa bảng.** Theo `GroupScoringRule.withdrawalPolicy`:
 
@@ -243,13 +244,48 @@ Khi một nội dung đã có nhánh, luật thi đấu của nội dung và c�
 | Danh mục | Trường bị khóa | Mã 409 |
 |---|---|---|
 | Thể thức trận (`MatchFormat`) | `bestOf`, `pointsPerGame`, `winBy` | `MATCH_FORMAT_LOCKED` |
-| Luật vòng bảng (`GroupScoringRule`) | `pointsWin`, `pointsLoss`, `pointsWalkoverLoss`, `pointsUnfinishedLoss`, `unfinishedMatchScoring`, `awardedGamePoints`, `tiebreakers` | `GROUP_SCORING_RULE_LOCKED` |
+| Luật vòng bảng (`GroupScoringRule`) | `pointsWin`, `pointsLoss`, `pointsWalkoverLoss`, `pointsUnfinishedLoss`, `pointsDisqualifiedLoss`, `unfinishedMatchScoring`, `awardedGamePoints`, `tiebreakers`, `autoDrawLots` | `GROUP_SCORING_RULE_LOCKED` |
 
 - Các trường còn lại vẫn sửa được. Hết khóa khi không còn nội dung hay nhánh nào dùng.
 - API trả `rulesLocked: true|false` cho admin. Admin hiện một cảnh báo chung và vô hiệu hóa các ô luật; nút Lưu vẫn còn.
 - Xóa thể thức đang được nội dung, nhánh hoặc vòng ghi đè dùng → 409 `IN_USE` với `dependants: { subEvents, draws, rounds }`. Một thể thức chỉ dùng cho vòng ghi đè không còn bị xóa lặng lẽ làm vòng đó quay về thể thức của nội dung.
 
 Trong code: `sub-event-rules-lock.ts` (`resolveRuleUpdate`) và `common/crud/rule-catalog-lock.ts` (catalog). Chi tiết quy ước: [code-standards](./code-standards.md#khóa-luật-khi-đã-bốc-thăm-phase-02).
+
+## Truất quyền, bốc thăm tự động và xếp tay (V2, 02d)
+
+Hai công tắc trên luật vòng bảng (`GroupScoringRule`). Luật có sẵn không đổi hành vi: mặc định là `null` và `false`, và deploy không sửa luật nào.
+
+| Trường (nhãn trong admin) | Mặc định | Tác dụng |
+|---|---|---|
+| `pointsDisqualifiedLoss` (Điểm khi bị truất quyền) | `null`: tính như trận dang dở (`pointsUnfinishedLoss`, như trước V2) | Điểm của bên thua trận `DISQUALIFIED`. Luật ITTF/VN đặt `0`. Giới hạn 0–100 |
+| `autoDrawLots` (Tự bốc thăm khi vẫn hòa) | `false`: BTC xếp tay | Khối còn hòa sau mọi tiêu chí được bốc thăm, khi bảng đã đấu xong |
+
+**Bốc thăm chỉ chạy khi đủ bốn điều kiện:**
+- Bảng đã đấu xong: mọi trận không bị hủy và không phải BYE đều `OFFICIAL`, và có ít nhất một kết quả được tính. Bảng mà mọi trận đều bị hủy vẫn xếp tay.
+- Luật có tiêu chí `DRAW_OF_LOTS`, đứng cuối danh sách. Bật `autoDrawLots` mà thiếu tiêu chí, hoặc tiêu chí không đứng cuối, thì API trả 422 kèm `fields.autoDrawLots`, với một trong hai thông báo: “Thêm tiêu chí “Bốc thăm” vào danh sách tiêu chí trước” hoặc “Đưa tiêu chí “Bốc thăm” xuống cuối danh sách, vì các tiêu chí sau nó không còn được xét”. Kiểm trên luật sau khi gộp với dữ liệu hiện có.
+- Công tắc `autoDrawLots` đang bật.
+- Khối không có thứ hạng nhập tay hợp lệ. Thứ hạng nhập tay thắng bốc thăm.
+
+**Kết quả:**
+- **Bảng chưa đấu xong:** không bốc. Khối hòa giữ hạng tạm dùng chung và cờ `needsManualTiebreak`, BTC xếp tay như trước.
+- **Bảng đã đấu xong và đủ điều kiện:** mỗi VĐV của khối có một hạng liên tiếp và `GroupStanding.byLot = true`. Thứ tự bốc là hàm thuần của `randomSeed` của nhánh, mã bảng, hạng đầu của khối và tập VĐV trong khối (cùng cách với xếp hạng suất tốt nhất ở [mục W5](#xếp-hạng-suất-tốt-nhất-q4-q5)), nên cùng dữ liệu cho cùng kết quả, và thứ tự nhập không ảnh hưởng.
+- **Audit `group.autoLot`** (nhãn “Bốc thăm tự động thứ hạng bảng”) ghi thứ tự bốc theo hạng. Chỉ ghi khi kết quả bốc khác lần trước; tính lại mà không đổi thì không ghi thêm. Audit không chứa seed.
+
+**Điểm xếp hạng.** Hạng bốc thăm được ghi vào `GroupStanding.rank` và đi vào điểm xếp hạng `GROUP-n` như mọi hạng khác. Trước đây một khối hòa không tranh suất đi tiếp giữ hạng chung và cùng điểm; nay mỗi người có hạng và điểm riêng theo kết quả bốc. Đây là cách ITTF. Chủ dự án chưa xác nhận (câu hỏi M1, còn mở).
+
+**Xếp tay (admin).** Thẻ bảng ở `group-card.tsx` hiện dòng “Có thứ hạng đang xếp bằng bốc thăm tự động” khi các khối đã được bốc và không còn khối nào cần xếp tay. Nút “Xếp tay” mở `manual-tiebreak-modal.tsx`:
+- Hộp thoại chỉ liệt kê khối bốc thăm và khối còn hòa. Mỗi khoảng hạng liền nhau được kiểm riêng.
+- Nhập hạng khác để thay kết quả bốc. Hạng tay hợp lệ thắng bốc thăm, và `byLot` của khối đó tắt.
+- Các dòng không hiện trong hộp (đã có hạng tay từ trước) được gửi lại kèm hạng cũ. Lưu một khối không làm mất thứ tự tay của khối khác.
+
+**Hiển thị công khai.** Nhãn “Bốc thăm” (`groups.lotMark`) nằm trong ô hạng khi màn hình rộng hơn 640 px, và dưới tên VĐV khi 640 px trở xuống. Bảng có nhãn có chú thích “Có thứ hạng xếp bằng bốc thăm tự động.” (`groups.lotNote`). Bảng suất tốt nhất chỉ hiện nhãn khi đã chốt; bảng tạm không có nhãn.
+
+**Giới hạn đã biết:**
+- Hai khối bốc thăm liền nhau cùng điểm hiện thành một khoảng hạng (ví dụ “hạng 1–4”). Lưu thứ tự xếp chéo giữa hai khối bị API từ chối (`INVALID_MANUAL_RANKS`); xếp lại từng khối riêng thì được.
+- Seed của nhánh nằm trong audit của nhánh. Ai đọc được audit nhánh đoán được kết quả bốc. Cùng mô hình với bảng suất tốt nhất; chấp nhận vì chỉ người có quyền audit đọc được.
+
+**Triển khai.** BTC chọn luật ITTF/VN cho nội dung trước khi bốc thăm. Luật đã khóa sau bốc thăm (xem [khóa luật](#khóa-luật-sau-bốc-thăm-phase-02)), nên đổi công tắc phải làm trước đó. Các bước deploy: [deployment-guide](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05).
 
 ## Thể thức đi tiếp và trận tranh hạng Ba (W5)
 

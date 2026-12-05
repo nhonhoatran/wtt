@@ -11,6 +11,9 @@ import styles from './players.module.css';
 export function PlayerHero({ player, locale, t }: { player: PublicPlayerProfile; locale: Locale; t: Dictionary['players'] }) {
   const name = pickLocalized(locale, player.name, player.nameEn);
   const top = player.ranks[0];
+  // A registered unit replaces the free-text club; profiles without one keep showing the club.
+  const unit = player.unit ?? null;
+  const unitName = unit ? pickLocalized(locale, unit.name, unit.nameEn) : null;
   const facts = [
     { label: t.profile.hand, value: player.handedness ? t.profile.hands[player.handedness] : null },
     { label: t.profile.age, value: player.age === null ? null : String(player.age) },
@@ -26,7 +29,7 @@ export function PlayerHero({ player, locale, t }: { player: PublicPlayerProfile;
           <div className={styles.heroBody}>
             <p className={styles.eyebrow}>{t.title} · {t.genders[player.gender]}</p>
             <h1 className={styles.name}>{name}</h1>
-            {player.club && <p className={styles.club}>{player.club}</p>}
+            {unitName ? <p className={styles.club}>{unitName}</p> : player.club && <p className={styles.club}>{player.club}</p>}
             {facts.length > 0 && <dl className={styles.facts}>{facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
           </div>
           <div className={styles.heroSide}>

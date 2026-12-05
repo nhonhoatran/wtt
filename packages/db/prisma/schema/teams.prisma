@@ -8,6 +8,8 @@ model Team {
   name            String
   nameEn          String?
   club            String?
+  unitId          String?
+  unit            Unit?        @relation(fields: [unitId], references: [id], onDelete: Restrict)
   captainPlayerId String?
   captain         Player?      @relation("TeamCaptain", fields: [captainPlayerId], references: [id], onDelete: SetNull)
   createdAt       DateTime     @default(now())

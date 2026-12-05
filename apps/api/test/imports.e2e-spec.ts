@@ -145,11 +145,12 @@ describe('admin imports + exports API (real Postgres + Redis, local storage)', (
     const { res, workbook } = await download(`/api/v1/admin/exports/entries?eventId=${fixture.eventId}`);
     expect(res.headers['content-disposition']).toContain(`dang-ky-${fixture.slug}.xlsx`);
     const sheet = workbook.worksheets[0]!;
-    expect(sheet.getRow(1).getCell(16).value).toBe('Trạng thái');
+    expect(sheet.getRow(1).getCell(16).value).toBe('Mã đơn vị');
+    expect(sheet.getRow(1).getCell(17).value).toBe('Trạng thái');
     expect(sheet.rowCount).toBe(4);
     const codes = [2, 3, 4].map((n) => String(sheet.getRow(n).getCell(2).value));
     expect(codes).toContain(existing.code);
-    expect(String(sheet.getRow(2).getCell(16).value)).toBe('Đã xác nhận');
+    expect(String(sheet.getRow(2).getCell(17).value)).toBe('Đã xác nhận');
 
     const reimport = await kit.write('post', IMPORTS, admin, { eventId: fixture.eventId, fileName: 'again.xlsx', fileSize: 10 }).expect(201);
     jobIds.push(reimport.body.data.id);

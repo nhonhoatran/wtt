@@ -16,6 +16,7 @@ export * from './group-match-scoring.js';
 export * from './team-tie-contribution.js';
 export * from './ratio-compare.js';
 export * from './tiebreak-resolvers.js';
+export * from './group-lot-draw.js';
 export * from './group-standings-calculator.js';
 export * from './group-withdrawal-plan.js';
 export * from './draw-preview.js';

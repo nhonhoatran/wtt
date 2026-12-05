@@ -5,7 +5,7 @@
 
 ## 2026-12-05 — Phase 40 (40a, 40b, 40d) hạ tầng API, danh sách đọc một snapshot, loader và sitemap phía client
 
-Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40a, 40b, 40d). Nhánh tích hợp `w8/p40-int` (HEAD `0e39f45`, gồm `w8/p40a`, `w8/p40b`, `w8/p40d`). Trạng thái: **gated, chờ merge vào `main`**. Không có migration, không đổi env, không có switch mới. Phase 40c và 40e không nằm trong mục này.
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40a, 40b, 40d). Nhánh tích hợp `w8/p40-int` (HEAD `0e39f45`, gồm `w8/p40a`, `w8/p40b`, `w8/p40d`). Trạng thái: **đã merge vào `main`** (`27edbef`). Không có migration, không đổi env, không có switch mới. Phase 40c và 40e không nằm trong mục này.
 
 ### Thêm
 - **Bull-board trả 503 thay vì treo** (40a): khi Redis không sẵn sàng, request `/api/*` của bull-board chờ tối đa 2 giây rồi nhận `503 QUEUES_UNAVAILABLE`, kể cả khi Redis rớt sau khi khởi động. Người chưa đăng nhập vẫn nhận 401. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#hàng-đợi-bull-board).
@@ -36,6 +36,37 @@ Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40a, 4
 - Cổng hồi quy trên `w8/p40-int`, HEAD `0e39f45`: lint và typecheck 18/18, build 9/9; unit client 426, worker 137, admin 276; API 1521 đạt, 2 lỗi thuộc cặp giới hạn đăng nhập trên DB cổng (đạt 14/14 trên DB sạch); Playwright client production 264 đạt, 0 lỗi, 30 bỏ qua; full-flow desktop và mobile 8/8 bước.
 - Review trước sửa có mục High ở bull-board readiness (40a) và ở snapshot của danh sách (40b). Cả hai đã sửa và có test; 40d không có Critical hay High.
 - Còn mở: dòng `AppSetting` rác chưa kiểm trên DB (chỉ đọc); log `Stream isn't writeable` khi đóng queue trong test bull-board (chỉ là log); nhánh báo lỗi trình duyệt với DSN chưa chạy trong cổng.
+
+## 2026-12-05 — V2 nhóm A: đơn vị thi đấu (02a) và truất quyền, bốc thăm tự động (02d)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02a, 02d). Nhánh `v2/a-int` (worktree `F:/wtt-wt/v2-a-int`), HEAD `b96c378`, nằm trên `main` `b15f395`. Đã merge vào `main` (commit merge V2 nhóm A, sau `27edbef`). Hai migration, chỉ thêm.
+
+### Thêm
+- **Danh mục đơn vị** (02a): `Unit` với mã, tên tiếng Việt và tiếng Anh, loại `PROVINCE`, `SECTOR`, `CLUB`, bật/tắt. Admin: mục "Đơn vị (Đoàn/CLB)". Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#đơn-vị-thi-đấu-v2-nhóm-a-02a).
+- **Lịch sử đơn vị của VĐV** (02a): chuyển đơn vị, sửa và xóa dòng trong hồ sơ admin. Không nhập ngày sau hôm nay; chuyển sang đơn vị đang thuộc bị từ chối. Gộp VĐV chuyển các dòng không chồng ngày.
+- **Đơn vị của đăng ký** (02a): `Entry.unitId` và `Team.unitId` chốt lúc đăng ký, mặc định lấy từ hồ sơ. Cặp hai đơn vị khác nhau được cảnh báo `ENTRY_UNIT_AMBIGUOUS`. Nút "Điền đơn vị từ hồ sơ VĐV" theo nội dung, bỏ qua đăng ký đã rút.
+- **Cột "Mã đơn vị" khi import và export** (02a): cột 16, tùy chọn.
+- **Script backfill đơn vị từ `Player.club`** (02a): `scripts/backfill-units-from-club.mjs`. Mặc định chỉ chạy thử; `--apply` chỉ sau khi CSV được duyệt.
+- **Luật vòng bảng: điểm khi truất quyền và tự bốc thăm** (02d): `pointsDisqualifiedLoss`, `autoDrawLots`. Khối hòa sau mọi tiêu chí của bảng đã đấu xong được bốc, đánh dấu `byLot`, ghi audit `group.autoLot`. Luật ITTF/VN được seed, luật có sẵn không đổi.
+- **Nhãn "Bốc thăm" trên bảng công khai** (02d): trong ô hạng khi màn hình rộng hơn 640 px, dưới tên VĐV khi 640 px trở xuống. Bảng suất tốt nhất chỉ hiện khi đã chốt.
+- **Hồ sơ công khai có đơn vị** (02a): dòng đơn vị thay CLB khi có; "Lịch sử đơn vị" hiện `MM/YYYY – MM/YYYY` hoặc `MM/YYYY – nay`.
+
+### Đổi
+- **Xếp tay trên thẻ bảng** (02d): khi hạng đang do bốc thăm, thẻ hiện thông báo và nút "Xếp tay". Hộp thoại giữ hạng tay của các khối không hiện, nên lưu một khối không làm mất khối khác.
+
+### Breaking và lưu ý triển khai
+- Migration, theo thứ tự: `20261205130000_add_units`, `20261205130100_add_group_rule_dq_points_and_lots`. Chạy trước api và worker. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-a-2026-12-05).
+- Không có biến môi trường mới. Hai công tắc luật bốc thăm đều không đổi hành vi khi chưa bật.
+- **BTC chọn luật ITTF/VN** cho nội dung trước khi bốc thăm. Luật bị khóa sau bốc thăm.
+- **Hạng bốc thăm vào điểm xếp hạng** (`GROUP-n`), theo ITTF. Chờ chủ dự án xác nhận (câu hỏi M1, còn mở).
+- Đổi đơn vị của VĐV không đổi đăng ký đã tạo: đăng ký giữ đơn vị lúc chốt.
+- Import không hiện cảnh báo cặp khác đơn vị; đơn vị để trống, điền bằng nút theo nội dung.
+- Backfill: chưa chạy `--apply` trên dữ liệu thật. Trước đó, CSV phải được BTC duyệt.
+
+### Kiểm chứng
+- Lớp 1 đến 3 trên `v2/a-int` (cổng trước khi sửa nhãn trên điện thoại): lint và typecheck xanh, build 9/9, shared 356, worker 142, competition 406, admin unit 279, API lớp đơn vị và bốc thăm đạt. Test backfill đạt, gồm `--apply` trên `_test`. Hai test đăng nhập giới hạn đỏ trên DB cổng, chạy trên DB sạch thì 14/14.
+- Lớp 4 (client Playwright, production, CSP enforce): lần đầu 263 đạt, 1 đỏ `[mobile] knockout-formats.spec.ts:15` (cột hạng tràn ở 390 px vì nhãn bốc thăm). Đã sửa ở `c03c62d` (merge `b96c378`): trên điện thoại nhãn nằm dưới tên. Chạy lại: 264 đạt / 0 đỏ / 30 bỏ qua; client unit 411/411.
+- Còn mở: câu hỏi M1 (điểm xếp hạng từ hạng bốc thăm); hai khối bốc thăm liền nhau cùng điểm hiện thành một khoảng hạng trong hộp "Xếp tay" (giới hạn đã biết, không sai kết quả); backfill chưa chạy trên dữ liệu thật.
 
 ## 2026-12-05 — Phase 38 đồng đội và trọng tài: đội hình, khóa đổi loại môn, hộp thành viên, phạm vi trọng tài, ba switch mới (38a–38d)
 

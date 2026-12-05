@@ -10,6 +10,10 @@ export interface GroupScoringRuleInput {
   pointsLoss: number;
   pointsWalkoverLoss: number;
   pointsUnfinishedLoss: number;
+  /** Loser's points for DISQUALIFIED; null/absent = pointsUnfinishedLoss. */
+  pointsDisqualifiedLoss?: number | null;
+  /** Order a tie no criterion separates by a seeded lot (needs DRAW_OF_LOTS in tiebreakers). */
+  autoDrawLots?: boolean;
   unfinishedMatchScoring: 'COUNT_PLAYED_ONLY' | 'AWARD_REMAINING_TO_WINNER';
   /** Points per awarded game; null falls back to the match format's pointsPerGame. */
   awardedGamePoints: number | null;
@@ -80,7 +84,13 @@ export function scoreMatch(match: GroupMatchInput, rule: GroupScoringRuleInput, 
     : { ...awardRemainingGames(countGames(match.games, resultType, format), winnerSide, resultType, rule, format), rubbers1: 0, rubbers2: 0 };
 
   const loserPoints =
-    resultType === 'WALKOVER' ? rule.pointsWalkoverLoss : resultType === 'NORMAL' ? rule.pointsLoss : rule.pointsUnfinishedLoss;
+    resultType === 'WALKOVER'
+      ? rule.pointsWalkoverLoss
+      : resultType === 'NORMAL'
+        ? rule.pointsLoss
+        : resultType === 'DISQUALIFIED' && rule.pointsDisqualifiedLoss != null
+          ? rule.pointsDisqualifiedLoss
+          : rule.pointsUnfinishedLoss;
   return {
     entry1: match.side1EntryId,
     entry2: match.side2EntryId,

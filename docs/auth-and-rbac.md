@@ -149,6 +149,7 @@ Nguồn duy nhất: `packages/shared/src/permissions.ts` (`PERMISSION_MATRIX`). 
 - `reopen` có ở ADMIN và CHIEF_REFEREE. `publish` chỉ có ở ADMIN. Cưỡng chế mở lại (`force`) không nằm trong ma trận: `canForceReopen` chỉ trả true cho ADMIN.
 - Phase 05: VĐV, cặp đôi và gộp VĐV dùng `players` (gộp cần `manage` và step-up). Đăng ký, import và export dùng `tournaments`. `RESULTS_OPERATOR` xem được đăng ký và lịch sử import, nhưng không tạo lượt import, không đăng ký, không gộp.
 - `players.update` quyết định có thấy SĐT, email và ngày sinh của VĐV không (xem [system-architecture](./architecture-players-and-imports.md#quyền-xem-dữ-liệu-cá-nhân)).
+- Đơn vị thi đấu (V2 nhóm A): danh mục đơn vị dùng `tournaments`. Lịch sử đơn vị của VĐV đọc cần `players.read`, ghi cần `players.update`. Điền đơn vị cho đăng ký cần `tournaments.update`. Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#đơn-vị-thi-đấu-v2-nhóm-a-02a).
 - Phase 07, nhập và sửa tỷ số: `matches.list`, `read`, `update`, `confirm`, `amend`. `RESULTS_OPERATOR` có đủ, trừ `reopen`. `UMPIRE` và `CHIEF_REFEREE`: xem [Trọng tài và tổng trọng tài](#trọng-tài-và-tổng-trọng-tài-w6).
 - Phase 07, lịch: session và xếp lịch dùng `tournaments.*`. `RESULTS_OPERATOR` không xếp được lịch (`PATCH /admin/matches/:id/schedule` yêu cầu `tournaments.update`). Xuất lịch và kết quả cần `tournaments.list`. Phiếu trận cần `matches.list`.
 - Phase 07, làm mới trang công khai (`POST /admin/events/:id/revalidate`): `tournaments.update`.

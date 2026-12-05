@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@kamito/db';
-import { ageOnEvent, playerSettings, publicPlayerIdFromSlug, publicPlayerSlug, resolveAppSetting, todayInTimezone, tournamentSettings, type PublicPlayerEvent, type PublicPlayerProfile, type PublicPlayerRedirect } from '@kamito/shared';
+import { ageOnEvent, playerSettings, publicPlayerIdFromSlug, publicPlayerSlug, resolveAppSetting, todayInTimezone, tournamentSettings, type PublicPlayerEvent, type PublicPlayerProfile, type PublicPlayerRedirect, type PublicPlayerUnitStint } from '@kamito/shared';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { mediaPublicBaseUrl } from '../media/media-dtos.js';
+import { formatDateOnly } from '../events/date-only.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { publicScope } from '../public-scope/public-scope.js';
 import { publicPlayerOutcomeWhere } from './public-player-results-where.js';
@@ -53,9 +54,10 @@ export class PublicPlayerProfileQuery {
     if (!player) return null;
     const publicSlug = publicPlayerSlug(player.id);
     if (publicSlug !== slug) return { redirectTo: publicSlug };
-    const [ranks, events, wins, losses] = await Promise.all([
+    const [ranks, events, unitHistory, wins, losses] = await Promise.all([
       publicPlayerRanks(this.prisma, [player.id]),
       this.events(player.id),
+      this.unitHistory(player.id),
       this.prisma.match.count({ where: publicPlayerOutcomeWhere(player.id, 'win') }),
       this.prisma.match.count({ where: publicPlayerOutcomeWhere(player.id, 'loss') }),
     ]);
@@ -75,7 +77,19 @@ export class PublicPlayerProfileQuery {
       bioEn: player.bioEn,
       events,
       record: { wins, losses },
+      unit: unitHistory.find((stint) => stint.toDate === null)?.unit ?? null,
+      unitHistory,
     };
+  }
+
+  /** Newest first; code, names and dates only (no id, no admin note). */
+  private async unitHistory(playerId: string): Promise<PublicPlayerUnitStint[]> {
+    const rows = await this.prisma.playerUnitHistory.findMany({
+      where: { playerId },
+      select: { fromDate: true, toDate: true, unit: { select: { code: true, name: true, nameEn: true } } },
+      orderBy: [{ fromDate: 'desc' }, { id: 'asc' }],
+    });
+    return rows.map(({ unit, fromDate, toDate }) => ({ unit, fromDate: formatDateOnly(fromDate), toDate: toDate ? formatDateOnly(toDate) : null }));
   }
 
   private async events(playerId: string): Promise<PublicPlayerEvent[]> {

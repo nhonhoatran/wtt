@@ -126,12 +126,16 @@ model GroupScoringRule {
   pointsLoss             Int
   pointsWalkoverLoss     Int
   pointsUnfinishedLoss   Int
+  // Loser's points for DISQUALIFIED; null = same as pointsUnfinishedLoss (behaviour before V2).
+  pointsDisqualifiedLoss Int?
   unfinishedMatchScoring UnfinishedMatchScoring
   awardedGamePoints      Int?
   // null = organisers have not decided; mid-group withdrawal stays blocked until set.
   withdrawalPolicy       GroupWithdrawalPolicy?
   // Ordered TiebreakCriterion[] from @kamito/shared.
   tiebreakers            Json
+  // Order a tie that no criterion separates by a seeded lot (needs DRAW_OF_LOTS in tiebreakers); false = admin orders by hand.
+  autoDrawLots           Boolean                @default(false)
   isDefault              Boolean                @default(false)
   isActive               Boolean                @default(true)
   createdAt              DateTime               @default(now())

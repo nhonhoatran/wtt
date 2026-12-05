@@ -35,6 +35,7 @@ export function GroupCard({ group, kind, canUpdate, canWithdraw, draft, flaggedI
   const entries = new Map(group.members.map((member) => [member.entryId, member.entry]));
   const standings = [...group.standings].sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER));
   const needsTiebreak = standings.some((row) => row.needsManualTiebreak);
+  const lotDecided = !needsTiebreak && standings.some((row) => row.byLot);
   const flagged = flaggedIds.size > 0;
   const columns: ColumnsType<GroupStanding> = [
     ...standingsColumns<GroupStanding>((row) => entries.get(row.entryId)?.displayName ?? '—', { nameTitle: ENTRY_NAME_TITLES[kind], rubbers: kind === 'TEAM' }),
@@ -103,6 +104,20 @@ export function GroupCard({ group, kind, canUpdate, canWithdraw, draft, flaggedI
                 canUpdate && (
                   <Button size="small" type="primary" onClick={() => onTiebreak(group)}>
                     Phá hòa
+                  </Button>
+                )
+              }
+            />
+          )}
+          {lotDecided && (
+            <Alert
+              type="info"
+              showIcon
+              message="Có thứ hạng đang xếp bằng bốc thăm tự động"
+              action={
+                canUpdate && (
+                  <Button size="small" onClick={() => onTiebreak(group)}>
+                    Xếp tay
                   </Button>
                 )
               }

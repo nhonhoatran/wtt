@@ -1,6 +1,6 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0 xong trên main 2646eaa; V1 xong trên v1/integration ed4b76a, chờ owner duyệt merge)
+status: in-progress (V0 xong trên main 2646eaa; V1 xong trên v1/integration ed4b76a, chờ owner duyệt merge; V2 nhóm A (02a, 02d) gated 2026-12-05, chờ merge)
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d (~8d tuần tự) · V3 ~7d (~5d) · V4 ~10d (~9d); V3 và V4 chạy được 2 luồng song song"
 created: 2026-12-04
@@ -30,8 +30,8 @@ blocks: []
 | P0 | 01c | [Công tắc tài khoản công khai](phase-01c-public-accounts-master-switch.md) | S+ | `publicAccounts.enabled` (true) | 01a | **xong** trên v1/integration ed4b76a (v1/p01c: b2e2b48, 63d82fb); chờ owner duyệt merge |
 | P0 | 01d | [Trần 20 đội/bảng](phase-01d-group-size-cap-20.md) | S | — (kiểm tra dữ liệu) | 00 | **xong** trên v1/integration ed4b76a (v1/p01d: f601894, 55c5f72); chờ owner duyệt merge |
 | — | 38 | Phase 38 của plan 261130 (đội + trọng tài) | — | — | V1 | merged + pushed (ef9ff45, 2026-12-05) |
-| P1 | 02a | [Đơn vị, lịch sử CLB, đơn vị của entry](phase-02a-units-catalog-player-unit-history-and-entry-unit.md) 🗄 | M | — | 38 | pending |
-| P1 | 02d | [Truất quyền 0đ, bốc thăm tự động](phase-02d-tiebreak-disqualified-points-and-automatic-lot.md) 🗄 | S | `pointsDisqualifiedLoss` (null), `autoDrawLots` (false) | 38 | pending |
+| P1 | 02a | [Đơn vị, lịch sử CLB, đơn vị của entry](phase-02a-units-catalog-player-unit-history-and-entry-unit.md) 🗄 | M | — | 38 | **gated 2026-12-05**, chờ merge vào main |
+| P1 | 02d | [Truất quyền 0đ, bốc thăm tự động](phase-02d-tiebreak-disqualified-points-and-automatic-lot.md) 🗄 | S | `pointsDisqualifiedLoss` (null), `autoDrawLots` (false) | 38 | **gated 2026-12-05**, chờ merge vào main (sau 02a) |
 | P1 | 02b | [Snake, bốc theo nhóm HS, tách đơn vị (bảng)](phase-02b-group-draw-snake-tier-lottery-and-unit-separation.md) 🗄 | M | `Draw.groupSeedingMode` (POT_ORDER), `separateByUnit` (false) | 02a | pending |
 | P1 | 02e | [Bốc thăm bên ABC/XYZ, roster 5](phase-02e-team-side-lot-and-roster-max.md) 🗄 | S | `teamSideByLot` (false), `teamRosterMax` (null) | 02a | pending |
 | P1 | 02c | [Ghim HS, 2/4/8/16, tách đơn vị (KO), cân bye](phase-02c-seed-pinning-seed-count-presets-and-knockout-unit-separation.md) 🗄 | M | `Draw.pins` (null), `balanceByesByHalf` (false) | 02a, 02b | pending |
@@ -50,7 +50,7 @@ blocks: []
 ## Thứ tự chạy
 - **V0** xong, gate W8 xanh trên 2646eaa. **V1** xong trên v1/integration; gate V1 xanh trừ 2 test API login-limit (xem việc owner #1). Merge vào main chờ owner duyệt.
 - **V1:** 01a và 01d chạy song song → 01c → 01b. Ba phase 01a, 01c, 01b sửa chung contract `/site` nên phải nối tiếp nhau.
-- **V2:** nhóm A gồm 02a và 02d → nhóm B gồm 02b và 02e → nhóm C là 02c. Migration vẫn tạo từng cái một.
+- **V2:** nhóm A gồm 02a và 02d → nhóm B gồm 02b và 02e → nhóm C là 02c. Migration vẫn tạo từng cái một. Nhóm A gated 2026-12-05 (chưa merge; merge 02a trước, rồi 02d). Tiếp theo: nhóm B (02b + 02e), rồi 02c. Phase 40c của plan 261130 rebase lên 02a sau khi merge.
 - **V3 và V4** chạy được thành 2 luồng sau V2, nếu các file dùng chung được sửa lần lượt theo thứ tự trong báo cáo V3–V4. Có 2 nhóm file: (i) i18n, nhãn audit, registry settings; (ii) `match-progress.service.ts`, `reopen-apply.ts`.
 - **Gate** sau mỗi wave: lint, typecheck, build, toàn bộ test, admin browser, client Playwright. Wave có migration thì tập dượt rollback. Làm giống gate W7.
 
@@ -72,5 +72,6 @@ blocks: []
 6. Duyệt merge `v1/integration` vào main; push khi nào (origin/main `af3e7ed`, chưa push).
 7. Xóa hoặc giữ nhánh `w8/*`, `v1/*` và worktree `F:/wtt-wt/*` sau khi merge.
 8. Phase 38 (plan 261130) chạy trước V2; phase 40 chạy cùng V2, xong trước V4.
+9. V2-A (02d M1): lot ranks ảnh hưởng điểm xếp hạng `GROUP-n`. Đang giữ theo ITTF; owner xác nhận và ghi docs. Backfill đơn vị: chọn `--from-date` và duyệt CSV trước khi chạy thật.
 
 **Người điều phối:** hoàn tất plan. Việc kế: merge V1 sau duyệt → phase 38 → V2 (02a+02d → 02b+02e → 02c). Không bỏ dở V2–V5.

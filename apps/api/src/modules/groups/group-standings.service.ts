@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { calculateGroupStandings, type GroupMatchInput, type GroupScoringRuleInput, type GroupStandingsResult, type TieInput } from '@kamito/competition-engine';
+import { AuditService } from '../../common/audit/audit.service.js';
 import { lockGroups, type Draw, type Group, type Prisma } from '@kamito/db';
 import { tiebreakersSchema } from '@kamito/shared';
 import { conflict } from '../draws/draw-errors.js';
@@ -31,10 +32,16 @@ function tieInput(rubberCount: number, rubbers: RubberRow[]): TieInput {
   };
 }
 
+/** Ordered lot-decided rows as `entryId:rank`; two states with the same signature hold the same lot outcome. */
+const lotSignature = (rows: readonly { entryId: string; rank: number | null; byLot: boolean }[]) =>
+  rows.filter((r) => r.byLot).map((r) => `${r.entryId}:${r.rank}`).sort().join('|');
+
 export const groupNotFound = () => new NotFoundException({ code: 'GROUP_NOT_FOUND', message: 'Không tìm thấy bảng đấu' });
 
 @Injectable()
 export class GroupStandingsService {
+  constructor(private readonly audit: AuditService) {}
+
   /**
    * Opens every group write in the fixed lock order SubEvent, Draw, Group. Phase 07 result confirmation
    * calls this before touching a group match, then `recompute` in the same transaction.
@@ -59,7 +66,7 @@ export class GroupStandingsService {
       include: {
         members: { select: { entryId: true, entry: { select: { status: true } } }, orderBy: { slot: 'asc' } },
         standings: { select: { entryId: true, manualRank: true } },
-        draw: { select: { advancePerGroup: true, matchFormat: true, subEvent: { select: { matchFormat: true, groupScoringRule: true, teamFormat: true } } } },
+        draw: { select: { randomSeed: true, advancePerGroup: true, matchFormat: true, subEvent: { select: { matchFormat: true, groupScoringRule: true, teamFormat: true } } } },
         matches: { include: { games: { orderBy: { number: 'asc' } }, round: { select: { matchFormat: true } }, teamRubbers: OFFICIAL_RUBBERS } },
       },
     });
@@ -90,6 +97,8 @@ export class GroupStandingsService {
       // Only a placeholder: every match above carries its own resolved format.
       format: draw.subEvent.matchFormat,
       advancePerGroup: draw.advancePerGroup,
+      // Same secrecy model as the best-placed lots: the draw seed is never shown, so the order cannot be predicted.
+      lotKey: `${draw.randomSeed}:lot:${group.code}`,
       withdrawnEntryIds: group.members.filter((m) => m.entry.status === 'WITHDRAWN').map((m) => m.entryId),
       manualRanks: manualRanks ?? stored,
     });
@@ -98,6 +107,7 @@ export class GroupStandingsService {
   /** Caller holds the locks from `lockForWrite`. Replaces every standing row of the group and bumps Group.version. */
   async recompute(tx: Tx, groupId: string, manualRanks?: Readonly<Record<string, number>>): Promise<{ result: GroupStandingsResult; version: number }> {
     const result = await this.compute(tx, groupId, manualRanks);
+    const previous = await tx.groupStanding.findMany({ where: { groupId }, select: { entryId: true, rank: true, byLot: true } });
     await tx.groupStanding.deleteMany({ where: { groupId } });
     await tx.groupStanding.createMany({
       data: result.rows.map((row) => ({
@@ -117,10 +127,29 @@ export class GroupStandingsService {
         qualified: row.qualified,
         needsManualTiebreak: row.needsManualTiebreak,
         manualRank: row.manualRank,
+        byLot: row.byLot,
       })),
     });
+    await this.auditLots(tx, groupId, previous, result);
     const group = await tx.group.update({ where: { id: groupId }, data: { version: { increment: 1 } } });
     await syncBestPlaced(tx, group.drawId);
     return { result, version: group.version };
+  }
+
+  /** Records `group.autoLot` once per change of the lot outcome, so repeated recomputes stay silent. */
+  private async auditLots(tx: Tx, groupId: string, previous: { entryId: string; rank: number | null; byLot: boolean }[], result: GroupStandingsResult): Promise<void> {
+    if (lotSignature(previous) === lotSignature(result.rows)) return;
+    const group = await tx.group.findUniqueOrThrow({ where: { id: groupId }, select: { code: true, drawId: true } });
+    const lots = result.rows.filter((r) => r.byLot).map((r) => ({ entryId: r.entryId, rank: r.rank }));
+    await this.audit.record(
+      {
+        action: 'group.autoLot',
+        entity: 'Group',
+        entityId: groupId,
+        before: { lots: previous.filter((r) => r.byLot).sort((x, y) => (x.rank ?? 0) - (y.rank ?? 0)).map((r) => ({ entryId: r.entryId, rank: r.rank })) },
+        after: { drawId: group.drawId, groupCode: group.code, lots },
+      },
+      tx,
+    );
   }
 }
