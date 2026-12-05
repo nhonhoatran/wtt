@@ -1,6 +1,6 @@
 # Phase 40a — API error-report throttling and queue dashboard bounds (Group AG)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 6e69bd3. File-disjoint from 40b, 40c, 40d, 40e.
+**Status: Done, gated — awaiting merge into main** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 6e69bd3. File-disjoint from 40b, 40c, 40d, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40a-api-error-reporting-and-queue-dashboard-bounds.md`
 Worktree `F:/wtt-wt/p40a`, branch `w8/p40a` from main.
@@ -92,3 +92,10 @@ Revert the branch commit. No schema or setting.
 
 ## Unresolved questions
 - None blocking. Optional: should the worker's own Redis `error` events use the same once-a-minute log throttle? Default: no (worker already limits to 60 s per queue).
+
+## Gate result (2026-12-05)
+- Work: `w8/p40a` commits a28e317, 7c220c6, 614f290; review fixes 03ef67e, 1471798, 146e4e7; accessor cleanup after 146e4e7. Gated on `w8/p40-int` 0e39f45. Not merged into main.
+- Review (`code-reviewer-261205-p40a.md`): 7.5/10 first pass, 9/10 after fixes. H1 (live client status check), M1 (error-handler tests), M2 (producer throttle test) fixed. L1–L4, L7 fixed or superseded; L5, L6, L8 accepted.
+- Gate (`tester-261205-p40abd-regression-gate.md`): targeted API 148/148 over 24 files; lint and typecheck 18/18; API full run 1521 pass, 2 fail on the gate-DB login-limit pair only (env, passes 14/14 on a clean DB).
+- Success criteria: throttle clock tests, one event per key per minute, route status/body/`Retry-After` unchanged, dashboard 503 within 3 s with Redis down since boot (`bull-board-redis-down`, `bull-board-redis-dropped`), no raw driver message. Evidenced.
+- Carried to 40e: teardown log noise (see 40e); L6 `suppressed` carry-over note for the docs.

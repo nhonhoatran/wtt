@@ -1,6 +1,6 @@
 # Phase 40d — Client loaders, error boundaries, sitemap cache and test stability (Group AG)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40b, 40c, 40e.
+**Status: Done, gated — awaiting merge into main** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40b, 40c, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40d-client-loaders-boundaries-sitemap-and-test-stability.md`
 Worktree `F:/wtt-wt/p40d`, branch `w8/p40d` from main.
@@ -93,3 +93,11 @@ Revert the branch commit. No schema or setting.
 ## Next steps
 - 40e documents the sitemap cache, boundary copy and the error-tracking spec change.
 - Owner: req 8 copy choice (A/B/C).
+
+## Gate result (2026-12-05)
+- Work: `w8/p40d` commits f6ec39e..e9002b3; review fixes 4f96980..965ae15. Gated on `w8/p40-int` 0e39f45. Not merged into main.
+- Review (`code-reviewer-261205-p40d.md`): 8.5/10 first pass, 9.5/10 after fixes. M1 (server-hook test skipped off desktop, no port clash) and M2 (tie-spec comment) fixed; L1, L3, L4, L5 fixed. L2 (wording) and L6 (informational) open.
+- UI check (`ui-verify-261205-p40-public.md`): the planted copy with a hand-written heading failed; the real branch (e9002b3) renders `SectionHeading` with its link and matches main. Open: checklist counts in `ui-consistency-checklist-p40d.md` need correcting (not edited in this sync).
+- Gate: client unit 426 pass; client Playwright prod, CSP enforce, 264 pass / 0 fail / 30 skipped; matchday 429 test 3/3; error-tracking 3 pass / 3 skip; full-flow desktop and mobile green, step 8 `effectiveFrom` 2026-12-05. The earlier "full-flow not run" concern is closed.
+- Bundle: static chunks 1,099,154 B vs 1,202,108 B on the p38 build (−8.6%). Not a clean pre-40 baseline, so the per-page dictionary claim is unverified (carried to 40e).
+- Sitemap: every unpublish path is tag-covered. OFFICIAL match results, entry counts and schedule changes reach the sitemap by the 30 s TTL only (accepted).
