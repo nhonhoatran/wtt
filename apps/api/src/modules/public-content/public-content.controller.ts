@@ -18,6 +18,7 @@ import { publicUrlFor } from '@kamito/shared/media';
 import { publicScope } from '../public-scope/public-scope.js';
 import { toPublicEventCard } from '../public-events/public-event.serializer.js';
 import { publicHomeEvents } from '../public-events/public-home-events.query.js';
+import { articleEvents, PublicContentQuery, videoEvent } from './public-content.query.js';
 import { resolveHeroEventSlug } from './public-home-hero.js';
 import { findHomeRankingLists, toHomeTopRankings } from './public-home-rankings.js';
 
@@ -30,8 +31,6 @@ const contactBody = z.object({
   website: z.string().max(500).optional(),
 });
 const pageNum = (raw: unknown) => Math.max(1, Math.min(10_000, Number.isInteger(Number(raw)) ? Number(raw) : 1));
-const articleEvents = { select: { event: { select: { slug: true } } }, where: { event: publicScope.events } } as const;
-const videoEvent = { select: { slug: true, publishStatus: true, isCancelled: true } } as const;
 const CONTACT_RATE_LIMIT = `
 local count = redis.call('INCR', KEYS[1])
 if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
@@ -44,6 +43,7 @@ export class PublicContentController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: AppSettingsService,
+    private readonly content: PublicContentQuery,
     @Inject(API_ENV) private readonly env: ApiEnv,
     @Inject(REDIS_CONNECTION) private readonly redis: Redis,
   ) {}
@@ -54,15 +54,7 @@ export class PublicContentController {
       this.settings.get(contentSettings.newsPageSize), this.settings.get(contentSettings.newsCategories), this.settings.get(contentSettings.newsCategoryLabelsEn),
     ]);
     const page = pageNum(rawPage);
-    const where = {
-      status: 'PUBLISHED' as const, publishedAt: { not: null, lte: new Date() },
-      ...(category && categories.includes(category) ? { category } : {}),
-      ...(typeof event === 'string' && event ? { events: { some: { event: publicScope.event(event) } } } : {}),
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.article.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * pageSize, take: pageSize, include: { events: articleEvents, coverMedia: true } }),
-      this.prisma.article.count({ where }),
-    ]);
+    const { rows, total } = await this.content.articleList({ category: category && categories.includes(category) ? category : undefined, event: typeof event === 'string' && event ? event : undefined, page, pageSize });
     const categoryLabelsEn = Object.fromEntries(categories.flatMap((key) => (
       Object.hasOwn(labelsEn, key) && typeof labelsEn[key] === 'string' ? [[key, labelsEn[key]]] : []
     )));
@@ -113,7 +105,7 @@ export class PublicContentController {
 
   @Get('articles/:slug')
   async article(@Param('slug') slug: string) {
-    const row = await this.prisma.article.findFirst({ where: { slug, status: 'PUBLISHED', publishedAt: { not: null, lte: new Date() } }, include: { events: articleEvents, coverMedia: true } });
+    const row = await this.content.articleBySlug(slug);
     return { data: row ? { ...this.articleCard(row), body: sanitizeRichHtml(row.body), bodyEn: row.bodyEn ? sanitizeRichHtml(row.bodyEn) : null } : null };
   }
 
@@ -121,23 +113,19 @@ export class PublicContentController {
   async videos(@Query('page') rawPage?: string): Promise<{ data: PublicVideoList }> {
     const page = pageNum(rawPage);
     const pageSize = await this.settings.get(contentSettings.newsPageSize);
-    const where = { status: 'PUBLISHED' as const, publishedAt: { not: null, lte: new Date() } };
-    const [rows, total] = await Promise.all([
-      this.prisma.video.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * pageSize, take: pageSize, include: { event: videoEvent } }),
-      this.prisma.video.count({ where }),
-    ]);
+    const { rows, total } = await this.content.videoList({ page, pageSize });
     return { data: { data: rows.map((row) => this.videoView(row)), total, page, pageSize } };
   }
 
   @Get('videos/:slug')
   async video(@Param('slug') slug: string) {
-    const row = await this.prisma.video.findFirst({ where: { slug, status: 'PUBLISHED', publishedAt: { not: null, lte: new Date() } }, include: { event: videoEvent } });
+    const row = await this.content.videoBySlug(slug);
     return { data: row ? this.videoView(row) : null };
   }
 
   @Get('pages/:slug')
   async page(@Param('slug') slug: string) {
-    const row = await this.prisma.staticPage.findFirst({ where: { slug, status: 'PUBLISHED' } });
+    const row = await this.content.pageBySlug(slug);
     return { data: row ? { slug: row.slug, title: row.title, titleEn: row.titleEn, body: sanitizeRichHtml(row.body), bodyEn: row.bodyEn ? sanitizeRichHtml(row.bodyEn) : null, updatedAt: row.updatedAt.toISOString() } : null };
   }
 
