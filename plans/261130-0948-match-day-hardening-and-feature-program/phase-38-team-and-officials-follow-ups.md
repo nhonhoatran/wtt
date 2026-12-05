@@ -1,8 +1,21 @@
 # Phase 38 — Team and officials follow-ups (Group AE)
 
-**Status: pending** · **Schema migration: conditional** · **Depends on:** W7 31a–34b landed and W7 gate recorded.
+**Status: split into 38a–38d, pending** · **Schema migration: none (38d decided query-time normalization)** · **Depends on:** W7 31a–34b landed and W7 gate recorded.
 
-Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38-team-and-officials-follow-ups.md`
+Do not cook this file; cook the sub-phases (planner notes: [report](reports/planner-261205-p38-split.md)).
+
+## Sub-phases (split 2026-12-05 on main 58ef9f3)
+| # | Sub-phase | Req | Switch (default) | Effort |
+|---|---|---|---|---|
+| 38a | [Public team privacy, team links, team-registration error](phase-38a-public-team-privacy-links-and-registration-error.md) | 1, 2, 3 (error code), 4, 7 (schedule cells) | none | ~1 d |
+| 38b | [Admin roster UX and team-entry contracts](phase-38b-admin-roster-ux-and-team-entry-contracts.md) | 3, 6, 7 (best-of-7 sheet), 9, roster UX | none | ~1.5 d |
+| 38c | [Umpire pending scope and export columns](phase-38c-umpire-pending-scope-and-export-columns.md) | 8 | `exports.umpireColumn` (false) | ~1 d |
+| 38d | [Accent-insensitive team names, entries roster line](phase-38d-team-name-accent-order-search-and-roster-line.md) | 5, 7 (roster line) | `teams.accentInsensitiveNames` (false), `public.entries.showTeamRoster` (false) | ~1.5 d |
+
+- **Parallelism:** all four are file-disjoint, so each runs in its own worktree (`F:/wtt-wt/p38x`, branch `w8/p38x`). At most 3 run at once (execution rules): 38a + 38b + 38c first, then 38d when one frees up (any order works).
+- **Single owners:** client i18n = 38a; `app-setting-registry.ts` + shared `index.ts` = 38c; 38d's keys go into existing, already-spread settings files.
+- **Landing:** 38a → 38b → 38c → 38d onto main, then one AE gate (the four phases' checks + admin browser + client e2e `team-events`). VTTF V2 starts after the gate. 02e rebases over 38a/38b edits (`public-tie-detail.ts`, `team-roster-modal.tsx`, `sub-event-labels.ts`, `sub-events.service.ts`).
+- **Policy items recorded as "keep current behaviour; owner may change later":** withdrawn-team page (38a), tie-v1 rules (38b), automatic umpire suggestions (38c).
 
 ## Scope and files
 

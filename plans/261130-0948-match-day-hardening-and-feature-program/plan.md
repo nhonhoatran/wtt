@@ -209,7 +209,7 @@ Groups X → Y → Z → AA, at most 3 at once (Y, Z). 31a runs alone: one addit
 | 36c | [Committed-write tails: ranking and scheduling](phase-36c-committed-write-tails-ranking-scheduling.md) | AC | landed on main (16043b7, a2f1af8); W8 gate green (2646eaa) |
 | 37a | [Team scoring and tie lifecycle](phase-37a-team-scoring-and-tie-lifecycle.md) | AD | landed on main (5098f1f, c5530ef); W8 gate green (2646eaa); 0/0 = 0 owner veto open |
 | 37b | [Draw errors, withdrawals and placement](phase-37b-draw-errors-withdrawals-and-placement.md) | AD | landed on main (6a05cbb, d5613c9); W8 gate green (2646eaa) |
-| 38 | [Team and officials follow-ups](phase-38-team-and-officials-follow-ups.md) | AE | pending |
+| 38 | [Team and officials follow-ups](phase-38-team-and-officials-follow-ups.md) | AE | split into 38a–38d, pending |
 | 39 | [Storage privacy and data lifecycle](phase-39-storage-privacy-and-data-lifecycle.md) | AF | landed on main (58bdf67, bd44c61); W8 gate green (2646eaa); retention purge deferred |
 | 40 | [Runtime, client and release hygiene](phase-40-runtime-client-and-release-hygiene.md) | AG | pending |
 
