@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkTarget, codeFromKey, groupClubs, guessKind, parseCsv, toCsv, validateRows } from './backfill-units-from-club.mjs';
+import { fileURLToPath } from 'node:url';
+import { checkTarget, codeFromKey, groupClubs, guessKind, isRealDate, isRunAsScript, parseCsv, toCsv, validateRows } from './backfill-units-from-club.mjs';
 
 test('groups club spellings by normalized key, most used spelling first', () => {
   const groups = groupClubs([
@@ -49,7 +50,10 @@ test('rejects a CSV with another header or rows the reviewer broke', () => {
   validateRows([ok]);
   assert.throws(() => validateRows([{ ...ok, code: 'a b' }]), /bad code/);
   assert.throws(() => validateRows([{ ...ok, kind: 'TEAM' }]), /kind/);
-  assert.throws(() => validateRows([ok, { ...ok, key: 'b' }]), /more than one/);
+  // Two spellings may share one unit when name and kind agree; a different name or kind is refused.
+  validateRows([ok, { ...ok, key: 'b' }]);
+  assert.throws(() => validateRows([ok, { ...ok, key: 'b', name: 'B' }]), /different name or kind/);
+  assert.throws(() => validateRows([ok, { ...ok, key: 'b', kind: 'SECTOR' }]), /different name or kind/);
 });
 
 test('runs on a local _test database only, otherwise the exact target must be confirmed', () => {
@@ -57,4 +61,19 @@ test('runs on a local _test database only, otherwise the exact target must be co
   assert.throws(() => checkTarget('postgresql://u:p@localhost:5433/kamito_dev', undefined), /Refusing/);
   assert.throws(() => checkTarget('postgresql://u:p@db.example.com:5432/app_test', undefined), /Refusing/);
   assert.equal(checkTarget('postgresql://u:p@db.example.com:5432/app', 'db.example.com:5432/app'), 'db.example.com:5432/app');
+});
+
+test('accepts only real calendar dates', () => {
+  assert.equal(isRealDate('2026-12-05'), true);
+  assert.equal(isRealDate('2026-02-30'), false);
+  assert.equal(isRealDate('2026-13-01'), false);
+  assert.equal(isRealDate('26-1-1'), false);
+  assert.equal(isRealDate(undefined), false);
+});
+
+test('recognises itself through a different path to the same file, and not another file', () => {
+  const here = fileURLToPath(import.meta.url);
+  assert.equal(isRunAsScript(here, here), true);
+  assert.equal(isRunAsScript('', here), false);
+  assert.equal(isRunAsScript(`${here}.missing`, here), false);
 });
