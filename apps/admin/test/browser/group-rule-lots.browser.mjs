@@ -37,8 +37,8 @@ for (const width of [390, 1440]) {
     const { page, errors, submitted } = await open(width);
     try {
       const dq = page.getByLabel('Điểm khi bị truất quyền');
-      assert.equal(await dq.getAttribute('placeholder'), 'Như trận bỏ dở');
-      assert.ok(await page.getByText('Để trống: tính như trận bỏ dở. Luật ITTF/VN: 0.').isVisible());
+      assert.equal(await dq.getAttribute('placeholder'), 'Như trận dang dở');
+      assert.ok(await page.getByText('Để trống: tính như trận dang dở. Luật ITTF/VN: 0.').isVisible());
       const lots = page.getByRole('switch', { name: 'Tự bốc thăm khi vẫn hòa' });
       assert.ok(await page.getByText(/Bảng đã đấu xong mà các VĐV vẫn bằng nhau/).isVisible());
       assert.equal(await lots.getAttribute('aria-checked'), 'false');

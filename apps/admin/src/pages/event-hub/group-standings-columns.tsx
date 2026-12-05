@@ -42,7 +42,7 @@ export function standingsColumns<T extends StandingsRow>(nameOf: (row: T) => str
           {nameOf(row)} {row.qualified && <Tag color="green">Đi tiếp</Tag>}
           {row.byLot && (
             <Tooltip trigger={['hover', 'focus']} title="Xếp bằng bốc thăm tự động">
-              <Tag tabIndex={0}>Bốc thăm</Tag>
+              <Tag tabIndex={0} role="note" aria-label="Bốc thăm: xếp bằng bốc thăm tự động">Bốc thăm</Tag>
             </Tooltip>
           )}
         </>

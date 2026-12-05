@@ -73,10 +73,10 @@ export function GroupScoringRuleFields({ isDefault, rulesLocked, policyLocked }:
       <Form.Item
         name="pointsDisqualifiedLoss"
         label="Điểm khi bị truất quyền"
-        extra="Để trống: tính như trận bỏ dở. Luật ITTF/VN: 0."
+        extra="Để trống: tính như trận dang dở. Luật ITTF/VN: 0."
         getValueFromEvent={(value: number | null) => value ?? null}
       >
-        <InputNumber min={0} max={100} precision={0} placeholder="Như trận bỏ dở" disabled={rulesLocked} />
+        <InputNumber min={0} max={100} precision={0} placeholder="Như trận dang dở" disabled={rulesLocked} />
       </Form.Item>
       <Form.Item name="unfinishedMatchScoring" label="Cách tính trận dang dở" rules={[{ required: true, message: 'Chọn cách tính' }]}>
         <Select options={UNFINISHED_OPTIONS} placeholder="Chọn cách tính" disabled={rulesLocked} />
