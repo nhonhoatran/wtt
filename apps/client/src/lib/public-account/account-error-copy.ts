@@ -1,9 +1,12 @@
 /** Dictionary `account.errors` shape; `generic` is the fallback for any code without its own copy. */
 export type AccountErrorCopy = Record<string, string> & { generic: string };
 
-/** The code's own copy, or undefined when it has none (no generic fallback). */
+/** 422 codes whose own copy replaces the validation fallback; any other 422 keeps today's result (ENTRY_INELIGIBLE's copy would read like the under-review notice). */
+export const OWN_COPY_422_CODES: readonly string[] = ['TEAM_REGISTRATION_UNSUPPORTED'];
+
+/** The copy of an allowlisted 422 code, or undefined (no generic fallback). */
 export function ownAccountErrorMessage(copy: AccountErrorCopy, code: string): string | undefined {
-  return code !== 'generic' && Object.hasOwn(copy, code) ? copy[code] || undefined : undefined;
+  return OWN_COPY_422_CODES.includes(code) && Object.hasOwn(copy, code) ? copy[code] || undefined : undefined;
 }
 
 /** Visitor-facing message for an API error code; unknown or missing codes get the generic copy. */

@@ -16,6 +16,11 @@ describe('failureState for a 422', () => {
     expect(await failureState(answer(422, { code: 'TEAM_REGISTRATION_UNSUPPORTED', fields: {} }), copy, spec)).toEqual(state);
   });
 
+  it('keeps the general error for ENTRY_INELIGIBLE (422, no fields), whose copy reads like the review notice', async () => {
+    const state = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE' }), copy, spec);
+    expect(state).toEqual({ status: 'error', message: copy.common.error });
+  });
+
   it('keeps the field errors when fields are present', async () => {
     const state = await failureState(answer(422, { code: 'TEAM_REGISTRATION_UNSUPPORTED', fields: { email: 'invalid' } }), copy, spec);
     expect(state).not.toEqual({ status: 'error', message: errors.TEAM_REGISTRATION_UNSUPPORTED });
