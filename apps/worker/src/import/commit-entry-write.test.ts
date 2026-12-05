@@ -22,6 +22,21 @@ const state = (): BatchState => ({ createdByKey: new Map(), touchedEntries: new 
 const transaction = () => ({
   player: { create: vi.fn(async () => ({ id: 'new-player-1' })), update: vi.fn() },
   entry: { create: vi.fn(async () => ({ id: 'entry-1' })), update: vi.fn() },
+  playerUnitHistory: { findMany: vi.fn(async () => [] as { playerId: string; unitId: string }[]) },
+});
+
+describe('import entry unit', () => {
+  it('takes the unit column when given, otherwise the players current unit', async () => {
+    const given = transaction();
+    await writeEntry(given as unknown as Prisma.TransactionClient, { subEventId: 'sub-event', resolved: [{ playerId: 'p1' }], data: { ...data, unitId: 'unit-col' }, existing: null, overridden: false }, settings, state());
+    expect(given.entry.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ unitId: 'unit-col' }) }));
+    expect(given.playerUnitHistory.findMany).not.toHaveBeenCalled();
+
+    const fallback = transaction();
+    fallback.playerUnitHistory.findMany.mockResolvedValueOnce([{ playerId: 'p1', unitId: 'unit-p1' }]);
+    await writeEntry(fallback as unknown as Prisma.TransactionClient, { subEventId: 'sub-event', resolved: [{ playerId: 'p1' }], data, existing: null, overridden: false }, settings, state());
+    expect(fallback.entry.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ unitId: 'unit-p1' }) }));
+  });
 });
 
 describe('import player profile defaults', () => {
