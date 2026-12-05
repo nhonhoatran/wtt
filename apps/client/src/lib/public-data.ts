@@ -89,8 +89,11 @@ export const getResultsStrip = cache(() =>
 
 export const getSiteConfig = cache(() => publicGet<PublicSiteConfig>('/site', { tags: [tags.settings()], policy: 'standard' }));
 
-// Do not retain routes after their publication scope changes (draws, entries, matches and content).
-export const getSitemap = cache(() => publicGet<PublicSitemap>('/sitemap', { tags: [], policy: 'none' }));
+// Routes follow their publication scope (draws, entries, matches and content). The index and every chunk share one cached
+// corpus per match-day TTL, so a route can outlive its publication by up to that TTL unless a listed tag refreshes it sooner.
+export const getSitemap = cache(() =>
+  publicGet<PublicSitemap>('/sitemap', { tags: [tags.events(), tags.articles(), tags.videos(), tags.pages(), tags.rankings(), tags.settings()], policy: 'matchday' }),
+);
 
 export const getRankings = cache(() =>
   publicGet<PublicRankingOverview>('/rankings', { tags: [tags.rankings(), tags.players(), tags.events(), tags.settings()], policy: 'standard' }),

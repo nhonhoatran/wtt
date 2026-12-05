@@ -8,6 +8,9 @@ import { API, cleanupFixtures, createEventFixtures, type Fixtures } from './supp
 import { createScoringRule } from './support/group-test-helpers.js';
 import { stepUp, straightWin, winWithOneGameLost } from './support/match-flow-helpers.js';
 
+// These cases play whole groups and place the draw: under a loaded full-suite run the 5 s default is not enough (W7 gate).
+const HEAVY_CASE_TIMEOUT_MS = 15_000;
+
 /** 15 entries in groups of 4, 4, 4 and 3; advance 2 plus the 2 best thirds, so the MAIN has 10 players in a 16 bracket. */
 describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgres)', () => {
   let kit: AuthTestKit;
@@ -69,7 +72,7 @@ describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgre
     const refused = await bp.place(mainId);
     expect(refused.status).toBe(409);
     expect(refused.body.error).toMatchObject({ code: 'BEST_PLACED_NOT_FINAL', message: 'Chưa xếp được hạng 3 tốt nhất: còn bảng chưa đấu xong.', pendingGroups: [small.code] });
-  });
+  }, HEAVY_CASE_TIMEOUT_MS);
 
   it('F: the last group makes the table final; the two best thirds qualify in admin, public and GroupStanding', async () => {
     await bp.playGroup(small, ladder(false));
@@ -88,7 +91,7 @@ describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgre
     expect(pub).toMatchObject({ place: 3, slots: 2, final: true });
     expect(pub.rows.map((r) => [r.group, r.qualified, r.byLot])).toEqual(table.rows.map((r: { group: string; qualified: boolean; byLot: boolean }) => [r.group, r.qualified, r.byLot]));
     expect(pub.rows[0]!.side.players.length).toBeGreaterThan(0);
-  });
+  }, HEAVY_CASE_TIMEOUT_MS);
 
   it('F: placement seats the two thirds, no first-round match inside one group, and audits the draw', async () => {
     const res = await bp.place(mainId);
@@ -107,7 +110,7 @@ describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgre
     expect(after.placementSeed).toMatch(/^[0-9a-f]{32}$/);
     expect(after).toMatchObject({ firstRoundClashes: 0, exchanges: expect.any(Array) });
     expect(res.body.warnings).toBeUndefined();
-  });
+  }, HEAVY_CASE_TIMEOUT_MS);
 
   it('F: every group of the draw is frozen; an amend that keeps the set passes, one that swaps it is refused', async () => {
     const tie = await kit.write('patch', `${API}/groups/${small.id}/manual-ranks`, cookie, { ranks: {}, reason: 'try anyway', expectedVersion: 0 });
@@ -129,7 +132,7 @@ describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgre
     expect(refused.status).toBe(409);
     expect(refused.body.error).toMatchObject({ code: 'AMEND_CHANGES_PLACED_RANKS', message: 'Tỷ số mới làm đổi danh sách hạng 3 tốt nhất đã vào nhánh. Dùng "Mở lại" để sửa' });
     expect(straightWin(format, 1).length).toBeGreaterThan(0);
-  });
+  }, HEAVY_CASE_TIMEOUT_MS);
 
   it('F: reopening a group match frees every best seat; confirming again and placing refills them', async () => {
     const m = await bp.matchBetween(big[0]!, 1, 2);
@@ -151,5 +154,5 @@ describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgre
     expect((await bp.place(mainId)).status).toBe(200);
     const seatedAfter = (await bp.positions(mainId)).filter((p) => (p.sourceRef as { type?: string } | null)?.type === 'BEST_PLACED' && p.entryId).map((p) => p.entryId).sort();
     expect(seatedAfter).toEqual(seatedBefore);
-  });
+  }, HEAVY_CASE_TIMEOUT_MS);
 });

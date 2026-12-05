@@ -3,7 +3,7 @@ import { parsePaginationQuery } from '../../common/pagination/pagination-query.j
 import { PaginationLimitsService } from '../../common/pagination/pagination-limits.js';
 import { parseBody } from '../../common/validation/parse-body.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { ContentQueryService } from './content-query.service.js';
 import { articleBody, contactStatusBody, sponsorBody, staticPageBody, updateSponsorBody, videoBody } from './admin-content-dtos.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { contentSettings } from '@kamito/shared';
@@ -23,7 +23,7 @@ const contactListRules = pageRules(['createdAt', 'status'], ['status']);
 @UseInterceptors(ContentErrorsInterceptor)
 export class AdminContentController {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly query: ContentQueryService,
     private readonly pagination: PaginationLimitsService,
     private readonly settings: AppSettingsService,
     private readonly writes: ContentWritesService,
@@ -33,15 +33,12 @@ export class AdminContentController {
   @Get('articles')
   @RequirePermission('content', 'list')
   async articles(@Query() raw: Record<string, unknown>) {
-    const q = parsePaginationQuery(raw, articleListRules, await this.pagination.limits());
-    const where = { ...(q.filter.status ? { status: q.filter.status as never } : {}), ...(q.filter.category ? { category: q.filter.category } : {}), ...(q.filter.eventId ? { events: { some: { eventId: q.filter.eventId } } } : {}), ...(q.q ? { OR: [{ title: { contains: q.q, mode: 'insensitive' as const } }, { summary: { contains: q.q, mode: 'insensitive' as const } }] } : {}) };
-    const [data, total] = await Promise.all([this.prisma.article.findMany({ where, orderBy: q.sort ? { [q.sort.field]: q.sort.direction } : { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize, include: { events: { include: { event: { select: { id: true, name: true, slug: true } } } } } }), this.prisma.article.count({ where })]);
-    return { data, total, page: q.page, pageSize: q.pageSize };
+    return this.query.articles(parsePaginationQuery(raw, articleListRules, await this.pagination.limits()));
   }
 
   @Get('articles/:id')
   @RequirePermission('content', 'read')
-  async article(@Param('id') id: string) { return { data: await this.prisma.article.findUniqueOrThrow({ where: { id }, include: { events: { select: { eventId: true } } } }) }; }
+  async article(@Param('id') id: string) { return this.query.article(id); }
 
   @Post('articles')
   @RequirePermission('content', 'create')
@@ -66,15 +63,12 @@ export class AdminContentController {
   @Get('videos')
   @RequirePermission('content', 'list')
   async videos(@Query() raw: Record<string, unknown>) {
-    const q = parsePaginationQuery(raw, videoListRules, await this.pagination.limits());
-    const where = { ...(q.filter.status ? { status: q.filter.status as never } : {}), ...(q.filter.eventId ? { eventId: q.filter.eventId } : {}), ...(q.q ? { title: { contains: q.q, mode: 'insensitive' as const } } : {}) };
-    const [data, total] = await Promise.all([this.prisma.video.findMany({ where, orderBy: q.sort ? { [q.sort.field]: q.sort.direction } : { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }), this.prisma.video.count({ where })]);
-    return { data, total, page: q.page, pageSize: q.pageSize };
+    return this.query.videos(parsePaginationQuery(raw, videoListRules, await this.pagination.limits()));
   }
 
   @Get('videos/:id')
   @RequirePermission('content', 'read')
-  async video(@Param('id') id: string) { return { data: await this.prisma.video.findUniqueOrThrow({ where: { id } }) }; }
+  async video(@Param('id') id: string) { return this.query.video(id); }
 
   @Post('videos')
   @RequirePermission('content', 'create')
@@ -91,15 +85,12 @@ export class AdminContentController {
   @Get('sponsors')
   @RequirePermission('sponsors', 'list')
   async sponsors(@Query() raw: Record<string, unknown>) {
-    const q = parsePaginationQuery(raw, sponsorListRules, await this.pagination.limits());
-    const where = { ...(q.filter.eventId ? { eventId: q.filter.eventId } : {}), ...(q.filter.isActive ? { isActive: q.filter.isActive === 'true' } : {}), ...(q.q ? { name: { contains: q.q, mode: 'insensitive' as const } } : {}) };
-    const [data, total] = await Promise.all([this.prisma.sponsor.findMany({ where, orderBy: q.sort ? [{ [q.sort.field]: q.sort.direction }, ...(q.sort.field === 'order' ? [{ name: 'asc' as const }] : []), { id: 'asc' }] : [{ order: 'asc' }, { name: 'asc' }, { id: 'asc' }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }), this.prisma.sponsor.count({ where })]);
-    return { data, total, page: q.page, pageSize: q.pageSize };
+    return this.query.sponsors(parsePaginationQuery(raw, sponsorListRules, await this.pagination.limits()));
   }
 
   @Get('sponsors/:id')
   @RequirePermission('sponsors', 'read')
-  async sponsor(@Param('id') id: string) { return { data: await this.prisma.sponsor.findUniqueOrThrow({ where: { id } }) }; }
+  async sponsor(@Param('id') id: string) { return this.query.sponsor(id); }
 
   @Post('sponsors/reorder')
   @RequirePermission('sponsors', 'update')
@@ -120,15 +111,12 @@ export class AdminContentController {
   @Get('static-pages')
   @RequirePermission('content', 'list')
   async pages(@Query() raw: Record<string, unknown>) {
-    const q = parsePaginationQuery(raw, pageListRules, await this.pagination.limits());
-    const where = { ...(q.filter.status ? { status: q.filter.status as never } : {}), ...(q.q ? { title: { contains: q.q, mode: 'insensitive' as const } } : {}) };
-    const [data, total] = await Promise.all([this.prisma.staticPage.findMany({ where, orderBy: q.sort ? { [q.sort.field]: q.sort.direction } : { updatedAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }), this.prisma.staticPage.count({ where })]);
-    return { data, total, page: q.page, pageSize: q.pageSize };
+    return this.query.pages(parsePaginationQuery(raw, pageListRules, await this.pagination.limits()));
   }
 
   @Get('static-pages/:id')
   @RequirePermission('content', 'read')
-  async page(@Param('id') id: string) { return { data: await this.prisma.staticPage.findUniqueOrThrow({ where: { id } }) }; }
+  async page(@Param('id') id: string) { return this.query.page(id); }
 
   @Post('static-pages')
   @RequirePermission('content', 'create')
@@ -145,17 +133,12 @@ export class AdminContentController {
   @Get('contact-messages')
   @RequirePermission('content', 'list')
   async contacts(@Query() raw: Record<string, unknown>) {
-    const q = parsePaginationQuery(raw, contactListRules, await this.pagination.limits());
-    const where = { ...(q.filter.status ? { status: q.filter.status as never } : {}), ...(q.q ? { OR: [{ name: { contains: q.q, mode: 'insensitive' as const } }, { email: { contains: q.q, mode: 'insensitive' as const } }, { organization: { contains: q.q, mode: 'insensitive' as const } }] } : {}) };
-    const [data, total] = await Promise.all([this.prisma.contactMessage.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize, select: { id: true, name: true, email: true, phone: true, organization: true, message: true, status: true, createdAt: true } }), this.prisma.contactMessage.count({ where })]);
-    return { data, total, page: q.page, pageSize: q.pageSize, newCount: await this.prisma.contactMessage.count({ where: { status: 'NEW' } }) };
+    return this.query.contacts(parsePaginationQuery(raw, contactListRules, await this.pagination.limits()));
   }
 
   @Get('contact-messages/:id')
   @RequirePermission('content', 'read')
-  async contact(@Param('id') id: string) {
-    return { data: await this.prisma.contactMessage.findUniqueOrThrow({ where: { id }, select: { id: true, name: true, email: true, phone: true, organization: true, message: true, status: true, createdAt: true } }) };
-  }
+  async contact(@Param('id') id: string) { return this.query.contact(id); }
 
   @Patch('contact-messages/:id')
   @RequirePermission('content', 'update')

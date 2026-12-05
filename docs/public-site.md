@@ -54,7 +54,7 @@ Nguyên tắc:
 | Danh sách giải, lịch giải (theo tháng) | 2 | Xong |
 | Trang giải: `EventShell` (hero + tab) và 6 tab | 2 | Xong. Tab Thông tin hiện lịch session/bàn và `infoBody` khi có; lịch vẫn hiện khi không có rich text |
 | Trang trận | 2 | Xong. Đứng ngoài `EventShell` |
-| Trang chủ (giải nổi bật, đang và sắp diễn ra) | 2 và phase 11 | Đã thay bản tạm bằng các khối CMS, xếp hạng và tài trợ có cấu hình |
+| Trang chủ (giải nổi bật, đang và sắp diễn ra) | 2 và phase 11 | Đã thay bản tạm bằng các khối CMS, xếp hạng và tài trợ có cấu hình. Khối trận đang và sắp diễn ra dùng chung `loadNowAndNext` với trang giải (phase 40d, chờ merge) |
 | Bản in nhánh (`@media print`, `@page bracket`) | 3 | Xong |
 | Metadata, canonical, hreflang, OG, sitemap, robots | 3; bổ sung phase 12 | Đã triển khai; Twitter card và JSON-LD `SportsEvent` bổ sung trong phase 12. Phạm vi sitemap và các mục còn mở xem mục SEO |
 | Rate limit công khai, CSP report-only | 3 + bổ sung | Redis atomic dùng chung; bộ đếm cục bộ dự phòng khi Redis lỗi |
@@ -132,7 +132,7 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/sign-in`, `/sign-up`, `/forgot-password` | — | Server Action (`lib/public-auth/`) | Form tài khoản người xem. `noindex`, không cache |
 | `/verify-email`, `/reset-password` | — | Server Action, token đọc từ `#token=` | Token nằm ở fragment. `noindex`, không cache |
 | `/contact` | — | Server Action → API | Next proxy trả HTTP 429 khi vượt hạn mức theo IP; API kiểm tra bổ sung |
-| `not-found.tsx`, `error.tsx` | — | — | Trang lỗi theo locale |
+| `not-found.tsx`, `error.tsx` | — | — | Trang lỗi theo locale. Chữ lấy từ `i18n/boundary-copy.ts`, không tải cả dictionary vào trình duyệt (phase 40d) |
 
 Quy tắc chung:
 - Tham số URL đi qua `toQuery` (`lib/public-query.ts`) trước khi gọi API. Giá trị không hợp lệ bị bỏ, không gửi đi. Nhờ vậy URL rác không tạo ra mục cache mới.
@@ -278,7 +278,7 @@ Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đ�
 - Mọi nhãn vòng đi qua `roundLabel(t, code, number)` (`apps/client/src/i18n/render-bracket-labels.ts`), dựa trên `describeRoundCode` của `@kamito/competition-engine`. Dùng ở nhánh, thẻ trận, dải kết quả, đường đi của trận, sidebar và tóm tắt trận. Bảng nhãn theo mã: [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05).
 - Client truyền `round.number` của trận. Vì vậy `QF-k` trên thẻ trận hiện "Lượt {số thứ tự trong mục}".
 - Mã không khớp parser (`R8`, `R24`…) rơi về `rounds.R` ("Vòng {n}" hoặc "Round of {n}"). Mã lạ hoàn toàn được hiện nguyên.
-- **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng dùng `rankingStageLabel` (`apps/client/src/i18n/ranking-stage-label.ts`) truyền số k của `QF-k` làm `number`. Bảng hiện QF-3 là "Lượt 3", còn thẻ trận cùng vòng hiện "Lượt 1". Hai nơi không khớp nhau cho tới khi sửa.
+- **Giới hạn đã biết (ghi cho W8):** bảng xếp hạng dùng `rankingStageLabel` (`apps/client/src/i18n/ranking-stage-label.ts`) đọc mã qua `describeRoundCode` (phase 40d), nhưng bảng QF-3 vẫn là "Lượt 3" còn thẻ trận cùng vòng là "Lượt 1". Hai nơi không khớp nhau; đổi chữ là quyết định của chủ dự án.
 
 ## Tổng số ván trên site (nhóm C)
 
@@ -659,7 +659,7 @@ Trình duyệt ──> proxy.ts (locale, rate limit, chặn /api/revalidate)
 | `policy` | TTL | Dùng cho |
 |---|---|---|
 | `standard` | `PUBLIC_REVALIDATE_SECONDS` | Danh sách, lịch, thông tin, VĐV, site; loader bảng xếp hạng trong sitemap vẫn dùng cache riêng |
-| `matchday` | `MATCHDAY_REVALIDATE_SECONDS` | Trang giải đang đấu: trang giải, trận, nhánh, bảng, dải kết quả; lịch theo session/bàn |
+| `matchday` | `MATCHDAY_REVALIDATE_SECONDS` | Trang giải đang đấu: trang giải, trận, nhánh, bảng, dải kết quả; lịch theo session/bàn; sitemap (phase 40d) |
 | `none` | không cache | Trang có `q` (tìm kiếm tự do) |
 
 TTL chỉ là dự phòng. Làm mới chính là revalidate theo tag khi có thay đổi (xem [system-architecture](./cache-revalidation.md)).
@@ -737,7 +737,7 @@ Lưu ý:
 | `app/robots.ts` | Route | `dynamic = 'force-dynamic'`. Cho phép `/`, chặn `/api` và `/api/`, trỏ tới `sitemap.xml` |
 | JSON-LD | `lib/json-ld.ts`, trang giải/tin/video | Trang tổng quan giải dùng `SportsEvent`; trang tin có `NewsArticle`, trang video có `VideoObject`. Không sinh `Person` cho hồ sơ VĐV |
 
-Sitemap xuất riêng URL `vi` và `en` cho mỗi nội dung, cùng alternate `vi`, `en`, `x-default`. Phạm vi gồm các trang tổng quan tĩnh, giải và tab khả dụng (`info`, `matches`, nhánh chính/vòng loại, bảng, danh sách đăng ký theo nội dung), trận `OFFICIAL` công khai chưa void/không BYE, tin, video, trang tĩnh CMS và bảng xếp hạng đang bật. Không sinh route tab chỉ để chuyển hướng. API kiểm trạng thái công bố và trả khả năng hiển thị từng tab; `getSitemap` đọc với `policy: 'none'`, không giữ cache JSON/Redis giữa các request. Dữ liệu bảng xếp hạng vẫn dùng loader/cache riêng.
+Sitemap xuất riêng URL `vi` và `en` cho mỗi nội dung, cùng alternate `vi`, `en`, `x-default`. Phạm vi gồm các trang tổng quan tĩnh, giải và tab khả dụng (`info`, `matches`, nhánh chính/vòng loại, bảng, danh sách đăng ký theo nội dung), trận `OFFICIAL` công khai chưa void/không BYE, tin, video, trang tĩnh CMS và bảng xếp hạng đang bật. Không sinh route tab chỉ để chuyển hướng. API kiểm trạng thái công bố và trả khả năng hiển thị từng tab; `getSitemap` đọc với `policy: 'matchday'` và tag `events`, `articles`, `videos`, `pages`, `rankings`, `settings` (phase 40d, chờ merge): chỉ số sitemap và mọi chunk dùng chung một bản cache trong một TTL matchday, và tag revalidate vẫn làm mới khi công bố. Trước đó mỗi chunk tải lại toàn bộ dữ liệu. Dữ liệu bảng xếp hạng vẫn dùng loader/cache riêng.
 
 `lib/sitemap-xml.ts` sắp xếp URL ổn định, escape XML và chia theo hai giới hạn giao thức: tối đa 50.000 URL và 50 MiB XML UTF-8 chưa nén trong mỗi file, gồm cả wrapper/alternate. `/sitemap.xml` giữ nguyên URL đã khai trong robots: một file thì trả `urlset`, nhiều file thì trả `sitemapindex` trỏ tới `/sitemap/0.xml`, `/sitemap/1.xml`… Cả URL set lẫn index đều kiểm giới hạn; không cắt bỏ URL âm thầm. Response XML có `Cache-Control: no-store`. Chunk không tồn tại hoặc ID sai dạng nhận 404, không bị proxy chuyển sang locale hay tính vào hạn mức trang. Đây là giới hạn kỹ thuật của định dạng, không phải giá trị nghiệp vụ cấu hình trên admin.
 

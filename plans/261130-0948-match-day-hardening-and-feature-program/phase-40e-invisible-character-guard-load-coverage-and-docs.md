@@ -86,3 +86,10 @@ Revert the branch commit (CI step and script go together).
 ## Carried from 40b review (2026-12-05)
 - `prismaListQuery` (and its code-standards row) still runs page and count in an array `$transaction` at READ COMMITTED, so they can read different snapshots. Pass `isolationLevel: RepeatableRead` as 40b did, assert it in its unit test, and update the code-standards row. If that file is out of 40e's ownership, record it as a follow-up instead.
 - Lists moved into batch transactions now carry Prisma's 5 s transaction timeout (previously bounded only by the 15 s statement timeout). Document it in the docs step; change it only with evidence.
+
+## Carried from the 40a/40b/40d gate (2026-12-05)
+- Bull-board teardown log noise: `bull-board-redis-dropped` and `bull-board-redis-down` e2e specs log `Stream isn't writeable and enableOfflineQueue options is false` on QueueModule close. Tests pass. Silence the teardown path or document the line. (40a)
+- Browser-DSN error-tracking path not exercised: the gate env has no `ERROR_TRACKING_BROWSER_DSN`, so the browser test skipped. Run once with a DSN, or record the gap before the phase-40 gate closes. (40d req 5)
+- Per-page dictionary bundle claim unverified: the gate compared against the p38 build, not a clean pre-40 baseline. Measure per page on a clean baseline (gzip too), or drop the per-page claim. Two chunks still carry both dictionaries via `format` from `get-dictionary.ts` in the account and auth forms (`registration-form`, `account-panel`, `reset-password-form`, `sign-up-form`). (40d)
+- AppSetting DB check owed: no `psql` on the gate host, so the read-only SELECT on the gate DB for leftover keys is not done. The code check found no new keys from phase-40 specs; existing writers restore state. (gate, layer 6)
+- Sitemap TTL note for the docs: `suppressed` counts can carry over from an earlier burst (40a L6). Say so in `code-standards.md`.

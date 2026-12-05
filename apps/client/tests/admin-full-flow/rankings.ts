@@ -133,7 +133,8 @@ export async function publicRanking(page: Page, world: FullUiWorld, list: ListFi
   await expect(breakdown.locator('td').nth(2)).toHaveText(String(points));
 }
 
-export async function editWinnerRule(page: Page, world: FullUiWorld): Promise<void> {
+/** Saves the rule effective today and returns the effective date the dialog showed (YYYY-MM-DD, business timezone). */
+export async function editWinnerRule(page: Page, world: FullUiWorld): Promise<string> {
   await page.goto(`${world.adminOrigin}/ranking-rules`);
   const field = page.getByRole('spinbutton', { name: `Vô địch (W) – ${world.catalog.eventTypeName}`, exact: true });
   await expect(field).toHaveValue(String(world.ranking.oldWinnerPoints));
@@ -143,9 +144,11 @@ export async function editWinnerRule(page: Page, world: FullUiWorld): Promise<vo
   const modal = page.getByRole('dialog', { name: 'Lưu phiên bản quy tắc', exact: true });
   const date = modal.getByLabel('Áp dụng từ ngày', { exact: true });
   // The UI defaults to the business-timezone date at open time (same zone as the seed), not the date frozen at setup: a run can cross midnight.
-  const [year, month, day] = todayInTimezone('Asia/Ho_Chi_Minh').split('-');
+  const effectiveFrom = todayInTimezone('Asia/Ho_Chi_Minh');
+  const [year, month, day] = effectiveFrom.split('-');
   await expect(date).toHaveValue(`${day}/${month}/${year}`);
   await modal.getByLabel('Ghi chú', { exact: true }).fill('Sample rule effective today for the full UI regression; no acceptance decision.');
   await uiResponse(page, 'PUT', '/admin/ranking-rules/matrix', () => modal.getByRole('button', { name: 'Lưu phiên bản', exact: true }).click());
   await expect(modal).not.toBeVisible();
+  return effectiveFrom;
 }

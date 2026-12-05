@@ -1,6 +1,6 @@
 # Phase 40b — Content and audit list query services (Group AG)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40c, 40d, 40e.
+**Status: Done, gated — awaiting merge into main** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40c, 40d, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40b-content-and-audit-list-query-services.md`
 Worktree `F:/wtt-wt/p40b`, branch `w8/p40b` from main.
@@ -77,3 +77,10 @@ Revert the branch commit. No schema or setting.
 
 ## Next steps
 - 40e adds a short note under "Danh sách: một đường duy nhất" in `code-standards.md`.
+
+## Gate result (2026-12-05)
+- Work: `w8/p40b` commits cecf3e8, 8602f45. Gated on `w8/p40-int` 0e39f45. Not merged into main.
+- Review (`code-reviewer-261205-p40b.md`): 7.5/10 first pass, 9/10 after fixes. H1 fixed: `RepeatableRead` on all 8 list transactions, unit assertions, and a snapshot e2e that fails without the option. M1 fixed (tied fixtures inserted in reverse id order). M2 fixed (developer report written).
+- Gate (`tester-261205-p40abd-regression-gate.md`): API full run 1521 pass; the 2 fails are the gate-DB login-limit pair (env), not this phase.
+- Success criteria: content and audit list/get paths in the 3 services; no Prisma injection in the admin content and audit controllers; the public controller still injects Prisma for routes outside F10 scope (home, event content, footer, sponsors, contact). Every list counts in its page's transaction (snapshot e2e).
+- Open, carried to 40e: batch transactions now carry Prisma's 5 s timeout (reviewer L1); `prismaListQuery` has the same READ COMMITTED gap and stays untouched.

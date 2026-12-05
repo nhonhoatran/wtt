@@ -3,6 +3,40 @@
 > Cập nhật: 2026-12-05. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-05 — Phase 40 (40a, 40b, 40d) hạ tầng API, danh sách đọc một snapshot, loader và sitemap phía client
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40a, 40b, 40d). Nhánh tích hợp `w8/p40-int` (HEAD `0e39f45`, gồm `w8/p40a`, `w8/p40b`, `w8/p40d`). Trạng thái: **gated, chờ merge vào `main`**. Không có migration, không đổi env, không có switch mới. Phase 40c và 40e không nằm trong mục này.
+
+### Thêm
+- **Bull-board trả 503 thay vì treo** (40a): khi Redis không sẵn sàng, request `/api/*` của bull-board chờ tối đa 2 giây rồi nhận `503 QUEUES_UNAVAILABLE`, kể cả khi Redis rớt sau khi khởi động. Người chưa đăng nhập vẫn nhận 401. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#hàng-đợi-bull-board).
+- **Trận đang và sắp diễn ra dùng chung một loader** (40d): trang chủ và trang giải gọi `loadNowAndNext` và cùng component `NowAndNextMatches`. HTML hiển thị không đổi (snapshot trước và sau khi tách).
+
+### Đổi
+- **Danh sách nội dung admin, nhật ký thao tác và danh sách tin/video công khai** (40b): trang và tổng đếm đọc trong một `$transaction` mức REPEATABLE READ, chuyển sang `content-query.service.ts`, `audit-log-query.service.ts`, `public-content.query.ts`. Controller chỉ gọi service. Chi tiết: [code-standards](./code-standards.md#danh-sách-một-đường-duy-nhất).
+- **Báo lỗi hạ tầng của api** (40a): sáu mã (`QUEUES_UNAVAILABLE`, `QUEUE_UNAVAILABLE`, `DB_BUSY_RETRY`, `SERVICE_UNAVAILABLE`, `RECEIPT_UPLOAD_UNAVAILABLE`, `CLIENT_ABORTED`) tối đa một báo cáo mỗi phút cho mỗi mã và mỗi tiến trình. Log lỗi kết nối của producer queue tối đa một lần mỗi phút cho mỗi queue.
+- **Sitemap dùng cache theo `matchday`** (40d): `getSitemap` dùng `policy: 'matchday'` và sáu tag. Chỉ số và mọi chunk dùng chung một bản cache trong một TTL (`MATCHDAY_REVALIDATE_SECONDS`, `.env.example` ghi 30 giây).
+- **Nhãn vòng bảng xếp hạng** (40d): `rankingStageLabel` đọc mã qua `describeRoundCode`. Đầu ra không đổi.
+- **Trang lỗi và 404 không tải dictionary** (40d): chữ lấy từ `i18n/boundary-copy.ts`; test so với `vi.json` và `en.json`.
+
+### Sửa
+- **Bull-board không lộ thông điệp của driver** (40a): trước đó lỗi trả 500 kèm nội dung thô. Nay 503 `QUEUES_UNAVAILABLE` khi Redis không sẵn sàng, còn lại 500 `INTERNAL_ERROR`. Lỗi 4xx của bull-board giữ nguyên.
+- **Client ngắt upload giữa chừng** (40a): log `warn` `client aborted request`, giữ status đã trả, không ghi `error` và không báo từng lần.
+- **Test ổn định hơn** (40a, 40d): hai spec W7 (`best-placed-qualifiers`, `admin-registrations-concurrency`) có timeout 15 giây cho các case nặng, assertion không đổi. Test 429 của bảng TV đợi đúng theo `Retry-After`, không còn chờ 100 giây cố định, không retry. Test server-hook error-tracking chạy khi không có DSN trình duyệt. Tie-spec ghi rõ giới hạn của fast-forward.
+- **Full-flow bước 8 đọc ngày lúc chạy bước** (40d): dùng `todayInTimezone('Asia/Ho_Chi_Minh')` thay vì ngày của seed.
+
+### Breaking và lưu ý triển khai
+- Không migration, không đổi env. Mọi route giữ status, body và `Retry-After`.
+- **Thứ tự khi bằng nhau** trong danh sách nội dung admin và nhật ký: các dòng cùng giá trị sắp xếp giờ theo `id` tăng dần, nên thứ tự có thể khác trước.
+- **Danh sách chậm quá 5 giây** nay trả 503 `DB_BUSY_RETRY` (mặc định transaction của Prisma), không trả chậm như trước.
+- **Sitemap có thể cũ tới một TTL matchday** sau khi trận chốt hoặc bị gỡ, nếu tag chưa kịp revalidate. Đổi về `policy: 'none'` là một dòng.
+- **Bundle client** giảm khoảng 103 KB tổng các file `.js` trong `.next/static/chunks` (đo một lần, chưa gzip). Hai chunk vẫn chứa dictionary đầy đủ qua một module khác, chưa xác định.
+- Nhãn QF-3 vẫn khác giữa bảng xếp hạng ("Lượt 3") và thẻ trận ("Lượt 1"). Đổi chữ là quyết định của chủ dự án.
+
+### Kiểm chứng
+- Cổng hồi quy trên `w8/p40-int`, HEAD `0e39f45`: lint và typecheck 18/18, build 9/9; unit client 426, worker 137, admin 276; API 1521 đạt, 2 lỗi thuộc cặp giới hạn đăng nhập trên DB cổng (đạt 14/14 trên DB sạch); Playwright client production 264 đạt, 0 lỗi, 30 bỏ qua; full-flow desktop và mobile 8/8 bước.
+- Review trước sửa có mục High ở bull-board readiness (40a) và ở snapshot của danh sách (40b). Cả hai đã sửa và có test; 40d không có Critical hay High.
+- Còn mở: dòng `AppSetting` rác chưa kiểm trên DB (chỉ đọc); log `Stream isn't writeable` khi đóng queue trong test bull-board (chỉ là log); nhánh báo lỗi trình duyệt với DSN chưa chạy trong cổng.
+
 ## 2026-12-05 — Phase 38 đồng đội và trọng tài: đội hình, khóa đổi loại môn, hộp thành viên, phạm vi trọng tài, ba switch mới (38a–38d)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, chưa merge vào `main`, chờ duyệt. Không có migration, không đổi env.

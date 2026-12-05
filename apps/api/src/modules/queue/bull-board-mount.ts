@@ -8,6 +8,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { hasTrustedOrigin, sendOriginMismatch } from '../../common/security/trusted-origin.js';
+import { createBullBoardErrorHandler, createBullBoardReadiness } from './bull-board-readiness.js';
 import { createProducerQueue } from './producer-queue.js';
 import type { SessionResolver } from '../auth/session-resolver.service.js';
 
@@ -61,5 +62,8 @@ export function mountBullBoard(server: Express, queues: BullBoardQueues, resolve
   const serverAdapter = new ExpressAdapter();
   serverAdapter.setBasePath(BULL_BOARD_PATH);
   createBullBoard({ queues: queues.queues.map((queue) => new BullMQAdapter(queue)), serverAdapter });
-  server.use(BULL_BOARD_PATH, guard(resolver, env), serverAdapter.getRouter());
+  const readiness = createBullBoardReadiness(queues.queues);
+  // bull-board's HTTPStatus type omits 503/413, but the adapter passes the number straight to res.status().
+  serverAdapter.setErrorHandler(createBullBoardErrorHandler(readiness.isReady, logger) as unknown as Parameters<typeof serverAdapter.setErrorHandler>[0]);
+  server.use(BULL_BOARD_PATH, guard(resolver, env), readiness.middleware, serverAdapter.getRouter());
 }

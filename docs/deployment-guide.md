@@ -555,6 +555,7 @@ Nguồn: `packages/shared/src/error-tracking.ts`, `apps/api/src/modules/health/j
 - Worker `down`: Redis không sẵn sàng quá 30 giây. Khi Redis lên lại, `/health` tự về `ok`.
 - Monitor đặt trên mạng `internal`. Nginx admin và client không chuyển `/health/*`. Đưa ra domain công khai cần sửa nginx và CI smoke, chưa làm.
 - Dừng: compose đặt `stop_grace_period: 30s`. Worker chờ job đang chạy tối đa `WORKER_SHUTDOWN_DEADLINE_MS` (20 giây), rồi flush lỗi, ngắt Prisma và Redis. Giữ deadline thấp hơn grace ít nhất 10 giây; Docker mặc định chỉ 10 giây.
+- API báo lỗi hạ tầng (`QUEUES_UNAVAILABLE`, `QUEUE_UNAVAILABLE`, `DB_BUSY_RETRY`, `SERVICE_UNAVAILABLE`, `RECEIPT_UPLOAD_UNAVAILABLE`, `CLIENT_ABORTED`) tối đa một lần mỗi phút cho mỗi mã và mỗi tiến trình. Log vẫn ghi từng request; dòng log có `suppressed: n` khi báo lại (phase 40a, chờ merge).
 - CSP client: khi có `ERROR_TRACKING_BROWSER_DSN`, origin của DSN được thêm vào `connect-src`. Không có DSN thì `connect-src 'self'`. Sau khi bật trên staging, kiểm header CSP để xác nhận collector được phép.
 
 ### Runbook: worker không khỏe
@@ -755,7 +756,7 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | Xác nhận hoặc nhập import trả 503 `QUEUE_UNAVAILABLE` | api không đưa được job vào Redis trong 2 giây | Lượt import trở về trạng thái trước. Khôi phục Redis rồi bấm lại |
 | Thông báo "Bảng xếp hạng sẽ cập nhật chậm hơn" (`RANKING_RECOMPUTE_DELAYED`) | Enqueue xếp hạng lỗi hoặc quá 2 giây. Thay đổi đã được lưu | Không cần làm ngay. Quét dirty xếp lại trong khoảng 10 phút. Kiểm bảng xếp hạng sau khi Redis ổn |
 | Admin báo "Máy chủ không phản hồi kịp" (`TIMEOUT`) | Request quá 30 giây (đọc), 75 giây (ghi) hoặc 20 giây (trong trận) | Thao tác có thể đã lưu. Kiểm dữ liệu trước khi gửi lại |
-| `/api/v1/admin/queues` không tải và không báo lỗi | Redis không sẵn sàng từ lúc API khởi động. Giới hạn đã biết (W8) | Kiểm `/api/v1/health/ready` và Redis. Chưa có xử lý trong code; nếu vẫn treo sau khi Redis lên, thử khởi động lại api (chưa kiểm chứng) |
+| `/api/v1/admin/queues` (API của bull-board) trả 503 `QUEUES_UNAVAILABLE` sau khoảng 2 giây | Redis không sẵn sàng, từ lúc khởi động hoặc rớt sau đó (phase 40a) | Kiểm `/api/v1/health/ready` và Redis. Khi Redis lên lại, tải lại trang. Đã kiểm bằng e2e lúc Redis rớt sau khi khởi động; chưa kiểm sau khi Redis lên lại. Nếu vẫn 503, khởi động lại api và báo lại |
 | Ảnh `FAILED` với `PROCESSING_TIMEOUT` | Worker chết hoặc không chạy, hoặc Redis mất job | Xem worker health và log. Tải lại ảnh. Ngưỡng ở `/settings` (`media.processingTimeoutMinutes`) |
 | Ảnh `FAILED` với `PROCESSING_ERROR` | Hết 3 lần thử, thường do storage hoặc DB lỗi kéo dài | Kiểm `/api/v1/health/ready`, mục `storage` và `database`. Tải lại ảnh |
 | Ảnh `FAILED` với `NOT_AN_IMAGE` hoặc `TOO_LARGE` | Định dạng ngoài `UPLOAD_ALLOWED_IMAGE_TYPES`, hoặc quá 40 triệu điểm ảnh | Dùng ảnh khác |

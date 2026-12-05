@@ -317,7 +317,7 @@ Mọi danh sách admin dùng `prismaListQuery` (`common/crud/prisma-list-query.t
 | `defaultSort` | Sắp xếp khi không có `sort` |
 | `searchFields` | `q` → `contains`, không phân biệt hoa thường, nối bằng `OR` |
 | `filters` | Converter cho từng `filter[key]`: `booleanFilter`, `enumFilter` (nhiều giá trị bằng dấu phẩy), `idFilter` (danh sách id). Key lạ → 400 |
-| `findMany` + `count` | Trong một transaction, để `total` khớp đúng trang |
+| `findMany` + `count` | Trong một `$transaction`, để `total` gần khớp trang. `prismaListQuery` vẫn dùng mức cô lập mặc định (READ COMMITTED), nên ghi xen giữa hai câu lệnh vẫn có thể làm lệch; xem đoạn ngoại lệ bên dưới |
 
 Ví dụ, rút gọn từ `apps/api/src/modules/tiers/tiers.service.ts`:
 
@@ -331,6 +331,12 @@ export const TIER_LIST_SPEC = {
 ```
 
 Giải dùng cùng cơ chế, nhưng thêm `EVENT_LIST_RULES` với `filterable`: `eventTypeId`, `year`, `lifecycle`, `publishStatus`. Lọc `lifecycle` tính theo múi giờ từng giải (`lifecycle-filter.ts`).
+
+**Ngoại lệ: danh sách đọc bằng service riêng (phase 40b).** Danh sách nội dung admin (tin, video, nhà tài trợ, trang tĩnh, liên hệ), nhật ký thao tác và danh sách tin/video công khai không dùng `prismaListQuery`. Chúng nằm ở `content/content-query.service.ts`, `audit-logs/audit-log-query.service.ts` và `public-content/public-content.query.ts`. Mỗi lượt đọc trang và `count` chạy trong một `$transaction` với `isolationLevel: RepeatableRead`, nên cùng một snapshot và `total` khớp trang. Controller chỉ gọi service, không inject `PrismaService` cho các lượt đọc này.
+
+- Transaction dùng mặc định của Prisma: timeout 5 giây, chờ kết nối tối đa 2 giây. Danh sách chậm quá mức này lỗi P2028 và trả 503 `DB_BUSY_RETRY`, không trả chậm như trước.
+- Thứ tự khi bằng nhau: `id asc` là khóa cuối. Các dòng có cùng giá trị sắp xếp (ví dụ `publishedAt` rỗng) giờ theo id, không theo thứ tự vật lý.
+- Mở rộng sang `prismaListQuery` cần đổi sang `RepeatableRead` ở một chỗ và kiểm lại các danh sách admin dùng nó. Phạm vi phase 40b không làm việc này.
 
 ### Danh mục: `CatalogCrudService`
 
@@ -462,7 +468,7 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 - **Job lặp:** dùng `upsertJobScheduler` với id cố định (`media-intent-cleanup`), không dùng `setInterval`.
 - **Job dọn tài khoản người xem:** `public-auth-retention` (`PUBLIC_AUTH_RETENTION_JOB`) chạy mỗi giờ trên queue `publishing`, xóa dòng hết hạn của `PublicAuthMail`, `PublicSession`, `PublicVerification`. Chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public).
 - **Revalidate** (queue `revalidate`): `revalidateTagsJobs` (`packages/shared/src/revalidate-job-options.ts`) chia tối đa 200 tag mỗi job, `jobId` duy nhất `reval-<uuid>`, hằng timeout dùng chung `REVALIDATE_ENQUEUE_TIMEOUT_MS`. Lỗi vĩnh viễn (payload sai) không retry. Chi tiết: [cache-revalidation](./cache-revalidation.md#hàng-đợi-và-thử-lại).
-- **Producer của API fail fast** (phase 06). Mọi queue producer của api tạo bằng `createProducerQueue` (`apps/api/src/modules/queue/producer-queue.ts`): không offline queue, một lần thử, có error listener pino. Enqueue bọc `addWithTimeout` hoặc `withTimeout` với 2 giây. Không tự `new Queue(...)` trong module mới. Bull-board dùng cùng factory.
+- **Producer của API fail fast** (phase 06). Mọi queue producer của api tạo bằng `createProducerQueue` (`apps/api/src/modules/queue/producer-queue.ts`): không offline queue, một lần thử, có error listener pino. Enqueue bọc `addWithTimeout` hoặc `withTimeout` với 2 giây. Không tự `new Queue(...)` trong module mới. Bull-board dùng cùng factory. Log `queue connection error` của producer tối đa một lần mỗi phút cho mỗi tên queue và mỗi logger, có `suppressed` khi báo lại (phase 40a). Retry và fail-fast không đổi.
 - **Worker-side producer chưa đổi:** `import-worker.ts` và `publishing-worker.ts` vẫn enqueue revalidate trên kết nối chung (`maxRetriesPerRequest: null`). Giới hạn đã biết, để W8.
 - **Dựng lại xếp hạng có dedupe** (phase 06): `rankingRecomputeJob(subEventId)` đặt `deduplication: { id: 'rank-se-<subEventId>', keepLastIfActive: true }`. `jobId` vẫn duy nhất. Khi job đang chờ, enqueue mới bị bỏ (job chờ đọc DB lúc chạy). Khi đang chạy, đúng một lần chạy tiếp theo được xếp. Chi tiết: [architecture-competition-and-public](./architecture-competition-and-public.md#tính-lại-xếp-hạng-và-queue-phase-06).
 - **Bỏ qua khi sạch:** queue handler gọi `recomputeSubEvent(..., { skipIfClean: true })`. Nếu không còn dirty mark thì trả outcome `'clean'` ngay, không đọc bản ghi và không ghi ledger. Opt-in, chỉ queue handler dùng. Đường gọi khác vẫn tính lại đầy đủ.
@@ -497,7 +503,7 @@ Lỗi DB mà module không bắt sẽ đi qua `mapDbError` (`common/filters/db-e
 - **Đưa VĐV vào một phía trận** phải gọi `settleDeferredWalkover` sau khi ghi (xem [walkover treo](./draws-and-groups.md#walkover-treo)). Quên gọi làm walkover treo không được hoàn tất.
 - **Mã trận** lấy từ `allocateMatchNumbers` dưới khóa dòng `EventMatchCounter`. Không tự đếm `matchNo` từ `max + 1`.
 - **Lỗi engine** là `DrawParamsError(code, message, details?)`; `details` là các trường có kiểu (ví dụ `groups`) để API không phải đọc câu tiếng Anh. `runEngine` đổi thành 422 với cùng `code`. Không ném lỗi engine ra thẳng.
-- **Nhãn vòng chỉ qua parser.** Mã vòng đọc bằng `describeRoundCode` (`packages/competition-engine/src/round-codes.ts`), nghịch đảo của các hàm sinh mã. Admin (`roundTitle`) và client (`roundLabel`) đều gọi hàm này. Không tách chuỗi `QF-`, `GR`, `R` bằng regex riêng trong màn mới. Ngoại lệ duy nhất là nhánh dự phòng cho mã `R{n}` tự khai (ví dụ R8, R24), vì parser chỉ nhận `R{n}` với n ≥ 16 và n là lũy thừa của 2. Bảng nhãn: [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05).
+- **Nhãn vòng chỉ qua parser.** Mã vòng đọc bằng `describeRoundCode` (`packages/competition-engine/src/round-codes.ts`), nghịch đảo của các hàm sinh mã. Admin (`roundTitle`), client (`roundLabel`) và bảng xếp hạng client (`rankingStageLabel`, phase 40d) đều gọi hàm này. Không tách chuỗi `QF-`, `GR`, `R` bằng regex riêng trong màn mới. Ngoại lệ duy nhất là nhánh dự phòng cho mã `R{n}` tự khai (ví dụ R8, R24), vì parser chỉ nhận `R{n}` với n ≥ 16 và n là lũy thừa của 2. Bảng nhãn: [draws-and-groups](./draws-and-groups.md#nhãn-vòng-phase-05).
 
 ## Lịch và nhập tỷ số (phase 07)
 
@@ -597,6 +603,8 @@ return this.committed.run(
   - Tham số query công khai (lọc, trang, năm) đi qua `toQuery()` (`lib/public-query.ts`) trước khi gọi fetch có cache. Chỉ giá trị được luật của khóa chấp nhận mới vào URL gọi API, theo thứ tự khóa cố định. Cache phản hồi/tag nằm ở Redis dùng chung; query rác không được tạo vô hạn khóa.
   - Mọi trang hiển thị nội dung gọi `pageMetadata()` hoặc `eventPageMetadata()` (`lib/page-metadata.ts`). Trang chỉ chuyển hướng và `not-found` được miễn. Không tự viết `metadata` lẻ trong từng trang.
   - Trang có `q` (tìm kiếm tự do) dùng policy `none`, không cache. Trang còn lại chọn `standard` hoặc `matchday` trong `publicGet()`.
+  - Trận đang và sắp diễn ra (trang chủ, trang giải) đi qua `loadNowAndNext()` (`lib/load-now-and-next.ts`) và một component `NowAndNextMatches`. Không viết lại cặp fetch live/upcoming trong từng trang (phase 40d).
+  - `error.tsx` và `not-found.tsx` là client component: chữ lấy từ `i18n/boundary-copy.ts`, không import `getDictionary()`, để không đưa cả `vi.json` và `en.json` vào trình duyệt. Test so sánh với hai file JSON, nên đổi chữ phải sửa cả hai nơi (phase 40d).
   - Env client đọc theo request (`lib/server-env.ts`), không lúc build: Docker build không có env runtime.
   - Route nội bộ (`/api/revalidate`) kiểm Host ở `proxy.ts` và ở route. Secret so bằng `timingSafeEqual` trên SHA-256.
 - **Admin (Vite + React + antd):**
@@ -631,6 +639,7 @@ Vận hành và endpoint: [deployment-guide](./deployment-guide.md#theo-dõi-l�
 - **Không tracing, không trace header, không session trình duyệt.** Không đặt `tracesSampleRate`, kể cả `0`, vì SDK vẫn cài tích hợp tracing. `tracePropagationTargets: []`. Browser lọc tích hợp `BrowserSession`.
 - **Unhandled rejection strict** ở Node (api, worker, client server): `onUnhandledRejectionIntegration({ mode: 'strict' })`. Process vẫn thoát như khi không có SDK. Không đổi sang `warn`.
 - **Báo lỗi job.** Worker chỉ báo lỗi job cuối cùng (hết attempts hoặc `UnrecoverableError`), mỗi job một lần. Sự kiện `error` của worker giới hạn 60 giây mỗi hàng đợi. Lỗi tạm thời đang retry không báo.
+- **Giới hạn báo cáo của api (phase 40a).** Sáu mã `QUEUES_UNAVAILABLE`, `QUEUE_UNAVAILABLE`, `DB_BUSY_RETRY`, `SERVICE_UNAVAILABLE`, `RECEIPT_UPLOAD_UNAVAILABLE`, `CLIENT_ABORTED` chỉ gửi một báo cáo mỗi mã mỗi 60 giây cho mỗi tiến trình (`common/filters/error-report-throttle.ts`). Giới hạn chỉ áp dụng cho báo cáo; dòng log vẫn ghi từng request. Mã 5xx khác vẫn báo từng lần. Client ngắt giữa chừng request (upload) được log `warn` `client aborted request`, giữ status đã trả, không ghi `error`. Thân lỗi bull-board không bao giờ chứa thông điệp của driver.
 - **Heartbeat và shutdown.** Heartbeat không ghi khi Redis chưa sẵn sàng. `stopAll` (`worker-shutdown.ts`) dừng các worker song song, có deadline `WORKER_SHUTDOWN_DEADLINE_MS`, rồi disconnect Prisma và Redis một lần. Thoát `1` nếu có dừng lỗi hoặc còn treo.
 - **Test.** `packages/shared/src/error-tracking.test.ts`, `apps/worker/src/worker-*.test.ts`, `apps/api/test/error-tracking.e2e-spec.ts`, `apps/api/test/job-health.e2e-spec.ts`.
 
