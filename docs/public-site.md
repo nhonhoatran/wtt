@@ -298,6 +298,7 @@ Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đ�
 
 ## Xếp hạng và hồ sơ VĐV (phase 10)
 
+- **Đơn vị trên hồ sơ (V2 nhóm A, 02a):** dòng đơn vị thay CLB dưới tên khi VĐV có đơn vị; mục "Lịch sử đơn vị" hiện `MM/YYYY – MM/YYYY` hoặc `MM/YYYY – nay`. Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#hiển-thị-công-khai).
 - **Kỳ công bố là nguồn điểm:** hạng, biến động, số kết quả tính và breakdown lấy từ `RankingSnapshotRow` của kỳ `PUBLISHED` mới nhất theo `asOfDate`, rồi `publishedAt`. Sửa sổ điểm sống không đổi dữ liệu của kỳ đang công khai. Bảng bị tắt không hiện.
 - **Top N là cấu hình:** `ranking.overviewTopN` trong `/settings`, mặc định mẫu 10, cho phép 1–100. Danh sách dùng `public.listPageSize`, tách biệt cỡ trang quản trị. `<details>` chứa đủ điểm trong HTML nên mở được khi tắt JavaScript; không fetch mỗi dòng.
 - **Giữ phạm vi:** breakdown nội bộ mới lưu thêm `eventId` ổn định để kiểm đúng giải nguồn; tên và điểm vẫn là giá trị đã chốt, link dùng slug công khai hiện tại của chính id đó. Giải ẩn/hủy hoặc snapshot cũ thiếu `eventId` thì che tên, URL, mã hạng giải; điểm và ngày vẫn hiện. Không dùng slug cũ để cấp quyền vì slug có thể được giải khác dùng lại. Không trả `eventId`, `ledgerId`, ghi chú nội bộ hay entity thô; không sửa snapshot đã công bố, cần kỳ mới để có đủ nhãn cho dữ liệu cũ.
@@ -536,6 +537,8 @@ Trạng thái: đã commit `0289ca3`, có trên `main`. Cổng W5 chưa chạy, 
 Nguồn: `apps/client/src/components/groups/{best-placed-standings,standings-row-cells,group-standings}.tsx`, `apps/client/src/components/bracket/{bracket-board,bracket-round-column,bracket-round-chips,bracket-next-round-card,bracket-print-sheets,bracket-third-place.module.css}`, `apps/client/src/components/matches/match-path.tsx`, `apps/client/src/lib/load-match-context.ts`.
 
 ### Bảng suất tốt nhất trên trang bảng đấu
+
+Nhãn "Bốc thăm" (V2 nhóm A, 02d) chỉ hiện khi bảng đã đấu xong: trên bảng đấu ở dòng xếp bằng bốc thăm kèm chú thích, trên bảng suất tốt nhất chỉ khi đã chốt (`final`). Bảng tạm không có nhãn. Chi tiết: [draws-and-groups](./draws-and-groups.md#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d).
 
 Bảng nằm sau các thẻ bảng, trong cùng lưới `/events/:slug/groups/:subEventCode`. Không hiện khi `bestPlaced` là `null` hoặc không có dòng nào.
 

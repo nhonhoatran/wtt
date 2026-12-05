@@ -94,6 +94,8 @@ Khớp VĐV (`apps/worker/src/import/player-matcher.ts`):
 
 Ghi chú: dòng đôi có hai VĐV, nên `decisions` có hai slot.
 
+Cột đơn vị (V2 nhóm A, 02a): cột 16 `Mã đơn vị` là cột tùy chọn cuối file (`packages/shared/src/import-columns.ts`). Ô trống thì đăng ký lấy đơn vị mặc định của VĐV. Mã phải có trong danh mục và đang dùng; nếu không, dòng lỗi "Mã đơn vị … không có trong danh mục" hoặc "… đã ngừng sử dụng". File 15 cột, và file export cũ có "Trạng thái" ở cột 16, vẫn nhập được: cột đơn vị coi như trống.
+
 ### Giới hạn và bảo vệ file import
 
 | Lớp | Cơ chế | Nơi thực hiện |
@@ -144,13 +146,14 @@ Phase 06 chèn `Draw` và `Group` sau `SubEvent`, trước `Player`. Xem [Bốc 
    - Hai hồ sơ cùng một nội dung (đăng ký đơn hoặc cặp) gây `MERGE_CONFLICT` 409 kèm `issues`.
    - Entry đơn và cặp của hồ sơ nguồn chuyển sang đích. Cặp được tạo lại với đích nếu cần.
    - Làm mới `displayName` của Competitor đích.
+   - Lịch sử đơn vị: dòng không chồng ngày được chuyển sang hồ sơ đích; dòng chồng ngày ở lại hồ sơ nguồn và kết quả gộp có cảnh báo.
    - Hồ sơ nguồn: `mergedIntoId`, `mergedAt`, `isActive = false`.
    - Ghi audit `player.merge` kèm lý do.
 4. **Sau gộp.** Sửa hồ sơ đã gộp trả 409 `PLAYER_MERGED`. Đăng ký bằng mã đã gộp cũng trả `PLAYER_MERGED`. Phase 10 chuyển hướng HTTP GET/HEAD từ slug cũ/đã gộp bằng 301 tới URL `p-<UUID>` khi đích công khai; đích ẩn trả trang 404.
 
 ### Export
 
-`GET /admin/exports/entries` stream file xlsx trực tiếp trong request (không qua queue). Cột giống file mẫu import, cộng cột "Trạng thái" (Đã xác nhận / Đã rút). Có thể sửa rồi import lại. Phân trang theo cursor, 1.000 dòng mỗi trang. Nguồn: `apps/api/src/modules/exports/entries-export.service.ts`.
+`GET /admin/exports/entries` stream file xlsx trực tiếp trong request (không qua queue). Cột giống file mẫu import (cột 16 là "Mã đơn vị"), cộng cột "Trạng thái" (Đã xác nhận / Đã rút) ở cột 17. File export trước V2, có "Trạng thái" ở cột 16, vẫn nhập lại được. Có thể sửa rồi import lại. Phân trang theo cursor, 1.000 dòng mỗi trang. Nguồn: `apps/api/src/modules/exports/entries-export.service.ts`.
 
 ### Quyền xem dữ liệu cá nhân
 
@@ -158,6 +161,62 @@ Phase 06 chèn `Draw` và `Group` sau `SubEvent`, trước `Player`. Xem [Bốc 
 - Năm sinh, CLB và mã VĐV vẫn hiện cho cả hai vai trò.
 - Dữ liệu dòng import và file export không chứa ngày sinh, SĐT hay email.
 - `GET /public/*` có từ phase 08. Phase 10 đọc `player.showAge` trong query hồ sơ; chỉ xuất tuổi khi bật, không xuất ngày/năm sinh. Xem [hồ sơ công khai](./architecture-competition-and-public.md#xếp-hạng-và-hồ-sơ-công-khai-phase-10).
+
+## Đơn vị thi đấu (V2 nhóm A, 02a)
+
+Đơn vị là Đoàn/tỉnh, ngành hoặc CLB do liên đoàn quản lý, lưu trong danh mục `Unit`. Đơn vị tách khỏi `Player.club` (chữ tự do): `club` vẫn nhập và hiển thị khi VĐV chưa có đơn vị. Đăng ký (`Entry.unitId`) và đội (`Team.unitId`) chốt đơn vị lúc đăng ký. Chưa có bước nào trong nhóm này bốc thăm theo đơn vị; việc đó thuộc phase 02b và 02c.
+
+Nguồn: `apps/api/src/modules/units/` (`units.service.ts`, `player-unit-history.service.ts`, `entry-unit-default.ts`, `unit-stint-rules.ts`), `apps/api/src/modules/entries/entry-unit-fill.ts`, `packages/shared/src/unit-contract.ts`, `scripts/backfill-units-from-club.mjs`.
+
+### Danh mục đơn vị
+
+Admin: mục "Đơn vị (Đoàn/CLB)" trong danh mục, quyền `tournaments`.
+
+| Trường | Ghi chú |
+|---|---|
+| `code` | Mã duy nhất. Trùng báo lỗi ở ô mã (422 `DUPLICATE`) |
+| `name`, `nameEn` | Tên tiếng Việt và tên tiếng Anh (không bắt buộc). Bản tiếng Anh dùng `nameEn` khi có |
+| `kind` | `PROVINCE` Tỉnh/Thành phố, `SECTOR` Ngành, `CLUB` Câu lạc bộ |
+| `isActive` | Tắt thì không chọn được cho đăng ký mới (422 `UNIT_INACTIVE`) |
+
+Xóa đơn vị đang được đăng ký, đội hoặc lịch sử VĐV dùng: 409 `IN_USE`.
+
+### Lịch sử đơn vị của VĐV
+
+Admin: mục "Đơn vị thi đấu" trong hồ sơ VĐV. Đọc cần `players.read`, ghi cần `players.update`. API `admin/players/:id/units`.
+
+- Mỗi dòng: đơn vị, từ ngày, đến ngày (trống = đang thuộc), ghi chú (chỉ admin thấy). Đơn vị hiện tại là dòng chưa có đến ngày; DB chỉ cho một dòng như vậy mỗi VĐV.
+- **Chuyển đơn vị** (`POST`): dòng đang mở đóng vào ngày trước ngày chuyển. Ngày chuyển phải sau dòng đang mở và không chồng các dòng đã đóng (422 `UNIT_STINT_OVERLAP`). Chuyển sang đơn vị đang thuộc: 422 ở `fields.unitId`.
+- **Không ngày tương lai:** ngày bắt đầu và ngày kết thúc không sau hôm nay theo giờ Việt Nam (422 ở trường đó). Ngày kết thúc không trước ngày bắt đầu.
+- **Sửa hoặc xóa** một dòng để sửa nhầm (`PATCH`, `DELETE`). Mọi thay đổi ghi audit `player.unit.*`.
+- Hồ sơ đã gộp không sửa được (409 `PLAYER_MERGED`).
+- Gộp VĐV: xem [Gộp VĐV](#gộp-vđv).
+
+### Đơn vị của đăng ký
+
+- **Mặc định khi tạo** (thủ công, duyệt đăng ký trực tuyến, import, đội):
+  - Đơn: đơn vị hiện tại của VĐV.
+  - Cặp: nếu cùng đơn vị, hoặc một bên có đơn vị, lấy đơn vị đó. Hai đơn vị khác nhau: để trống và có cảnh báo `ENTRY_UNIT_AMBIGUOUS` ("Cặp VĐV thuộc hai đơn vị khác nhau: hãy chọn đơn vị đăng ký cho cặp này").
+  - Đội: `Team.unitId`.
+  - Không từ chối đăng ký vì thiếu đơn vị. Import không hiện cảnh báo này: cặp khác đơn vị để trống, điền sau bằng nút bên dưới.
+- **Sửa:** ô "Đơn vị" trong danh sách đăng ký (`PATCH`), hoặc trong form thêm đăng ký.
+- **Điền đơn vị từ hồ sơ VĐV** (`POST admin/sub-events/:id/entries/fill-units`, quyền `tournaments.update`): điền cho đăng ký `CONFIRMED` chưa có đơn vị và có mặc định không mơ hồ. Đăng ký `WITHDRAWN` bị bỏ qua. Mỗi đăng ký được điền có một dòng audit `entry.update` (`bulk: fillUnits`), kèm dòng tổng `entry.fillUnits`.
+
+### Backfill từ Player.club
+
+Script `scripts/backfill-units-from-club.mjs`, các bước chạy và thứ tự ở [deployment-guide](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05).
+
+- Không có `--apply`: chỉ chạy thử, in hoặc ghi (`--out`) CSV đề xuất: `key, proposedCode, proposedName, kind, players, variants`. Không ghi DB.
+- `--apply file.csv --from-date YYYY-MM-DD`: tạo đơn vị theo mã và một dòng lịch sử mở cho mỗi VĐV chưa có lịch sử nào mà CLB khớp đơn vị. Không đổi tên đơn vị có sẵn. Một transaction, chạy lại không tạo thêm. Ghi audit `SYSTEM`.
+- Ngày bắt đầu phải là ngày thật và không sau hôm nay (giờ Việt Nam).
+- Ghi chỉ trên DB tên kết thúc `_test`; DB khác cần `--production`. Mọi DB không phải local `*_test` cần `--confirm-target host:port/database`.
+- Đăng ký (`Entry.unitId`) không được backfill: dùng "Điền đơn vị" theo từng nội dung.
+
+### Hiển thị công khai
+
+- Hồ sơ công khai (chỉ VĐV bật hồ sơ công khai): dòng đơn vị dưới tên thay cho CLB khi VĐV có đơn vị. Mục "Lịch sử đơn vị" hiện `MM/YYYY – MM/YYYY` hoặc `MM/YYYY – nay`.
+- Lịch sử chỉ có mã, tên và ngày. Không có ghi chú hay ID nội bộ.
+- Nguồn: `apps/api/src/modules/public-players/public-player-profile.query.ts`, `apps/client/src/components/players/player-hero.tsx`, `apps/client/src/components/players/player-unit-history.tsx`.
 
 ## Console VĐV trong giải và điểm danh (W3, P21)
 

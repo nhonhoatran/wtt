@@ -118,6 +118,8 @@ Với `RETIRED` và `DISQUALIFIED`, nếu các ván đã đủ để kết thúc
 
 Trong BXH bảng, ván dở cuối của `RETIRED` và `DISQUALIFIED` không được tính là ván thắng, khớp với `validateMatchScore` (`packages/competition-engine/src/group-match-scoring.ts`, sửa 2026-11-14, commit `c449c75`). Test: `group-match-scoring.test.ts`.
 
+Điểm của bên thua trận `DISQUALIFIED` trong BXH bảng lấy từ `pointsDisqualifiedLoss` của luật (V2 nhóm A). Để trống thì tính như trận dang dở. Chi tiết: [truất quyền và bốc thăm](./draws-and-groups.md#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d).
+
 Lưu tiến độ (`save-progress`) dùng `validateProgressGames`: kiểm từng ván như trên, cho phép ván cuối chưa kết thúc, và không cho ván vượt quá số ván đã đủ để quyết định.
 
 Mã trong `issues[].code` (422 `SCORE_INVALID`): `GAME_SCORE_INVALID`, `GAME_NOT_FINISHED`, `GAME_MARGIN`, `GAME_OVERRUN`, `GAME_AFTER_DECIDED`, `MATCH_NOT_DECIDED`, `WINNER_MISMATCH`, `WINNER_REQUIRED`, `MATCH_ALREADY_DECIDED`, `WALKOVER_HAS_GAMES`, `TOO_MANY_GAMES`.

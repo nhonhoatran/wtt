@@ -3,6 +3,37 @@
 > Cập nhật: 2026-12-05. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-05 — V2 nhóm A: đơn vị thi đấu (02a) và truất quyền, bốc thăm tự động (02d), gated chờ merge
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02a, 02d). Nhánh `v2/a-int` (worktree `F:/wtt-wt/v2-a-int`), HEAD `b96c378`, nằm trên `main` `b15f395`. Chưa merge vào `main`, chờ duyệt. Hai migration, chỉ thêm.
+
+### Thêm
+- **Danh mục đơn vị** (02a): `Unit` với mã, tên tiếng Việt và tiếng Anh, loại `PROVINCE`, `SECTOR`, `CLUB`, bật/tắt. Admin: mục "Đơn vị (Đoàn/CLB)". Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#đơn-vị-thi-đấu-v2-nhóm-a-02a).
+- **Lịch sử đơn vị của VĐV** (02a): chuyển đơn vị, sửa và xóa dòng trong hồ sơ admin. Không nhập ngày sau hôm nay; chuyển sang đơn vị đang thuộc bị từ chối. Gộp VĐV chuyển các dòng không chồng ngày.
+- **Đơn vị của đăng ký** (02a): `Entry.unitId` và `Team.unitId` chốt lúc đăng ký, mặc định lấy từ hồ sơ. Cặp hai đơn vị khác nhau được cảnh báo `ENTRY_UNIT_AMBIGUOUS`. Nút "Điền đơn vị từ hồ sơ VĐV" theo nội dung, bỏ qua đăng ký đã rút.
+- **Cột "Mã đơn vị" khi import và export** (02a): cột 16, tùy chọn.
+- **Script backfill đơn vị từ `Player.club`** (02a): `scripts/backfill-units-from-club.mjs`. Mặc định chỉ chạy thử; `--apply` chỉ sau khi CSV được duyệt.
+- **Luật vòng bảng: điểm khi truất quyền và tự bốc thăm** (02d): `pointsDisqualifiedLoss`, `autoDrawLots`. Khối hòa sau mọi tiêu chí của bảng đã đấu xong được bốc, đánh dấu `byLot`, ghi audit `group.autoLot`. Luật ITTF/VN được seed, luật có sẵn không đổi.
+- **Nhãn "Bốc thăm" trên bảng công khai** (02d): trong ô hạng khi màn hình rộng hơn 640 px, dưới tên VĐV khi 640 px trở xuống. Bảng suất tốt nhất chỉ hiện khi đã chốt.
+- **Hồ sơ công khai có đơn vị** (02a): dòng đơn vị thay CLB khi có; "Lịch sử đơn vị" hiện `MM/YYYY – MM/YYYY` hoặc `MM/YYYY – nay`.
+
+### Đổi
+- **Xếp tay trên thẻ bảng** (02d): khi hạng đang do bốc thăm, thẻ hiện thông báo và nút "Xếp tay". Hộp thoại giữ hạng tay của các khối không hiện, nên lưu một khối không làm mất khối khác.
+
+### Breaking và lưu ý triển khai
+- Migration, theo thứ tự: `20261205130000_add_units`, `20261205130100_add_group_rule_dq_points_and_lots`. Chạy trước api và worker. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-a-2026-12-05).
+- Không có biến môi trường mới. Hai công tắc luật bốc thăm đều không đổi hành vi khi chưa bật.
+- **BTC chọn luật ITTF/VN** cho nội dung trước khi bốc thăm. Luật bị khóa sau bốc thăm.
+- **Hạng bốc thăm vào điểm xếp hạng** (`GROUP-n`), theo ITTF. Chờ chủ dự án xác nhận (câu hỏi M1, còn mở).
+- Đổi đơn vị của VĐV không đổi đăng ký đã tạo: đăng ký giữ đơn vị lúc chốt.
+- Import không hiện cảnh báo cặp khác đơn vị; đơn vị để trống, điền bằng nút theo nội dung.
+- Backfill: chưa chạy `--apply` trên dữ liệu thật. Trước đó, CSV phải được BTC duyệt.
+
+### Kiểm chứng
+- Lớp 1 đến 3 trên `v2/a-int` (cổng trước khi sửa nhãn trên điện thoại): lint và typecheck xanh, build 9/9, shared 356, worker 142, competition 406, admin unit 279, API lớp đơn vị và bốc thăm đạt. Test backfill đạt, gồm `--apply` trên `_test`. Hai test đăng nhập giới hạn đỏ trên DB cổng, chạy trên DB sạch thì 14/14.
+- Lớp 4 (client Playwright, production, CSP enforce): 263 đạt, 1 đỏ `[mobile] knockout-formats.spec.ts:15`. Cột hạng tràn ở 390 px vì nhãn bốc thăm. Đã sửa ở `c03c62d` (merge `b96c378`). **Lớp client chưa chạy lại** nên nhánh vẫn gated.
+- Còn mở: câu hỏi M1 (điểm xếp hạng từ hạng bốc thăm); chạy lại lớp client; hai khối bốc thăm liền nhau cùng điểm hiện thành một khoảng hạng trong hộp "Xếp tay" (giới hạn đã biết, không sai kết quả); backfill chưa chạy trên dữ liệu thật.
+
 ## 2026-12-05 — Phase 38 đồng đội và trọng tài: đội hình, khóa đổi loại môn, hộp thành viên, phạm vi trọng tài, ba switch mới (38a–38d)
 
 Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, chưa merge vào `main`, chờ duyệt. Không có migration, không đổi env.
