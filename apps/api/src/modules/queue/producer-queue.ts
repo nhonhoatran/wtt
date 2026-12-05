@@ -2,9 +2,21 @@ import type { Logger } from '@nestjs/common';
 import { safeErrorSummary, withTimeout } from '@kamito/shared';
 import { Queue, type JobsOptions } from 'bullmq';
 import type { ApiEnv } from '../../common/config/env-schema.js';
+import { createReportThrottle, type ReportThrottle } from '../../common/filters/error-report-throttle.js';
 
 /** Fixed: internal reliability knob. Callers have already committed, so a dead Redis must fail fast instead of hanging a request. */
 export const PRODUCER_ENQUEUE_TIMEOUT_MS = 2_000;
+
+/** ioredis emits one error per reconnect attempt: log it at most once a minute per queue name, with the count held back. */
+const connectionLogThrottles = new Map<string, ReportThrottle>();
+function connectionLogThrottle(name: string): ReportThrottle {
+  let throttle = connectionLogThrottles.get(name);
+  if (!throttle) {
+    throttle = createReportThrottle({ codes: [name] });
+    connectionLogThrottles.set(name, throttle);
+  }
+  return throttle;
+}
 
 /**
  * Every API-side producer queue: no offline buffering and one retry, so a Redis outage rejects quickly,
@@ -19,7 +31,12 @@ export function createProducerQueue<D = unknown>(
     connection: { url: env.REDIS_URL, enableOfflineQueue: false, maxRetriesPerRequest: 1 },
     prefix: env.QUEUE_PREFIX,
   });
-  queue.on('error', (error) => logger.warn({ msg: 'queue connection error', queue: name, err: safeErrorSummary(error) }));
+  const throttle = connectionLogThrottle(name);
+  queue.on('error', (error) => {
+    if (!throttle.shouldReport(name)) return;
+    const suppressed = throttle.suppressedSince(name);
+    logger.warn({ msg: 'queue connection error', queue: name, ...(suppressed > 0 && { suppressed }), err: safeErrorSummary(error) });
+  });
   return queue;
 }
 

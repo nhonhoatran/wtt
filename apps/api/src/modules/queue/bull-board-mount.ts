@@ -8,6 +8,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { hasTrustedOrigin, sendOriginMismatch } from '../../common/security/trusted-origin.js';
+import { createBullBoardReadiness } from './bull-board-readiness.js';
 import { createProducerQueue } from './producer-queue.js';
 import type { SessionResolver } from '../auth/session-resolver.service.js';
 
@@ -61,5 +62,14 @@ export function mountBullBoard(server: Express, queues: BullBoardQueues, resolve
   const serverAdapter = new ExpressAdapter();
   serverAdapter.setBasePath(BULL_BOARD_PATH);
   createBullBoard({ queues: queues.queues.map((queue) => new BullMQAdapter(queue)), serverAdapter });
-  server.use(BULL_BOARD_PATH, guard(resolver, env), serverAdapter.getRouter());
+  const readiness = createBullBoardReadiness(queues.queues);
+  // Never hand the raw driver message to the browser; log it once through the shared logger.
+  serverAdapter.setErrorHandler((error) => {
+    logger.error({ msg: 'queue dashboard handler failed', err: safeErrorSummary(error) });
+    const unavailable = !readiness.isReady();
+    const code = unavailable ? 'QUEUES_UNAVAILABLE' : 'INTERNAL_ERROR';
+    // bull-board's HTTPStatus type omits 503, but the adapter passes the number straight to res.status().
+    return { status: (unavailable ? 503 : 500) as 500, body: { error: { code, message: code } } };
+  });
+  server.use(BULL_BOARD_PATH, guard(resolver, env), readiness.middleware, serverAdapter.getRouter());
 }
