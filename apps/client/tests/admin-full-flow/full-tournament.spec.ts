@@ -140,7 +140,7 @@ test('runs the eight-step tournament workflow through the real admin and operato
       await journal(7, 'Publish singles and doubles snapshots; public rank order and frozen breakdown follow private rules', { snapshots: [...evidence.snapshots] });
     });
     await test.step('8. Change one matrix cell effective today and prove old-event points remain while a newly ending event uses the new rule', async () => {
-      await editWinnerRule(page, world);
+      const ruleEffectiveFrom = await editWinnerRule(page, world);
       const newer = await createEvent(page, world, evidence, true);
       await addContents(page, world, newer, evidence, true);
       const champion = msFinal.winnerSide === 1 ? msFinal.side1! : msFinal.side2!;
@@ -161,7 +161,7 @@ test('runs the eight-step tournament workflow through the real admin and operato
       expect(winnerRow.breakdown.find((row) => row.eventId === newer.id && row.stageCode === 'W')?.points).toBe(world.ranking.newWinnerPoints);
       await publishSnapshot(page, world, built.id);
       await publicRanking(publicPage, world, world.ranking.ms, built.rows, newer, world.ranking.newWinnerPoints);
-      await journal(8, 'One UI matrix edit changes new event points without changing the previously ended event', { effectiveFrom: today, oldWinnerPoints: world.ranking.oldWinnerPoints, newWinnerPoints: world.ranking.newWinnerPoints, snapshotId: built.id });
+      await journal(8, 'One UI matrix edit changes new event points without changing the previously ended event', { effectiveFrom: ruleEffectiveFrom, snapshotAsOf: today, oldWinnerPoints: world.ranking.oldWinnerPoints, newWinnerPoints: world.ranking.newWinnerPoints, snapshotId: built.id });
     });
     evidence.status = 'PASSED';
     expect(evidence.steps.map((step) => step.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
