@@ -109,8 +109,8 @@ export function calculateGroupStandings(input: GroupStandingsInput): GroupStandi
   }
 
   const complete = matches.filter((m) => !m.isVoided && m.resultType !== 'BYE').every((m) => m.status === 'OFFICIAL');
-  // Lots only settle a finished group; an unfinished one keeps the provisional shared rank.
-  const lotsEnabled = complete && lotKey !== undefined && rule.autoDrawLots === true && rule.tiebreakers.includes('DRAW_OF_LOTS');
+  // Lots only settle a finished group that has results (a fully voided group stays manual); an unfinished one keeps the provisional shared rank.
+  const lotsEnabled = complete && contributions.length > 0 && lotKey !== undefined && rule.autoDrawLots === true && rule.tiebreakers.includes('DRAW_OF_LOTS');
   const ctx = { totals: rows as ReadonlyMap<string, EntryTotals>, contributions };
 
   const byPoints = new Map<number, string[]>();

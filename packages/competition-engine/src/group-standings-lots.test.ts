@@ -1,5 +1,6 @@
 import type { TiebreakCriterion } from '@kamito/shared';
 import { describe, expect, it } from 'vitest';
+import { drawLots } from './group-lot-draw.js';
 import { calculateGroupStandings } from './group-standings-calculator.js';
 import type { GroupMatchInput, GroupScoringRuleInput, MatchFormatInput } from './group-match-scoring.js';
 
@@ -75,6 +76,23 @@ describe('automatic lot', () => {
     const on = run(table, rule({ autoDrawLots: true }), { lotKey: 'k' }).rows.map(({ byLot, ...row }) => ({ ...row, byLot: false, ignored: byLot }));
     expect(on.map(({ ignored, ...row }) => row)).toEqual(off);
     expect(on.every((r) => r.ignored === false)).toBe(true);
+  });
+});
+
+describe('lot edge cases', () => {
+  it('never orders a group whose results are all voided', () => {
+    const voided = cycle.map((m) => ({ ...m, isVoided: true }));
+    const result = run(voided, rule({ autoDrawLots: true }), { lotKey: 'k' });
+    expect(result.rows.every((r) => !r.byLot && r.needsManualTiebreak && r.rank === 1)).toBe(true);
+  });
+
+  it('draws adjacent tied blocks separately, each with its own key', () => {
+    // A and B beat C and D; the A-B and C-D matches are voided, so {A,B} and {C,D} stay tied inside their blocks.
+    const matches = [win('A', 'C'), win('A', 'D'), win('B', 'C'), win('B', 'D'), win('A', 'B', { isVoided: true }), win('C', 'D', { isVoided: true })];
+    const result = calculateGroupStandings({ entryIds: ['A', 'B', 'C', 'D'], matches, rule: rule({ autoDrawLots: true }), format, advancePerGroup: 2, lotKey: 'k' });
+    expect(result.rows.map((r) => r.rank)).toEqual([1, 2, 3, 4]);
+    expect(result.rows.every((r) => r.byLot)).toBe(true);
+    expect(result.rows.map((r) => r.entryId)).toEqual([...drawLots(['A', 'B'], 'k:1:A,B'), ...drawLots(['C', 'D'], 'k:3:C,D')]);
   });
 });
 
