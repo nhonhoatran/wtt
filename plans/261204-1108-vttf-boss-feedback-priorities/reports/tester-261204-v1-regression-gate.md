@@ -121,3 +121,10 @@ Worktree `F:/wtt-wt/v1-int` HEAD `ed4b76a`, tree clean before and after, no comm
 ## Unresolved questions (follow-up)
 1. Gate DB `auth.login.ipMaxAttempts=500` still causes the 2 API reds. Owner decision still needed (row reset vs spec timeout change). Not changed in this follow-up.
 2. Full-flow WD MAIN draw POST red (gate attempt 3) is still unexplained after 3 green reruns. Keep watching on `v1/integration`; no API log was captured since no red occurred.
+
+## Owner decisions (2026-12-04)
+
+- Gate DB login-limit row (`auth.login.ipMaxAttempts`=500): left unchanged; the 14/14 pass of the two login-limit specs on clean `kamito_tt_w1p33a_test` is accepted as the API-layer evidence. V1 gate counted green on that basis.
+- Code-level ui-consistency check accepted for V1 (rendered checks covered by the Playwright desktop/mobile suites).
+- Full-flow desktop: 1 red (gate attempt 3) in 5 runs; kept as a watch item.
+- V1 merged into main as f0f9f39 (code identical to gated ed4b76a; build/typecheck/lint green after merge) and pushed with W8 (origin/main af3e7ed → f0f9f39).
