@@ -31,7 +31,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'entry.override': 'Duyệt ngoại lệ đăng ký',
   'entry.fillUnits': 'Điền đơn vị cho đăng ký từ hồ sơ VĐV',
   'player.unit.add': 'Chuyển đơn vị của VĐV',
-  'player.unit.update': 'Sửa lịch sử đơn vị của VĐV',
+  'player.unit.update': 'Sửa dòng lịch sử đơn vị của VĐV',
   'player.unit.remove': 'Xóa dòng lịch sử đơn vị của VĐV',
   'draw.generate': 'Tạo bốc thăm',
   'draw.publish': 'Công bố bốc thăm',

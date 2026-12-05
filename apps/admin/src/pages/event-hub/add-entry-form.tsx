@@ -26,7 +26,8 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const gender = genderForRule(subEvent.discipline.genderRule);
   const [slots, setSlots] = useState<Slots>([null, null]);
   const [stage, setStage] = useState<EntryStage>('MAIN');
-  // `undefined` = untouched: the field shows the players' shared current unit and sends nothing.
+  // `undefined` = untouched: the field shows the players' shared current unit. Either way nothing is sent unless a unit was picked;
+  // clearing means "use the profile default" (no unit is set later, in the entries list).
   const [chosenUnit, setChosenUnit] = useState<string | null | undefined>(undefined);
   const [pendingNew, setPendingNew] = useState<{ name: string; slot: 0 | 1 } | null>(null);
   const refs = [useRef<RefSelectProps>(null), useRef<RefSelectProps>(null)] as const;
@@ -52,7 +53,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const submit = async (picked: Slots = slots) => {
     const ids = (doubles ? picked : [picked[0]]).map((player) => player?.id);
     if (ids.some((id) => !id)) return;
-    afterAdd(await add(ids as string[], stage, chosenUnit));
+    afterAdd(await add(ids as string[], stage, chosenUnit ?? undefined));
   };
 
   const createAndUse = async (name: string, slot: 0 | 1, playerGender: Gender) => {

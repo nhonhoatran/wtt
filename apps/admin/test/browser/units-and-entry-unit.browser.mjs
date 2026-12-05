@@ -146,3 +146,19 @@ for (const width of WIDTHS) {
     } finally { await page.close(); }
   });
 }
+
+test('entries: clearing the prefilled unit sends no unitId (the profile default applies)', { timeout: 90_000 }, async () => {
+  const { page, state } = await open(ENTRIES);
+  try {
+    await page.getByRole('button', { name: 'Thêm VĐV' }).click();
+    await page.getByRole('combobox', { name: 'Thêm VĐV' }).fill('Cường');
+    await option(page, 'Lê Văn Cường').click();
+    const field = page.locator('.ant-select').filter({ has: page.getByRole('combobox', { name: 'Đơn vị', exact: true }) });
+    await expect(field).toContainText('HANOI – Hà Nội');
+    await field.hover();
+    await field.locator('.ant-select-clear').click();
+    await page.getByRole('button', { name: 'Thêm vào danh sách' }).click();
+    await expect.poll(() => state.writes.length).toBe(1);
+    assert.equal('unitId' in state.writes[0].body, false);
+  } finally { await page.close(); }
+});

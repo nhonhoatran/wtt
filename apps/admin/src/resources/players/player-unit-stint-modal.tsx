@@ -48,7 +48,7 @@ export function PlayerUnitStintModal({ playerId, open, stint, onClose, onSaved }
       const toDate = values.toDate ? values.toDate.format(DATE_ONLY_FORMAT) : null;
       return apiFetch(`/admin/players/${playerId}/units/${stint.id}`, { method: 'PATCH', body: { ...base, toDate, note } });
     },
-    successText: editing ? 'Đã sửa lịch sử đơn vị' : 'Đã chuyển đơn vị',
+    successText: editing ? 'Đã sửa dòng lịch sử đơn vị' : 'Đã chuyển đơn vị',
     toastErrors: false,
     messages: MESSAGES,
     onSuccess: async () => {
@@ -66,7 +66,7 @@ export function PlayerUnitStintModal({ playerId, open, stint, onClose, onSaved }
   return (
     <Modal
       open={open}
-      title={editing ? 'Sửa đơn vị đã ghi' : 'Chuyển đơn vị'}
+      title={editing ? 'Sửa dòng lịch sử đơn vị' : 'Chuyển đơn vị'}
       okText={editing ? 'Lưu' : 'Chuyển đơn vị'}
       cancelText="Hủy"
       okButtonProps={{ loading: save.busy }}

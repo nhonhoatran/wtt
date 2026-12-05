@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { UNIT_KIND_LABELS, type PlayerUnitStintView } from '@kamito/shared';
-import { ApiError, apiFetch } from '../../api/http-client';
+import { apiFetch } from '../../api/http-client';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
 import { LoadError } from '../../components/load-error';
 import { unitLabel } from '../../components/unit-select';
@@ -26,14 +26,11 @@ export function PlayerUnitHistorySection({ playerId, readOnly }: { playerId: str
     queryFn: async () => (await apiFetch<{ data: PlayerUnitStintView[] }>(`/admin/players/${playerId}/units`)).data,
   });
 
+  // Failures are left to ConfirmActionButton (its shared 'đang được dùng' dialog and fallback text).
   const remove = async (stint: PlayerUnitStintView) => {
-    try {
-      await apiFetch(`/admin/players/${playerId}/units/${stint.id}`, { method: 'DELETE' });
-      void message.success('Đã xóa dòng lịch sử đơn vị');
-      await stints.refetch();
-    } catch (error) {
-      void message.error(error instanceof ApiError ? error.message : 'Không xóa được dòng lịch sử đơn vị');
-    }
+    await apiFetch(`/admin/players/${playerId}/units/${stint.id}`, { method: 'DELETE' });
+    await stints.refetch();
+    void message.success('Đã xóa dòng lịch sử đơn vị');
   };
 
   return (
