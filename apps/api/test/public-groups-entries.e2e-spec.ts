@@ -4,7 +4,7 @@ import {
   cleanupPublicWorld, ENTRY_ITEM_KEYS, MATCH_CARD_KEYS, privateProfile, publicGet, type PublicWorld, setupPublicWorld, sortedPaths,
 } from './support/public-api-kit.js';
 
-const STANDING_KEYS = ['rank', 'side', 'played', 'won', 'lost', 'matchPoints', 'gamesFor', 'gamesAgainst', 'rubbersFor', 'rubbersAgainst', 'qualified'];
+const STANDING_KEYS = ['rank', 'side', 'played', 'won', 'lost', 'matchPoints', 'gamesFor', 'gamesAgainst', 'rubbersFor', 'rubbersAgainst', 'qualified', 'byLot'];
 const EVENT_KEYS = ['event', 'event.slug', 'event.name', 'event.nameEn', 'event.timezone'];
 const SUB_EVENT_KEYS = ['subEvent', 'subEvent.code', 'subEvent.name', 'subEvent.nameEn'];
 

@@ -38,7 +38,7 @@ export function BestPlacedStandings({ bestPlaced, mixedSizes, locale, t, heading
             <tbody>
               {rows.map((row) => (
                 <tr key={`${row.group}-${row.rank}`} className={final && row.qualified ? styles.qualified : undefined}>
-                  <StandingsRowCells row={{ ...row, qualified: final && row.qualified }} locale={locale} t={t} afterName={<td className={styles.wide}>{row.group}</td>} nameExtra={format(t.group, { code: row.group })} />
+                  <StandingsRowCells row={{ ...row, qualified: final && row.qualified, byLot: final && row.byLot }} locale={locale} t={t} afterName={<td className={styles.wide}>{row.group}</td>} nameExtra={format(t.group, { code: row.group })} />
                 </tr>
               ))}
             </tbody>

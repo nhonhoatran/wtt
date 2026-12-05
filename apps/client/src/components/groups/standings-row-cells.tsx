@@ -19,6 +19,8 @@ export interface StandingsRowData {
   rubbersFor?: number;
   rubbersAgainst?: number;
   qualified: boolean;
+  /** Rank decided by the automatic lot. */
+  byLot?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function StandingsRowCells({ row, locale, t, afterName, nameExtra, team =
     <>
       <td>
         {row.rank ?? '–'}
+        {row.byLot && <>{' '}<span className={styles.lotMark}>{t.lotMark}</span></>}
         {row.qualified && <span className="visually-hidden"> ({t.qualified})</span>}
       </td>
       <th scope="row" className={styles.nameCol}>
