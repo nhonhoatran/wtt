@@ -110,6 +110,22 @@ describe('units catalog and player unit history (real Postgres)', () => {
     expect(missing.body.error.code).toBe('UNIT_NOT_FOUND');
   });
 
+  it('refuses a stint dated after today and a transfer to the unit the player already has', async () => {
+    const [a, b] = [await unit('F1'), await unit('F2')];
+    const p = await player('F');
+    const stint = await addStint(kit, admin, p.id, a.id, '2026-01-01');
+    const future = await kit.write('post', units(p.id), admin, { unitId: b.id, fromDate: '2999-01-01' });
+    expect(future.status).toBe(422);
+    expect(future.body.error.fields.fromDate).toContain('không được sau hôm nay');
+    const sameUnit = await kit.write('post', units(p.id), admin, { unitId: a.id, fromDate: '2026-05-01' });
+    expect(sameUnit.status).toBe(422);
+    expect(sameUnit.body.error.fields.unitId).toBe('VĐV đang thuộc đơn vị này');
+    const endsLater = await kit.write('patch', `${units(p.id)}/${stint.id}`, admin, { toDate: '2999-01-01' });
+    expect(endsLater.status).toBe(422);
+    expect(endsLater.body.error.fields.toDate).toContain('không được sau hôm nay');
+    expect((await stints(p.id)).map((row) => [row.unit.id, row.toDate])).toEqual([[a.id, null]]);
+  });
+
   it('corrects and deletes a stint with audit rows; an unknown stint is 404 UNIT_STINT_NOT_FOUND', async () => {
     const [a, b] = [await unit('C1'), await unit('C2')];
     const p = await player('sua');

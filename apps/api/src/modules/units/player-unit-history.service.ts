@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { lockPlayersForUpdate, type Prisma } from '@kamito/db';
-import type { PlayerUnitStintBody, PlayerUnitStintView, UpdatePlayerUnitStintBody } from '@kamito/shared';
+import { todayInTimezone, type PlayerUnitStintBody, type PlayerUnitStintView, type UpdatePlayerUnitStintBody } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
@@ -32,6 +32,11 @@ const audited = (row: StintRow) => ({ playerUnitHistoryId: row.id, unitId: row.u
 const playerNotFound = () => new NotFoundException({ code: 'PLAYER_NOT_FOUND', message: 'Không tìm thấy VĐV' });
 const merged = () => new ConflictException({ code: 'PLAYER_MERGED', message: 'Hồ sơ này đã được gộp vào hồ sơ khác, không sửa được' });
 const stintNotFound = () => new NotFoundException({ code: 'UNIT_STINT_NOT_FOUND', message: 'Không tìm thấy dòng lịch sử đơn vị' });
+/** Stints are dated in Vietnam time; a date after today would make the new unit "current" before it starts. */
+const STINT_TIMEZONE = 'Asia/Ho_Chi_Minh';
+function assertNotFuture(field: 'fromDate' | 'toDate', date: string, label: string): void {
+  if (date > todayInTimezone(STINT_TIMEZONE)) throw fieldError(field, `${label} không được sau hôm nay`);
+}
 const overlap = (message: string) => new UnprocessableEntityException({ code: 'UNIT_STINT_OVERLAP', message, fields: { fromDate: message } });
 
 /** Dated unit stints of a player; every write locks the Player row (lock order #5) and is audited. */
@@ -53,8 +58,11 @@ export class PlayerUnitHistoryService {
   async transfer(playerId: string, body: PlayerUnitStintBody) {
     return this.write(playerId, async (tx) => {
       await assertUsableUnit(tx, body.unitId);
+      assertNotFuture('fromDate', body.fromDate, 'Ngày bắt đầu');
       const stints = await this.loadSpans(tx, playerId);
       const plan = planTransfer(stints, body.fromDate);
+      const open = await tx.playerUnitHistory.findFirst({ where: { playerId, toDate: null }, select: { unitId: true } });
+      if (open?.unitId === body.unitId) throw fieldError('unitId', 'VĐV đang thuộc đơn vị này');
       if (!plan.ok) throw overlap('Ngày bắt đầu trùng hoặc nằm trước các giai đoạn đơn vị đã có');
       if (plan.closeOpenId) await tx.playerUnitHistory.update({ where: { id: plan.closeOpenId }, data: { toDate: parseDateOnly(plan.closeAt!) } });
       const row = await tx.playerUnitHistory.create({
@@ -79,6 +87,8 @@ export class PlayerUnitHistoryService {
         fromDate: body.fromDate ?? formatDateOnly(current.fromDate),
         toDate: body.toDate === undefined ? (current.toDate ? formatDateOnly(current.toDate) : null) : body.toDate,
       };
+      if (body.fromDate !== undefined) assertNotFuture('fromDate', body.fromDate, 'Ngày bắt đầu');
+      if (body.toDate) assertNotFuture('toDate', body.toDate, 'Ngày kết thúc');
       if (next.toDate !== null && next.toDate < next.fromDate) throw fieldError('toDate', 'Ngày kết thúc phải từ ngày bắt đầu trở đi');
       if (clashesWithOthers(await this.loadSpans(tx, playerId), next)) throw overlap('Khoảng ngày trùng với giai đoạn đơn vị khác của VĐV');
       const row = await tx.playerUnitHistory.update({
