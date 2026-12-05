@@ -14,6 +14,7 @@ describe('effective public player names (real Postgres)', () => {
   let slug: string;
   let secret: string;
   let limit: ReturnType<typeof vi.spyOn>;
+  let limitMany: ReturnType<typeof vi.spyOn>;
   const get = (path: string) => publicGet(kit, secret, `events/${slug}/${path}`);
 
   beforeAll(async () => {
@@ -46,10 +47,17 @@ describe('effective public player names (real Postgres)', () => {
     const originalGet = settings.get.bind(settings);
     // A small page makes boundary ordering visible without mutating shared development settings.
     limit = vi.spyOn(settings, 'get').mockImplementation((def) => def.key === tournamentSettings.publicListPageSize.key ? Promise.resolve(2) : originalGet(def));
+    // The entries list reads its settings in one getMany call, so the same page size is applied there.
+    const originalGetMany = settings.getMany.bind(settings);
+    limitMany = vi.spyOn(settings, 'getMany').mockImplementation(async (defs) => {
+      const values = await originalGetMany(defs);
+      return defs.map((def, i) => (def.key === tournamentSettings.publicListPageSize.key ? 2 : values[i])) as typeof values;
+    });
   }, 180_000);
 
   afterAll(async () => {
     limit?.mockRestore();
+    limitMany?.mockRestore();
     if (!kit) return;
     await fixture?.cleanup();
     await kit.close();
