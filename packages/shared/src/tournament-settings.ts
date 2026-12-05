@@ -168,4 +168,13 @@ export const tournamentSettings = {
     max: 64,
     defaultValue: 4,
   }),
+  teamNamesIgnoreAccents: defineAppSetting({
+    key: 'teams.accentInsensitiveNames',
+    group: 'event',
+    label: 'Tìm và xếp tên đội không phân biệt dấu',
+    description: 'Bật thì danh sách đăng ký công khai xếp tên đội như không có dấu (Đà Nẵng đứng cạnh Da Nang), và ô tìm trận công khai, danh sách đăng ký và kết quả trong quản trị tìm đội theo tên không dấu (gõ "ha noi" ra "Hà Nội"). Tắt thì giữ cách xếp và tìm hiện tại.',
+    schema: z.boolean(),
+    defaultValue: false,
+    editor: { kind: 'boolean' },
+  }),
 } as const;

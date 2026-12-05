@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/content-fixture';
+import { publicSiteDisplaySettings } from '@kamito/shared';
 import { withContentAdmin } from './support/content-admin';
+import { withAppSetting } from './support/content-settings';
 import { GROUP_CODE, KO_CODE, createTeamEventsWorld, type TeamEventsWorld } from './support/team-events-world';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
@@ -84,6 +86,22 @@ test('a team in the schedule table links to its team page', async ({ page }) => 
   await expect(link).toHaveText(w.winner.name);
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/vi/events/${w.slug}/teams/${w.winner.slug}$`));
+});
+
+test('the entries tab shows a members line under each team only while its switch is on', async ({ page, cms }) => {
+  const url = `/vi/events/${w.slug}/players/${KO_CODE}`;
+  await page.goto(url);
+  await expect(page.getByText(w.winner.members[0]!)).toHaveCount(0);
+  await withAppSetting(cms, publicSiteDisplaySettings.entriesShowTeamRoster.key, true, async () => {
+    await page.goto(url);
+    const row = page.getByRole('row', { name: new RegExp(w.winner.name) });
+    await expect(row).toContainText('Thành viên: ');
+    for (const member of w.winner.members) await expect(row).toContainText(member);
+    await expect(row.getByRole('link', { name: w.winner.name, exact: true })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+  await page.goto(url);
+  await expect(page.getByText(w.winner.members[0]!)).toHaveCount(0);
 });
 
 test('group standings of a team event count rubbers', async ({ page }) => {

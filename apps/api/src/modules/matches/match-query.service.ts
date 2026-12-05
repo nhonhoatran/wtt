@@ -8,6 +8,7 @@ import { ScheduleConflictService } from '../scheduling/schedule-conflict.service
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { matchNotFound } from '../match-results/match-result-errors.js';
 import { MATCH_DETAIL_INCLUDE, MATCH_RESULT_INCLUDE, toMatchDetail, toMatchResultItem, type MatchResultRow } from './match-result-view.js';
+import { teamIdsNamed } from '../teams/team-name-search.js';
 import { resolveMatchPeople } from './match-people.js';
 import { MATCH_VIEW_INCLUDE, toMatchView } from './match-view.js';
 import { loadTieView } from './tie-view.js';
@@ -41,12 +42,13 @@ export const EVENT_MATCH_LIST_SPEC = {
 
 const NOT_BYE: Prisma.MatchWhereInput = { OR: [{ resultType: null }, { resultType: { not: 'BYE' } }] };
 
-function sideSearch(q: string): Prisma.EntryWhereInput {
+function sideSearch(q: string, teamIds: string[]): Prisma.EntryWhereInput {
   const name = normalizePersonName(q);
   return {
     competitor: {
       OR: [
         { displayName: { contains: q, mode: 'insensitive' } },
+        ...(teamIds.length ? [{ teamId: { in: teamIds } }] : []),
         { player: { normalizedName: { contains: name } } },
         { pair: { OR: [{ playerA: { normalizedName: { contains: name } } }, { playerB: { normalizedName: { contains: name } } }] } },
       ],
@@ -54,11 +56,11 @@ function sideSearch(q: string): Prisma.EntryWhereInput {
   };
 }
 
-function searchWhere(q: string | undefined): Prisma.MatchWhereInput {
+function searchWhere(q: string | undefined, teamIds: string[] = []): Prisma.MatchWhereInput {
   const term = q?.trim().replace(/^#/, '');
   if (!term) return {};
   if (/^\d+$/.test(term)) return { matchNo: Number(term) };
-  return { OR: [{ side1Entry: sideSearch(term) }, { side2Entry: sideSearch(term) }] };
+  return { OR: [{ side1Entry: sideSearch(term, teamIds) }, { side2Entry: sideSearch(term, teamIds) }] };
 }
 
 @Injectable()
@@ -91,13 +93,20 @@ export class MatchQueryService {
   ) {
     const { umpireId, ...filter } = rawQuery.filter;
     const query = { ...rawQuery, filter };
-    const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(query.q), ...(await this.umpireScope(eventId, options.viewer, umpireId))] };
+    const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(query.q, await this.teamsNamed(eventId, query.q)), ...(await this.umpireScope(eventId, options.viewer, umpireId))] };
     const page = query.filter.sessionId ? await this.listSession(query, base) : await prismaListQuery<MatchResultRow>(this.prisma, this.prisma.match as unknown as ListDelegate<MatchResultRow>, { ...query, q: undefined }, EVENT_MATCH_LIST_SPEC, { baseWhere: base, include: MATCH_RESULT_INCLUDE });
     const people = await resolveMatchPeople(this.prisma, page.data);
     const items = page.data.map((m) => toMatchResultItem(m, people.get(m.id)!));
     if (options.skipConflicts || (!query.filter.sessionId && !options.includeConflicts)) return { ...page, data: items };
     const conflicts = await this.conflicts.forEvent(eventId);
     return { ...page, data: items.map((m) => ({ ...m, conflicts: conflicts.get(m.id) ?? [] })) };
+  }
+
+  /** Teams of the event whose name matches the search without accents; empty (and no query) while the switch is off. */
+  private async teamsNamed(eventId: string, q: string | undefined): Promise<string[]> {
+    const term = q?.trim().replace(/^#/, '');
+    if (!term || /^d+$/.test(term) || !(await this.settings.get(tournamentSettings.teamNamesIgnoreAccents))) return [];
+    return teamIdsNamed(this.prisma, normalizePersonName(term), { eventId });
   }
 
   /** An umpire sees only the matches they umpire (always ANDed in); any caller may narrow to one umpire with filter[umpireId]. */
