@@ -1,6 +1,6 @@
 # Phase 02d — Tie-break: disqualified-loss points and automatic draw of lots (Group V2-A)
 
-**Status: pending** · **Priority P1** · **Effort ~1.5 d** · **Schema migration: YES** (additive: `GroupScoringRule.pointsDisqualifiedLoss INT NULL` + CHECK, `GroupScoringRule.autoDrawLots BOOLEAN NOT NULL DEFAULT false`, `GroupStanding.byLot BOOLEAN NOT NULL DEFAULT false`)
+**Status: Done, gated — awaiting merge into main** · **Priority P1** · **Effort ~1.5 d** · **Schema migration: YES** (additive: `GroupScoringRule.pointsDisqualifiedLoss INT NULL` + CHECK, `GroupScoringRule.autoDrawLots BOOLEAN NOT NULL DEFAULT false`, `GroupStanding.byLot BOOLEAN NOT NULL DEFAULT false`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02d-tiebreak-disqualified-points-and-automatic-lot.md`
 Blocked by: V0 + V1 gate. Parallel with 02a (file-disjoint). Migration order in V2-A: 02a, **then 02d**. The client step (5c) waits for 02a's i18n keys (`groups.lotMark`, `groups.lotNote`).
 
@@ -69,7 +69,7 @@ Existing rules are never updated by code or seed; BTC opts in per rule (or picks
 5c. **Client** (after 02a's i18n keys exist): rank cell shows `t.lotMark` badge when `row.byLot`; table footnote `t.lotNote` when any row has it (style as `best-placed-standings.tsx` notes).
 
 ## Todo List
-- [ ] migration + rollback rehearsed · [ ] DQ points engine · [ ] auto lot engine · [ ] API persist/audit/DTO/locks · [ ] seed rule · [ ] admin form + tag (finding-patterns → verifying) · [ ] client mark
+- [x] migration + rollback rehearsed · [x] DQ points engine · [x] auto lot engine · [x] API persist/audit/DTO/locks · [x] seed rule · [ ] admin form + tag (finding-patterns → verifying; built and code-level checked, but `ui-consistency` skills not run, checklist hand-written) · [x] client mark
 
 ## Success Criteria
 - **F** `group-match-scoring.test.ts`: DQ with `pointsDisqualifiedLoss: 0` → loser 0; `null`/absent → `pointsUnfinishedLoss` (unchanged numbers for every existing fixture).
@@ -117,3 +117,20 @@ After code rollback, recompute affected groups: lot-decided blocks return to "ne
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - The seeded "ITTF/VN" rule uses **pointsUnfinishedLoss = 0 and pointsDisqualifiedLoss = 0** (PDF V.1, ITTF 3.7.5.1). Existing and default rules untouched.
 See [decisions](decisions.md).
+
+## Gate result (2026-12-05)
+
+Branch `v2/02d` (in integration branch `v2/a-int`, gate HEAD `b96c378`). Not merged, not pushed. Sources: `reports/tester-261205-v2a-regression-gate.md`, `reports/code-reviewer-261205-p02d.md`, `reports/ui-verify-261205-v2-admin.md`, `reports/ui-verify-261205-v2-public.md`, `reports/fullstack-developer-261205-p02d.md`.
+
+- **Migration:** `20261205130100_add_group_rule_dq_points_and_lots` is add-only (3 ADD COLUMN + CHECK, no DROP INDEX). Rollback rehearsed on `_test`. Applied in the gate: 34 migrations, up to date.
+- **Code review:** 8.5/10 first pass. High: a manual override of one lot block dropped other blocks' stored manual ranks (replace-all API), so a qualifier could flip silently. Fixed in 7d68fb7 (modal sends stored ranks of rows not shown); e2e `group-tiebreak-lots-manual-block` 3/3. Re-check 9/10, no code blockers. L1, L2, L4, L7, L10 fixed (81a5adf, 9a2494a, 3e364b2, 8ac0af2, dcd3a94).
+- **UI verify (admin):** colon on switch label removed; lot Tag now `role="note"` + `aria-label`; DQ help text uses "dang dở". Re-check: no differences. "Xếp tay" Alert added to group card (default button style on purpose).
+- **UI verify (public):** lot mark uses theme tokens (`.seed` pattern); masked in provisional best-placed table; real space before the mark. Re-check 2 (0cf1295): no differences. Rank-to-mark width not checked by rendering.
+- **Gate numbers (V2-A gate):** engine 406 pass (40 files); API lots e2e 12 pass (2 files) and regression 46 pass; admin unit 279; client unit 411; admin browser group-rule-lots 4/4; part of V2-A gate: API 1504 pass / 2 fail (login-limit pair on gate DB, green on clean p33a).
+- **Mobile fix c03c62d:** lot badge at ≤640 px sits under the name; rank cell keeps the number (fixes `knockout-formats.spec.ts:15` [mobile] overflow at 390 px).
+
+**Open items**
+- Adjacent equal-points lot blocks show as one range in the manual modal ("hạng 1-4"); a cross-block order gets `INVALID_MANUAL_RANKS`. Accepted (Low).
+- Owner question M1: lot ranks drive `GROUP-n` ranking points (`load-sub-event-results.ts` → `stage-reached.ts`). Kept as ITTF; owner to confirm, docs note needed.
+- Drift script `scripts/check-group-standings-drift.mjs` ran with exit 0 but checked 0 groups on `_test`. "No drift" is unproven; needs a run on data with groups.
+- Merge order: after 02a. Drop 7d18365 (duplicate i18n keys) or let identical hunks auto-merge.

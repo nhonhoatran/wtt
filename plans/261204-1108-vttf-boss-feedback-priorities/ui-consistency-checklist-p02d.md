@@ -31,7 +31,7 @@ Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 
 Search: `StandingsRowCells`, `pageStyles.note`, `t.bestPlaced` over apps/client/src/components/groups.
 
-- [ ] cells - the shared StandingsRowCells; the mark goes in its rank cell, so both tables get it - 2 of 2
+- [ ] cells - the shared StandingsRowCells; the mark goes in its rank cell, so both tables get it - 2 of 2; at ≤640px the rank-cell copy is hidden (`.wide`) and the mark shows first under the name in a `.club.narrowClub` line, the narrow-view pattern the group letter and club already use (c03c62d, after the 390px best-placed overflow)
 - [ ] mark - the small tinted badge the cell family already uses (`.lotMark` copies `.seed` without its side margin, the real space is the gap: surface-muted background, muted text token, radius-button, 11px, weight 600), theme tokens only; one real space between rank and mark in the text; wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot") - 1 precedent in the file (`.seed`), copied
 - [ ] note - one `<p className={pageStyles.note}>` under the card inside the group's section, text from `t.lotNote`, shown only when some row has byLot - same element and class as best-placed notes, 1 of 1
 - [ ] row data - `StandingsRowData.byLot?: boolean` optional (best-placed rows already carry it; group rows now do)
