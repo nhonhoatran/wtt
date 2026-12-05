@@ -20,6 +20,8 @@ export interface AuthActionSpec<T> {
   send?(call: PublicAuthCall): Promise<Response>;
   /** Copy for an API error code the shared mapping does not know (404/409 account errors). */
   errorCopy?(code: string): string | undefined;
+  /** Copy only for codes with their own text (undefined otherwise); a 422 without field errors shows it instead of the validation fallback. */
+  ownErrorCopy?(code: string): string | undefined;
   /** Replaces the default mapping of failed schema keys (to field or form messages). */
   onInvalid?(keys: readonly string[]): AuthActionState;
   method?: 'POST' | 'PATCH';
@@ -40,7 +42,8 @@ export interface AuthActionSpec<T> {
 
 interface ApiErrorBody { error?: { code?: unknown; fields?: unknown } }
 
-async function failureState(response: Response, copy: AuthCopy, spec: { invalidToken?(copy: AuthCopy): string; unauthorized?(copy: AuthCopy): string; errorCopy?(code: string): string | undefined }): Promise<AuthActionState> {
+/** Maps a failed API answer to the form state; exported for its unit test. */
+export async function failureState(response: Response, copy: AuthCopy, spec: Pick<AuthActionSpec<unknown>, 'invalidToken' | 'unauthorized' | 'errorCopy' | 'ownErrorCopy'>): Promise<AuthActionState> {
   const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
   const code = body?.error?.code;
   if (response.status === 429) return { status: 'error', message: copy.common.rateLimited };
@@ -52,7 +55,8 @@ async function failureState(response: Response, copy: AuthCopy, spec: { invalidT
   if (response.status === 422) {
     const fields = body?.error?.fields;
     const keys = Array.isArray(fields) ? fields.map(String) : fields && typeof fields === 'object' ? Object.keys(fields) : [];
-    return validationState(keys, copy);
+    const own = keys.length === 0 && typeof code === 'string' ? spec.ownErrorCopy?.(code) : undefined;
+    return own ? { status: 'error', message: own } : validationState(keys, copy);
   }
   const specific = typeof code === 'string' ? spec.errorCopy?.(code) : undefined;
   if (specific) return { status: 'error', message: specific };

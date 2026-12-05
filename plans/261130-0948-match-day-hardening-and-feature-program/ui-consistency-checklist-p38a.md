@@ -19,9 +19,9 @@ Levels: 1 as asked · 3 page named · 4 shared piece · 6 majority · 7 referenc
    - [ ] `i18n-keys` test keeps vi and en key sets equal.
 
 ## Searches
-- [T1] `eventSlug=` on `SidePlayers`: bracket-match-cell, standings-row-cells, match-card, match-scoreboard, match-table, entry-table all pass it; schedule table and match-score-table did not.
-- [T2] `aria-label` on `<dl>` in client components: only `TieLineups` used a built string; the match meta `<dl>` uses visible headings.
-- [T3] Locator `Thứ tự thi đấu ·` appears only in `apps/client/tests/e2e/team-events.spec.ts`.
+- [T1] `eventSlug=` on `SidePlayers`: bracket-match-cell, standings-row-cells, match-card, match-scoreboard, match-table, entry-table all pass it; schedule table and match-score-table did not. Still plain text (out of scope here): bracket-champion.tsx, the event overview champion, player-results-table.tsx:41-42.
+- [T2] Match meta `<dl>` is named by `aria-label`; the line-ups are the only heading-named `<dl>` (`aria-labelledby`), agreed.
+- [T3] Locator `Thứ tự thi đấu ·` appeared only in `apps/client/tests/e2e/team-events.spec.ts`; the locator was removed at HEAD (now `dl[aria-labelledby^="lineup-"]`).
 
 ## Out of scope (unchanged)
 Champion box and overview champions stay plain text; self-links on the team page; "Đôi" chips; English "Matches"/"Rubbers".

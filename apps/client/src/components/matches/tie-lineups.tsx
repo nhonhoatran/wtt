@@ -7,7 +7,7 @@ import styles from './tie-rubbers-table.module.css';
 
 type Lineups = NonNullable<PublicTie['lineups']>;
 
-/** Order of play of both teams (letter -> player), published once the tie has started; written like MatchMetaRow's `<dl>`. */
+/** Order of play of both teams (letter -> player), published once the tie has started; each `<dl>` is named by its team heading (`aria-labelledby`). */
 export function TieLineups({ match: m, lineups, locale, t }: { match: PublicMatchDetail; lineups: Lineups; locale: Locale; t: Dictionary }) {
   const sides = [
     { key: 'side1', id: `lineup-${m.matchNo}-side1`, name: sideName(locale, m.side1) || format(t.match.side, { n: 1 }), rows: lineups.side1 },
