@@ -1,10 +1,13 @@
 import { NotFoundException } from '@nestjs/common';
 import type ExcelJS from 'exceljs';
 import type { Response } from 'express';
+import { effectiveUmpires, type UmpireMatchRow } from '../officials/effective-umpire.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { abortDownload, startWorkbook, styleHeader } from './xlsx-stream.js';
 
 const PAGE = 1000;
+
+export const UMPIRE_COLUMN: SheetColumn = { header: 'Trọng tài', width: 22 };
 
 export interface SheetColumn {
   header: string;
@@ -23,6 +26,8 @@ export async function streamMatchSheet<T extends { id: string }>(
   options: { fileName: string; sheetName: string; columns: SheetColumn[] },
   fetchPage: (cursor: string | undefined, take: number) => Promise<T[]>,
   toRow: (item: T) => Array<string | number>,
+  /** Runs before each page's rows are written (inside the abort-on-error path); lets a caller resolve extra data once per page. */
+  preparePage?: (items: T[]) => Promise<void>,
 ): Promise<void> {
   let items: T[];
   try {
@@ -39,6 +44,7 @@ export async function streamMatchSheet<T extends { id: string }>(
     styleHeader(header);
     header.commit();
     for (;;) {
+      await preparePage?.(items);
       for (const item of items) sheet.addRow(toRow(item)).commit();
       if (items.length < PAGE || res.destroyed) break;
       items = await fetchPage(items[items.length - 1]!.id, PAGE);
@@ -48,4 +54,16 @@ export async function streamMatchSheet<T extends { id: string }>(
   } catch (error) {
     abortDownload(res, error);
   }
+}
+
+/** Umpire names for the optional last column, resolved once per page (2 queries at most) by the rows' effective umpire. */
+export function umpireNameColumn(prisma: PrismaService) {
+  let names = new Map<string, string>();
+  return {
+    preparePage: async <T extends UmpireMatchRow>(items: T[]): Promise<void> => {
+      const resolved = await effectiveUmpires(prisma, items);
+      names = new Map([...resolved].flatMap(([id, umpire]) => (umpire ? [[id, umpire.name] as [string, string]] : [])));
+    },
+    cell: (matchId: string): string => names.get(matchId) ?? '',
+  };
 }

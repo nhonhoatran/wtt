@@ -1,7 +1,9 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { PaginationLimitsService } from '../../common/pagination/pagination-limits.js';
 import { parsePaginationQuery } from '../../common/pagination/pagination-query.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
+import { requireAuthContext } from '../auth/auth-context.js';
 import { DashboardPendingMatchesService } from './dashboard-pending-matches.service.js';
 import { DashboardSummaryService } from './dashboard-summary.service.js';
 
@@ -24,7 +26,7 @@ export class AdminDashboardController {
 
   @Get('pending-matches')
   @RequirePermission('matches', 'list')
-  async listPendingMatches(@Query() raw: Record<string, unknown>) {
-    return this.pending.list(parsePaginationQuery(raw, PENDING_RULES, await this.pagination.limits()));
+  async listPendingMatches(@Query() raw: Record<string, unknown>, @Req() req: Request) {
+    return this.pending.list(parsePaginationQuery(raw, PENDING_RULES, await this.pagination.limits()), requireAuthContext(req).user);
   }
 }
