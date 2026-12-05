@@ -69,7 +69,7 @@ describe('automatic lot and disqualified-loss points for group ties (real Postgr
       expect(res.status, JSON.stringify(res.body)).toBe(200);
     }
   }
-  const cycle = (a: number, b: number) => ({ '1-2': 1, '2-3': 2, '1-3': 3 })[`${Math.min(a, b)}-${Math.max(a, b)}`]!;
+  const cycle = (a: number, b: number) => ({ '1-2': 1, '2-3': 2, '1-3': 3 } as Record<string, number>)[`${Math.min(a, b)}-${Math.max(a, b)}`]!;
   const strict = (a: number, b: number) => Math.min(a, b);
 
   beforeAll(async () => {
