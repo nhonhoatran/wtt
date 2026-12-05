@@ -8,9 +8,9 @@ Search: `rulesLocked` over apps/admin/src/resources/**/*.tsx; `<InputNumber`, `<
 
 - [ ] holder - the shared catalog page (CatalogCreatePage / CatalogEditPage) with the fields component below it, the locked alert first (RulesLockedAlert) - 2 of 2, 2 files
 - [ ] new numeric field "Điểm khi bị truất quyền" - InputNumber min 0 max 100 precision 0, same as its four sibling point fields, placed right after "Điểm khi thua trận dang dở" - 4 of 4 point fields, 1 file; `disabled={rulesLocked}` - the locked numeric fields, 5 of 5 in this form and 3 of 4 in match-format-form (the unlocked one is the estimate)
-- [ ] clearable number - no convention: 0 of 24 InputNumber in resources use allowClear or a placeholder, and the installed antd InputNumber type has no allowClear; as asked otherwise: placeholder "Như trận bỏ dở", emptying the field sends null - level 1, the phase file
-- [ ] helper text under a field - `extra` on the Form.Item, plain sentence ending in a full stop - 7 of 7 Form.Item with extra in the two rule forms
-- [ ] new switch "Tự bốc thăm khi vẫn hòa" - Form.Item with valuePropName="checked" and an `extra` sentence, as isDefault/isActive do - 3 of 3 switches in the two rule forms; locked state: no convention for a switch under rulesLocked (the existing ones disable only for isDefault), so as asked: `disabled={rulesLocked}`
+- [ ] clearable number - no convention: 1 of 25 InputNumber in resources carries a placeholder (this one), 0 use allowClear, and the installed antd InputNumber type has no allowClear; as asked otherwise: placeholder "Như trận dang dở" (the project term is "dang dở", as in the sibling field label), emptying the field sends null - level 1, the phase file
+- [ ] helper text under a field - `extra` on the Form.Item, plain sentence ending in a full stop - 8 of 8 Form.Item with extra in the two rule forms after this phase (6 before; counted with the shared IsActiveField once)
+- [ ] new switch "Tự bốc thăm khi vẫn hòa" - Form.Item with valuePropName="checked" and an `extra` sentence, as isDefault/isActive do - 4 switch uses in the two rule forms (the shared IsActiveField counts in both forms); locked state: no convention for a switch under rulesLocked (the existing ones disable only for isDefault), so as asked: `disabled={rulesLocked}`
 - [ ] order of fields - points together, then mode, then tiebreakers; the lot switch goes directly under the tiebreaker list because it depends on it - level 1 (phase file), no convention
 - [ ] server rejection - 422 field errors shown through the shared form helper (the catalog pages map `fields` to the form), not a new alert - 2 of 2
 - [ ] not copied from match-format-form: its suffix units ("ván", "phút"); the points fields carry no suffix
@@ -20,9 +20,10 @@ Search: `rulesLocked` over apps/admin/src/resources/**/*.tsx; `<InputNumber`, `<
 Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 
 - [ ] columns - the shared `standingsColumns`, no per-card copy - 2 of 2
-- [ ] lot mark - the existing `<Tag>Bốc thăm</Tag>` inside the name cell after "Đi tiếp" (best-placed already shows it there); wrapped in the antd Tooltip "Xếp bằng bốc thăm tự động", hover and focus as table-board-card.tsx does (`trigger={['hover','focus']}`) - the shared piece, 1 of 2 consumers wired today; group rows get it by carrying `byLot`
+- [ ] lot mark - the existing `<Tag>Bốc thăm</Tag>` inside the name cell after "Đi tiếp" (best-placed already shows it there); wrapped in the antd Tooltip "Xếp bằng bốc thăm tự động", hover and focus as table-board-card.tsx does (`trigger={['hover','focus']}`) - the shared piece, 1 of 2 consumers wired today; group rows get it by carrying `byLot`; the Tag is focusable, so it carries `role="note"` and an `aria-label` repeating the tooltip, like table-board-card.tsx:14 and session-grid-cell.tsx - 2 of 2 focusable tooltip anchors
+- [ ] override - a group with lot-decided ranks and no open tie shows an info Alert with "Xếp tay" that opens the existing manual tiebreak modal (rows with `byLot` are listed with their rank range) - the existing "Phá hòa" Alert, same layout
 - [ ] data - `GroupStanding.byLot?: boolean` in draw-types.ts, optional like StandingsRow.byLot - the shared row type
-- [ ] open tie - rank shows "-" while rank is null and the manual-tiebreak prompt stays; a lot-ordered block shows real ranks and no prompt - behaviour follows the API (needsManualTiebreak false)
+- [ ] open tie - rank shows "—" (em dash) while rank is null and the manual-tiebreak prompt stays; a lot-ordered block shows real ranks and no prompt - behaviour follows the API (needsManualTiebreak false)
 - [ ] note under the table - the best-placed card prints one; the group card is outside this phase's file list, so the tag and tooltip carry the meaning there - the one precedent, 1 of 1, not copied
 - [ ] not copied from best-placed-card: its `qualified: false, byLot: false` masking while provisional (groups show lots only once the group is finished, which the engine already guarantees)
 
@@ -31,8 +32,9 @@ Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 Search: `StandingsRowCells`, `pageStyles.note`, `t.bestPlaced` over apps/client/src/components/groups.
 
 - [ ] cells - the shared StandingsRowCells; the mark goes in its rank cell, so both tables get it - 2 of 2
-- [ ] mark - a small muted text after the rank number (`styles.lotMark`, same size as the seed pill, 11px), wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot"); it is real text, so no hidden copy is needed - 1 precedent in the same cell (the hidden qualified text), this part not copied
+- [ ] mark - the small tinted badge the cell family already uses (`.lotMark` copies `.seed`: surface-muted background, muted text token, radius-button, 11px, weight 600), theme tokens only; one real space between rank and mark in the text; wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot") - 1 precedent in the file (`.seed`), copied
 - [ ] note - one `<p className={pageStyles.note}>` under the card inside the group's section, text from `t.lotNote`, shown only when some row has byLot - same element and class as best-placed notes, 1 of 1
 - [ ] row data - `StandingsRowData.byLot?: boolean` optional (best-placed rows already carry it; group rows now do)
-- [ ] strings - no literals in components; vi and en keys come from phase 02a (not edited here) - 2 of 2 existing notes use the dictionary
-- [ ] not copied from best-placed: it shows its note only when `final`; a group row only has byLot when the group is finished, so no extra condition
+- [ ] strings - no literals in components; `groups.lotMark` and `groups.lotNote` are the same keys phase 02a adds (commit 7d18365 carries a stand-in copy) - 3 of 3 existing groups notes use the dictionary (provisional, mixedSizes, byLot)
+- [ ] provisional best-placed table - the mark is masked (`byLot: final && row.byLot`) together with `qualified`, as the admin best-placed card masks it - 2 of 2 consumers
+- [ ] not copied from best-placed: it shows its note only when `final`; a group row only has byLot when the group is finished, so no extra condition. The two lot notes keep their separate wording (group case vs best-placed case)
