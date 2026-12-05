@@ -1,6 +1,6 @@
 # Phase 38a — Public team privacy, team links and the team-registration error (Group AE)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 58ef9f3 (V1 merged). File-disjoint from 38b, 38c, 38d.
+**Status: implemented, awaiting merge** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 58ef9f3 (V1 merged). File-disjoint from 38b, 38c, 38d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38a-public-team-privacy-links-and-registration-error.md`
 Worktree `F:/wtt-wt/p38a`, branch `w8/p38a` from main.
@@ -88,3 +88,11 @@ Revert the branch commit; no data or schema change.
 
 ## Unresolved questions
 - Should the schedule-table link (item 6) get a switch anyway? The default here is no switch, because the link falls under the W7 grant.
+
+## Result (2026-12-05)
+- **Implemented, not merged.** Branch `w8/p38a` (worktree `F:/wtt-wt/p38a`), in integration `w8/p38-int` at 03b8c49. Not pushed.
+- **Checks:** lint/typecheck pass. Related API e2e 28/28. Client unit 400 pass. Phase-38 gate client Playwright (prod, CSP enforce) 264 pass / 0 fail.
+- **Review:** code-reviewer 8.5/10, no Critical/High. M1 fixed: relation filter removed from the rubber select, so a LIVE 0–0 flash cannot occur; unit test added. L5 fixed; L1 covered by a select-shape unit test. L2–L4 noted, not changed.
+- **UI check:** 2 findings fixed. `TEAM_REGISTRATION_UNSUPPORTED` shows its own copy (422 allowlist only); en copy "Team competitions do not take online registration." ENTRY_INELIGIBLE keeps the general error.
+- **Deviations:** UI checklist written by hand (skill not available to the agent). The e2e pin was not run red on main; only the unit test was.
+- **Open (owner):** withdrawn-team 404 policy (kept); ENTRY_INELIGIBLE wording.

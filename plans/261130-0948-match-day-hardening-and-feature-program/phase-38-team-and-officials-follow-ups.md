@@ -1,6 +1,6 @@
 # Phase 38 — Team and officials follow-ups (Group AE)
 
-**Status: split into 38a–38d, pending** · **Schema migration: none (38d decided query-time normalization)** · **Depends on:** W7 31a–34b landed and W7 gate recorded.
+**Status: 38a–38d implemented, awaiting merge (2026-12-05)** · **Schema migration: none (38d decided query-time normalization)** · **Depends on:** W7 31a–34b landed and W7 gate recorded.
 
 Do not cook this file; cook the sub-phases (planner notes: [report](reports/planner-261205-p38-split.md)).
 
@@ -55,3 +55,17 @@ Complete reviewed W6/W7 work that is already in the backlog, while keeping unreq
 ## Exit criteria
 
 Independent API/client/admin follow-ups pass, policy-sensitive items have a recorded decision, and excluded optional W7 work remains untouched.
+
+## Result (2026-12-05)
+- **Integration** `w8/p38-int` at 03b8c49: 12 cherry-picks of 38a–38d plus the spec fix 03b8c49 (public entries page-size mock). Not merged to main, not pushed.
+- **Gate** ([tester-261205-p38-regression-gate](reports/tester-261205-p38-regression-gate.md)): green after one test-side fix. Lint/typecheck 18/18, build 9/9, client Playwright prod 264 pass / 0 fail / 30 skipped, admin unit 276, admin browser 293/294 (1 socket flake), migrations 32 unchanged.
+- **Reviews:** 38a 8.5 · 38b 8.5 · 38c 9 · 38d 8.5. All Medium findings fixed; Low items open, listed in each sub-phase.
+- **Defaults taken:** no switch for the 38a schedule link or the 38b admin fixes; UMPIRE dashboard KPIs stay event-wide; admin entries sort unchanged; 422 own-copy allowlisted to `TEAM_REGISTRATION_UNSUPPORTED`; entries roster line plain text. Switches, all default off: `exports.umpireColumn`, `teams.accentInsensitiveNames`, `public.entries.showTeamRoster`.
+- **Open before merge:**
+  1. AppSetting DB check for the three new keys still owed (read-only SELECT on the gate DB).
+  2. Gate ran on the integration branch. The plan asks for one AE gate after landing: re-run on main after the merge, or owner accepts the integration gate.
+  3. Revalidation test fails locally on main (environment); CI `client-e2e` cause unconfirmed.
+  4. Full-flow mobile step 4 red in 1 of 2 runs (admin preview shim).
+- **Owner questions:** ENTRY_INELIGIBLE wording; UMPIRE empty-state text; roster writes on a WITHDRAWN team entry; roster-line `PlayerNames` decision (38d).
+- **Policy kept, owner may change later:** withdrawn-team page (38a), tie-v1 rules (38b), automatic umpire suggestions (38c).
+- **Next:** owner review and merge in order 38a → 38b → 38c → 38d; then phase 40 and V2 (02a + 02d → 02b + 02e → 02c).

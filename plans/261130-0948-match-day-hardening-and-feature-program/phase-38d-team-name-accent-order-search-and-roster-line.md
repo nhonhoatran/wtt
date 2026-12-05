@@ -1,6 +1,6 @@
 # Phase 38d — Accent-insensitive team names and the entries-tab roster line (Group AE)
 
-**Status: pending** · **Schema migration: none (decided below)** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38c.
+**Status: implemented, awaiting merge** · **Schema migration: none (decided below)** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38c.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38d-team-name-accent-order-search-and-roster-line.md`
 Worktree `F:/wtt-wt/p38d`, branch `w8/p38d` from main.
@@ -112,3 +112,11 @@ Revert the branch commit; stored AppSetting rows are ignored by old code. No sch
 
 ## Unresolved questions
 - Should the admin entries list also **sort** accent-insensitively? Default: no; players are not sorted that way either.
+
+## Result (2026-12-05)
+- **Implemented, not merged.** Branch `w8/p38d` (worktree `F:/wtt-wt/p38d`, base ce62637), in `w8/p38-int`. Not pushed. No migration.
+- **Checks:** lint/typecheck pass. New e2e 7/7 after review fixes. Regression API 94 + 16 pass. Client unit 392 pass (roster 3). Playwright team-events 14 pass (incl. roster test, desktop + mobile).
+- **Review:** code-reviewer 8.5/10. Fixed: M1 (regex `/^\d+$/`; numeric and `#N` searches no longer hit the team scan), M2 on public paths (one `getMany` per page), L3 tests (page boundary, zero-member team, numeric search). Open: admin search paths keep one settings read per search (accepted); L1 screen-reader verbosity of the row header; L2 team scan runs with no TEAM event.
+- **Switches (default off):** `teams.accentInsensitiveNames`, `public.entries.showTeamRoster`. Off means identical where clauses and no `roster` key.
+- **Known:** "a confirmed rubber revalidates the open tie and team pages" also fails locally on main (environment chain: worker, client port). Green in the phase-38 gate run.
+- **Open (merge decision):** the roster line is hand-written plain text, while `PlayerNames` also renders member names. Either let `PlayerNames` take a separator and a no-link option, or keep the line by hand and narrow `PlayerNames`' comment.

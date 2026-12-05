@@ -1,6 +1,6 @@
 # Phase 38c — Umpire pending-match scope and umpire columns in exports (Group AE)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38d.
+**Status: implemented, awaiting merge** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38c-umpire-pending-scope-and-export-columns.md`
 Worktree `F:/wtt-wt/p38c`, branch `w8/p38c` from main.
@@ -98,3 +98,11 @@ Revert the branch commit. The stored AppSetting row (if saved) is ignored by old
 ## Unresolved questions
 - Should the dashboard summary counts also be scoped for umpires? Default: no (counts only).
 - Should an UMPIRE's export be limited to their own matches? Default: no (today's behaviour).
+
+## Result (2026-12-05)
+- **Implemented, not merged.** Commit 2074f00 on `w8/p38c` (from ce62637), in `w8/p38-int`. Not pushed. No migration.
+- **Checks:** typecheck and lint pass. Targeted API 62/62 (9 files), new e2e 10/10. Full API 1440 pass / 2 skip. Shared 344 pass. Admin 276 pass. The 3 pending-scope tests were red on main.
+- **Review:** code-reviewer 9/10, no Critical/High/Medium. Low L1–L6 open. L1: dashboard empty-state copy reads wrong for an UMPIRE (needs an admin-source change). L3: release note missing (add at merge).
+- **Switch:** `exports.umpireColumn` default false. Pending-match scope has no switch (least-privilege fix).
+- **Not done:** `ui-consistency` checklist skipped per brief; the `/settings` row and the UMPIRE dashboard were not browser-checked.
+- **Open (owner):** UMPIRE empty-state copy; summary KPIs stay event-wide and UMPIRE exports stay unscoped (defaults).

@@ -29,7 +29,7 @@ blocks: []
 | P0 | 01b | [Tên, logo, favicon VTTF](phase-01b-vttf-brand-name-logo-and-favicon.md) | S+ | `site.logoStyle` (WORDMARK), `site.logoMediaId` (null) | 01c | **xong** trên v1/integration ed4b76a (v1/p01b: 13668bb, 139d9e0); chờ owner duyệt merge |
 | P0 | 01c | [Công tắc tài khoản công khai](phase-01c-public-accounts-master-switch.md) | S+ | `publicAccounts.enabled` (true) | 01a | **xong** trên v1/integration ed4b76a (v1/p01c: b2e2b48, 63d82fb); chờ owner duyệt merge |
 | P0 | 01d | [Trần 20 đội/bảng](phase-01d-group-size-cap-20.md) | S | — (kiểm tra dữ liệu) | 00 | **xong** trên v1/integration ed4b76a (v1/p01d: f601894, 55c5f72); chờ owner duyệt merge |
-| — | 38 | Phase 38 của plan 261130 (đội + trọng tài) | — | — | V1 | pending (trước V2) |
+| — | 38 | Phase 38 của plan 261130 (đội + trọng tài) | — | — | V1 | implemented + gated, awaiting owner review before merge (w8/p38-int 03b8c49); trước V2 |
 | P1 | 02a | [Đơn vị, lịch sử CLB, đơn vị của entry](phase-02a-units-catalog-player-unit-history-and-entry-unit.md) 🗄 | M | — | 38 | pending |
 | P1 | 02d | [Truất quyền 0đ, bốc thăm tự động](phase-02d-tiebreak-disqualified-points-and-automatic-lot.md) 🗄 | S | `pointsDisqualifiedLoss` (null), `autoDrawLots` (false) | 38 | pending |
 | P1 | 02b | [Snake, bốc theo nhóm HS, tách đơn vị (bảng)](phase-02b-group-draw-snake-tier-lottery-and-unit-separation.md) 🗄 | M | `Draw.groupSeedingMode` (POT_ORDER), `separateByUnit` (false) | 02a | pending |

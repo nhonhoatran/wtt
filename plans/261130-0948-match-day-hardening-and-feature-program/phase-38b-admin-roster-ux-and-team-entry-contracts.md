@@ -1,6 +1,6 @@
 # Phase 38b — Admin roster UX and team-entry contracts (Group AE)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38c, 38d.
+**Status: implemented, awaiting merge** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38c, 38d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38b-admin-roster-ux-and-team-entry-contracts.md`
 Worktree `F:/wtt-wt/p38b`, branch `w8/p38b` from main.
@@ -117,3 +117,11 @@ Revert the branch commit; no data or schema change.
 
 ## Unresolved questions
 - Do admin UX fixes (5b "Bỏ đội trưởng", 6b "Thêm cặp") need a switch? It would need an admin settings reader. The default here is no switch.
+
+## Result (2026-12-05)
+- **Implemented, not merged.** Branch `w8/p38b` (worktree `F:/wtt-wt/p38b`), in `w8/p38-int`. Not pushed.
+- **Checks:** lint/typecheck pass. Race tests red on main, green with fix (both orders). API e2e set green. Admin node 276 pass. Admin browser: team-roster 9, best-of-7 2, count title 2. Best-of-7 fits with no CSS change.
+- **Review:** code-reviewer 8.5/10, no Critical/High. Fixed: M1 (`assertRankingListFits` re-run inside the tx, with race test), L1, L4, L5, L6. Open: L2 (discipline deleted between resolve and tx gives an unmapped FK error), L3 (RBAC test does not assert captain unchanged), L7 (best-of-7 test uses short labels only, a coverage gap), L8 (hint "Bấm số VĐV/cặp" wording).
+- **UI check:** no differences left. Focus on a refused captain write fixed; "Hủy" stays disabled while saving by decision.
+- **Deviations:** one-line edit to `sub-events-tab.tsx` (outside the list); extra helper `support/held-transaction.ts`; focus restored to the rename link (beyond spec).
+- **Open (owner):** switch for 5b/6b (default none); roster writes on a WITHDRAWN team entry (31b open item).
