@@ -56,7 +56,7 @@ export class PublicMatchesQuery {
     const raw = typeof query.state === 'string' ? query.state : undefined;
     const state: PublicMatchState = raw && (PUBLIC_MATCH_STATES as readonly string[]).includes(raw) ? (raw as PublicMatchState) : 'completed';
     const page = parsePublicPage(query.page);
-    const pageSize = await this.settings.get(tournamentSettings.publicListPageSize);
+    const [pageSize, accentFree] = await this.settings.getMany([tournamentSettings.publicListPageSize, tournamentSettings.teamNamesIgnoreAccents] as const);
 
     const and: Prisma.MatchWhereInput[] = [publicScope.match(slug), { status: STATUS[state] }];
     const sub = parsePublicCode(query.sub);
@@ -65,7 +65,7 @@ export class PublicMatchesQuery {
     if (date) and.push({ scheduledAt: zonedDayRange(date, event.timezone) });
     const search = parsePublicSearch(query.q);
     if (search) {
-      const teamIds = (await this.settings.get(tournamentSettings.teamNamesIgnoreAccents)) ? await teamIdsNamed(this.prisma, search.normalized, { eventSlug: slug }) : [];
+      const teamIds = accentFree ? await teamIdsNamed(this.prisma, search.normalized, { eventSlug: slug }) : [];
       and.push({ OR: [{ side1Entry: sideNamed(search, teamIds) }, { side2Entry: sideNamed(search, teamIds) }] });
     }
     const where = { AND: and };

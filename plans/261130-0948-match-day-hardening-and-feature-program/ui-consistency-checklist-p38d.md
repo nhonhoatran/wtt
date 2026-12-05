@@ -6,7 +6,7 @@ Levels: 1 as asked · 3 page named · 4 shared piece · 6 majority · 7 referenc
 ## Surfaces and rules
 1. **Public entries tab** `/[locale]/events/[slug]/players/[subEventCode]`, TEAM sub-event (level 4, shared `EntryTable`)
    - [ ] Roster line renders inside the same `<th scope="row" class=nameCol>` as the team name link, after it; the table keeps three columns (seed, team, club) and no new column.
-   - [ ] The line uses `players.module.css` `.club` (block, muted, 12 px, 4 px top margin), the class the team page uses for the captain mark and the entries tab uses elsewhere for the secondary line ([T1]); no new CSS.
+   - [ ] The line uses `players.module.css` `.club` (block, muted, 12 px, 4 px top margin), the class `player-hero`, `player-identity` and the team roster table already use for a secondary line ([T1]); this is its first use on the entries tab; no new CSS.
    - [ ] Text is plain (no links): names joined with ", ", each through `pickLocalized` (vi `name`, en `nameEn` fallback to `name`); the team page carries the profile links.
    - [ ] A visually-hidden `{teams.members}: ` precedes the names, so a screen reader hears "Thành viên: ..." and sighted users see only the names; existing key `teams.members`, no new i18n key.
    - [ ] Rendered only when `roster` is present and non-empty; absent key (switch off) leaves the markup byte-identical, singles and doubles rows never get it.

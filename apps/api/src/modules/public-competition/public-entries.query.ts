@@ -29,11 +29,11 @@ export class PublicEntriesQuery {
     const stages = STAGE_ORDER.filter((stage) => stageRows.some((row) => row.stage === stage));
     const stage = parsePublicChoice(query.stage, PUBLIC_ENTRY_STAGES) ?? 'MAIN';
     const page = parsePublicPage(query.page);
-    const [pageSize, accentFree, showRoster] = await Promise.all([
-      this.settings.get(tournamentSettings.publicListPageSize),
-      this.settings.get(tournamentSettings.teamNamesIgnoreAccents),
-      this.settings.get(publicSiteDisplaySettings.entriesShowTeamRoster),
-    ]);
+    const [pageSize, accentFree, showRoster] = await this.settings.getMany([
+      tournamentSettings.publicListPageSize,
+      tournamentSettings.teamNamesIgnoreAccents,
+      publicSiteDisplaySettings.entriesShowTeamRoster,
+    ] as const);
     const where = { subEventId: subEvent.id, stage, ...publicScope.entry };
     const { skip, take } = pageWindow(page, pageSize);
     const [total, ids] = await Promise.all([

@@ -56,8 +56,10 @@ function sideSearch(q: string, teamIds: string[]): Prisma.EntryWhereInput {
   };
 }
 
-function searchWhere(q: string | undefined, teamIds: string[] = []): Prisma.MatchWhereInput {
-  const term = q?.trim().replace(/^#/, '');
+/** The trimmed search without a leading "#"; empty when there is none. */
+const searchTerm = (q: string | undefined): string => q?.trim().replace(/^#/, '') ?? '';
+
+function searchWhere(term: string, teamIds: string[] = []): Prisma.MatchWhereInput {
   if (!term) return {};
   if (/^\d+$/.test(term)) return { matchNo: Number(term) };
   return { OR: [{ side1Entry: sideSearch(term, teamIds) }, { side2Entry: sideSearch(term, teamIds) }] };
@@ -93,7 +95,8 @@ export class MatchQueryService {
   ) {
     const { umpireId, ...filter } = rawQuery.filter;
     const query = { ...rawQuery, filter };
-    const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(query.q, await this.teamsNamed(eventId, query.q)), ...(await this.umpireScope(eventId, options.viewer, umpireId))] };
+    const term = searchTerm(query.q);
+    const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(term, await this.teamsNamed(eventId, term)), ...(await this.umpireScope(eventId, options.viewer, umpireId))] };
     const page = query.filter.sessionId ? await this.listSession(query, base) : await prismaListQuery<MatchResultRow>(this.prisma, this.prisma.match as unknown as ListDelegate<MatchResultRow>, { ...query, q: undefined }, EVENT_MATCH_LIST_SPEC, { baseWhere: base, include: MATCH_RESULT_INCLUDE });
     const people = await resolveMatchPeople(this.prisma, page.data);
     const items = page.data.map((m) => toMatchResultItem(m, people.get(m.id)!));
@@ -103,9 +106,8 @@ export class MatchQueryService {
   }
 
   /** Teams of the event whose name matches the search without accents; empty (and no query) while the switch is off. */
-  private async teamsNamed(eventId: string, q: string | undefined): Promise<string[]> {
-    const term = q?.trim().replace(/^#/, '');
-    if (!term || /^d+$/.test(term) || !(await this.settings.get(tournamentSettings.teamNamesIgnoreAccents))) return [];
+  private async teamsNamed(eventId: string, term: string): Promise<string[]> {
+    if (!term || /^[0-9]+$/.test(term) || !(await this.settings.get(tournamentSettings.teamNamesIgnoreAccents))) return [];
     return teamIdsNamed(this.prisma, normalizePersonName(term), { eventId });
   }
 

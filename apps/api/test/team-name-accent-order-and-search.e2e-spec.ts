@@ -9,6 +9,7 @@ import { publicTeamWorld, publishTeamDraw, type TeamRow } from './support/public
 
 const ACCENT = tournamentSettings.teamNamesIgnoreAccents.key;
 const ROSTER = publicSiteDisplaySettings.entriesShowTeamRoster.key;
+const PAGE_SIZE = tournamentSettings.publicListPageSize.key;
 // The first four play the published knockout; the last two are entered afterwards (listed, not drawn).
 const DRAWN = ['Hà Nội', 'Đà Nẵng', 'An Giang', 'Zeta'];
 const EXTRA = ['Bình Định', 'đội hà nội 2'];
@@ -28,7 +29,7 @@ describe('accent-insensitive team order, search and the entries roster line (rea
   let teams: Map<string, TeamRow>;
   let ties: Match[];
 
-  const put = (key: string, value: boolean) => kit.write('put', `${API}/settings/${key}`, cookie, { value }).expect(200);
+  const put = (key: string, value: boolean | number) => kit.write('put', `${API}/settings/${key}`, cookie, { value }).expect(200);
   const data = async (path: string) => (await publicGet(kit, secret, `events/${slug}/${path}`).expect(200)).body.data;
   const full = (name: string) => `${name} ${tag}`;
   const baseName = (name: string) => name.replace(` ${tag}`, '');
@@ -71,8 +72,8 @@ describe('accent-insensitive team order, search and the entries roster line (rea
 
   afterAll(async () => {
     if (!kit) return;
-    await kit.prisma.appSetting.deleteMany({ where: { key: { in: [ACCENT, ROSTER] } } });
-    await kit.prisma.auditLog.deleteMany({ where: { entityId: { in: [ACCENT, ROSTER] } } });
+    await kit.prisma.appSetting.deleteMany({ where: { key: { in: [ACCENT, ROSTER, PAGE_SIZE] } } });
+    await kit.prisma.auditLog.deleteMany({ where: { entityId: { in: [ACCENT, ROSTER, PAGE_SIZE] } } });
     await cleanupTeamWorlds(kit, worlds);
     await kit.close();
   }, 120_000);
@@ -110,6 +111,18 @@ describe('accent-insensitive team order, search and the entries roster line (rea
     expect(await publicSearch('nguyen khong co')).toEqual([]);
   });
 
+  it('admin results: a match number, #N and a bare "d" behave with the switch on', async () => {
+    await put(ACCENT, true);
+    const [first] = ties;
+    expect(await adminResults(String(first!.matchNo))).toEqual([first!.matchNo]);
+    expect(await adminResults(`#${first!.matchNo}`)).toEqual([first!.matchNo]);
+    // "d" is a letter, not a number: it must search team names ("Đà Nẵng" starts with đ).
+    const withD = await adminResults('d');
+    for (const no of tiesOf('Đà Nẵng')) expect(withD).toContain(no);
+    // No accent-free team name holds "dd" unless the random tag does.
+    expect(await adminResults('dd')).toEqual(tag.includes('dd') ? tiesOf(...teams.keys()) : []);
+  });
+
   it('a member\'s name still finds nothing by team, switch on', async () => {
     const member = await kit.prisma.player.findUniqueOrThrow({ where: { id: teams.get('Hà Nội')!.playerIds[0]! } });
     expect(await publicSearch(member.fullName)).toEqual([]);
@@ -136,5 +149,23 @@ describe('accent-insensitive team order, search and the entries roster line (rea
     await put(ROSTER, false);
     const list = await data(`entries/${code}`);
     for (const item of list.items) expect(Object.keys(item)).not.toContain('roster');
+  });
+
+  it('accent order holds across a page boundary and a team with no members has an empty roster', async () => {
+    const world = worlds[0]!;
+    const withMembers = await createTeamEntry(kit.prisma, subEventId, full('Ánh Dương'), await createTeamPlayers(kit, world, 3));
+    await createTeamEntry(kit.prisma, subEventId, full('Zulu'), []);
+    await put(PAGE_SIZE, 6);
+    await put(ACCENT, true);
+    await put(ROSTER, true);
+    const names = (list: { items: { team: { name: string } }[] }) => list.items.map((i) => baseName(i.team.name));
+    const one = await data(`entries/${code}`);
+    const two = await data(`entries/${code}?page=2`);
+    expect(one.total).toBe(8);
+    expect([...names(one), ...names(two)]).toEqual(['An Giang', 'Ánh Dương', 'Bình Định', 'Đà Nẵng', 'đội hà nội 2', 'Hà Nội', 'Zeta', 'Zulu']);
+    expect(names(two)).toEqual(['Zeta', 'Zulu']);
+    expect(two.items[1].roster).toEqual([]);
+    expect(one.items[1].roster).toHaveLength(3);
+    expect(withMembers.entryId).toBeTruthy();
   });
 });
