@@ -1,0 +1,38 @@
+enum UnitKind {
+  PROVINCE
+  SECTOR
+  CLUB
+}
+
+// Federation-managed catalog of registering units (province/city delegation, sector, club).
+model Unit {
+  id        String              @id @default(uuid())
+  code      String              @unique
+  name      String
+  nameEn    String?
+  kind      UnitKind
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  history   PlayerUnitHistory[]
+  entries   Entry[]
+  teams     Team[]
+}
+
+// Dated unit stints of a player (transfers). The current unit is the row with toDate NULL.
+// SQL: partial unique index "PlayerUnitHistory_open_key" (one open row per player), CHECK "PlayerUnitHistory_dates_check".
+model PlayerUnitHistory {
+  id        String    @id @default(uuid())
+  playerId  String
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  unitId    String
+  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  fromDate  DateTime  @db.Date
+  toDate    DateTime? @db.Date
+  // Admin-only; never serialized publicly.
+  note      String?
+  createdAt DateTime  @default(now())
+
+  @@index([playerId])
+  @@index([unitId])
+}
