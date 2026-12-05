@@ -17,6 +17,8 @@ export interface EvaluationContext {
   existingSeeds: Map<string, string>;
   /** Active units by upper-cased code. */
   unitsByCode: Map<string, string>;
+  /** Upper-cased codes of units that exist but are switched off. */
+  inactiveUnitCodes?: Set<string>;
 }
 
 export const competitorKey = (subEventId: string, playerIds: string[]) => `${subEventId}|${[...playerIds].sort().join(',')}`;
@@ -41,7 +43,9 @@ export class RowEvaluator {
     const messages = [...parsed.errors];
     const unitCode = parsed.header.unitCode;
     const unitId = unitCode ? (context.unitsByCode.get(unitCode) ?? null) : null;
-    if (unitCode && !unitId) messages.push(`Mã đơn vị "${unitCode}" không có trong danh mục`);
+    if (unitCode && !unitId) {
+      messages.push(context.inactiveUnitCodes?.has(unitCode) ? `Mã đơn vị "${unitCode}" đã ngừng sử dụng` : `Mã đơn vị "${unitCode}" không có trong danh mục`);
+    }
     const candidates: Record<string, string[]> = {};
     const players: RowPlayer[] = [];
     const known = new Map<string, KnownPlayer>();

@@ -1,10 +1,10 @@
 import ExcelJS from 'exceljs';
-import { ENTRY_IMPORT_COLUMNS } from '@kamito/shared';
+import { ENTRY_IMPORT_COLUMNS, type EntryImportColumn } from '@kamito/shared';
 import { describe, expect, it } from 'vitest';
 import { readEntryRows } from './xlsx-row-reader.js';
 
 const MAX_UNZIPPED = 50 * 1024 * 1024;
-const templateHeaders = ENTRY_IMPORT_COLUMNS.filter((column) => !column.optional).map((column) => column.header);
+const templateHeaders = (ENTRY_IMPORT_COLUMNS as readonly EntryImportColumn[]).filter((column) => !column.optional).map((column) => column.header);
 
 async function workbookOf(headers: string[], rows: string[][]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();

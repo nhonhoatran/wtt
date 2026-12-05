@@ -43,7 +43,7 @@ export async function loadEvaluationContext(
     prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { startDate: true } }),
     loadSubEventInfos(prisma, eventId),
     readSetting(prisma, playerSettings.ageCalculation),
-    prisma.unit.findMany({ where: { isActive: true }, select: { id: true, code: true } }),
+    prisma.unit.findMany({ select: { id: true, code: true, isActive: true } }),
   ]);
   const wanted = rows.flatMap((row) => [
     { code: row.player1Code || null, fullName: row.player1Name ?? '' },
@@ -64,5 +64,5 @@ export async function loadEvaluationContext(
     ids.forEach((id) => enteredPlayers.add(`${entry.subEventId}|${id}`));
     if (entry.seed !== null) existingSeeds.set(`${entry.subEventId}|${entry.stage}|${entry.seed}`, entry.id);
   }
-  return { subEvents, index, ageMethod, eventStartDate: event.startDate, currentYear, existingEntries, enteredPlayers, existingSeeds, unitsByCode: new Map(units.map((unit) => [unit.code.toUpperCase(), unit.id])) };
+  return { subEvents, index, ageMethod, eventStartDate: event.startDate, currentYear, existingEntries, enteredPlayers, existingSeeds, unitsByCode: new Map(units.filter((unit) => unit.isActive).map((unit) => [unit.code.toUpperCase(), unit.id])), inactiveUnitCodes: new Set(units.filter((unit) => !unit.isActive).map((unit) => unit.code.toUpperCase())) };
 }
