@@ -56,7 +56,9 @@ test.describe('error tracking with a DSN', () => {
     }
   });
 
-  test('a failed Next request is reported by the server hook with its route template only', async () => {
+  test('a failed Next request is reported by the server hook with its route template only', async ({}, testInfo) => {
+    // Uses no page and a fixed collector port: one project is enough, and two projects would run it in two workers at once.
+    test.skip(testInfo.project.name !== 'desktop', 'Page-independent; runs in the desktop project only');
     const collector = await startCollector(SERVER_PORT);
     const previous = process.env.ERROR_TRACKING_DSN;
     process.env.ERROR_TRACKING_DSN = `http://public@127.0.0.1:${SERVER_PORT}/1`;
