@@ -150,11 +150,13 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
             eventId={event.id}
             subEventId={selected.id}
             canCreate={canCreate}
+            canUpdate={canUpdate}
             addLabel={ADD_ENTRY_LABELS[selected.discipline.competitorKind]}
             addOpen={addOpen}
             importOpen={showImport}
             onToggleAdd={toggleAdd}
             onToggleImport={toggleImport}
+            onUnitsFilled={refreshEntries}
           />
         }
       />

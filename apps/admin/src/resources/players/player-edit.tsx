@@ -6,6 +6,7 @@ import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { Link, useParams } from 'react-router';
 import { cleanPlayerValues, fillBirthYear, PlayerFormFields } from './player-form';
 import { PLAYER_FORM_MAX_WIDTH, playerCodeName, type PlayerDetail } from './player-labels';
+import { PlayerUnitHistorySection } from './player-unit-history-section';
 
 /** Read-only for a merged profile (kept for history and redirects) and for roles that may only view players. */
 export function PlayerEdit() {
@@ -55,6 +56,11 @@ export function PlayerEdit() {
       >
         <PlayerFormFields form={form} showPrivate={canUpdate} />
       </Form>
+      {id && (
+        <div style={{ marginTop: token.margin }}>
+          <PlayerUnitHistorySection playerId={id} readOnly={readOnly} />
+        </div>
+      )}
     </Edit>
   );
 }

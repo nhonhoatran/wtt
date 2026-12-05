@@ -32,6 +32,7 @@ export interface PlayerDetail extends PlayerRecord {
   bioEn: string | null;
   mergedInto: { id: string; code: string; fullName: string } | null;
   pairCount: number;
+  unit?: { id: string; code: string; name: string } | null;
 }
 
 export interface PlayerLookupItem {
@@ -41,6 +42,7 @@ export interface PlayerLookupItem {
   gender: Gender;
   birthYear: number | null;
   club: string | null;
+  unit?: { id: string; code: string; name: string } | null;
 }
 
 export const PLAYER_FORM_MAX_WIDTH = 720;

@@ -2,12 +2,14 @@ import { PlusOutlined } from '@ant-design/icons';
 import { Button, Flex, Radio, Select, Typography, type RefSelectProps } from 'antd';
 import { useRef, useState } from 'react';
 import { PlayerLookupSelect } from '../../components/player-lookup-select';
+import { UnitSelect } from '../../components/unit-select';
 import { GENDER_OPTIONS, type Gender, type PlayerLookupItem } from '../../resources/players/player-labels';
 import { AddEntryFeedbackText } from './add-entry-feedback';
 import { ENTRY_STAGE_OPTIONS, genderForRule, isDoubles, type EntryStage, type EntrySubEvent } from './entry-labels';
 import { useAddEntry } from './use-add-entry';
 
 const LOOKUP_WIDTH = 340;
+const UNIT_WIDTH = 240;
 
 type Slots = [PlayerLookupItem | null, PlayerLookupItem | null];
 
@@ -23,6 +25,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const gender = genderForRule(subEvent.discipline.genderRule);
   const [slots, setSlots] = useState<Slots>([null, null]);
   const [stage, setStage] = useState<EntryStage>('MAIN');
+  const [unitId, setUnitId] = useState<string | null>(null);
   const [pendingNew, setPendingNew] = useState<{ name: string; slot: 0 | 1 } | null>(null);
   const refs = [useRef<RefSelectProps>(null), useRef<RefSelectProps>(null)] as const;
   const { add, addWithReason, createPlayer, feedback, clearFeedback, saving } = useAddEntry(subEvent.id, onAdded);
@@ -36,6 +39,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const afterAdd = (added: boolean) => {
     if (added) {
       setSlots([null, null]);
+      setUnitId(null);
       focus(0);
     }
     return added;
@@ -44,7 +48,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
   const submit = async (picked: Slots = slots) => {
     const ids = (doubles ? picked : [picked[0]]).map((player) => player?.id);
     if (ids.some((id) => !id)) return;
-    afterAdd(await add(ids as string[], stage));
+    afterAdd(await add(ids as string[], stage, unitId ?? undefined));
   };
 
   const createAndUse = async (name: string, slot: 0 | 1, playerGender: Gender) => {
@@ -93,6 +97,7 @@ export function AddEntryForm({ subEvent, canOverride, onAdded }: AddEntryFormPro
         {subEvent.hasQualifying && (
           <Select value={stage} onChange={setStage} options={ENTRY_STAGE_OPTIONS} aria-label="Vòng" style={{ minWidth: 130 }} />
         )}
+        <UnitSelect value={unitId} onChange={setUnitId} placeholder="Đơn vị (mặc định theo hồ sơ)" aria-label="Đơn vị" style={{ width: UNIT_WIDTH }} />
         <Button type="primary" icon={<PlusOutlined />} disabled={!ready} loading={saving} onClick={() => void submit()}>
           {doubles ? 'Thêm cặp' : 'Thêm vào danh sách'}
         </Button>
