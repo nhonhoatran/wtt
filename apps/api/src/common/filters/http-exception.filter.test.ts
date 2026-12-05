@@ -1,5 +1,6 @@
-import { type ArgumentsHost, BadRequestException, ConflictException, UnprocessableEntityException } from '@nestjs/common';
-import { describe, expect, it } from 'vitest';
+import { type ArgumentsHost, BadRequestException, ConflictException, Logger, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiErrorReporter } from '../error-tracking/api-error-tracking.js';
 import { HttpExceptionFilter, toErrorBody } from './http-exception.filter.js';
 
 describe('toErrorBody retryable database conflicts', () => {
@@ -19,9 +20,9 @@ describe('toErrorBody retryable database conflicts', () => {
 });
 
 describe('HttpExceptionFilter.catch', () => {
-  const capture = () => {
-    const res = { headers: {} as Record<string, string>, statusCode: 0, payload: undefined as unknown, set(h: Record<string, string>) { Object.assign(this.headers, h); return this; }, status(code: number) { this.statusCode = code; return this; }, json(body: unknown) { this.payload = body; return this; } };
-    const host = { switchToHttp: () => ({ getResponse: () => res }) } as unknown as ArgumentsHost;
+  const capture = (req: object = {}) => {
+    const res = { headers: {} as Record<string, string>, statusCode: 0, payload: undefined as unknown, set(h: Record<string, string>) { Object.assign(this.headers, h); return this; }, destroyed: false, socket: undefined as { destroyed: boolean } | undefined, status(code: number) { this.statusCode = code; return this; }, json(body: unknown) { this.payload = body; return this; } };
+    const host = { switchToHttp: () => ({ getResponse: () => res, getRequest: () => req }) } as unknown as ArgumentsHost;
     return { res, host };
   };
 
@@ -50,5 +51,98 @@ describe('toErrorBody machine details', () => {
   it('keeps the failing groups of a placement refusal', () => {
     const error = new UnprocessableEntityException({ code: 'CANNOT_PLACE_GROUPS', message: 'm', groups: ['A', 'C'] });
     expect(toErrorBody(error).body.error).toMatchObject({ groups: ['A', 'C'] });
+  });
+});
+
+describe('HttpExceptionFilter report throttling and client aborts', () => {
+  // The throttle is module state (earlier tests used the real clock): each test runs 10 minutes later on a fake clock, so no test sees another's window.
+  let clock = Date.parse('2035-01-01T00:00:00Z');
+  const report = vi.spyOn(apiErrorReporter, 'report').mockImplementation(() => undefined);
+  const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  const capture = (req: object = {}) => {
+    const res = { headers: {} as Record<string, string>, statusCode: 0, payload: undefined as unknown, destroyed: false, socket: undefined as { destroyed: boolean } | undefined, set(h: Record<string, string>) { Object.assign(this.headers, h); return this; }, status(code: number) { this.statusCode = code; return this; }, json(body: unknown) { this.payload = body; return this; } };
+    return { res, host: { switchToHttp: () => ({ getResponse: () => res, getRequest: () => req }) } as unknown as ArgumentsHost };
+  };
+  const filter = new HttpExceptionFilter();
+  const unavailable = (code: string) => new ServiceUnavailableException({ code, message: code });
+
+  beforeEach(() => {
+    clock += 600_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(clock);
+    report.mockClear();
+    warn.mockClear();
+    error.mockClear();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('reports DB_BUSY_RETRY once per minute, keeps 503, Retry-After and the warn log', () => {
+    for (let i = 0; i < 3; i += 1) {
+      const { res, host } = capture();
+      filter.catch(new Error('timeout exceeded when trying to connect'), host);
+      expect(res.statusCode).toBe(503);
+      expect(res.headers['Retry-After']).toBe('2');
+    }
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(3);
+    expect(warn.mock.calls[0]?.[0]).toMatchObject({ msg: 'database busy' });
+    expect(error).not.toHaveBeenCalled();
+    vi.setSystemTime(clock + 60_000);
+    filter.catch(new Error('timeout exceeded when trying to connect'), capture().host);
+    expect(report).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[3]?.[0]).toMatchObject({ suppressed: 2 });
+  });
+
+  it.each(['QUEUE_UNAVAILABLE', 'SERVICE_UNAVAILABLE', 'RECEIPT_UPLOAD_UNAVAILABLE', 'QUEUES_UNAVAILABLE'])('reports %s once per window with the status unchanged', (code) => {
+    const results = [0, 1].map(() => {
+      const { res, host } = capture();
+      filter.catch(unavailable(code), host);
+      return res;
+    });
+    expect(results.map((r) => r.statusCode)).toEqual([503, 503]);
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an ordinary 500 every time', () => {
+    filter.catch(new Error('boom'), capture().host);
+    filter.catch(new Error('boom'), capture().host);
+    expect(report).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
+  it('never reports 4xx', () => {
+    filter.catch(new BadRequestException({ code: 'X', message: 'm' }), capture().host);
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it('logs an aborted upload as a warn, reports CLIENT_ABORTED once per window and keeps the status', () => {
+    const req = { aborted: true, complete: false, route: { path: '/registrations/:id/receipt' } };
+    const first = capture(req);
+    filter.catch(new Error('request aborted'), first.host);
+    const second = capture(req);
+    filter.catch(new Error('request aborted'), second.host);
+    expect(first.res.statusCode).toBe(500);
+    expect(second.res.statusCode).toBe(500);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn.mock.calls[0]?.[0]).toMatchObject({ msg: 'client aborted request', route: '/registrations/:id/receipt' });
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.calls[0]?.[1]).toEqual({ route: '/registrations/:id/receipt' });
+  });
+
+  it('skips the body when the socket of an aborted request is already destroyed', () => {
+    const { res, host } = capture({ destroyed: true, complete: false });
+    res.socket = { destroyed: true };
+    filter.catch(Object.assign(new Error('reset'), { code: 'ECONNRESET' }), host);
+    expect(res.statusCode).toBe(0);
+    expect(res.payload).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats a reset on a complete request as an ordinary failure', () => {
+    const { res, host } = capture({ complete: true });
+    filter.catch(Object.assign(new Error('reset'), { code: 'ECONNRESET' }), host);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(res.statusCode).toBe(500);
   });
 });

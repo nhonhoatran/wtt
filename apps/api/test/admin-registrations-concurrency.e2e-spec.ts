@@ -7,6 +7,9 @@ import { PublicAccountKit, type Visitor } from './support/public-account-kit.js'
 
 const ROUNDS = 5;
 
+// This case repeats the approve/publish race several rounds; under a loaded full-suite run the 5 s default is not enough (W7 gate).
+const HEAVY_CASE_TIMEOUT_MS = 15_000;
+
 describe('admin registration approval concurrency (real Postgres)', () => {
   let kit: PublicAccountKit;
   let adminCookie: string;
@@ -157,5 +160,5 @@ describe('admin registration approval concurrency (real Postgres)', () => {
         expect(published.status).toBe(200);
       }
     }
-  });
+  }, HEAVY_CASE_TIMEOUT_MS);
 });
