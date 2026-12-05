@@ -328,6 +328,8 @@ Hai API:
 | `import.uploadTtlHours` | imports | 24 | 1–168 | giờ. Lượt chưa tải file quá hạn thì thành `FAILED` |
 | `schedule.minRestMinutes` | event | 20 | 0–240 | phút. Nghỉ tối thiểu giữa hai trận của một VĐV, ngắn hơn thì cảnh báo trùng lịch (chỉ cảnh báo) |
 | `schedule.sessionMatchCap` | event | 500 | 50–2000 | trận. Số trận tối đa một session |
+| `teams.accentInsensitiveNames` | event | tắt | bật/tắt | tên đội công khai xếp và tìm không phân biệt dấu; tìm đội theo tên trong admin cũng vậy (38d). Xem [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b) |
+| `exports.umpireColumn` | event | tắt | bật/tắt | thêm cột cuối "Trọng tài" vào file Excel lịch và kết quả (38c). Xem [scheduling](./scheduling.md#phiếu-trận-và-xuất-file) |
 | `header.resultsStrip.limit` | display | 10 | 1–30 | trận trên dải kết quả |
 | `public.listPageSize` | display | 24 | 6–48 | mục mỗi trang danh sách công khai |
 | `public.rateLimit.windowSeconds` | publicAccess | 60 | 10–3600 | giây. Cửa sổ đếm của rate limit công khai |
@@ -352,6 +354,7 @@ Hai API:
 | `public.matchRelatedLimit` | display | 4 | 1–12 | trận. Số trận cùng bảng hoặc cùng vòng ở cột bên của trang chi tiết trận |
 | `public.match.showSummary` | display | tắt | bật/tắt | dòng "Tóm tắt" dưới bảng điểm trang trận. Mặc định tắt là ngoại lệ có chủ đích (quyết định D1), nên sau deploy V1 dòng này ẩn. Xem [public-site](./public-site.md#thương-hiệu-vttf-v1-p01b) |
 | `public.match.showPath` | display | bật | bật/tắt | mục "Đường đến trận này" ở trang trận |
+| `public.entries.showTeamRoster` | display | tắt | bật/tắt | dòng thành viên dưới tên mỗi đội ở tab đăng ký công khai của nội dung đồng đội (38d). Xem [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b) |
 | `site.logoStyle` | display | `WORDMARK` | `WORDMARK` (logo chữ VTTF), `TEXT` (tên site dạng chữ) | chỉ dùng khi chưa có ảnh logo. Mặc định `WORDMARK` là ngoại lệ có chủ đích (quyết định D5): header đổi sang logo chữ sau deploy nếu chưa đặt `TEXT` |
 | `site.logoMediaId` | display | trống (`null`) | id ảnh đã xử lý xong (mục đích `site-logo`), hoặc trống | ảnh logo đầu trang. Có ảnh thì bỏ qua `site.logoStyle` |
 | `publicAccounts.enabled` | publicAccounts | bật | bật/tắt | công tắc tổng tài khoản người xem. Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` (trừ đăng xuất), phiên cũ giữ nguyên. Xem [public-site](./public-site.md#công-tắc-tổng-publicaccountsenabled) |
@@ -664,8 +667,8 @@ Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase
 | — | CLI `create-admin` chết ở câu hỏi thứ hai khi stdin là pipe | Đã sửa (một line reader dùng chung, có test) |
 | — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên. Danh sách nhập tỷ số và lưới session hôm nay đã gắn (nhóm D, 2026-11-30) | **Còn mở** (W8) |
 | — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Còn mở** (W8) |
-| W6 | Dashboard "trận chờ xử lý" (`GET /admin/dashboard/pending-matches`, quyền `matches.list`) không lọc theo trọng tài: trọng tài thấy mọi trận chờ | **Còn mở** (W8) |
-| W6 | Chưa có gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ) và chưa có cột trọng tài trong xuất lịch và kết quả | **Còn mở** (W8, theo plan W6) |
+| W6 | Dashboard "trận chờ xử lý" (`GET /admin/dashboard/pending-matches`, quyền `matches.list`) không lọc theo trọng tài | **Đã làm** (38c, `w8/p38-int`, chờ merge): trọng tài chỉ thấy trận mình được nhập. Thẻ đếm tổng hợp vẫn tính cả giải |
+| W6 | Chưa có gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ). Cột trọng tài trong xuất lịch và kết quả đã có, sau switch `exports.umpireColumn` (38c) | **Còn mở** (gợi ý, W8 theo plan W6) |
 | W6 | Chi tiết trận không lọc theo phạm vi: trọng tài đọc được trận của người khác, với `canEnter` = false | Cố ý |
 | W6 | Trọng tài chốt `NORMAL` không đòi trận đang `LIVE`, chỉ đòi tỷ số hợp lệ. Yêu cầu ban đầu của phase 30c chỉ đòi `LIVE` cho `RETIRED` | Ghi nhận, theo code |
 

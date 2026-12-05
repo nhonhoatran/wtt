@@ -371,6 +371,7 @@ Mọi ghi liên quan đến đội đi theo **sub-event → entry → match**:
 - Ghi trận đồng đội (đội hình, trận con, chốt, mở lại): `loadMatchLocked` (`match-lock.ts`) như mọi trận (SubEvent → Draw → Group → Match). Lưu đội hình đọc `TeamMember` với `FOR SHARE` dưới khóa trận.
 - Không bao giờ lấy khóa sub-event hay entry khi đang giữ khóa trận. Mọi thao tác đều xếp hàng ở dòng `SubEvent`, nên không có vòng chờ.
 - Dọn đội hình tăng `Match.version` của trận bị chạm, nên drawer đang mở phải tải lại.
+- Đổi loại môn (`competitorKind`) khóa dòng `Discipline` trước. Tạo nội dung khóa `Discipline` `FOR KEY SHARE` trước khi chèn `SubEvent`, nên thứ tự là Discipline → SubEvent. Chi tiết: [code-standards](./code-standards.md) (khóa dòng).
 
 ### Vận hành
 

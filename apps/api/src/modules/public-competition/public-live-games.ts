@@ -35,7 +35,7 @@ export function publicGameTotals(
 export const tieFormatOf = (code: string | null | undefined): TeamTieFormat | null =>
   code && Object.hasOwn(TEAM_TIE_FORMATS, code) ? TEAM_TIE_FORMATS[code as TeamTieFormatCode] : null;
 
-/** Official rubbers of a tie, read for its live score only; never serialized. Empty for other matches. */
+/** Official rubbers of a tie, read for its live score only (publicMatchTotals); never serialized. Empty for other matches. No relation filter on the tie status: it would run as a separate statement and could straddle the commit that makes the tie OFFICIAL. */
 export const PUBLIC_TIE_RUBBERS_SELECT = { where: { status: 'OFFICIAL' }, select: { number: true, status: true, winnerSide: true } } as const;
 
 /** A tie has no Game rows: while LIVE its score is the rubbers won so far; otherwise as publicGameTotals (stored values). */

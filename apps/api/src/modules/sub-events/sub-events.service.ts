@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import { lockSubEvent, Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
+import { lockDisciplinesKeyShare } from '../disciplines/discipline-kind-lock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { CACHE_TAGS, type CacheTagMutation } from '../revalidation/cache-tags.js';
@@ -44,6 +45,10 @@ export class SubEventsService {
     await assertFeeAllowed(this.settings, body.entryFeeVnd, 'entryFeeVnd');
     try {
       return await this.committed.run(async (tx) => {
+        // Discipline lock first, then re-check the team rules against the kind as committed.
+        await lockDisciplinesKeyShare(tx, [item!.disciplineId]);
+        await assertTeamRules(tx, [item!.disciplineId], body);
+        await assertRankingListFits(tx, body.rankingListId, [item!.disciplineId]);
         const order = body.order ?? (await nextOrder(tx, eventId));
         const row = await tx.subEvent.create({ data: singleCreateData(eventId, item!, format, body, order), include: SUB_EVENT_INCLUDE });
         await this.audit.record({ action: 'subEvent.create', entity: 'SubEvent', entityId: row.id, after: { eventId, code: row.code, format: row.format } }, tx);
@@ -70,6 +75,10 @@ export class SubEventsService {
 
     try {
       return await this.committed.run(async (tx) => {
+        const disciplineIds = items.map((item) => item.disciplineId);
+        await lockDisciplinesKeyShare(tx, disciplineIds);
+        await assertTeamRules(tx, disciplineIds, body.defaults, 'defaults.');
+        await assertRankingListFits(tx, body.defaults.rankingListId, disciplineIds);
         const start = await nextOrder(tx, eventId);
         const { hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat } = body.defaults;
         const ids: string[] = [];

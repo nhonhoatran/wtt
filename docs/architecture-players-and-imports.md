@@ -195,7 +195,7 @@ Môn có `competitorKind = TEAM` ("Đồng đội") tạo nội dung đồng đ�
 - Kiểm khi tạo, tạo hàng loạt (lỗi ở `defaults.*`) và sửa (giá trị sau PATCH). `teamFormat` khóa cùng các luật khác khi nội dung đã có nhánh.
 - Gợi ý hạt giống trả "không có" cho nội dung đồng đội.
 - Đổi `competitorKind` của môn đang có nội dung dùng: 409 `DISCIPLINE_IN_USE`.
-- Thêm VĐV lẻ vào nội dung đồng đội (`POST /admin/sub-events/:id/entries`, duyệt đăng ký): 422 `USE_TEAM_ENTRY`. Đăng ký trực tuyến ẩn nội dung đồng đội; gửi thẳng trả 422 `TEAM_REGISTRATION_UNSUPPORTED`. Dòng import vào nội dung đồng đội bị từ chối (`TEAM_IMPORT_UNSUPPORTED`), và file mẫu import không liệt kê nội dung đồng đội.
+- Thêm VĐV lẻ vào nội dung đồng đội (`POST /admin/sub-events/:id/entries`, duyệt đăng ký): 422 `USE_TEAM_ENTRY`. Đăng ký trực tuyến ẩn nội dung đồng đội; gửi thẳng trả 422 `TEAM_REGISTRATION_UNSUPPORTED` (client hiện thông báo riêng cho mã này, chỉ mã này, 38a). Dòng import vào nội dung đồng đội bị từ chối (`TEAM_IMPORT_UNSUPPORTED`), và file mẫu import không liệt kê nội dung đồng đội.
 
 ### API đội
 
@@ -235,9 +235,10 @@ Lỗi khi thêm hoặc bỏ thành viên:
 - **Form nội dung:** với môn đồng đội có ô bắt buộc "Thể thức đồng đội" (bốn thể thức, sau "Thể thức trận"); "Thể thức trận" ghi "Áp dụng cho từng trận trong trận đồng đội."; ẩn bảng xếp hạng và vòng loại. Ghi chú nội dung hiện tóm tắt thể thức. Modal tạo hàng loạt chỉ nhận môn đồng đội riêng: chọn lẫn đơn hoặc đôi thì nút OK tắt và có dòng giải thích.
 - **Tab đăng ký của nội dung đồng đội:** nút trên thanh công cụ là "Thêm đội". Panel thêm có "Tên đội", "CLB (không bắt buộc)" và nút "Thêm đội"; thêm xong thì mở ngay hộp thành viên của đội mới. Mỗi hàng là một đội, dòng phụ "{n} VĐV · Đội trưởng {tên}", không có cột điểm. Hàng nào cũng có nút "Thành viên".
 - **Hộp "Thành viên · {tên đội}":** dòng "Cần {min}–{max} VĐV theo thể thức."; danh sách đánh số (tên, mã · năm sinh, thẻ "Đội trưởng"); "Đặt làm đội trưởng"; nút bỏ (tắt kèm tooltip khi VĐV đã thi đấu); ô tìm VĐV (lọc theo giới tính của môn, tạo VĐV mới được) với nút "Thêm vào đội"; khi đủ thì "Đã đủ {max} VĐV". Mỗi thao tác là một lần ghi riêng. Lỗi hiện dưới ô tìm; với ADMIN, lỗi không hợp lệ có "Vẫn thêm (cần lý do)". Danh sách cũ (404, 409 đã thi đấu, đội trưởng không còn là thành viên) được đồng bộ lại, và bảng phía sau được làm mới.
-- **Đổi tên:** link "Đổi tên đội" trong hộp mở hai ô tên và CLB, "Lưu" tắt khi không đổi gì, lỗi hiện ngay dưới ô.
+- **Đổi tên:** link "Đổi tên đội" trong hộp mở hai ô tên và CLB, "Lưu" tắt khi không đổi gì, lỗi hiện ngay dưới ô. Esc khi đang đổi tên chỉ hủy đổi tên (hộp vẫn mở); Esc lần hai đóng hộp. Hủy và Esc bị tắt khi lưu đang chạy (38b).
+- **Bỏ đội trưởng (38b):** nút "Bỏ đội trưởng" trên dòng đội trưởng, ghi `playerId: null`. Sau thao tác đội trưởng, focus chuyển sang nút đối ứng của dòng đó; yêu cầu bị từ chối thì focus giữ ở nút đã bấm.
 - **Chỉ đọc:** người không có `tournaments.update` (ví dụ `RESULTS_OPERATOR`, `CHIEF_REFEREE`) vẫn mở được hộp "Thành viên" để xem danh sách, nhưng không có đổi tên, đội trưởng, bỏ hay thêm.
 - **Nhật ký thao tác:** nhãn "Sửa thông tin đội", "Thêm VĐV vào đội", "Bỏ VĐV khỏi đội", "Đổi đội trưởng", "Lưu thứ tự thi đấu", "Lưu tỷ số trận con", "Chốt trận con"; thực thể "Đội".
 - **Drawer trận đồng đội trong màn nhập tỷ số (P33b):** `TieDrawerBody` (trận có `tie`) gồm thứ tự thi đấu, bảng trận con và panel của một trận con. Hành vi chi tiết ở [Drawer trận đồng đội](./match-results.md#drawer-trận-đồng-đội-admin-p33b). Card bảng đồng đội có cột "Trận con"; phiếu in có bảng trận con.
 
-Để W8: tiêu đề cột "Số VĐV/cặp", bỏ đội trưởng (API có `playerId: null`, UI chưa có), dòng danh sách thành viên trên tab đăng ký công khai, Esc khi đang đổi tên.
+Đã làm ở W8 (phase 38b, 38d): tiêu đề cột "Số VĐV/cặp/đội" khi giải có nội dung đồng đội, bỏ đội trưởng, Esc khi đang đổi tên. Dòng thành viên trên tab đăng ký công khai có switch `public.entries.showTeamRoster` (mặc định tắt, xem [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b)).

@@ -86,6 +86,7 @@ export default async function PlayersPage(props: PlayersPageProps) {
           t={t.players}
           nameTitle={teams ? t.groups.team : undefined}
           eventSlug={event.slug}
+          rosterLabel={t.teams.members}
         />
       )}
       <PaginationLinks page={list.page} pageSize={list.pageSize} total={list.total} hrefFor={(page) => stageHref(list.stage, page)} t={t.common} />

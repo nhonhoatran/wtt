@@ -1,7 +1,38 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-04. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-05. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-05 — Phase 38 đồng đội và trọng tài: đội hình, khóa đổi loại môn, hộp thành viên, phạm vi trọng tài, ba switch mới (38a–38d)
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, chưa merge vào `main`, chờ duyệt. Không có migration, không đổi env.
+
+### Thêm
+- **Switch `teams.accentInsensitiveNames`** (38d, mặc định tắt): bật thì tên đội công khai xếp và tìm không phân biệt dấu; trong admin gõ "ha noi" ra "Hà Nội". Chi tiết: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings), [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b).
+- **Switch `public.entries.showTeamRoster`** (38d, mặc định tắt): bật thì tab đăng ký công khai của nội dung đồng đội hiện dòng thành viên (tên công khai) dưới mỗi đội.
+- **Switch `exports.umpireColumn`** (38c, mặc định tắt): bật thì file Excel lịch thi đấu và kết quả có thêm cột cuối "Trọng tài" (trọng tài hiệu lực của trận, xem [match-results](./match-results.md#trọng-tài-w6)).
+- **Hộp thành viên đội trong admin** (38b): nút "Bỏ đội trưởng"; Esc khi đang đổi tên chỉ hủy đổi tên, Esc lần hai đóng hộp; focus chuyển sang nút đối ứng sau thao tác đội trưởng. Nhãn đếm "Số VĐV/cặp/đội" khi giải có nội dung đồng đội.
+- **Thông báo đăng ký riêng** (38a): đăng ký trực tuyến vào nội dung đồng đội (422 `TEAM_REGISTRATION_UNSUPPORTED`) hiện thông báo riêng. Các mã 422 khác vẫn dùng thông báo chung.
+- **Link đội trên lịch theo bàn** (38a): tên đội trong dòng lịch theo bàn mở trang đội.
+
+### Đổi
+- **Dashboard "trận chờ xử lý" của trọng tài** (38c): chỉ liệt kê trận trọng tài được phép nhập. Số đếm tổng hợp vẫn tính cả giải.
+
+### Sửa
+- **Đua giữa đổi loại môn và tạo nội dung** (38b): đổi `competitorKind` khóa dòng môn (`FOR UPDATE`), tạo nội dung khóa `FOR KEY SHARE` và kiểm lại luật đội cùng danh sách xếp hạng trong transaction. Trước đây hai thao tác chạy song song có thể cùng qua kiểm tra. Chi tiết: [code-standards](./code-standards.md) (khóa dòng).
+- **Đội hình trận đồng đội công khai** (38a): API chỉ đọc đội hình khi trận đã bắt đầu, không đọc trước rồi mới lọc.
+
+### Breaking và lưu ý triển khai
+- **Trọng tài thấy ít trận hơn ở dashboard "trận chờ xử lý"** (38c, release note): danh sách chỉ còn trận trọng tài được nhập. Thẻ tổng hợp vẫn đếm cả giải.
+- Ba switch mới đều tắt mặc định, nên giao diện công khai và file xuất giữ như cũ khi deploy. Hai thay đổi không có switch: link đội trên lịch theo bàn và thông báo 422 riêng khi đăng ký đồng đội.
+- Không migration, không đổi env. Muốn tắt một switch: đặt lại mặc định trên `/settings`.
+
+### Kiểm chứng
+- Cổng hồi quy phase 38 trên `w8/p38-int` (HEAD `03b8c49`): lint, typecheck, build, unit và e2e xanh. Một test `public-player-names` dùng mock cũ đã sửa trong `03b8c49`.
+- Test đua khóa đổi loại môn: cả hai thứ tự đều đỏ trên `main`, xanh khi có sửa.
+- Review 38a–38d: không có lỗi Critical hay High; các mục Medium đã sửa.
+- Còn mở khi ghi nhận: lỗi giới hạn đăng nhập trên DB cổng (chạy trên DB sạch thì qua); một lỗi socket của admin browser; full-flow mobile đỏ một lần rồi pass khi chạy lại; chưa kiểm dòng `AppSetting` rác trên DB (chỉ đọc).
+- Test revalidate trận của `team-events.spec` đỏ khi chạy cục bộ trước đó (cả trên `main`), pass trong cổng này. Nguyên nhân gần nhất là môi trường; CI `client-e2e` chưa xác minh.
 
 ## 2026-12-04 — V1 yêu cầu phản hồi của chủ dự án: switch trang trận, thương hiệu VTTF, tắt tài khoản người xem, giới hạn bảng 20 (01a–01d)
 

@@ -73,6 +73,7 @@ export function SubEventsTab({ event, canCreate, canUpdate, canDelete, onChanged
           published: event.publishStatus === 'PUBLISHED',
           canUpdate,
           canDelete,
+          hasTeam: data.some((row) => row.discipline.competitorKind === 'TEAM'),
           onEdit: setEditing,
           onRemove: remove,
         })}

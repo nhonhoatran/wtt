@@ -137,6 +137,15 @@ export const publicSiteDisplaySettings = {
     defaultValue: true,
     editor: { kind: 'boolean' },
   }),
+  entriesShowTeamRoster: defineAppSetting({
+    key: 'public.entries.showTeamRoster',
+    group: 'display',
+    label: 'Hiện thành viên dưới tên đội ở danh sách đăng ký',
+    description: 'Dòng tên các thành viên dưới tên mỗi đội ở tab danh sách đăng ký của giải đồng đội (tên công khai của VĐV). Tắt thì chỉ hiện tên đội.',
+    schema: z.boolean(),
+    defaultValue: false,
+    editor: { kind: 'boolean' },
+  }),
   registrationUrl: defineAppSetting({
     key: 'site.registrationUrl',
     group: 'display',

@@ -4,7 +4,7 @@ import type { Locale } from '../../i18n/locales';
 import { MATCH_STATUS_PILL, NO_VALUE, gamesTotalText } from '../../lib/match-display';
 import { ScrollRegion } from '../common/scroll-region';
 import { StatusPill, type StatusPillVariant } from '../common/status-pill';
-import { SidePlayers } from '../players/side-players';
+import { PlayerNames } from '../players/player-names';
 import tableStyles from './match-score-table.module.css';
 import { sideName } from './side-name';
 import styles from './tie-rubbers-table.module.css';
@@ -19,7 +19,7 @@ export function SlotChips({ labels }: { labels: string[] }) {
 
 /** Public players of one side of a rubber, profile links as on any other side. */
 export function RubberPlayers({ players, locale }: { players: PublicPlayerName[]; locale: Locale }) {
-  return <SidePlayers side={{ seed: null, quota: null, players, team: null }} locale={locale} />;
+  return <PlayerNames players={players} locale={locale} />;
 }
 
 function stateLabel(r: PublicTieRubber, t: Dictionary): { variant: StatusPillVariant; label: string } {

@@ -12,7 +12,7 @@ import { EntriesToolbar } from './entries-toolbar';
 import { entryCountsKey, isTeam, type EntryCount, type EntryRecord, type EntrySubEvent } from './entry-labels';
 import { entriesResource, EntryTable } from './entry-table';
 import type { HubTabContext } from './hub-tab-context';
-import { ENTRY_UNIT_LABELS, subEventsKey } from './sub-event-labels';
+import { ADD_ENTRY_LABELS, ENTRY_UNIT_LABELS, subEventsKey } from './sub-event-labels';
 import { SubEventPills, useSubEventParam } from './sub-event-pills';
 import { TeamRosterModal } from './team-roster-modal';
 import { LoadError } from '../../components/load-error';
@@ -150,7 +150,7 @@ export function EntriesTab({ event, canCreate, canUpdate }: HubTabContext) {
             eventId={event.id}
             subEventId={selected.id}
             canCreate={canCreate}
-            addLabel={isTeam(selected) ? 'Thêm đội' : 'Thêm VĐV'}
+            addLabel={ADD_ENTRY_LABELS[selected.discipline.competitorKind]}
             addOpen={addOpen}
             importOpen={showImport}
             onToggleAdd={toggleAdd}

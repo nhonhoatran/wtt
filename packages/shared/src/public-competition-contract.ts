@@ -123,12 +123,15 @@ export interface PublicGroups {
 export const PUBLIC_ENTRY_STAGES = { main: 'MAIN', qualifying: 'QUALIFYING' } as const;
 export type PublicEntryStageParam = keyof typeof PUBLIC_ENTRY_STAGES;
 
+/** A team item carries `roster` only while the entries-roster display switch is on. */
+export type PublicEntryItem = PublicSide & { roster?: PublicPlayerName[] };
+
 export interface PublicEntryList {
   subEvent: PublicCoded;
   stage: (typeof PUBLIC_ENTRY_STAGES)[PublicEntryStageParam];
   /** Stages that have at least one confirmed entry. */
   stages: (typeof PUBLIC_ENTRY_STAGES)[PublicEntryStageParam][];
-  items: PublicSide[];
+  items: PublicEntryItem[];
   page: number;
   pageSize: number;
   total: number;

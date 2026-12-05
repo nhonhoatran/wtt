@@ -22,6 +22,8 @@ interface ColumnOptions {
   published: boolean;
   canUpdate: boolean;
   canDelete: boolean;
+  /** The event has a TEAM sub-event: the count column then names teams too. */
+  hasTeam?: boolean;
   onEdit: (row: SubEventRecord) => void;
   onRemove: (row: SubEventRecord) => () => Promise<void>;
 }
@@ -80,7 +82,7 @@ export function subEventColumns(options: ColumnOptions): ColumnsType<SubEventRec
       ),
     },
     {
-      title: 'Số VĐV/cặp',
+      title: options.hasTeam ? 'Số VĐV/cặp/đội' : 'Số VĐV/cặp',
       align: 'right',
       render: (_, row) => {
         const count = countOf(row.id);

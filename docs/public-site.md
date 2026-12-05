@@ -614,7 +614,7 @@ Các khóa khác đang dùng: `groups.group` (“Bảng {code}”), `groups.qual
 ## Đội và trận đồng đội (W7, P34b)
 
 API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-detail.ts`, `public-team-page.query.ts`, `toSide`). Client (P34b, `14ca4e9`): `components/matches/{tie-rubbers-table,tie-lineups}.tsx`, `components/teams/`, route `events/[slug]/teams/[teamSlug]`. Nghiệp vụ: [match-results](./match-results.md#trận-đồng-đội-w7).
-- **Tên đội ở mọi nơi.** `PublicSide.team` (`slug`, `name`, `nameEn`, `club`) có giá trị cho bên là đội, và `players` rỗng. Nhánh, thẻ trận, bảng trận, BXH bảng, danh sách đăng ký, scoreboard (một avatar chữ đầu của đội), dải kết quả và bảng TV chỉ in tên đội, không in danh sách thành viên. Ô nhánh, thẻ, bảng trận, BXH và danh sách đăng ký link tới trang đội.
+- **Tên đội ở mọi nơi.** `PublicSide.team` (`slug`, `name`, `nameEn`, `club`) có giá trị cho bên là đội, và `players` rỗng. Nhánh, thẻ trận, bảng trận, BXH bảng, danh sách đăng ký, scoreboard (một avatar chữ đầu của đội), dải kết quả và bảng TV chỉ in tên đội, không in danh sách thành viên (tab đăng ký in thêm dòng thành viên khi bật `public.entries.showTeamRoster`, mặc định tắt). Ô nhánh, thẻ, bảng trận, BXH và danh sách đăng ký link tới trang đội.
 - **Tỷ số:** `games1/games2` của trận đồng đội là số trận con thắng. Khi `LIVE`, tính từ trận con `OFFICIAL`. Trận đồng đội không có ván (`games: []`). Chú thích "Tính theo số trận thắng".
 - **Trang trận đồng đội** (`/events/:slug/matches/:matchNo`): `PublicMatchDetail.tie` (`null` với trận đơn, đôi). Bảng "Các trận": mỗi trận con theo thể thức (ô chữ `A – X`, đôi là "Đôi"), VĐV, tỷ số, người thắng; trận con không đấu sau khi đã đủ đa số ghi "Không thi đấu". Mục "Thứ tự thi đấu" liệt kê đội hình hai bên.
 - **Đội hình chỉ công khai khi trận đã bắt đầu**, tức khi có ít nhất một trận con rời `SCHEDULED`. Trước đó API trả `lineups: null` và mọi trận con có `side1Players`/`side2Players` rỗng; trận xử thắng cả đội (không trận con nào đấu) cũng vậy. Client có lớp chặn thứ hai: chỉ in VĐV trận con khi `lineups` khác `null`. API chỉ giữ dòng đội hình của người còn là thành viên đội.
@@ -623,7 +623,8 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 - **BXH bảng** có cột "Trận con" (`rubbersFor`/`rubbersAgainst`), tiêu đề cột tên là "Đội". **Tab đăng ký** của nội dung đồng đội liệt kê đội (sắp theo tên đội), đếm "{n} đội". Thẻ nội dung và tổng quan đếm đội. Tìm trận theo tên đội (không theo tên thành viên).
 - **Không có:** trang hay số trận riêng cho trận con, trận con trong hồ sơ VĐV, suất tốt nhất cho nội dung đồng đội.
 - **Cache:** đổi tên đội gửi `team.update` (thêm `schedule-<slug>`, `match-<slug>-<n>` của các trận của đội và `results-strip`); thành viên và đội trưởng gửi `entry.update`; lưu trận con làm mới `schedule-<slug>`, nên trang đội cũng mới. Chi tiết: [cache-revalidation](./cache-revalidation.md#mutation-và-tag).
-- **W8:** link đội ở hộp vô địch, tổng quan và lịch theo bàn; trang đội đã rút (hiện 404 dù nhánh còn link); dòng danh sách thành viên trên tab đăng ký; sắp và tìm tên đội có dấu ("Đ" xếp sau "z").
+- **W8 đã làm:** link đội trên lịch theo bàn (38a); sắp và tìm tên đội không phân biệt dấu khi bật `teams.accentInsensitiveNames` (mặc định tắt, 38d); dòng thành viên dưới tên đội trên tab đăng ký khi bật `public.entries.showTeamRoster` (mặc định tắt, 38d). Đội hình trận đồng đội chỉ được đọc khi trận đã bắt đầu (38a).
+- **W8 còn mở:** link đội ở hộp vô địch và tổng quan; trang đội đã rút (hiện 404 dù nhánh còn link).
 
 ## Thương hiệu VTTF (V1, P01b)
 

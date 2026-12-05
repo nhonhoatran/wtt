@@ -68,15 +68,17 @@ export function useTeamRoster(entry: EntryRecord & { team: TeamView }, onChanged
     }
   };
 
-  const run = (path: string, init: ApiFetchInit, success: string, member: TeamMemberView) =>
-    write(path, init, success).catch((error: unknown) => {
+  /** Never rejects; resolves true once the write was saved, false when it was refused. */
+  const run = (path: string, init: ApiFetchInit, success: string, member: TeamMemberView): Promise<boolean> =>
+    write(path, init, success).then(() => true, (error: unknown) => {
       message.error(error instanceof ApiError ? error.message : 'Không thực hiện được');
-      if (!(error instanceof ApiError)) return;
+      if (!(error instanceof ApiError)) return false;
       // The member played after the dialog opened: lock the remove button.
       if (error.code === 'TEAM_MEMBER_HAS_PLAYED') patchMember(member.playerId, (row) => ({ ...row, hasPlayed: true }));
       // Someone else removed the player meanwhile (remove → NOT_FOUND, captain → field error on playerId): drop the stale row.
       if (error.code === 'TEAM_MEMBER_NOT_FOUND' || error.errors?.playerId) patchMember(member.playerId, null);
       if (isStaleRefusal(error)) onChanged();
+      return false;
     });
 
   /** Rename / club change; the answer is the entry, whose team replaces the local copy. Resolves the refusal, or null once saved. */
@@ -98,6 +100,7 @@ export function useTeamRoster(entry: EntryRecord & { team: TeamView }, onChanged
     addWithReason: (reason: string) => (lastPlayerId.current ? addMember(lastPlayerId.current, reason) : Promise.resolve(false)),
     removeMember: (member: TeamMemberView) => run(`team-members/${member.playerId}`, { method: 'DELETE' }, 'Đã bỏ khỏi đội', member),
     setCaptain: (member: TeamMemberView) => run('team-captain', { method: 'PUT', body: { playerId: member.playerId } }, 'Đã đặt đội trưởng', member),
+    clearCaptain: (member: TeamMemberView) => run('team-captain', { method: 'PUT', body: { playerId: null } }, 'Đã bỏ đội trưởng', member),
     rename,
     createPlayer: (fullName: string, gender: Gender) => createLookupPlayer(message, fullName, gender, setFeedback),
   };

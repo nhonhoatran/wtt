@@ -8,6 +8,7 @@ import { AppSettingsService } from '../settings/app-settings.service.js';
 import { publicMatchFormat } from './public-live-games.js';
 import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard } from './public-match.serializer.js';
 import { loadPublicTie } from './public-tie-detail.js';
+import { teamIdsNamed } from '../teams/team-name-search.js';
 
 export interface PublicMatchListQuery {
   state?: unknown;
@@ -32,12 +33,13 @@ const playerNamed = ({ normalized }: Search): Prisma.PlayerWhereInput => ({ norm
 
 /**
  * Any player of a side (single or either pair member) whose public name contains the search, or a team side whose
- * name contains it (case-insensitive). Team members are not searched: who plays a tie is not who is on the roster.
+ * name contains it (case-insensitive), or, with the accent-insensitive switch, a team in `teamIds`. Team members are not
+ * searched: who plays a tie is not who is on the roster.
  */
-export function sideNamed(search: Search): Prisma.EntryWhereInput {
+export function sideNamed(search: Search, teamIds: string[] = []): Prisma.EntryWhereInput {
   const player = playerNamed(search);
   const text = { contains: search.text, mode: 'insensitive' } as const;
-  return { competitor: { OR: [{ player }, { pair: { playerA: player } }, { pair: { playerB: player } }, { team: { OR: [{ name: text }, { nameEn: text }] } }] } };
+  return { competitor: { OR: [{ player }, { pair: { playerA: player } }, { pair: { playerB: player } }, { team: { OR: [{ name: text }, { nameEn: text }] } }, ...(teamIds.length ? [{ teamId: { in: teamIds } }] : [])] } };
 }
 
 @Injectable()
@@ -54,7 +56,7 @@ export class PublicMatchesQuery {
     const raw = typeof query.state === 'string' ? query.state : undefined;
     const state: PublicMatchState = raw && (PUBLIC_MATCH_STATES as readonly string[]).includes(raw) ? (raw as PublicMatchState) : 'completed';
     const page = parsePublicPage(query.page);
-    const pageSize = await this.settings.get(tournamentSettings.publicListPageSize);
+    const [pageSize, accentFree] = await this.settings.getMany([tournamentSettings.publicListPageSize, tournamentSettings.teamNamesIgnoreAccents] as const);
 
     const and: Prisma.MatchWhereInput[] = [publicScope.match(slug), { status: STATUS[state] }];
     const sub = parsePublicCode(query.sub);
@@ -62,7 +64,10 @@ export class PublicMatchesQuery {
     const date = parsePublicDate(query.date);
     if (date) and.push({ scheduledAt: zonedDayRange(date, event.timezone) });
     const search = parsePublicSearch(query.q);
-    if (search) and.push({ OR: [{ side1Entry: sideNamed(search) }, { side2Entry: sideNamed(search) }] });
+    if (search) {
+      const teamIds = accentFree ? await teamIdsNamed(this.prisma, search.normalized, { eventSlug: slug }) : [];
+      and.push({ OR: [{ side1Entry: sideNamed(search, teamIds) }, { side2Entry: sideNamed(search, teamIds) }] });
+    }
     const where = { AND: and };
 
     const [total, rows] = await Promise.all([

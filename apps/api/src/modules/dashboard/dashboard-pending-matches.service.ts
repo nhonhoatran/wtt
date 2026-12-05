@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
 import { toPaginatedResult } from '../../common/pagination/pagination-query.js';
-import type { PaginationQueryShape } from '@kamito/shared';
+import { matchScopeOf, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
+import { umpireMatchWhere } from '../officials/effective-umpire.js';
 import { ENTRY_BRIEF_SELECT, toEntryBrief } from '../matches/match-view.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ongoingCandidateWhere, pickOngoing, todayMatchWhere } from './dashboard-today-window.js';
@@ -19,8 +20,8 @@ const PENDING_INCLUDE = {
 export class DashboardPendingMatchesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Today's open matches (scheduled or live) of ongoing events, earliest first; one page per call. */
-  async list(query: PaginationQueryShape, now: Date = new Date()) {
+  /** Today's open matches (scheduled or live) of ongoing events, earliest first; one page per call. An umpire sees only the matches they may enter. */
+  async list(query: PaginationQueryShape, viewer: { id: string; role: UserRoleName }, now: Date = new Date()) {
     const candidates = await this.prisma.event.findMany({
       where: ongoingCandidateWhere(now),
       select: { id: true, timezone: true, startDate: true, endDate: true, isCancelled: true },
@@ -28,7 +29,9 @@ export class DashboardPendingMatchesService {
     const live = pickOngoing(candidates, now);
     if (live.length === 0) return toPaginatedResult([], 0, query);
 
-    const where: Prisma.MatchWhereInput = { AND: [todayMatchWhere(live, now), { status: { in: ['SCHEDULED', 'LIVE'] } }] };
+    const and: Prisma.MatchWhereInput[] = [todayMatchWhere(live, now), { status: { in: ['SCHEDULED', 'LIVE'] } }];
+    if (matchScopeOf(viewer.role) === 'assigned') and.push(await umpireMatchWhere(this.prisma, viewer.id));
+    const where: Prisma.MatchWhereInput = { AND: and };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.match.findMany({
         where,

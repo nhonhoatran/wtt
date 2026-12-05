@@ -825,6 +825,7 @@
       "REGISTRATION_LIMIT": "You have reached the maximum number of registrations.",
       "REGISTRATION_NOT_FOUND": "Registration not found.",
       "REGISTRATION_NOT_PENDING": "This registration has already been processed.",
+      "TEAM_REGISTRATION_UNSUPPORTED": "Team competitions do not take online registration. Please contact the organizers.",
       "SUB_EVENT_NOT_FOUND": "Competition not found.",
       "EVENT_NOT_FOUND": "Event not found.",
       "RECEIPT_TOO_LARGE": "The receipt is too large. Please choose a smaller image.",

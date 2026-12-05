@@ -1,6 +1,6 @@
 import { TEAM_TIE_FORMATS, type TeamView } from '@kamito/shared';
 import { Button, Flex, Modal, Typography } from 'antd';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { genderForRule, type EntryRecord, type EntrySubEvent } from './entry-labels';
 import { TeamMemberAddRow } from './team-member-add-row';
 import { TeamRenameForm } from './team-rename-form';
@@ -61,6 +61,14 @@ function RosterBody({ entry, subEvent, canOverride, readOnly, onChanged, onRenam
   const roster = useTeamRoster(entry, onChanged);
   const format = subEvent.teamFormat ? TEAM_TIE_FORMATS[subEvent.teamFormat] : undefined;
   const members = roster.team.members;
+  const full = Boolean(format) && members.length >= format!.maxPlayers;
+  const fullLine = useRef<HTMLElement>(null);
+  const wasFull = useRef(full);
+  // The add row gives way to the full line; keep focus in the dialog by moving it there (not when the dialog opens already full).
+  useEffect(() => {
+    if (full && !wasFull.current) fullLine.current?.focus();
+    wasFull.current = full;
+  }, [full]);
   const rename = async (name: string, club: string | null) => {
     const refused = await roster.rename(name, club);
     if (!refused) onRenamed(name);
@@ -76,10 +84,12 @@ function RosterBody({ entry, subEvent, canOverride, readOnly, onChanged, onRenam
       )}
       {!readOnly && <TeamRenameForm team={roster.team} saving={roster.saving} onSave={rename} />}
       {members.length === 0 && <Typography.Text type="secondary">Chưa có thành viên</Typography.Text>}
-      <TeamRosterRows members={members} saving={roster.saving} readOnly={readOnly} onCaptain={roster.setCaptain} onRemove={roster.removeMember} />
+      <TeamRosterRows members={members} saving={roster.saving} readOnly={readOnly} onCaptain={roster.setCaptain} onClearCaptain={roster.clearCaptain} onRemove={roster.removeMember} />
       {!readOnly &&
-        (format && members.length >= format.maxPlayers ? (
-          <Typography.Text type="secondary">Đã đủ {format.maxPlayers} VĐV</Typography.Text>
+        (format && full ? (
+          <Typography.Text type="secondary" ref={fullLine} tabIndex={-1} role="status">
+            Đã đủ {format.maxPlayers} VĐV.
+          </Typography.Text>
         ) : (
           <TeamMemberAddRow roster={roster} gender={genderForRule(subEvent.discipline.genderRule)} canOverride={canOverride} />
         ))}
