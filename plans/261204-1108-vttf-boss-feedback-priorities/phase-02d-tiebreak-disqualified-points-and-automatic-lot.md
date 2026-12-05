@@ -1,6 +1,6 @@
 # Phase 02d — Tie-break: disqualified-loss points and automatic draw of lots (Group V2-A)
 
-**Status: Done, gated — awaiting merge into main** · **Priority P1** · **Effort ~1.5 d** · **Schema migration: YES** (additive: `GroupScoringRule.pointsDisqualifiedLoss INT NULL` + CHECK, `GroupScoringRule.autoDrawLots BOOLEAN NOT NULL DEFAULT false`, `GroupStanding.byLot BOOLEAN NOT NULL DEFAULT false`)
+**Status: Done, merged into main (78045be, 2026-12-05)** · **Priority P1** · **Effort ~1.5 d** · **Schema migration: YES** (additive: `GroupScoringRule.pointsDisqualifiedLoss INT NULL` + CHECK, `GroupScoringRule.autoDrawLots BOOLEAN NOT NULL DEFAULT false`, `GroupStanding.byLot BOOLEAN NOT NULL DEFAULT false`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02d-tiebreak-disqualified-points-and-automatic-lot.md`
 Blocked by: V0 + V1 gate. Parallel with 02a (file-disjoint). Migration order in V2-A: 02a, **then 02d**. The client step (5c) waits for 02a's i18n keys (`groups.lotMark`, `groups.lotNote`).
 

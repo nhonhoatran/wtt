@@ -1,6 +1,6 @@
 # Phase 38 — Team and officials follow-ups (Group AE)
 
-**Status: 38a–38d implemented, awaiting merge (2026-12-05)** · **Schema migration: none (38d decided query-time normalization)** · **Depends on:** W7 31a–34b landed and W7 gate recorded.
+**Status: 38a–38d merged into main (ef9ff45, 2026-12-05)** · **Schema migration: none (38d decided query-time normalization)** · **Depends on:** W7 31a–34b landed and W7 gate recorded.
 
 Do not cook this file; cook the sub-phases (planner notes: [report](reports/planner-261205-p38-split.md)).
 

@@ -1,6 +1,6 @@
 # Phase 38b — Admin roster UX and team-entry contracts (Group AE)
 
-**Status: implemented, awaiting merge** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38c, 38d.
+**Status: merged into main (ef9ff45)** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38c, 38d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38b-admin-roster-ux-and-team-entry-contracts.md`
 Worktree `F:/wtt-wt/p38b`, branch `w8/p38b` from main.

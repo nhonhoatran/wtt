@@ -1,6 +1,6 @@
 # Phase 40d — Client loaders, error boundaries, sitemap cache and test stability (Group AG)
 
-**Status: Done, gated — awaiting merge into main** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40b, 40c, 40e.
+**Status: Done, merged into main (27edbef, 2026-12-05)** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40b, 40c, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40d-client-loaders-boundaries-sitemap-and-test-stability.md`
 Worktree `F:/wtt-wt/p40d`, branch `w8/p40d` from main.

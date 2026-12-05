@@ -1,6 +1,6 @@
 # Phase 38d — Accent-insensitive team names and the entries-tab roster line (Group AE)
 
-**Status: implemented, awaiting merge** · **Schema migration: none (decided below)** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38c.
+**Status: merged into main (ef9ff45)** · **Schema migration: none (decided below)** · **Effort ~1.5 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38c.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38d-team-name-accent-order-search-and-roster-line.md`
 Worktree `F:/wtt-wt/p38d`, branch `w8/p38d` from main.

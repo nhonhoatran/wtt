@@ -1,6 +1,6 @@
 # Phase 40b — Content and audit list query services (Group AG)
 
-**Status: Done, gated — awaiting merge into main** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40c, 40d, 40e.
+**Status: Done, merged into main (27edbef, 2026-12-05)** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 6e69bd3. File-disjoint from 40a, 40c, 40d, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40b-content-and-audit-list-query-services.md`
 Worktree `F:/wtt-wt/p40b`, branch `w8/p40b` from main.

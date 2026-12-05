@@ -1,6 +1,6 @@
 # Phase 38c — Umpire pending-match scope and umpire columns in exports (Group AE)
 
-**Status: implemented, awaiting merge** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38d.
+**Status: merged into main (ef9ff45)** · **Schema migration: none** · **Effort ~1 d** · **Depends on:** main 58ef9f3. File-disjoint from 38a, 38b, 38d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-38c-umpire-pending-scope-and-export-columns.md`
 Worktree `F:/wtt-wt/p38c`, branch `w8/p38c` from main.

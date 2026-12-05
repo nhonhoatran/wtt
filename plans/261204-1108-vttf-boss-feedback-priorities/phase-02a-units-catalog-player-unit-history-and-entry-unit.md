@@ -1,6 +1,6 @@
 # Phase 02a — Units catalog, player unit history and entry unit (Group V2-A)
 
-**Status: Done, gated — awaiting merge into main** · **Priority P1** · **Effort ~2.5 d** · **Schema migration: YES** (additive: enum `UnitKind`; tables `Unit`, `PlayerUnitHistory`; columns `Entry.unitId`, `Team.unitId`; one partial unique index + one CHECK in SQL)
+**Status: Done, merged into main (78045be, 2026-12-05)** · **Priority P1** · **Effort ~2.5 d** · **Schema migration: YES** (additive: enum `UnitKind`; tables `Unit`, `PlayerUnitHistory`; columns `Entry.unitId`, `Team.unitId`; one partial unique index + one CHECK in SQL)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02a-units-catalog-player-unit-history-and-entry-unit.md`
 Blocked by: V0 (W8 landed on `main`) + V1 gate. Parallel with 02d (file-disjoint). Migration order inside V2-A: **02a first**, then 02d.
 
