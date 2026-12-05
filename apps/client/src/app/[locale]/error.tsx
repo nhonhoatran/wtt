@@ -5,8 +5,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { nextDelayMs, retryState, serverReachable } from '../../components/common/auto-refresh';
 import { reportClientError } from '../../components/layout/error-tracking-init';
 import board from '../../components/schedule/venue-board.module.css';
-import { getDictionary } from '../../i18n/get-dictionary';
-import { DEFAULT_LOCALE, isLocale } from '../../i18n/locales';
+import { boundaryCopyFor } from '../../i18n/boundary-copy';
 
 /** Event pages and the venue board refresh themselves; after a render error they must come back by themselves too. */
 const LIVE_PATH = /^\/(?:vi|en)\/events\/[^/]+(?:\/|$)/;
@@ -18,7 +17,7 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
   const router = useRouter();
   const pathname = usePathname();
   const { locale } = useParams<{ locale: string }>();
-  const t = getDictionary(isLocale(locale) ? locale : DEFAULT_LOCALE).error;
+  const t = boundaryCopyFor(locale).error;
   const live = LIVE_PATH.test(pathname);
   const kiosk = KIOSK_PATH.test(pathname);
   // Only the first error of a streak is reported: every retry brings a new error object.

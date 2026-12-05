@@ -158,6 +158,9 @@ test('a confirmed rubber revalidates the open tie and team pages', async ({ page
   });
 
   // Both open event pages poll on the match-day interval; advance their clocks instead of revalidating fixture data.
+  // 40 s is deliberate: the poll period equals MATCHDAY_REVALIDATE_SECONDS (30 s) and is jittered +-20 % (24-36 s), so 40 s covers any poll.
+  // fastForward moves only the browser clock; the server cache TTL runs in real time and has not expired, so the new rubber can only
+  // appear through tag revalidation of the confirmed rubber. This assertion therefore proves that path.
   await page.bringToFront();
   await page.clock.fastForward(40_000);
   await expect(second).toContainText('\u0110\u00e3 c\u00f3 k\u1ebft qu\u1ea3');

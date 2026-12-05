@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { contentSettings, todayInTimezone, type PublicMatchCard } from '@kamito/shared';
+import { contentSettings, todayInTimezone } from '@kamito/shared';
 import { SectionHeading } from '../../../../components/common/section-heading';
 import { ArticleCard } from '../../../../components/content/article-card';
 import { StructuredData } from '../../../../components/content/structured-data';
@@ -20,14 +20,13 @@ import { loadEventPage } from '../../../../lib/event-page';
 import { eventPageMetadata } from '../../../../lib/page-metadata';
 import { sportsEventStructuredData } from '../../../../lib/json-ld';
 import { arePublicAccountsOpen } from '../../../../lib/public-accounts-open';
-import { getEventContent, getHomeContent, getMatches } from '../../../../lib/public-data';
+import { loadNowAndNext, NO_MATCHES } from '../../../../lib/load-now-and-next';
+import { getEventContent, getHomeContent } from '../../../../lib/public-data';
 import { serverEnv } from '../../../../lib/server-env';
 
 interface OverviewProps {
   params: Promise<{ locale: string; slug: string }>;
 }
-
-const NO_MATCHES: PublicMatchCard[] = [];
 
 export async function generateMetadata({ params }: OverviewProps): Promise<Metadata> {
   const { locale, event } = await loadEventPage(params);
@@ -38,15 +37,13 @@ export default async function EventOverviewPage({ params }: OverviewProps) {
   const { locale, event, t } = await loadEventPage(params);
   // Same query strings as the matches tab, so both pages share one cache entry per state; a finished event has no live or upcoming matches.
   const wantMatches = event.tabs.matches && event.lifecycle !== 'COMPLETED';
-  const [content, home, live, upcoming, accountsOpen] = await Promise.all([
+  // The limit comes from the home content, which loads alongside the two match lists.
+  const limit = wantMatches ? getHomeContent().catch(() => null).then((home) => home?.itemsPerSection ?? contentSettings.homeItemsPerSection.defaultValue) : 0;
+  const [content, matches, accountsOpen] = await Promise.all([
     getEventContent(event.slug),
-    wantMatches ? getHomeContent().catch(() => null) : null,
-    wantMatches ? getMatches(event.slug, '?state=live', false).catch(() => null) : null,
-    wantMatches ? getMatches(event.slug, '?state=upcoming', false).catch(() => null) : null,
+    wantMatches ? loadNowAndNext(event.slug, limit) : NO_MATCHES,
     arePublicAccountsOpen(),
   ]);
-  const limit = home?.itemsPerSection ?? contentSettings.homeItemsPerSection.defaultValue;
-  const matches = [...(live?.items ?? NO_MATCHES), ...(upcoming?.items ?? NO_MATCHES)].slice(0, limit);
 
   const eventUrl = new URL(`/${locale}/events/${event.slug}`, serverEnv.publicSiteUrl()).toString();
   const subName = new Map(event.subEvents.map((s) => [s.code, pickLocalized(locale, s.name, s.nameEn)]));

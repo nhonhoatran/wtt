@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { contentSettings, type PublicMatchCard } from '@kamito/shared';
+import { contentSettings } from '@kamito/shared';
 import { EmptyState } from '../../components/common/empty-state';
 import { SectionHeading } from '../../components/common/section-heading';
 import { SponsorStrip } from '../../components/content/sponsor-strip';
@@ -16,7 +16,8 @@ import { getDictionary } from '../../i18n/get-dictionary';
 import { isLocale } from '../../i18n/locales';
 import { pickHomeRanking } from '../../lib/home-ranking-param';
 import { pageMetadata } from '../../lib/page-metadata';
-import { getEvent, getHomeContent, getMatches } from '../../lib/public-data';
+import { loadNowAndNext, NO_MATCHES } from '../../lib/load-now-and-next';
+import { getEvent, getHomeContent } from '../../lib/public-data';
 import { getSiteName } from '../../lib/site-name';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -26,7 +27,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 const DEFAULT_SECTIONS = { hero: true, events: true, news: true, videos: true, rankings: true, sponsors: true };
-const NO_MATCHES: PublicMatchCard[] = [];
 
 interface HomePageProps {
   params: Promise<{ locale: string }>;
@@ -42,12 +42,8 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
   const heroSlug = sections.hero ? home?.heroEventSlug ?? null : null;
   const hero = heroSlug ? await getEvent(heroSlug).catch(() => null) : null;
 
-  // Same query strings as the match tab, so both pages share one cache entry per state.
   const limit = home?.itemsPerSection ?? contentSettings.homeItemsPerSection.defaultValue;
-  const [live, upcoming] = hero?.lifecycle === 'ONGOING' && hero.tabs.matches
-    ? await Promise.all((['live', 'upcoming'] as const).map((state) => getMatches(hero.slug, `?state=${state}`, false).catch(() => null)))
-    : [null, null];
-  const matches = [...(live?.items ?? NO_MATCHES), ...(upcoming?.items ?? NO_MATCHES)].slice(0, limit);
+  const matches = hero?.lifecycle === 'ONGOING' && hero.tabs.matches ? await loadNowAndNext(hero.slug, limit) : NO_MATCHES;
 
   const lists = home?.topRankings ?? [];
   const activeRanking = pickHomeRanking(lists, query.ranking);
