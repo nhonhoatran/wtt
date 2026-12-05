@@ -66,12 +66,13 @@ export function StandingsRowCells({ row, locale, t, afterName, nameExtra, team =
     <>
       <td>
         {row.rank ?? '–'}
-        {row.byLot && <>{' '}<span className={styles.lotMark}>{t.lotMark}</span></>}
+        {row.byLot && <>{' '}<span className={`${styles.lotMark} ${styles.wide}`}>{t.lotMark}</span></>}
         {row.qualified && <span className="visually-hidden"> ({t.qualified})</span>}
       </td>
       <th scope="row" className={styles.nameCol}>
         {row.side.seed != null && <span className={styles.seed}><span className="visually-hidden">{t.seed} </span>{row.side.seed}</span>}
         <SidePlayers side={row.side} locale={locale} eventSlug={eventSlug} />
+        {row.byLot && <span className={`${styles.club} ${styles.narrowClub}`}><span className={styles.lotMark}>{t.lotMark}</span></span>}
         {nameExtra && <span className={`${styles.club} ${styles.narrowClub}`}>{nameExtra}</span>}
         {clubs && <span className={`${styles.club} ${styles.narrowClub}`}>{clubs}</span>}
       </th>
