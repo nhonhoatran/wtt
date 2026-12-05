@@ -31,7 +31,7 @@ Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 Search: `StandingsRowCells`, `pageStyles.note`, `t.bestPlaced` over apps/client/src/components/groups.
 
 - [ ] cells - the shared StandingsRowCells; the mark goes in its rank cell, so both tables get it - 2 of 2
-- [ ] mark - a short text after the rank number via an existing text style, wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot"), with a visually-hidden full phrase for screen readers like the "Q" qualified mark (`visually-hidden`, `t.qualified`) - 1 precedent in the same cell
+- [ ] mark - a small muted text after the rank number (`styles.lotMark`, same size as the seed pill, 11px), wording from the dictionary (`t.lotMark` "Bốc thăm" / "By lot"); it is real text, so no hidden copy is needed - 1 precedent in the same cell (the hidden qualified text), this part not copied
 - [ ] note - one `<p className={pageStyles.note}>` under the card inside the group's section, text from `t.lotNote`, shown only when some row has byLot - same element and class as best-placed notes, 1 of 1
 - [ ] row data - `StandingsRowData.byLot?: boolean` optional (best-placed rows already carry it; group rows now do)
 - [ ] strings - no literals in components; vi and en keys come from phase 02a (not edited here) - 2 of 2 existing notes use the dictionary
