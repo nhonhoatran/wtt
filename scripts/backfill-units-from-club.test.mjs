@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkTarget, codeFromKey, groupClubs, guessKind, isRealDate, isRunAsScript, parseCsv, toCsv, validateRows } from './backfill-units-from-club.mjs';
+import { assertApplyAllowed, checkTarget, codeFromKey, groupClubs, guessKind, isRealDate, isRunAsScript, parseCsv, toCsv, validateRows } from './backfill-units-from-club.mjs';
 
 test('groups club spellings by normalized key, most used spelling first', () => {
   const groups = groupClubs([
@@ -76,4 +76,11 @@ test('recognises itself through a different path to the same file, and not anoth
   assert.equal(isRunAsScript(here, here), true);
   assert.equal(isRunAsScript('', here), false);
   assert.equal(isRunAsScript(`${here}.missing`, here), false);
+});
+
+test('apply needs --production unless the database name ends in _test', () => {
+  assertApplyAllowed('localhost:5433/kamito_x_test', false);
+  assertApplyAllowed('db.example.com:5432/app', true);
+  assert.throws(() => assertApplyAllowed('db.example.com:5432/app', false), /--production/);
+  assert.throws(() => assertApplyAllowed('localhost:5433/kamito_dev', false), /--production/);
 });

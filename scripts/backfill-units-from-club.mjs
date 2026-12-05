@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Proposes units from the distinct free-text Player.club values and, after review, creates them.
 //   --dry-run [--out file.csv]            (default) prints/writes the proposal, writes nothing to the database
-//   --apply file.csv --from-date YYYY-MM-DD  creates missing units by code (never renames) and one open stint for
+//   --apply file.csv --from-date YYYY-MM-DD [--production]  creates missing units by code (never renames) and one open stint for
 //                                            players that have no stint yet; one transaction, idempotent
 // A target other than a local *_test database needs --confirm-target host:port/database.
+// --apply on a database whose name does not end in _test also needs --production.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { normalizeUnitKey } from '../packages/shared/dist/unit-contract.js';
@@ -23,6 +24,12 @@ export function checkTarget(databaseUrl, confirmTarget) {
   const localTest = LOCAL_HOSTS.includes(url.hostname) && database.endsWith('_test');
   if (!localTest && confirmTarget !== target) throw new Error(`Refusing to run against ${target}: pass --confirm-target ${target} to confirm`);
   return target;
+}
+
+/** Writes only reach a *_test database unless the caller says `--production`. */
+export function assertApplyAllowed(target, production) {
+  const database = target.slice(target.lastIndexOf('/') + 1);
+  if (!database.endsWith('_test') && !production) throw new Error(`Refusing --apply on ${target}: its name does not end in _test; add --production to write to it`);
 }
 
 const stripNoise = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
@@ -193,7 +200,10 @@ async function main() {
   const db = createPrismaClient({ connectionString: raw });
   try {
     const file = option('--apply');
-    if (file) await apply(db, target, file);
+    if (file) {
+      assertApplyAllowed(target, process.argv.includes('--production'));
+      await apply(db, target, file);
+    }
     else await propose(db, target);
   } finally {
     await db.$disconnect();
