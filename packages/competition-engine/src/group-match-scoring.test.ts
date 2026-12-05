@@ -58,6 +58,15 @@ describe('scoreMatch', () => {
     expect(scoreMatch(match({ resultType: 'RETIRED', winnerSide: 2 }), custom, bestOf5).matchPoints1).toBe(3);
   });
 
+  it('pointsDisqualifiedLoss applies to DISQUALIFIED only; null or absent keeps pointsUnfinishedLoss', () => {
+    const lost = (r: GroupScoringRuleInput, resultType: GroupMatchInput['resultType']) => scoreMatch(match({ resultType, winnerSide: 2 }), r, bestOf5).matchPoints1;
+    const base = { ...rule, pointsUnfinishedLoss: 1 };
+    expect(lost({ ...base, pointsDisqualifiedLoss: 0 }, 'DISQUALIFIED')).toBe(0);
+    expect(lost({ ...base, pointsDisqualifiedLoss: 0 }, 'RETIRED')).toBe(1);
+    expect(lost({ ...base, pointsDisqualifiedLoss: null }, 'DISQUALIFIED')).toBe(1);
+    expect(lost(base, 'DISQUALIFIED')).toBe(1);
+  });
+
   it('COUNT_PLAYED_ONLY: a walkover adds no games or points', () => {
     const c = scoreMatch(match({ resultType: 'WALKOVER' }), rule, bestOf5);
     expect(c).toMatchObject({ games1: 0, games2: 0, points1: 0, points2: 0, winner: 'A' });
