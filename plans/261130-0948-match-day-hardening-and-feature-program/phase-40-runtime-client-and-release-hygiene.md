@@ -1,8 +1,25 @@
 # Phase 40 — Runtime, client, and release hygiene (Group AG)
 
-**Status: pending** · **Schema migration: no planned** · **Depends on:** relevant behavior phases 35–39 before broad gates.
+**Status: split into 40a–40e, pending (2026-12-05)** · **Schema migration: none** · **Depends on:** relevant behavior phases 35–39 before broad gates.
 
-Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40-runtime-client-and-release-hygiene.md`
+Do not cook this file; cook the sub-phases (planner notes: [report](reports/planner-261205-p40-split.md)).
+
+## Sub-phases (split 2026-12-05 on main 6e69bd3)
+| # | Sub-phase | Req | Switch | Effort | Start |
+|---|---|---|---|---|---|
+| 40a | [API error-report throttling and queue dashboard bounds](phase-40a-api-error-reporting-and-queue-dashboard-bounds.md) | 1, 2; verifies 3, 13, 14 | none | ~1 d | now |
+| 40b | [Content and audit list query services](phase-40b-content-and-audit-list-query-services.md) | 7b, 15 | none | ~1 d | now |
+| 40c | [Public-profile predicate and player-results query](phase-40c-public-profile-predicate-and-player-results-query.md) | 7c, 7d | none | ~1.5 d | after VTTF 02a merges |
+| 40d | [Client loaders, boundaries, sitemap cache, test stability](phase-40d-client-loaders-boundaries-sitemap-and-test-stability.md) | 5, 6, 7a, 8 (contract only), 9 | none | ~1.5 d | now |
+| 40e | [Invisible-character guard, load coverage, standalone start, docs](phase-40e-invisible-character-guard-load-coverage-and-docs.md) | 4, 10, 11, 12 + docs for 40a–40d | none | ~1.5 d | code now; docs after 40a–40d |
+
+- **Already resolved on main (no work):** req 3 (no source imports `pg`; no pin), req 13 (worker readiness + parallel bounded shutdown), req 14 (imports/media 503 + revert, tested). Req 6 tag literals already use helpers. Evidence in 40a/40d.
+- **Parallelism:** file-disjoint; worktrees `F:/wtt-wt/p40x`, branches `w8/p40x`. Max 3 at once: 40a + 40b + 40d first, then 40e (code part) and 40c (after 02a).
+- **V2 overlap:** 40c shares `public-player.serializer.ts` and `public-player-profile.query.ts` with VTTF 02a → 02a first. 40a's `http-exception.filter.ts` is a conditional 02c file → 40a lands before V2-C. 40e does not edit `docs/architecture-data-and-media.md` (V2 gate). No other shared file.
+- **Landing:** 40a → 40b → 40d → 40c → 40e (docs last), then the phase-40 gate; all before VTTF V4.
+- **Owner decisions, out of scope:** req 8 visible qualifying-stage copy (options in 40d); no retention item in this phase.
+
+Original cook line (superseded): `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40-runtime-client-and-release-hygiene.md`
 
 ## Scope and code ownership
 
