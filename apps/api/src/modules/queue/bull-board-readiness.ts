@@ -13,12 +13,19 @@ export interface BullBoardReadiness {
   isReady: () => boolean;
 }
 
+type ReadinessQueue = Pick<Queue, 'waitUntilReady' | 'getBackend'>;
+
 /**
- * BullMQ 6 keeps the live ioredis client on the queue backend (not public API). If that shape ever changes
- * the live check is skipped (first-connection readiness still applies); the e2e specs pin the real shape.
+ * Live connection state of one queue: its ioredis client (`getBackend().client`, public in BullMQ 6, as bull-board uses it).
+ * If the backend or client cannot be read, report ready so the first-connection check alone decides, never a permanent 503.
  */
-interface ReadinessQueue extends Pick<Queue, 'waitUntilReady'> {
-  backend?: { client?: Promise<{ status?: string }> };
+async function clientIsReady(queue: ReadinessQueue): Promise<boolean> {
+  try {
+    const client = await queue.getBackend().client;
+    return client.status === undefined || client.status === 'ready';
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -34,8 +41,7 @@ export function createBullBoardReadiness(queues: readonly ReadinessQueue[], wait
     inflight ??= Promise.all(
       queues.map(async (queue) => {
         await queue.waitUntilReady();
-        const client = await queue.backend?.client;
-        return client?.status === undefined || client.status === 'ready';
+        return clientIsReady(queue);
       }),
     )
       .then((states) => states.every(Boolean))
