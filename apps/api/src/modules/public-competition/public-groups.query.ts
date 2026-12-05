@@ -45,6 +45,7 @@ export class PublicGroupsQuery {
                     rubbersFor: true,
                     rubbersAgainst: true,
                     qualified: true,
+                    byLot: true,
                     entry: PUBLIC_SIDE_SELECT,
                   },
                 },
@@ -82,6 +83,7 @@ export class PublicGroupsQuery {
             rubbersFor: s.rubbersFor,
             rubbersAgainst: s.rubbersAgainst,
             qualified: s.qualified,
+            byLot: s.byLot,
           }))
           .sort((a, b) => (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER)),
         matches: cards.filter((m) => m.groupCode === group.code),

@@ -56,6 +56,18 @@ const TEAM_GROUP_SCORING_RULE = {
   isDefault: false,
 };
 
+// V2: walkover, retirement and disqualification all score 0 (VTTF rules, ITTF 3.7.5.1) and a tie nothing separates is settled by a seeded lot.
+// Organisers pick it per sub-event before the draw; rules in use are never modified by the seed.
+const ITTF_GROUP_SCORING_RULE = {
+  ...GROUP_SCORING_RULE,
+  name: 'ITTF/VN: thắng 2 – thua 1 – bỏ cuộc/truất quyền 0, tự bốc thăm',
+  nameEn: 'ITTF/VN: win 2 – loss 1 – walkover/DQ 0, automatic lot',
+  pointsUnfinishedLoss: 0,
+  pointsDisqualifiedLoss: 0,
+  autoDrawLots: true,
+  isDefault: false,
+};
+
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
@@ -87,6 +99,9 @@ async function main(): Promise<void> {
     }
     if (!(await prisma.groupScoringRule.findFirst({ where: { name: TEAM_GROUP_SCORING_RULE.name } }))) {
       await prisma.groupScoringRule.create({ data: TEAM_GROUP_SCORING_RULE });
+    }
+    if (!(await prisma.groupScoringRule.findFirst({ where: { name: ITTF_GROUP_SCORING_RULE.name } }))) {
+      await prisma.groupScoringRule.create({ data: ITTF_GROUP_SCORING_RULE });
     }
     console.log('Catalog defaults seeded');
   } finally {

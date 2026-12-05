@@ -17,7 +17,7 @@ export const GROUP_SCORING_RULE_LIST_SPEC = {
   filters: { isActive: booleanFilter('isActive'), isDefault: booleanFilter('isDefault') },
 } as const;
 
-const LOCKED_FIELDS = ['pointsWin', 'pointsLoss', 'pointsWalkoverLoss', 'pointsUnfinishedLoss', 'unfinishedMatchScoring', 'awardedGamePoints', 'tiebreakers'] as const;
+const LOCKED_FIELDS = ['pointsWin', 'pointsLoss', 'pointsWalkoverLoss', 'pointsUnfinishedLoss', 'pointsDisqualifiedLoss', 'unfinishedMatchScoring', 'awardedGamePoints', 'tiebreakers', 'autoDrawLots'] as const;
 
 function groupScoringRuleLocked(changed: string[]): ConflictException {
   return new ConflictException({
@@ -32,6 +32,8 @@ interface RuleInput {
   isActive?: boolean;
   unfinishedMatchScoring?: UnfinishedMatchScoring;
   awardedGamePoints?: number | null;
+  autoDrawLots?: boolean;
+  tiebreakers?: readonly string[];
 }
 
 @Injectable()
@@ -59,6 +61,11 @@ export class GroupScoringRulesService extends CatalogCrudService<GroupScoringRul
     const awarded = input.awardedGamePoints !== undefined ? input.awardedGamePoints : (existing?.awardedGamePoints ?? null);
     if (mode === UnfinishedMatchScoring.AWARD_REMAINING_TO_WINNER && awarded === null) {
       throw fieldError('awardedGamePoints', 'Nhập số ván cộng cho người thắng');
+    }
+    const autoLots = input.autoDrawLots ?? existing?.autoDrawLots ?? false;
+    const criteria = input.tiebreakers ?? (existing?.tiebreakers as readonly string[] | undefined) ?? [];
+    if (autoLots && !criteria.includes('DRAW_OF_LOTS')) {
+      throw fieldError('autoDrawLots', 'Thêm tiêu chí “Bốc thăm” vào danh sách tiêu chí trước');
     }
     const isDefault = await resolveDefaultFlag(tx, 'GroupScoringRule.default', tx.groupScoringRule, input, existing);
     const data = {

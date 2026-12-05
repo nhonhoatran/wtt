@@ -13,10 +13,13 @@ export const createGroupScoringRuleBody = z.object({
   pointsLoss: points,
   pointsWalkoverLoss: points,
   pointsUnfinishedLoss: points,
+  // null = same as pointsUnfinishedLoss (behaviour before the ITTF/VN rule).
+  pointsDisqualifiedLoss: points.nullable().optional(),
   unfinishedMatchScoring: z.enum(UnfinishedMatchScoring, { message: 'Chọn cách tính trận dang dở' }),
   awardedGamePoints: z.number().int().min(0).max(50).nullable().optional(),
   withdrawalPolicy: z.enum(GroupWithdrawalPolicy).nullable().optional(),
   tiebreakers: tiebreakersSchema,
+  autoDrawLots: z.boolean().optional(),
   isDefault: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
