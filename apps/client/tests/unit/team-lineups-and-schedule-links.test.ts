@@ -90,3 +90,12 @@ describe('PlayerNames and TeamRosterTable', () => {
     expect(html.split(t.teams.captain)).toHaveLength(2);
   });
 });
+
+describe('SessionTableSchedule empty side', () => {
+  it('renders a TBD side without a link', () => {
+    const html = renderSchedule(schedule([null as unknown as PublicSide, null as unknown as PublicSide]));
+    expect(html).not.toContain('/teams/');
+    expect(html).not.toContain('/players/');
+    expect(html).toContain('/vi/events/giai-1/matches/5');
+  });
+});

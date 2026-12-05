@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { publicGameTotals, publicMatchFormat } from './public-live-games.js';
+import { PUBLIC_TIE_RUBBERS_SELECT, publicGameTotals, publicMatchFormat, publicMatchTotals } from './public-live-games.js';
 
 const BO3 = { bestOf: 3, pointsPerGame: 11, winBy: 2 };
 const BO5_21 = { bestOf: 5, pointsPerGame: 21, winBy: 2 };
@@ -43,5 +43,16 @@ describe('publicGameTotals with an overridden format', () => {
     expect(publicGameTotals(m('LIVE', games), override)).toEqual({ games1: 0, games2: 0 });
     const fallback = publicMatchFormat({ round: { matchFormat: null }, draw: { matchFormat: null }, subEvent: se });
     expect(publicGameTotals(m('LIVE', games), fallback)).toEqual({ games1: 1, games2: 0 });
+  });
+});
+
+describe('PUBLIC_TIE_RUBBERS_SELECT', () => {
+  it('filters on the rubber status only, never on the tie status', () => {
+    expect(PUBLIC_TIE_RUBBERS_SELECT.where).toEqual({ status: 'OFFICIAL' });
+  });
+
+  it('a LIVE tie scores from the returned official rubbers whatever else the read saw', () => {
+    const rubbers = [{ number: 1, status: 'OFFICIAL', winnerSide: 1 }, { number: 2, status: 'OFFICIAL', winnerSide: 2 }];
+    expect(publicMatchTotals({ ...m('LIVE', []), teamRubbers: rubbers } as never, BO3, 'FIVE_SINGLES')).toEqual({ games1: 1, games2: 1 });
   });
 });
