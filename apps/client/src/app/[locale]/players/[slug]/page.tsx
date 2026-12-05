@@ -7,6 +7,7 @@ import { serverEnv } from '../../../../lib/server-env';
 import { PlayerCurrentRanks } from '../../../../components/players/player-current-ranks';
 import { PlayerEventsTable } from '../../../../components/players/player-events-table';
 import { PlayerHero } from '../../../../components/players/player-hero';
+import { PlayerUnitHistory } from '../../../../components/players/player-unit-history';
 import { PlayerResultsList } from '../../../../components/players/player-results-list';
 import styles from '../../../../components/players/players.module.css';
 import { getDictionary } from '../../../../i18n/get-dictionary';
@@ -63,6 +64,7 @@ export default async function PlayerPage({ params, searchParams }: PlayerProps) 
         <PlayerUpcomingSection upcoming={upcomingMatches} locale={locale} t={t} />
         <section aria-labelledby="results"><h2 id="results" className="section-title">{t.players.profile.results}</h2><PlayerResultsList results={results} slug={player.slug} locale={locale} t={t} /></section>
         <section aria-labelledby="current-ranks"><h2 id="current-ranks" className="section-title">{t.players.profile.currentRanks}</h2><PlayerCurrentRanks ranks={player.ranks} locale={locale} t={t} /></section>
+        <PlayerUnitHistory history={player.unitHistory} locale={locale} t={t.players} />
         <section aria-labelledby="events"><h2 id="events" className="section-title">{t.players.profile.events}</h2><PlayerEventsTable events={player.events} locale={locale} t={t.players.profile} /></section>
       </div>
     </main>
