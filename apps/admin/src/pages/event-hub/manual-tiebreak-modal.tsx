@@ -4,6 +4,7 @@ import { DRAW_REASON_MAX_LENGTH, DRAW_REASON_MIN_LENGTH as MIN_REASON_LENGTH } f
 import { ApiError, apiFetch } from '../../api/http-client';
 import type { GroupRecord, GroupStanding } from './draw-types';
 import type { DrawCall } from './use-draw-call';
+import { manualRanksPayload } from './manual-tiebreak-payload';
 import { AuditReasonField } from '../../components/audit-reason-field';
 
 const RANK_INPUT_WIDTH = 96;
@@ -68,7 +69,7 @@ export function ManualTiebreakModal({ group, call, onClose, onSaved }: ManualTie
     setSaving(true);
     setError(null);
     try {
-      const ranks = Object.fromEntries(tied.map(({ row }, index) => [row.entryId, values[index]]));
+      const ranks = manualRanksPayload(group.standings, tied.map(({ row }, index) => ({ entryId: row.entryId, rank: values[index] ?? null })));
       await call(() => apiFetch(`/admin/groups/${group.id}/manual-ranks`, { method: 'PATCH', body: { ranks, reason: reason.trim(), expectedVersion: group.version } }));
       message.success(`Đã lưu thứ hạng bảng ${group.code}`);
       await onSaved();
