@@ -7,6 +7,7 @@ import { booleanFilter, enumFilter } from '../../common/crud/prisma-list-query.j
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
 import { loadSubEventUsage } from '../revalidation/catalog-tag-context.js';
+import { lockDisciplineForKindChange } from './discipline-kind-lock.js';
 
 export const DISCIPLINE_LIST_SPEC = {
   sortable: ['order', 'name', 'code', 'createdAt'],
@@ -45,9 +46,13 @@ export class DisciplinesService extends CatalogCrudService<Discipline> {
   /** The kind (singles/doubles/team) shapes every entry and rule of its sub-events, so it is frozen once one exists. */
   protected override async prepare(tx: Tx, input: object, existing: Discipline | null): Promise<Record<string, unknown>> {
     const kind = (input as { competitorKind?: CompetitorKind }).competitorKind;
-    if (existing && kind !== undefined && kind !== existing.competitorKind && (await tx.subEvent.count({ where: { disciplineId: existing.id } })) > 0) {
-      const message = 'Đã có nội dung dùng môn này, không đổi loại đơn/đôi/đồng đội được';
-      throw new ConflictException({ code: 'DISCIPLINE_IN_USE', message, fields: { competitorKind: message } });
+    if (existing && kind !== undefined && kind !== existing.competitorKind) {
+      // FOR UPDATE (not the catalog's NO KEY UPDATE): it waits for an uncommitted sub-event insert, whose FK holds KEY SHARE.
+      await lockDisciplineForKindChange(tx, existing.id);
+      if ((await tx.subEvent.count({ where: { disciplineId: existing.id } })) > 0) {
+        const message = 'Đã có nội dung dùng môn này, không đổi loại đơn/đôi/đồng đội được';
+        throw new ConflictException({ code: 'DISCIPLINE_IN_USE', message, fields: { competitorKind: message } });
+      }
     }
     return { ...input };
   }
