@@ -1,6 +1,6 @@
 # Code Standards — Kamito
 
-> Cập nhật: 2026-12-01 · Phạm vi: phase 01, 03–12 và nhóm B của match-day hardening (phase 04–06: request admin, nhãn vòng, queue producer); W3 (P16) đổi 57014 thành 503 `DB_BUSY_RETRY`; cổng phát hành staging còn mở.
+> Cập nhật: 2026-12-05 (phase 38b: khóa đổi loại môn) · Phạm vi: phase 01, 03–12 và nhóm B của match-day hardening (phase 04–06: request admin, nhãn vòng, queue producer); W3 (P16) đổi 57014 thành 503 `DB_BUSY_RETRY`; cổng phát hành staging còn mở.
 > Nguồn đối chiếu: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `packages/*/package.json`, `apps/*/package.json`, `.editorconfig`, `.gitignore`, `apps/api/src/common/*`, `apps/worker/src/*`.
 > Mô tả kiến trúc xem [system-architecture.md](./system-architecture.md); quy trình triển khai xem [deployment-guide.md](./deployment-guide.md).
 
@@ -537,6 +537,7 @@ return this.committed.run(
 | Đánh dấu xếp hạng trong transaction (`markRankingDirty`) | Dirty mark còn lại nếu enqueue lỗi. Quét dirty là lưới an toàn |
 
 - **Khóa dòng danh mục** (`common/crud/catalog-row-lock.ts`): update khóa `FOR NO KEY UPDATE`, delete khóa `FOR UPDATE`. Delete dùng `FOR UPDATE` để insert con đang chạy (FK xin `KEY SHARE`) xong trước, rồi kiểm tra "đang dùng" mới thấy dòng đó.
+- **Đổi loại môn và tạo nội dung** (`disciplines/discipline-kind-lock.ts`, 38b): đổi `competitorKind` khóa dòng `Discipline` `FOR UPDATE` trước khi đếm nội dung. Tạo nội dung (create, bulkCreate) khóa `FOR KEY SHARE` theo id tăng dần, rồi kiểm lại luật đội và `assertRankingListFits` trong cùng transaction. Hai thứ tự xung đột nên đúng một bên thắng: chèn trước thì đổi loại bị 409; đổi trước thì chèn áp luật mới.
 - **`rankingSubEventIds`:** runner đánh dấu dirty (`markRankingDirty`: khóa SubEvent theo id tăng dần rồi `GREATEST`) cho **mọi** id được truyền, không chỉ enqueue. Chỉ truyền id thật sự nợ recompute: truyền cả sub-event đã dirty sẽ khóa chúng (chờ writer ngày thi đấu) và đẩy mốc dirty lên, làm job đang chạy không xóa được mốc.
 - **Hook danh mục `rankingTargets(tx, before, after)`** (`common/crud/catalog-crud.ts`, mặc định `[]`): chỉ chạy trong `updateRefreshed`. Trả id sub-event cần recompute sau khi sửa (đọc trong transaction); runner đánh dấu và enqueue. `RankingListsService` trả các sub-event gắn với bảng khi `validityDays` hoặc `groupStageByRank` đổi, ngược lại `[]`.
 - **Đã chuyển sang runner (P36a, P36c):** content, sponsor-order, media; ranking-rules save, ranking-snapshot publish, ranking-lists update, recompute request, auto-schedule apply, scheduling, sessions. Service trong `RankingJobsModule` không inject được runner (module runner import `RankingJobsModule`); route recompute nằm ở `RankingRecomputeModule`.

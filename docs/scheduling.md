@@ -136,7 +136,7 @@ Nguồn: `matches/match-query.service.ts`, `matches/admin-matches.controller.ts`
 | `GET /admin/exports/schedule?eventId` | `tournaments.list` | Stream xlsx, file `lich-thi-dau-<slug>.xlsx`, sheet "Lịch thi đấu" |
 | `GET /admin/exports/results?eventId` | `tournaments.list` | Stream xlsx, file `ket-qua-<slug>.xlsx`, sheet "Kết quả" |
 
-Hai file xuất đọc theo trang 1.000 dòng bằng cursor, nên bộ nhớ không tăng theo số trận. Nguồn: `exports/schedule-export.service.ts`, `exports/results-export.service.ts`, `exports/match-export-support.ts`.
+Hai file xuất đọc theo trang 1.000 dòng bằng cursor, nên bộ nhớ không tăng theo số trận. Cột cuối "Trọng tài" chỉ có khi bật `exports.umpireColumn` (mặc định tắt, 38c), lấy trọng tài hiệu lực của từng trận. Nguồn: `exports/schedule-export.service.ts`, `exports/results-export.service.ts`, `exports/match-export-support.ts`.
 
 ### Làm mới trang công khai
 
