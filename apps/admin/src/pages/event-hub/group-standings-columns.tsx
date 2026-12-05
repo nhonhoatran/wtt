@@ -1,4 +1,4 @@
-import { Tag } from 'antd';
+import { Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 
 /** What a group row and a best-placed row have in common. `rank` is null while a group tie is open. */
@@ -11,7 +11,7 @@ export interface StandingsRow {
   gamesAgainst: number;
   matchPoints: number;
   qualified: boolean;
-  /** Ordered by an automatic lot (best-placed rows only). */
+  /** Ordered by an automatic lot. */
   byLot?: boolean;
   /** Rubbers won and lost (team group rows). */
   rubbersFor?: number;
@@ -40,7 +40,11 @@ export function standingsColumns<T extends StandingsRow>(nameOf: (row: T) => str
       render: (_, row) => (
         <>
           {nameOf(row)} {row.qualified && <Tag color="green">Đi tiếp</Tag>}
-          {row.byLot && <Tag>Bốc thăm</Tag>}
+          {row.byLot && (
+            <Tooltip trigger={['hover', 'focus']} title="Xếp bằng bốc thăm tự động">
+              <Tag tabIndex={0}>Bốc thăm</Tag>
+            </Tooltip>
+          )}
         </>
       ),
     },

@@ -8,7 +8,7 @@ Search: `rulesLocked` over apps/admin/src/resources/**/*.tsx; `<InputNumber`, `<
 
 - [ ] holder - the shared catalog page (CatalogCreatePage / CatalogEditPage) with the fields component below it, the locked alert first (RulesLockedAlert) - 2 of 2, 2 files
 - [ ] new numeric field "Điểm khi bị truất quyền" - InputNumber min 0 max 100 precision 0, same as its four sibling point fields, placed right after "Điểm khi thua trận dang dở" - 4 of 4 point fields, 1 file; `disabled={rulesLocked}` - the locked numeric fields, 5 of 5 in this form and 3 of 4 in match-format-form (the unlocked one is the estimate)
-- [ ] clearable number - no convention: 0 of 24 InputNumber in resources use allowClear or a placeholder; as asked (allowClear, placeholder "Như trận bỏ dở") - level 1, the phase file. Value sent as null when cleared
+- [ ] clearable number - no convention: 0 of 24 InputNumber in resources use allowClear or a placeholder, and the installed antd InputNumber type has no allowClear; as asked otherwise: placeholder "Như trận bỏ dở", emptying the field sends null - level 1, the phase file
 - [ ] helper text under a field - `extra` on the Form.Item, plain sentence ending in a full stop - 7 of 7 Form.Item with extra in the two rule forms
 - [ ] new switch "Tự bốc thăm khi vẫn hòa" - Form.Item with valuePropName="checked" and an `extra` sentence, as isDefault/isActive do - 3 of 3 switches in the two rule forms; locked state: no convention for a switch under rulesLocked (the existing ones disable only for isDefault), so as asked: `disabled={rulesLocked}`
 - [ ] order of fields - points together, then mode, then tiebreakers; the lot switch goes directly under the tiebreaker list because it depends on it - level 1 (phase file), no convention
@@ -23,7 +23,7 @@ Search: `standingsColumns` over apps/admin/src/pages/event-hub.
 - [ ] lot mark - the existing `<Tag>Bốc thăm</Tag>` inside the name cell after "Đi tiếp" (best-placed already shows it there); wrapped in the antd Tooltip "Xếp bằng bốc thăm tự động", hover and focus as table-board-card.tsx does (`trigger={['hover','focus']}`) - the shared piece, 1 of 2 consumers wired today; group rows get it by carrying `byLot`
 - [ ] data - `GroupStanding.byLot?: boolean` in draw-types.ts, optional like StandingsRow.byLot - the shared row type
 - [ ] open tie - rank shows "-" while rank is null and the manual-tiebreak prompt stays; a lot-ordered block shows real ranks and no prompt - behaviour follows the API (needsManualTiebreak false)
-- [ ] note - the best-placed card prints a secondary Typography.Text under the table when any row is by lot; the group card gets the same sentence form "Bằng chỉ số, xếp bằng bốc thăm." - the one precedent, 1 of 1
+- [ ] note under the table - the best-placed card prints one; the group card is outside this phase's file list, so the tag and tooltip carry the meaning there - the one precedent, 1 of 1, not copied
 - [ ] not copied from best-placed-card: its `qualified: false, byLot: false` masking while provisional (groups show lots only once the group is finished, which the engine already guarantees)
 
 ## 3. Client group standings (public) against the best-placed table - from best-placed-standings.tsx, 2 members (group-standings.tsx, best-placed-standings.tsx) sharing standings-row-cells.tsx
