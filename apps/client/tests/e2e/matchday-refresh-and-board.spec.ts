@@ -131,14 +131,13 @@ test.describe('the board recovers by itself', () => {
     }
     await page.clock.fastForward(40_000);
     await expect(page.getByText('Too many requests')).toBeVisible({ timeout: 30_000 });
-    // The window is fixed and refused requests do not extend it: a probe tells how long is left, so the wait is exact instead of a 100 s ceiling.
+    // The window is fixed and refused requests do not extend it: a probe tells how long is left. The 429 text page reloads itself
+    // through its Refresh header in real time, so the board is awaited for exactly that long plus a margin; no clock advance.
     const probe = await request.get('/vi/rate-limit-probe', { headers: { 'x-real-ip': ip } });
     expect(probe.status()).toBe(429);
     const retryAfter = Number(probe.headers()['retry-after']);
     expect(Number.isInteger(retryAfter) && retryAfter > 0).toBe(true);
-    await page.waitForTimeout((retryAfter + 2) * 1000);
-    await page.clock.fastForward(40_000);
-    await expect(board(page)).toBeVisible({ timeout: 30_000 });
+    await expect(board(page)).toBeVisible({ timeout: (retryAfter + 10) * 1000 });
   });
 
   // The API fails through a path-scoped fault proxy in front of a second Next server (no shared state is touched).
