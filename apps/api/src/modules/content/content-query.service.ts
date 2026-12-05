@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@kamito/db';
 import type { PaginationQueryShape } from '@kamito/shared';
 import { toPaginatedResult } from '../../common/pagination/pagination-query.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -14,6 +15,9 @@ const sortBy = (q: PaginationQueryShape, fallback: { field: string; direction: '
 };
 const pageArgs = (q: PaginationQueryShape) => ({ skip: (q.page - 1) * q.pageSize, take: q.pageSize });
 
+/** One snapshot for page and count: READ COMMITTED would take a new snapshot per statement. */
+const REPEATABLE_READ = { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead } as const;
+
 /** Admin content lists and single reads. Each list runs page + count in one transaction (same snapshot). */
 @Injectable()
 export class ContentQueryService {
@@ -24,7 +28,7 @@ export class ContentQueryService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.article.findMany({ where, orderBy: sortBy(q, { field: 'createdAt', direction: 'desc' }), ...pageArgs(q), include: articleInclude }),
       this.prisma.article.count({ where }),
-    ]);
+    ], REPEATABLE_READ);
     return toPaginatedResult(data, total, q);
   }
 
@@ -33,7 +37,7 @@ export class ContentQueryService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.video.findMany({ where, orderBy: sortBy(q, { field: 'createdAt', direction: 'desc' }), ...pageArgs(q) }),
       this.prisma.video.count({ where }),
-    ]);
+    ], REPEATABLE_READ);
     return toPaginatedResult(data, total, q);
   }
 
@@ -43,7 +47,7 @@ export class ContentQueryService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.sponsor.findMany({ where, orderBy, ...pageArgs(q) }),
       this.prisma.sponsor.count({ where }),
-    ]);
+    ], REPEATABLE_READ);
     return toPaginatedResult(data, total, q);
   }
 
@@ -52,7 +56,7 @@ export class ContentQueryService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.staticPage.findMany({ where, orderBy: sortBy(q, { field: 'updatedAt', direction: 'desc' }), ...pageArgs(q) }),
       this.prisma.staticPage.count({ where }),
-    ]);
+    ], REPEATABLE_READ);
     return toPaginatedResult(data, total, q);
   }
 
@@ -63,7 +67,7 @@ export class ContentQueryService {
       this.prisma.contactMessage.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], ...pageArgs(q), select: contactSelect }),
       this.prisma.contactMessage.count({ where }),
       this.prisma.contactMessage.count({ where: { status: 'NEW' } }),
-    ]);
+    ], REPEATABLE_READ);
     return { ...toPaginatedResult(data, total, q), newCount };
   }
 

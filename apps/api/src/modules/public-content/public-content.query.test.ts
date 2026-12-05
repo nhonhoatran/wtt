@@ -14,7 +14,8 @@ describe('PublicContentQuery snapshot', () => {
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
     expect($transaction).toHaveBeenCalledTimes(2);
-    expect($transaction).toHaveBeenNthCalledWith(1, ['FIND', 'COUNT']);
+    expect($transaction).toHaveBeenNthCalledWith(1, ['FIND', 'COUNT'], { isolationLevel: 'RepeatableRead' });
+    expect($transaction).toHaveBeenNthCalledWith(2, ['FIND', 'COUNT'], { isolationLevel: 'RepeatableRead' });
     expect(article.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 4, take: 2, orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }], where: expect.objectContaining({ category: 'news', status: 'PUBLISHED' }) }));
   });
 });

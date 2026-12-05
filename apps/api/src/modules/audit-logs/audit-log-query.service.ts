@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { Prisma } from '@kamito/db';
+import { Prisma } from '@kamito/db';
 import type { PaginationQueryShape } from '@kamito/shared';
 import { toPaginatedResult } from '../../common/pagination/pagination-query.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -22,6 +22,9 @@ export function buildAuditWhere({ filter }: PaginationQueryShape): Prisma.AuditL
   };
 }
 
+/** One snapshot for page and count: READ COMMITTED would take a new snapshot per statement. */
+const REPEATABLE_READ = { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead } as const;
+
 /** Audit list: page + count in one transaction, then actor names for the page rows. */
 @Injectable()
 export class AuditLogQueryService {
@@ -37,7 +40,7 @@ export class AuditLogQueryService {
         take: query.pageSize,
       }),
       this.prisma.auditLog.count({ where }),
-    ]);
+    ], REPEATABLE_READ);
     const actorIds = [...new Set(rows.map((row) => row.actorId))];
     const actors = await this.prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, name: true } });
     const names = new Map(actors.map((actor) => [actor.id, actor.name]));

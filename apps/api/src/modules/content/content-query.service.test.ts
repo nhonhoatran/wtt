@@ -7,7 +7,7 @@ const delegate = () => ({ findMany: vi.fn(() => 'FIND'), count: vi.fn(() => 'COU
 
 function stub(rows: unknown[], total: number, extra: unknown[] = []) {
   const models = { article: delegate(), video: delegate(), sponsor: delegate(), staticPage: delegate(), contactMessage: delegate() };
-  const $transaction = vi.fn(async (ops: unknown[]) => [rows, total, ...extra].slice(0, ops.length));
+  const $transaction = vi.fn(async (ops: unknown[], _options?: unknown) => [rows, total, ...extra].slice(0, ops.length));
   return { prisma: { ...models, $transaction } as never, models, $transaction };
 }
 
@@ -26,6 +26,7 @@ describe('ContentQueryService snapshot', () => {
     spy.mockRestore();
     expect($transaction).toHaveBeenCalledTimes(1);
     expect($transaction.mock.calls[0]![0].slice(0, 2)).toEqual(['FIND', 'COUNT']);
+    expect($transaction.mock.calls[0]![1]).toEqual({ isolationLevel: 'RepeatableRead' });
     const args = (models[model].findMany.mock.calls[0] as unknown[])[0] as { orderBy: Array<Record<string, string>>; skip: number; take: number };
     expect(args.orderBy.at(-1)).toEqual({ id: 'asc' });
     expect(args).toMatchObject({ skip: 5, take: 5 });

@@ -18,7 +18,7 @@ describe('AuditLogQueryService', () => {
     const result = await new AuditLogQueryService(prisma).list({ ...base, filter: { entity: 'E', action: 'a.', actorId: 'u1' } });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
-    expect($transaction).toHaveBeenCalledWith(['FIND', 'COUNT']);
+    expect($transaction).toHaveBeenCalledWith(['FIND', 'COUNT'], { isolationLevel: 'RepeatableRead' });
     expect(auditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { actorId: 'u1', entity: 'E', action: { startsWith: 'a.' } }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] }));
     expect(result.data.map((r) => r.actorName)).toEqual(['Ann', null]);
     expect(result).toMatchObject({ total: 2, page: 1, pageSize: 10 });

@@ -1,10 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CmsTestKit } from './support/cms-test-kit.js';
+import { ContentQueryService } from '../src/modules/content/content-query.service.js';
+import type { PrismaService } from '../src/modules/prisma/prisma.service.js';
 
 const T0 = new Date('2030-01-01T00:00:00Z');
 const T1 = new Date('2030-01-02T00:00:00Z');
 const T2 = new Date('2030-01-03T00:00:00Z');
 const PAST = new Date('2020-01-01T00:00:00Z');
+/** Tied rows are inserted in descending id order so heap order differs from the expected id order. */
+const rev = <T,>(rows: readonly T[]): T[] => [...rows].reverse();
 
 describe('content and audit lists: filters, sorts, ties and paging (real Postgres + Redis)', () => {
   let cms: CmsTestKit;
@@ -26,39 +30,39 @@ describe('content and audit lists: filters, sorts, ties and paging (real Postgre
 
     // Articles 1..5: 2..4 share createdAt (tie). 1 and 5 are public; 1 is linked to the event, 3 has a category.
     const articleRows = [[1, T0, 'PUBLISHED'], [2, T1, 'DRAFT'], [3, T1, 'DRAFT'], [4, T1, 'DRAFT'], [5, T2, 'PUBLISHED']] as const;
-    for (const [n, createdAt, status] of articleRows) {
+    for (const [n, createdAt, status] of rev(articleRows)) {
       await prisma.article.create({ data: { id: uid(n), slug: `art-${tag}-${n}`, title: `Art ${tag} ${n}`, body: '<p>x</p>', status, createdAt, publishedAt: status === 'PUBLISHED' ? new Date(PAST.getTime() + n) : null, category: n === 3 ? 'cat-x' : null } });
       cms.ids.articles.push(uid(n));
     }
     await prisma.articleEvent.create({ data: { articleId: uid(1), eventId: event.id } });
 
     // Videos 1..4: 2,3 tie; 1 and 4 public; 4 linked to the event.
-    for (const [n, createdAt, status] of [[1, T0, 'PUBLISHED'], [2, T1, 'DRAFT'], [3, T1, 'DRAFT'], [4, T2, 'PUBLISHED']] as const) {
+    for (const [n, createdAt, status] of rev([[1, T0, 'PUBLISHED'], [2, T1, 'DRAFT'], [3, T1, 'DRAFT'], [4, T2, 'PUBLISHED']] as const)) {
       await prisma.video.create({ data: { id: uid(n), slug: `vid-${tag}-${n}`, title: `Vid ${tag} ${n}`, url: 'https://youtu.be/Abcdef_1234', provider: 'youtube', embedId: 'Abcdef_1234', status, createdAt, publishedAt: status === 'PUBLISHED' ? new Date(PAST.getTime() + n) : null, eventId: n === 4 ? event.id : null } });
       cms.ids.videos.push(uid(n));
     }
 
     // Sponsors: default order is order, name, id.
-    for (const [n, name, order, isActive] of [[1, 'B', 5, true], [2, 'B', 5, false], [3, 'C', 1, true], [4, 'A', 9, true]] as const) {
+    for (const [n, name, order, isActive] of rev([[1, 'B', 5, true], [2, 'B', 5, false], [3, 'C', 1, true], [4, 'A', 9, true]] as const)) {
       await prisma.sponsor.create({ data: { id: uid(n), name: `${name} ${tag}`, order, isActive } });
       cms.ids.sponsors.push(uid(n));
     }
 
     // Static pages 1..4: 2,3 tie on both createdAt and updatedAt.
-    for (const [n, createdAt, status] of [[1, T0, 'PUBLISHED'], [2, T1, 'DRAFT'], [3, T1, 'DRAFT'], [4, T2, 'PUBLISHED']] as const) {
+    for (const [n, createdAt, status] of rev([[1, T0, 'PUBLISHED'], [2, T1, 'DRAFT'], [3, T1, 'DRAFT'], [4, T2, 'PUBLISHED']] as const)) {
       await prisma.staticPage.create({ data: { id: uid(n), slug: `page-${tag}-${n}`, title: `Page ${tag} ${n}`, body: '<p>x</p>', status, createdAt, updatedAt: createdAt, footerOrder: n === 4 ? 1 : 2 } });
       cms.ids['static-pages'].push(uid(n));
     }
 
     // Contact messages 1..4: 1..3 tie on createdAt; 3 is READ.
-    for (const [n, createdAt] of [[1, T1], [2, T1], [3, T1], [4, T2]] as const) {
+    for (const [n, createdAt] of rev([[1, T1], [2, T1], [3, T1], [4, T2]] as const)) {
       const email = `p40b-${tag}-${n}@example.test`;
       cms.contactEmails.add(email);
       await prisma.contactMessage.create({ data: { id: uid(n), name: `Contact ${n}`, email, organization: n === 2 ? `Org ${tag}` : null, message: `hello ${tag}`, ipHash: `p40b-${tag}`, createdAt, status: n === 3 ? 'READ' : 'NEW' } });
     }
 
     // Audit rows: 1,2 tie on createdAt.
-    for (const [n, createdAt, action] of [[1, T1, 'p40b.one'], [2, T1, 'p40b.two'], [3, T2, 'p40b.three'], [4, T0, 'other.four']] as const) {
+    for (const [n, createdAt, action] of rev([[1, T1, 'p40b.one'], [2, T1, 'p40b.two'], [3, T2, 'p40b.three'], [4, T0, 'other.four']] as const)) {
       await prisma.auditLog.create({ data: { id: uid(n), actorType: 'USER', actorId: actor.id, action, entity: `p40b_${tag}`, entityId: uid(n), createdAt } });
     }
   }, 90_000);
@@ -158,6 +162,24 @@ describe('content and audit lists: filters, sorts, ties and paging (real Postgre
     expect(videos.data.map((row: { slug: string }) => row.slug)).toEqual(expect.arrayContaining([`vid-${tag}-1`, `vid-${tag}-4`]));
     expect((await cms.publicGet(`articles/art-${tag}-1`).expect(200)).body.data).toMatchObject({ slug: `art-${tag}-1` });
     expect((await cms.publicGet(`videos/vid-${tag}-2`).expect(200)).body.data).toBeNull();
+  });
+
+
+  it('reads page and count from one snapshot even when a row commits between the two statements', async () => {
+    const { prisma } = cms.kit;
+    // Holds the transaction open between page and count so a second client can commit in the gap.
+    const slowTx = new Proxy(prisma, { get: (target, key, receiver) => key === '$transaction'
+      ? async (ops: never[], options?: never) => { const [page, , count] = await target.$transaction([ops[0]!, prisma.$queryRaw`SELECT pg_sleep(1)::text`, ops[1]!] as never, options) as unknown[]; return [page, count]; }
+      : Reflect.get(target, key, receiver) as unknown }) as PrismaService;
+    const before = await prisma.staticPage.count({ where: { title: { contains: tag } } });
+    const pending = new ContentQueryService(slowTx).pages({ page: 1, pageSize: 50, filter: {}, q: tag });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const late = await prisma.staticPage.create({ data: { id: uid(9), slug: `page-${tag}-late`, title: `Page ${tag} late`, body: '<p>x</p>' } });
+    cms.ids['static-pages'].push(late.id);
+    const result = await pending;
+    expect(result.total).toBe(before);
+    expect(result.data).toHaveLength(before);
+    expect(result.data.map((row) => row.id)).not.toContain(late.id);
   });
 
   it('forbids a results operator on every admin content list and the audit list', async () => {
