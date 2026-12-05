@@ -8,10 +8,10 @@ import { API, cleanupFixtures, createEventFixtures, type Fixtures } from './supp
 import { createScoringRule } from './support/group-test-helpers.js';
 import { stepUp, straightWin, winWithOneGameLost } from './support/match-flow-helpers.js';
 
-/** 15 entries in groups of 4, 4, 4 and 3; advance 2 plus the 2 best thirds, so the MAIN has 10 players in a 16 bracket. */
 // These cases play whole groups and place the draw: under a loaded full-suite run the 5 s default is not enough (W7 gate).
 const HEAVY_CASE_TIMEOUT_MS = 15_000;
 
+/** 15 entries in groups of 4, 4, 4 and 3; advance 2 plus the 2 best thirds, so the MAIN has 10 players in a 16 bracket. */
 describe('best-placed qualifiers: table, placement, freeze, reopen (real Postgres)', () => {
   let kit: AuthTestKit;
   let admin: TestUser;
