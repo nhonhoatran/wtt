@@ -66,6 +66,8 @@ export function TeamRenameForm({ team, saving, onSave }: TeamRenameFormProps) {
         onKeyDown={(event) => {
           if (event.key !== 'Escape') return;
           event.stopPropagation();
+          // Esc ends an IME composition (Vietnamese typing), and an in-flight save must settle first.
+          if (event.nativeEvent.isComposing || saving) return;
           cancel();
         }}
       >
@@ -92,7 +94,7 @@ export function TeamRenameForm({ team, saving, onSave }: TeamRenameFormProps) {
         <Button type="primary" disabled={!name || unchanged} loading={saving} onClick={() => void save()}>
           Lưu
         </Button>
-        <Button onClick={cancel}>Hủy</Button>
+        <Button disabled={saving} onClick={cancel}>Hủy</Button>
       </Flex>
       {feedback && <AddEntryFeedbackText feedback={feedback} canOverride={false} saving={saving} onOverride={async () => false} />}
     </Flex>

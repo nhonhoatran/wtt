@@ -22,6 +22,7 @@ describe('team entry contracts (W8): kind-change race, cross-draw replace, tags 
   let admin: string;
   const worlds: TeamWorld[] = [];
   const disciplineIds: string[] = [];
+  const rankingListIds: string[] = [];
 
   const world = async () => {
     const w = await teamSubEvent(kit, 'FIVE_SINGLES');
@@ -43,6 +44,7 @@ describe('team entry contracts (W8): kind-change race, cross-draw replace, tags 
   afterAll(async () => {
     if (!kit) return;
     await kit.prisma.subEvent.deleteMany({ where: { disciplineId: { in: disciplineIds } } });
+    await kit.prisma.rankingList.deleteMany({ where: { id: { in: rankingListIds } } });
     await kit.prisma.discipline.deleteMany({ where: { id: { in: disciplineIds } } });
     await cleanupTeamWorlds(kit, worlds);
     await kit.close();
@@ -84,6 +86,29 @@ describe('team entry contracts (W8): kind-change race, cross-draw replace, tags 
           release();
           const res = await create;
           expect([res.status, res.body.error?.code]).toEqual([422, 'TEAM_FORMAT_REQUIRED']);
+        },
+      );
+      expect(await kit.prisma.subEvent.count({ where: { disciplineId: discipline.id } })).toBe(0);
+    }, 60_000);
+
+    it('a kind change in flight also re-checks the ranking list: a singles list on a discipline turned doubles is refused, nothing is created', async () => {
+      const w = await world();
+      const discipline = await freeDiscipline('SINGLES');
+      const list = await kit.prisma.rankingList.create({ data: { code: `RL-${w.tag}`, name: `Race list ${w.tag}`, competitorKind: 'SINGLES', genderRule: 'OPEN', validityDays: 365 } });
+      rankingListIds.push(list.id);
+      await withHeldTransaction(
+        kit.prisma,
+        async (tx) => {
+          await lockDisciplineForKindChange(tx, discipline.id);
+          await tx.discipline.update({ where: { id: discipline.id }, data: { competitorKind: 'DOUBLES' } });
+        },
+        async (holderPid, release) => {
+          const create = kit.write('post', `${API}/events/${w.eventId}/sub-events`, admin, { disciplineId: discipline.id, format: 'KNOCKOUT', rankingListId: list.id }).then((res) => res);
+          await waitUntilBlockedBy(kit.prisma, holderPid);
+          release();
+          const res = await create;
+          expect(res.status).not.toBe(201);
+          expect(res.body.error?.fields).toHaveProperty('rankingListId');
         },
       );
       expect(await kit.prisma.subEvent.count({ where: { disciplineId: discipline.id } })).toBe(0);

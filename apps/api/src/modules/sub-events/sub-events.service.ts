@@ -48,6 +48,7 @@ export class SubEventsService {
         // Discipline lock first, then re-check the team rules against the kind as committed.
         await lockDisciplinesKeyShare(tx, [item!.disciplineId]);
         await assertTeamRules(tx, [item!.disciplineId], body);
+        await assertRankingListFits(tx, body.rankingListId, [item!.disciplineId]);
         const order = body.order ?? (await nextOrder(tx, eventId));
         const row = await tx.subEvent.create({ data: singleCreateData(eventId, item!, format, body, order), include: SUB_EVENT_INCLUDE });
         await this.audit.record({ action: 'subEvent.create', entity: 'SubEvent', entityId: row.id, after: { eventId, code: row.code, format: row.format } }, tx);
@@ -77,6 +78,7 @@ export class SubEventsService {
         const disciplineIds = items.map((item) => item.disciplineId);
         await lockDisciplinesKeyShare(tx, disciplineIds);
         await assertTeamRules(tx, disciplineIds, body.defaults, 'defaults.');
+        await assertRankingListFits(tx, body.defaults.rankingListId, disciplineIds);
         const start = await nextOrder(tx, eventId);
         const { hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat } = body.defaults;
         const ids: string[] = [];

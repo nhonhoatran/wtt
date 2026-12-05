@@ -123,7 +123,9 @@ test('the captain row has "Bỏ đội trưởng": it sends {playerId:null} and 
     assert.deepEqual(state.writes.at(-1), { method: 'PUT', endpoint: '/admin/entries/e1/team-captain', body: { playerId: null } });
     await expect(dialog.getByText('Đội trưởng', { exact: true })).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: /^Bỏ đội trưởng/ })).toHaveCount(0);
-    await expect(dialog.getByRole('button', { name: 'Đặt làm đội trưởng: Nguyễn Văn An' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Đặt làm đội trưởng: Nguyễn Văn An' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Đặt làm đội trưởng: Nguyễn Văn An' }).click();
+    await expect(dialog.getByRole('button', { name: 'Bỏ đội trưởng: Nguyễn Văn An' })).toBeFocused();
   } finally { await page.close(); }
   const readOnly = await openRoster({ role: 'RESULTS_OPERATOR' });
   try {

@@ -36,7 +36,8 @@ export async function withHeldTransaction(
     },
     { timeout: 45_000, maxWait: 10_000 },
   );
-  holder.catch(() => undefined); // surfaced through `started` or the final await
+  // A transaction that fails to open (pool timeout, connection error) must fail the test now, not hang on `started`.
+  holder.catch(failed);
   let pid: number;
   try {
     pid = await started;
