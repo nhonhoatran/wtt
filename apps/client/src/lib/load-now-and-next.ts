@@ -1,7 +1,7 @@
 import type { PublicMatchCard } from '@kamito/shared';
 import { getMatches } from './public-data';
 
-const NO_MATCHES: PublicMatchCard[] = [];
+export const NO_MATCHES: PublicMatchCard[] = [];
 
 /**
  * Live matches first, then upcoming ones, cut to `limit`. Same query strings as the matches tab, so all

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { contentSettings, todayInTimezone, type PublicMatchCard } from '@kamito/shared';
+import { contentSettings, todayInTimezone } from '@kamito/shared';
 import { SectionHeading } from '../../../../components/common/section-heading';
 import { ArticleCard } from '../../../../components/content/article-card';
 import { StructuredData } from '../../../../components/content/structured-data';
@@ -20,15 +20,13 @@ import { loadEventPage } from '../../../../lib/event-page';
 import { eventPageMetadata } from '../../../../lib/page-metadata';
 import { sportsEventStructuredData } from '../../../../lib/json-ld';
 import { arePublicAccountsOpen } from '../../../../lib/public-accounts-open';
-import { loadNowAndNext } from '../../../../lib/load-now-and-next';
+import { loadNowAndNext, NO_MATCHES } from '../../../../lib/load-now-and-next';
 import { getEventContent, getHomeContent } from '../../../../lib/public-data';
 import { serverEnv } from '../../../../lib/server-env';
 
 interface OverviewProps {
   params: Promise<{ locale: string; slug: string }>;
 }
-
-const NO_MATCHES: PublicMatchCard[] = [];
 
 export async function generateMetadata({ params }: OverviewProps): Promise<Metadata> {
   const { locale, event } = await loadEventPage(params);

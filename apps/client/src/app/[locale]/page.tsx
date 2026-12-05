@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { contentSettings, type PublicMatchCard } from '@kamito/shared';
+import { contentSettings } from '@kamito/shared';
 import { EmptyState } from '../../components/common/empty-state';
 import { SectionHeading } from '../../components/common/section-heading';
 import { SponsorStrip } from '../../components/content/sponsor-strip';
@@ -16,7 +16,7 @@ import { getDictionary } from '../../i18n/get-dictionary';
 import { isLocale } from '../../i18n/locales';
 import { pickHomeRanking } from '../../lib/home-ranking-param';
 import { pageMetadata } from '../../lib/page-metadata';
-import { loadNowAndNext } from '../../lib/load-now-and-next';
+import { loadNowAndNext, NO_MATCHES } from '../../lib/load-now-and-next';
 import { getEvent, getHomeContent } from '../../lib/public-data';
 import { getSiteName } from '../../lib/site-name';
 
@@ -27,7 +27,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 const DEFAULT_SECTIONS = { hero: true, events: true, news: true, videos: true, rankings: true, sponsors: true };
-const NO_MATCHES: PublicMatchCard[] = [];
 
 interface HomePageProps {
   params: Promise<{ locale: string }>;

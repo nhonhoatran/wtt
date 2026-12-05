@@ -16,7 +16,12 @@ export const boundaryCopy = {
   },
 } as const satisfies Record<Locale, unknown>;
 
+/** The locale for a route param that may be missing or not a supported one. */
+export function boundaryLocale(locale: string | undefined): Locale {
+  return locale && isLocale(locale) ? locale : DEFAULT_LOCALE;
+}
+
 /** The copy for a route param that may be missing or not a supported locale. */
 export function boundaryCopyFor(locale: string | undefined) {
-  return boundaryCopy[locale && isLocale(locale) ? locale : DEFAULT_LOCALE];
+  return boundaryCopy[boundaryLocale(locale)];
 }

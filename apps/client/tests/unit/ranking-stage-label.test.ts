@@ -38,6 +38,8 @@ describe('published ranking stage labels', () => {
       ['W', 'Vô địch', 'Winner'],
       ['GROUP', 'Vòng bảng', 'Group stage'],
       ['GROUP-1', 'Hạng 1 vòng bảng', 'Group stage, place 1'],
+      ['3P', vi.bracket.rounds.THIRD, en.bracket.rounds.THIRD],
+      ['QF-1234567890', 'QF-1234567890', 'QF-1234567890'],
       ['QF-0', 'QF-0', 'QF-0'],
       ['QF-x', 'QF-x', 'QF-x'],
       ['CUSTOM-FINISH', 'CUSTOM-FINISH', 'CUSTOM-FINISH'],
