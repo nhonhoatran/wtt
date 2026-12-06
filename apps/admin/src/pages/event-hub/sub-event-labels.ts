@@ -19,6 +19,10 @@ export interface SubEventRecord {
   rankingListId: string | null;
   /** Tie preset of a TEAM sub-event; null for singles and doubles. */
   teamFormat?: TeamTieFormatCode | null;
+  /** TEAM only: the A-B-C side is drawn per tie; locked once the sub-event has a draw. */
+  teamSideByLot?: boolean;
+  /** TEAM only: roster maximum per team; null = the preset's maximum. */
+  teamRosterMax?: number | null;
   discipline: { id: string; code: string; name: string; competitorKind: CompetitorKind; genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN' };
   category: { id: string; code: string; name: string } | null;
   matchFormat: { id: string; name: string; bestOf: number; pointsPerGame: number; winBy: number };

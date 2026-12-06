@@ -1,7 +1,8 @@
-import { TEAM_TIE_FORMATS, type TeamMemberView, type TieView } from '@kamito/shared';
-import { Button, Flex, Select, Tag, Typography } from 'antd';
+import { sideSlots, TEAM_TIE_FORMATS, type TeamMemberView, type TieView } from '@kamito/shared';
+import { Alert, Button, Flex, Select, Tag, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { slotTitle } from './tie-rubber-labels';
+import { TieSideLotPicker } from './tie-side-lot-picker';
 
 type Side = 1 | 2;
 
@@ -13,6 +14,8 @@ interface TieLineupEditorProps {
   busy: boolean;
   onSave: (side: Side, slots: Record<string, string>) => void;
   onDirtyChange: (side: Side, dirty: boolean) => void;
+  /** Records which team drew A-B-C (sub-events with the lot switch); without it the lot is shown as text. */
+  onSetSides?: (abcSide: Side) => void;
 }
 
 const NO_PLAYER = '—';
@@ -22,19 +25,21 @@ const FREE_PAIR = ['D1', 'D2'];
 const rivalSlots = (slot: string, slots: readonly string[]) =>
   FREE_PAIR.includes(slot) ? FREE_PAIR.filter((other) => other !== slot) : slots.filter((other) => other !== slot && !FREE_PAIR.includes(other));
 /** Both teams' order of play, side by side like the versus panel: a letter tag and the player picked from that team's roster. */
-export function TieLineupEditor({ tie, names, editable, busy, onSave, onDirtyChange }: TieLineupEditorProps) {
+export function TieLineupEditor({ tie, names, editable, busy, onSave, onDirtyChange, onSetSides }: TieLineupEditorProps) {
   const preset = TEAM_TIE_FORMATS[tie.format];
   const sides = [
-    { side: 1 as const, slots: preset.side1Slots, saved: tie.lineup.side1, locked: tie.lockedSlots.side1, roster: tie.rosters.side1 },
-    { side: 2 as const, slots: preset.side2Slots, saved: tie.lineup.side2, locked: tie.lockedSlots.side2, roster: tie.rosters.side2 },
+    { side: 1 as const, slots: sideSlots(preset, 1, tie.abcSide), saved: tie.lineup.side1, locked: tie.lockedSlots.side1, roster: tie.rosters.side1 },
+    { side: 2 as const, slots: sideSlots(preset, 2, tie.abcSide), saved: tie.lineup.side2, locked: tie.lockedSlots.side2, roster: tie.rosters.side2 },
   ];
   return (
     <Flex vertical gap="small">
       <Typography.Text strong>Thứ tự thi đấu</Typography.Text>
+      {tie.sideByLot && <TieSideLotPicker tie={tie} names={names} editable={editable && onSetSides !== undefined} busy={busy} onSave={(abcSide) => onSetSides?.(abcSide)} />}
+      {tie.sidesPending && <Alert type="info" showIcon message="Nhập kết quả bốc thăm bên A-B-C trước." />}
       <Flex wrap gap="middle">
         {sides.map((item) => (
           // A server refresh updates a clean column but never remounts over an unsaved pick.
-          <LineupColumn key={item.side} {...item} team={names[item.side]} editable={editable} busy={busy} onSave={(slots) => onSave(item.side, slots)} onDirtyChange={(dirty) => onDirtyChange(item.side, dirty)} />
+          <LineupColumn key={item.side} {...item} team={names[item.side]} editable={editable && !tie.sidesPending} busy={busy} onSave={(slots) => onSave(item.side, slots)} onDirtyChange={(dirty) => onDirtyChange(item.side, dirty)} />
         ))}
       </Flex>
     </Flex>

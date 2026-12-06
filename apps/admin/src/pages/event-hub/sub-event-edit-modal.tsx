@@ -1,4 +1,4 @@
-import { ENTRY_FEE_MAX_VND } from '@kamito/shared';
+import { ENTRY_FEE_MAX_VND, TEAM_ROSTER_MAX_LIMIT, TEAM_TIE_FORMATS } from '@kamito/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { App, Form, Input, InputNumber, Modal, Switch } from 'antd';
 import { useEffect, useState } from 'react';
@@ -33,6 +33,8 @@ interface EditValues {
   entryFeeVnd?: number | null;
   rankingListId?: string | null;
   teamFormat?: SubEventRecord['teamFormat'];
+  teamSideByLot?: boolean;
+  teamRosterMax?: number | null;
 }
 
 export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onClose, onSaved }: SubEventEditModalProps) {
@@ -46,10 +48,12 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
   const queryClient = useQueryClient();
   const [form] = Form.useForm<EditValues>();
   const [saving, setSaving] = useState(false);
+  const watchedFormat = Form.useWatch('teamFormat', form);
+  const preset = TEAM_TIE_FORMATS[watchedFormat ?? subEvent?.teamFormat ?? 'FIVE_SINGLES'];
 
   // A draw can appear while the modal is open; drop edits to rule fields that are now frozen.
   useEffect(() => {
-    if (locked) form.resetFields(['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying', 'teamFormat']);
+    if (locked) form.resetFields(['format', 'matchFormatId', 'groupScoringRuleId', 'hasQualifying', 'teamFormat', 'teamSideByLot']);
   }, [form, locked]);
   useEffect(() => {
     if (mainDrawExists) form.resetFields(['hasThirdPlaceMatch']);
@@ -68,6 +72,7 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
           entryFeeVnd: values.entryFeeVnd ?? 0,
           rankingListId: values.rankingListId ?? null,
           groupScoringRuleId: values.format === 'GROUP_KNOCKOUT' ? values.groupScoringRuleId : null,
+          ...(team && { teamRosterMax: values.teamRosterMax ?? null }),
         },
       });
       await onSaved();
@@ -108,6 +113,21 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
             <Input maxLength={200} />
           </Form.Item>
           <SubEventFormatFields form={form} disabled={readOnly} team={team} />
+          {team && (
+            <>
+              <Form.Item
+                name="teamSideByLot"
+                label="Bốc thăm bên A-B-C / X-Y-Z từng trận"
+                valuePropName="checked"
+                extra={locked ? 'Đã khóa vì nội dung đã có bốc thăm.' : 'Tắt: đội bên trái luôn là A-B-C. Khóa khi nội dung đã có nhánh.'}
+              >
+                <Switch disabled={readOnly} />
+              </Form.Item>
+              <Form.Item name="teamRosterMax" label="Số VĐV tối đa mỗi đội" extra="Để trống thì theo thể thức đồng đội.">
+                <InputNumber min={preset.minPlayers} max={TEAM_ROSTER_MAX_LIMIT} precision={0} placeholder={`Theo thể thức (${preset.maxPlayers})`} style={{ width: '100%' }} />
+              </Form.Item>
+            </>
+          )}
           {!team && (
             <SubEventRankingField
               form={form}

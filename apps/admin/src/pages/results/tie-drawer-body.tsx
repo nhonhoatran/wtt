@@ -129,7 +129,7 @@ export function TieDrawerBody({ detail, tie, timeZone, onDirtyChange, onConfirme
       {reconfirm && <Alert type="info" showIcon message="Chốt lại một trận con để đóng trận đồng đội" />}
       {!official && hasDirtyLineup && tie.rubbers.some((rubber) => rubber.state === 'SCHEDULED') && <Alert type="info" showIcon message="Lưu thứ tự thi đấu trước khi nhập trận con mới" />}
       {detail.ready && (
-        <TieLineupEditor key={reloads} tie={tie} names={names} editable={canEnter} busy={actions.busy} onSave={(side, slots) => void actions.saveLineup({ side, slots, expectedVersion: base })} onDirtyChange={setLineupDirty} />
+        <TieLineupEditor key={reloads} tie={tie} names={names} editable={canEnter} busy={actions.busy} onSave={(side, slots) => void actions.saveLineup({ side, slots, expectedVersion: base })} onDirtyChange={setLineupDirty} onSetSides={(abcSide) => void actions.setSides({ abcSide, expectedVersion: base })} />
       )}
       <TieRubbersTable rubbers={tie.rubbers} names={names} canEnter={enterRubber} onOpen={openRubber} />
       {opened && (

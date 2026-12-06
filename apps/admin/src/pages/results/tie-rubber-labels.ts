@@ -1,4 +1,4 @@
-import { TEAM_TIE_FORMATS, type RubberView, type TieView } from '@kamito/shared';
+import { sideSlots, TEAM_TIE_FORMATS, type RubberView, type TieView } from '@kamito/shared';
 import { MATCH_STATUS_COLORS, MATCH_STATUS_LABELS, type MatchDetail } from './match-types.ts';
 
 type RubberState = RubberView['state'];
@@ -26,9 +26,10 @@ export const rubberPlayersText = (players: RubberView['side1Players']): string =
 const singlesSlots = (slots: readonly string[]) => slots.filter((slot) => !FREE_PAIR_SLOTS.has(slot));
 
 /** Both sides have a player in every singles slot of the preset; until then no rubber can be scored. */
-export function lineupsReady(tie: Pick<TieView, 'format' | 'lineup'>): boolean {
+export function lineupsReady(tie: Pick<TieView, 'format' | 'lineup'> & Partial<Pick<TieView, 'abcSide'>>): boolean {
   const preset = TEAM_TIE_FORMATS[tie.format];
-  return singlesSlots(preset.side1Slots).every((slot) => tie.lineup.side1[slot]) && singlesSlots(preset.side2Slots).every((slot) => tie.lineup.side2[slot]);
+  const abcSide = tie.abcSide ?? 1;
+  return singlesSlots(sideSlots(preset, 1, abcSide)).every((slot) => tie.lineup.side1[slot]) && singlesSlots(sideSlots(preset, 2, abcSide)).every((slot) => tie.lineup.side2[slot]);
 }
 
 /**
