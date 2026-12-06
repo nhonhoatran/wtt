@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
 import { PUBLIC_DRAW_KINDS, type PublicBracket, type PublicDrawKind } from '@kamito/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PUBLIC_PLAYER_NAME_SELECT } from '../public-scope/public-player-privacy.js';
 import { publicScope } from '../public-scope/public-scope.js';
 import { PUBLIC_FORMAT_SELECT, PUBLIC_TIE_RUBBERS_SELECT } from './public-live-games.js';
 import { toPublicBracket } from './public-bracket.serializer.js';
 
 export const PLAYER_SELECT = {
-  select: { id: true, fullName: true, fullNameEn: true, publicDisplayName: true, club: true, isPublicProfile: true, isActive: true, mergedIntoId: true },
+  select: PUBLIC_PLAYER_NAME_SELECT,
 } as const;
 
 export const PUBLIC_SIDE_SELECT = {

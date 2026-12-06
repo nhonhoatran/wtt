@@ -1,7 +1,8 @@
 import type { Prisma } from '@kamito/db';
-import { PUBLIC_DRAW_KINDS, publicPlayerSlug, THIRD_PLACE_ROUND_CODE } from '@kamito/shared';
+import { PUBLIC_DRAW_KINDS, THIRD_PLACE_ROUND_CODE } from '@kamito/shared';
 import type { PublicBracket, PublicBracketMatch, PublicBracketSection, PublicDrawKind, PublicPlayerName, PublicSide, PublicSideSource, PublicTable } from '@kamito/shared';
 import type { ScoreFormat } from '@kamito/competition-engine';
+import { publicProfileSlug } from '../public-scope/public-player-privacy.js';
 import { pickMatchFormat } from '../draws/round-format-view.js';
 import { publicMatchTotals } from './public-live-games.js';
 import type { PUBLIC_ROUND_INCLUDE, PUBLIC_SIDE_SELECT } from './public-bracket.query.js';
@@ -56,7 +57,7 @@ export function toPlayerName(p: PlayerRow): PublicPlayerName {
     name: p.publicDisplayName ?? p.fullName,
     nameEn: p.publicDisplayName ? null : p.fullNameEn,
     club: p.club,
-    slug: p.isPublicProfile && p.isActive && !p.mergedIntoId ? publicPlayerSlug(p.id) : null,
+    slug: publicProfileSlug(p),
   };
 }
 

@@ -30,3 +30,25 @@ export function publicPlayerOutcomeWhere(playerId: string, outcome: 'win' | 'los
     { OR: [{ winnerSide: own[0], side1Entry: entry }, { winnerSide: own[1], side2Entry: entry }] },
   ] };
 }
+
+/** The entry ids a player appears under: singles competitor, or either member of a pair (no status filter, like the side filters above). */
+export async function publicPlayerEntryIds(db: { entry: Pick<Prisma.TransactionClient['entry'], 'findMany'> }, playerId: string): Promise<string[]> {
+  const rows = await db.entry.findMany({ where: sideOf([playerId]), select: { id: true } });
+  return rows.map((row) => row.id);
+}
+
+const publicOfficialResults: Prisma.MatchWhereInput = { AND: [publicScope.matchIn({}), { status: 'OFFICIAL', isVoided: false }] };
+
+/** Same results as publicPlayerResultsWhere, resolved from entry ids on the indexed side1EntryId / side2EntryId columns. */
+export function publicPlayerResultsByEntriesWhere(entryIds: string[]): Prisma.MatchWhereInput {
+  return { AND: [publicOfficialResults, { OR: [{ side1EntryId: { in: entryIds } }, { side2EntryId: { in: entryIds } }] }] };
+}
+
+/** Wins and losses from the same entry ids; the player's own side decides, as in publicPlayerOutcomeWhere. */
+export function publicPlayerOutcomeByEntriesWhere(entryIds: string[], outcome: 'win' | 'loss'): Prisma.MatchWhereInput {
+  const own = outcome === 'win' ? [1, 2] : [2, 1];
+  return { AND: [
+    publicOfficialResults,
+    { OR: [{ winnerSide: own[0], side1EntryId: { in: entryIds } }, { winnerSide: own[1], side2EntryId: { in: entryIds } }] },
+  ] };
+}

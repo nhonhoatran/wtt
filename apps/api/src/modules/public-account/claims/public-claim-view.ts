@@ -1,5 +1,6 @@
 import type { Prisma } from '@kamito/db';
-import { publicPlayerSlug, type PublicClaimView } from '@kamito/shared';
+import type { PublicClaimView } from '@kamito/shared';
+import { publicProfileSlug } from '../../public-scope/public-player-privacy.js';
 import { CLAIM_PLAYER_SELECT, toPlayerBrief } from '../common/public-player-brief.js';
 
 export const PUBLIC_CLAIM_SELECT = {
@@ -26,7 +27,7 @@ export function toPublicClaimView(row: PublicClaimRow): PublicClaimView {
     kind: row.kind,
     status: row.status,
     player: row.player ? toPlayerBrief(row.player) : null,
-    profileSlug: row.status === 'APPROVED' && row.player?.isActive && row.player.isPublicProfile && !row.player.mergedIntoId ? publicPlayerSlug(row.player.id) : null,
+    profileSlug: row.status === 'APPROVED' && row.player ? publicProfileSlug(row.player) : null,
     proposed:
       row.kind === 'NEW_PROFILE' && row.proposedFullName
         ? {
