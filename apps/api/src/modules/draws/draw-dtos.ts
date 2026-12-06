@@ -13,6 +13,9 @@ const paramFields = {
   groupSize: z.number().int('Phải là số nguyên').min(MIN_GROUP_SIZE, `Tối thiểu ${MIN_GROUP_SIZE} VĐV`).max(MAX_GROUP_SIZE, `Tối đa ${MAX_GROUP_SIZE} VĐV mỗi bảng`).optional(),
   advancePerGroup: z.number().int('Phải là số nguyên').min(1, 'Tối thiểu 1 VĐV đi tiếp mỗi bảng').max(4, 'Tối đa 4 VĐV đi tiếp mỗi bảng').optional(),
   bestPlacedCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').max(63, 'Tối đa 63').optional(),
+  // GROUP only; omitted = POT_ORDER / false (the original draw).
+  groupSeedingMode: z.enum(['POT_ORDER', 'SNAKE'], { message: 'Chọn cách xếp hạt giống vào bảng' }).optional(),
+  separateByUnit: z.boolean({ message: 'Giá trị không hợp lệ' }).optional(),
 };
 
 export const previewDrawBody = z.object(paramFields);

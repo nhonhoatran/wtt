@@ -7,6 +7,8 @@ export const ENTRY_BRIEF_SELECT = {
   seed: true,
   status: true,
   stage: true,
+  // Unit registered for the sub-event (admin-only briefs).
+  unit: { select: { id: true, code: true, name: true } },
   competitor: {
     select: {
       id: true,
@@ -44,6 +46,7 @@ export function toEntryBrief(entry: EntryBriefRow | null) {
     displayName: competitor.displayName,
     players,
     team: team ? { id: team.id, slug: team.slug, name: team.name, club: team.club } : null,
+    unit: entry.unit ? { id: entry.unit.id, code: entry.unit.code, name: entry.unit.name } : null,
   };
 }
 

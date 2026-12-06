@@ -1,5 +1,7 @@
 import {
   allocateGroups,
+  countUnitCollisions,
+  unitCollisionFloor,
   createRng,
   generateKnockout,
   generateQualifying,
@@ -29,6 +31,10 @@ export interface PlannedStructure {
   groups: PlannedGroup[];
   /** Group-fed MAIN only: a group has two slots in one quarter (audited as separationRelaxed). */
   relaxed?: boolean;
+  /** GROUP: entries sharing a unit with another member of their group (0 when none registered or separation is off and lucky). */
+  unitCollisions?: number;
+  /** GROUP: the fewest collisions any draw could reach with these entries and groups. */
+  unitCollisionFloor?: number;
 }
 
 const EMPTY: PlannedStructure = { size: null, byeCount: 0, positions: [], rounds: [], matches: [], groups: [] };
@@ -60,7 +66,13 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
     return { ...EMPTY, byeCount, positions: draw.positions, rounds: draw.rounds, matches: draw.matches };
   }
 
-  const allocation = allocateGroups({ entries, groupCount: params.groupCount ?? 0, rng });
+  const allocation = allocateGroups({
+    entries,
+    groupCount: params.groupCount ?? 0,
+    rng,
+    mode: params.groupSeedingMode ?? undefined,
+    separateByUnit: params.separateByUnit,
+  });
   const plan: PlannedStructure = { ...EMPTY, rounds: [], matches: [], groups: [] };
   allocation.forEach((group, index) => {
     const members = [...group.members].sort((a, b) => a.slot - b.slot);
@@ -69,5 +81,8 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
     plan.rounds.push(...schedule.rounds);
     plan.matches.push(...schedule.matches);
   });
+  const unitOf = new Map(entries.map((e) => [e.id, e.unitId ?? null]));
+  plan.unitCollisions = countUnitCollisions(allocation, (id) => unitOf.get(id));
+  plan.unitCollisionFloor = unitCollisionFloor(entries.map((e) => e.unitId), allocation.length);
   return plan;
 }

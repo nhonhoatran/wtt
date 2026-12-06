@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { previewDraw, type DrawEntry, type DrawPreview } from '@kamito/competition-engine';
+import { previewDraw, type DrawEntry, type DrawPreview, type GroupSeedingMode } from '@kamito/competition-engine';
 import type { DrawKind, Prisma } from '@kamito/db';
 import { tournamentSettings } from '@kamito/shared';
 import { AppSettingsService } from '../settings/app-settings.service.js';
@@ -23,6 +23,10 @@ export interface EffectiveParams {
   bestPlacedCount: number | null;
   /** MAIN only: the sub-event switch, so the 3P match is appended. */
   thirdPlaceMatch: boolean;
+  /** GROUP only (null for other draws): how seeds are placed into groups. */
+  groupSeedingMode: GroupSeedingMode | null;
+  /** GROUP only: spread entries of one unit over different groups. */
+  separateByUnit: boolean;
   /** Group-fed MAIN only: group codes in table order, the knockout is built from their places. */
   groupCodes?: string[];
 }
@@ -77,7 +81,7 @@ export class DrawParamsService {
 
     const entries: DrawEntry[] = await db.entry.findMany({
       where: { subEventId, status: 'CONFIRMED', stage: kind === 'QUALIFYING' ? 'QUALIFYING' : 'MAIN' },
-      select: { id: true, seed: true, pointsAtEntry: true },
+      select: { id: true, seed: true, pointsAtEntry: true, unitId: true },
       orderBy: { id: 'asc' },
     });
     const effectiveGroupSize = body.groupSize ?? groupSize;
@@ -104,6 +108,7 @@ export class DrawParamsService {
         groupSize: effectiveGroupSize,
         advancePerGroup: effectiveAdvance,
         bestPlacedCount: effectiveBest,
+        ...(kind === 'GROUP' && { unitIds: entries.map((e) => e.unitId ?? null) }),
       }),
     );
     const thirdPlaceMatch = kind === 'MAIN' && subEvent.hasThirdPlaceMatch;
@@ -119,6 +124,8 @@ export class DrawParamsService {
       advancePerGroup: isGroup ? effectiveAdvance : null,
       bestPlacedCount: isGroup ? effectiveBest : null,
       thirdPlaceMatch,
+      groupSeedingMode: isGroup ? (body.groupSeedingMode ?? 'POT_ORDER') : null,
+      separateByUnit: isGroup ? (body.separateByUnit ?? false) : false,
     };
     return { subEvent, entries, preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version } };
   }

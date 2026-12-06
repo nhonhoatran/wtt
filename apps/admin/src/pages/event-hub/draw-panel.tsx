@@ -44,7 +44,7 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
 
   const draftData = kind === 'GROUP' && ref?.status === 'DRAFT' ? view.data : undefined;
   const initial = draftData?.advancePerGroup
-    ? { advancePerGroup: draftData.advancePerGroup, bestPlacedCount: draftData.bestPlacedCount ?? 0, ...(draftData.groupCount ? { groupCount: draftData.groupCount } : {}) }
+    ? { advancePerGroup: draftData.advancePerGroup, bestPlacedCount: draftData.bestPlacedCount ?? 0, ...(draftData.groupCount ? { groupCount: draftData.groupCount } : {}), groupSeedingMode: draftData.groupSeedingMode, separateByUnit: draftData.separateByUnit }
     : undefined;
   const wizard = <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open={wizardOpen} onClose={() => setWizardOpen(false)} onDrawn={refresh} />;
   const heading = (extra?: string, tags?: ReactNode) => (
