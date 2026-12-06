@@ -14,6 +14,8 @@ const row = (over: Partial<PaymentRow> = {}): PaymentRow => ({
   receiptUploadedAt: null,
   ...over,
 });
+// A fixed clock before the fixture's due time; the default `now` is the real clock, which has passed it.
+const BEFORE_DUE = new Date('2026-12-04T10:00:00Z');
 
 describe('buildPaymentView', () => {
   it('is null for a free registration', () => {
@@ -21,7 +23,7 @@ describe('buildPaymentView', () => {
   });
 
   it('shows the transfer block and the QR payload while AWAITING', () => {
-    const view = buildPaymentView(row(), ctx(), true)!;
+    const view = buildPaymentView(row(), ctx(), true, BEFORE_DUE)!;
     expect(view.state).toBe('AWAITING');
     expect(view.code).toBe('KMT7F3K9Q');
     expect(view.dueAt).toBe('2026-12-05T10:00:00.000Z');
@@ -45,16 +47,16 @@ describe('buildPaymentView', () => {
   });
 
   it('has no transfer block without a configured bank account', () => {
-    expect(buildPaymentView(row(), ctx({ bank: null }), true)!.transfer).toBeNull();
+    expect(buildPaymentView(row(), ctx({ bank: null }), true, BEFORE_DUE)!.transfer).toBeNull();
   });
 
   it('refuses uploads for a stranger or without private storage', () => {
-    expect(buildPaymentView(row(), ctx(), false)!.canUploadReceipt).toBe(false);
-    expect(buildPaymentView(row(), ctx({ receiptsEnabled: false }), true)!.canUploadReceipt).toBe(false);
+    expect(buildPaymentView(row(), ctx(), false, BEFORE_DUE)!.canUploadReceipt).toBe(false);
+    expect(buildPaymentView(row(), ctx({ receiptsEnabled: false }), true, BEFORE_DUE)!.canUploadReceipt).toBe(false);
   });
 
   it('hides the account from a caller who may not act on the row', () => {
-    expect(buildPaymentView(row(), ctx(), false)!.transfer).toBeNull();
+    expect(buildPaymentView(row(), ctx(), false, BEFORE_DUE)!.transfer).toBeNull();
   });
 
   it('stops offering uploads and the account once the due time passes, while the state stays AWAITING', () => {
