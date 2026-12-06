@@ -9,7 +9,7 @@ import { alreadyPublished, engineToHttp, structureLocked, versionConflict } from
 import { DrawParamsService } from './draw-params.service.js';
 import { DrawPersistenceService } from './draw-persistence.service.js';
 import { planDraw } from './draw-planner.js';
-import { buildUnitOutlook } from './draw-unit-outlook.js';
+import { buildUnitOutlook, unitWarnings } from './draw-unit-outlook.js';
 import { drawAuditFields, toDrawSummary } from './draw-view.js';
 
 @Injectable()
@@ -75,11 +75,11 @@ export class DrawGenerationService {
             action: 'draw.generate',
             entity: 'Draw',
             entityId: draw.id,
-            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous), ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }), ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions }) },
+            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous), ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }), ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions, unitCollisionFloor: plan.unitCollisionFloor }) },
           },
           tx,
         );
-        const relaxed = params.separateByUnit && (plan.unitCollisions ?? 0) > 0;
+        const warnings = unitWarnings(params.separateByUnit, plan.unitCollisions, plan.unitCollisionFloor);
         return {
           data: {
             ...toDrawSummary(draw, false),
@@ -87,9 +87,9 @@ export class DrawGenerationService {
             matchCount,
             params,
             sectionSizes: preview.sectionSizes,
-            ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions }),
+            ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions, unitCollisionFloor: plan.unitCollisionFloor }),
           },
-          ...(relaxed && { warnings: ['UNIT_SEPARATION_RELAXED'] }),
+          ...(warnings.length > 0 && { warnings }),
         };
       },
       { timeout: 30_000 },

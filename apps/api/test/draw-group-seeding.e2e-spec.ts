@@ -26,10 +26,10 @@ describe('group draw seeding mode and unit separation (real Postgres)', () => {
   beforeAll(async () => {
     kit = await AuthTestKit.start();
     adminCookie = await kit.signIn(await kit.createUser({ role: 'ADMIN' }));
-    fx = await createEventFixtures(kit, adminCookie, ['MS', 'WS', 'MD']);
+    fx = await createEventFixtures(kit, adminCookie, ['MS', 'WS', 'MD', 'WD']);
     players = new DrawFixtureKit(kit, adminCookie, fx);
     ruleId = (await createScoringRule(kit, fx.tag, null)).id;
-    await kit.prisma.subEvent.updateMany({ where: { id: { in: [sub('MS'), sub('WS')] } }, data: { format: 'GROUP_KNOCKOUT', groupScoringRuleId: ruleId } });
+    await kit.prisma.subEvent.updateMany({ where: { id: { in: [sub('MS'), sub('WS'), sub('WD')] } }, data: { format: 'GROUP_KNOCKOUT', groupScoringRuleId: ruleId } });
     await kit.prisma.subEvent.update({ where: { id: sub('MD') }, data: { hasQualifying: true } });
     for (const label of ['A', 'B', 'C', 'D']) units.push(await createUnit(kit, adminCookie, world, label));
     const ms = await players.addEntries(sub('MS'), 0, 12, { seeds: 3 });
@@ -37,6 +37,8 @@ describe('group draw seeding mode and unit separation (real Postgres)', () => {
     const ws = await players.addEntries(sub('WS'), 12, 12);
     await setUnits(ws, (i) => (i < 5 ? units[0]!.id : null)); // 5 of one unit, 4 groups
     await players.addEntries(sub('MD'), 24, 8);
+    const wd = await players.addEntries(sub('WD'), 32, 12, { seeds: 3 });
+    await setUnits(wd, (i) => units[i % 4]!.id);
   }, 240_000);
 
   afterAll(async () => {
@@ -103,9 +105,19 @@ describe('group draw seeding mode and unit separation (real Postgres)', () => {
   it('5 entries of one unit in 4 groups -> UNIT_SEPARATION_RELAXED warning and audit unitCollisions 1', async () => {
     const res = await generate('WS', { kind: 'GROUP', groupCount: 4, advancePerGroup: 1, groupSeedingMode: 'SNAKE', separateByUnit: true }).expect(201);
     expect(res.body.warnings).toEqual(['UNIT_SEPARATION_RELAXED']);
-    expect(res.body.data.unitCollisions).toBe(1);
+    expect(res.body.data).toMatchObject({ unitCollisions: 1, unitCollisionFloor: 1 });
     const audit = await kit.prisma.auditLog.findFirstOrThrow({ where: { entityId: res.body.data.id, action: 'draw.generate' } });
     expect((audit.after as { unitCollisions: number }).unitCollisions).toBe(1);
+  });
+
+  it('POT_ORDER + separate (no mode) reaches 0 collisions on 4 units x 3 entries in 3 groups, every redraw', async () => {
+    let version: number | undefined;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const res = await generate('WD', { kind: 'GROUP', groupCount: 3, advancePerGroup: 2, separateByUnit: true, ...(version !== undefined && { expectedVersion: version }) }).expect(201);
+      expect(res.body.warnings).toBeUndefined();
+      expect(res.body.data).toMatchObject({ groupSeedingMode: 'POT_ORDER', separateByUnit: true, unitCollisions: 0, unitCollisionFloor: 0 });
+      version = res.body.data.version as number;
+    }
   });
 
   it('omitted flags keep the original draw: POT_ORDER, no separation, no warning', async () => {

@@ -1,6 +1,7 @@
 import {
   allocateGroups,
   countUnitCollisions,
+  unitCollisionFloor,
   createRng,
   generateKnockout,
   generateQualifying,
@@ -32,6 +33,8 @@ export interface PlannedStructure {
   relaxed?: boolean;
   /** GROUP: entries sharing a unit with another member of their group (0 when none registered or separation is off and lucky). */
   unitCollisions?: number;
+  /** GROUP: the fewest collisions any draw could reach with these entries and groups. */
+  unitCollisionFloor?: number;
 }
 
 const EMPTY: PlannedStructure = { size: null, byeCount: 0, positions: [], rounds: [], matches: [], groups: [] };
@@ -80,5 +83,6 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
   });
   const unitOf = new Map(entries.map((e) => [e.id, e.unitId ?? null]));
   plan.unitCollisions = countUnitCollisions(allocation, (id) => unitOf.get(id));
+  plan.unitCollisionFloor = unitCollisionFloor(entries.map((e) => e.unitId), allocation.length);
   return plan;
 }

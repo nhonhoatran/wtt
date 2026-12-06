@@ -36,3 +36,12 @@ export async function buildUnitOutlook(
     crowded,
   };
 }
+
+/**
+ * Warnings for a draw with unit separation on. RELAXED: the collisions are the unavoidable ones (a unit has more
+ * entries than groups). INCOMPLETE: units could have been kept apart further, but seeds or earlier places fixed them.
+ */
+export function unitWarnings(separateByUnit: boolean, collisions: number | undefined, floor: number | undefined): string[] {
+  if (!separateByUnit || !collisions) return [];
+  return [collisions > (floor ?? 0) ? 'UNIT_SEPARATION_INCOMPLETE' : 'UNIT_SEPARATION_RELAXED'];
+}
