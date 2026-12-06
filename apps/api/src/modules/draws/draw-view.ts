@@ -17,13 +17,17 @@ export function toDrawSummary(draw: Draw, locked: boolean, includeSeed = true) {
     bestPlacedCount: draw.bestPlacedCount,
     groupSeedingMode: draw.groupSeedingMode,
     separateByUnit: draw.separateByUnit,
+    pins: draw.pins,
+    balanceByesByHalf: draw.balanceByesByHalf,
     ...(includeSeed && { randomSeed: draw.randomSeed }),
     publishedAt: draw.publishedAt,
   };
 }
 
-/** What an audit row keeps about a draw so a dispute can replay it: seed plus the parameters. */
-export function drawAuditFields(draw: Pick<Draw, 'kind' | 'randomSeed' | 'size' | 'seedCount' | 'qualifierCount' | 'groupCount' | 'advancePerGroup' | 'bestPlacedCount' | 'groupSeedingMode' | 'separateByUnit' | 'version'>) {
+/** What an audit row keeps about a draw so a dispute can replay it: seed plus the parameters (pins included). */
+export function drawAuditFields(
+  draw: Pick<Draw, 'kind' | 'randomSeed' | 'size' | 'seedCount' | 'qualifierCount' | 'groupCount' | 'advancePerGroup' | 'bestPlacedCount' | 'groupSeedingMode' | 'separateByUnit' | 'pins' | 'balanceByesByHalf' | 'version'>,
+) {
   return {
     kind: draw.kind,
     randomSeed: draw.randomSeed,
@@ -37,6 +41,8 @@ export function drawAuditFields(draw: Pick<Draw, 'kind' | 'randomSeed' | 'size' 
       bestPlacedCount: draw.bestPlacedCount,
       groupSeedingMode: draw.groupSeedingMode,
       separateByUnit: draw.separateByUnit,
+      pins: draw.pins,
+      balanceByesByHalf: draw.balanceByesByHalf,
     },
   };
 }

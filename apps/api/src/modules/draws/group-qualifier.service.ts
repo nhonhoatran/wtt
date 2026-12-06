@@ -15,6 +15,7 @@ import { conflict, invalid, runEngine, structureLocked } from './draw-errors.js'
 import { bumpVersion, loadDrawLocked } from './draw-lock.js';
 import { toPositionData, writePositions } from './draw-position-io.js';
 import { loadPlacementTagContext } from './draw-tag-context.js';
+import { exchangeGroupPlacesByUnit } from './group-place-units.js';
 import { toDrawSummary } from './draw-view.js';
 import { settlePendingWalkovers } from './knockout-walkover.js';
 
@@ -98,7 +99,9 @@ export class GroupQualifierService {
         const fill: BestPlacedFill | null = best
           ? runEngine(() => fillBestPlaced({ positions: rows.map(toPositionData), table: best, groupCodes: groups.map((g) => g.code), placementSeed }))
           : null;
-        const filled = runEngine(() => fillGroupPlaces(fill?.positions ?? rows.map(toPositionData), entryByPlace));
+        const seated = fill?.positions ?? rows.map(toPositionData);
+        const units = draw.separateByUnit ? await exchangeGroupPlacesByUnit(tx, { positions: seated, groupCodes: groups.map((g) => g.code), entryByPlace, fill }) : null;
+        const filled = runEngine(() => fillGroupPlaces(units?.positions ?? seated, entryByPlace));
         const derived = runEngine(() => deriveMatches({ positions: filled, size: rows.length, scopeKey: 'S1', section: 1 }));
         // Spare reserved slots became BYE: the bracket is rebuilt (valid because no MAIN match can have started).
         const rebuild = (fill?.spareSlots ?? 0) > 0;
@@ -119,6 +122,7 @@ export class GroupQualifierService {
               version: updated.version,
               groupDrawId: groupDraw.id,
               places: Object.fromEntries(entryByPlace),
+              ...(units && { unitExchanges: units.exchanges }),
               ...(fill && {
                 bestPlaced: fill.bestPlaced,
                 exchanges: fill.exchanges,

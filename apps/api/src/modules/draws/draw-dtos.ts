@@ -4,6 +4,14 @@ import { DRAW_REASON_MAX_LENGTH, DRAW_REASON_MIN_LENGTH } from '@kamito/shared';
 
 const kind = z.enum(['MAIN', 'QUALIFYING', 'GROUP'], { message: 'Chọn loại nhánh' });
 const expectedVersion = z.number({ message: 'Thiếu phiên bản nhánh' }).int().min(0);
+const pinEntry = z.string().uuid('VĐV không hợp lệ');
+const seedPin = z.union(
+  [
+    z.object({ entryId: pinEntry, position: z.number().int('Phải là số nguyên').min(1, 'Vị trí tối thiểu là 1') }).strict(),
+    z.object({ entryId: pinEntry, group: z.string().regex(/^[A-Z]$/, 'Mã bảng không hợp lệ') }).strict(),
+  ],
+  { message: 'Ghim không hợp lệ' },
+);
 
 const paramFields = {
   kind,
@@ -15,7 +23,12 @@ const paramFields = {
   bestPlacedCount: z.number().int('Phải là số nguyên').min(0, 'Không được âm').max(63, 'Tối đa 63').optional(),
   // GROUP only; omitted = POT_ORDER / false (the original draw).
   groupSeedingMode: z.enum(['POT_ORDER', 'SNAKE'], { message: 'Chọn cách xếp hạt giống vào bảng' }).optional(),
+  // GROUP and MAIN (group-fed MAIN: applied when the group places are filled).
   separateByUnit: z.boolean({ message: 'Giá trị không hợp lệ' }).optional(),
+  // Seeds placed before the draw: a bracket position (MAIN) or a group (GROUP + SNAKE); omitted/empty = none.
+  pins: z.array(seedPin).max(64, 'Tối đa 64 hạt giống được ghim').optional(),
+  // MAIN (not group-fed) only; omitted = false (BYEs follow the seed order).
+  balanceByesByHalf: z.boolean({ message: 'Giá trị không hợp lệ' }).optional(),
 };
 
 export const previewDrawBody = z.object(paramFields);

@@ -3,6 +3,7 @@ import type { DrawKind } from '@kamito/db';
 import type { DrawParamsBody } from './draw-dtos.js';
 import { conflict, runEngine } from './draw-errors.js';
 import { assertThirdPlaceFits } from './draw-format-rules.js';
+import { resolvePins } from './draw-pins.js';
 import type { EffectiveParams, ResolvedDraw } from './draw-params.service.js';
 
 /**
@@ -16,7 +17,10 @@ export function resolveMainFromGroups(
   bestPlacedCount: number,
   defaults: ResolvedDraw['defaults'],
   own: { id: string; status: string; version: number } | null,
+  body: Pick<DrawParamsBody, 'pins' | 'separateByUnit'> = {},
 ): ResolvedDraw {
+  // Seeds are the group winners: nothing to pin. BYEs keep the placement's own half caps.
+  resolvePins(body.pins, { kind: 'MAIN', groupFed: true, entries: [], seedCount: 0, size: null, groupCount: null, groupSeedingMode: null });
   const entryCount = groupCodes.length * advance + bestPlacedCount;
   const preview = runEngine(() => previewDraw({ kind: 'MAIN', entryCount, seedCount: groupCodes.length, qualifierCount: 0 }));
   if (subEvent.hasThirdPlaceMatch) assertThirdPlaceFits(preview.size, preview.byeCount);
@@ -31,10 +35,13 @@ export function resolveMainFromGroups(
     bestPlacedCount,
     thirdPlaceMatch: subEvent.hasThirdPlaceMatch,
     groupSeedingMode: null,
-    separateByUnit: false,
+    // Applied when the group places are filled (same-place exchanges), not at generation.
+    separateByUnit: body.separateByUnit ?? false,
+    pins: null,
+    balanceByesByHalf: false,
     groupCodes,
   };
-  return { subEvent, entries: [], preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version } };
+  return { subEvent, entries: [], preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version }, warnings: [] };
 }
 
 /** MAIN and QUALIFYING must agree on k: whichever draw exists first fixes it. */
