@@ -117,6 +117,16 @@ describe('allocateGroups SNAKE with group pins', () => {
     expect(groupPinWarnings({ entries, groupCount: 4, pins: [{ entryId: 'e3', group: 'A' }] })).toEqual(['PIN_OUTSIDE_TIER']);
   });
 
+  it('two pins of one tier into one group of that tier are honoured and warn PIN_OUTSIDE_TIER', () => {
+    const entries = seeded(16, [1, 2, 3, 4]);
+    const pins = [{ entryId: 'e3', group: 'C' }, { entryId: 'e4', group: 'C' }];
+    const groups = pinned(entries, 4, pins, 'twice');
+    expect([groupOf(groups, 'e3'), groupOf(groups, 'e4')]).toEqual(['C', 'C']);
+    expect(groups.map((g) => g.members.length)).toEqual(groupSizes(16, 4));
+    expect(groupPinWarnings({ entries, groupCount: 4, pins })).toEqual(['PIN_OUTSIDE_TIER']);
+    expect(groupPinWarnings({ entries, groupCount: 4, pins: [pins[0]!] })).toEqual([]);
+  });
+
   it('refuses a group that would hold more seeds than places with INVALID_PIN and the pinned entry', () => {
     const entries = seeded(12, Array.from({ length: 12 }, (_, i) => i + 1));
     const pins = [{ entryId: 'e3', group: 'A' }];

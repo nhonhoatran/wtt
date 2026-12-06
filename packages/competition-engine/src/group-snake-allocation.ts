@@ -95,8 +95,10 @@ function planSnake(entries: readonly DrawEntry[], sizes: readonly number[], code
       }
       plan.pinned.push([entry, group]);
       used[group] = (used[group] as number) + 1;
-      if (!own.includes(group)) warnings.add('PIN_OUTSIDE_TIER');
-      const at = [targets.indexOf(group), targets.indexOf(own[i] as number)].find((index) => index >= 0) ?? targets.length - 1;
+      // Outside the tier, or a group of the tier another pin of this tier already took: the row is no longer one seed per group.
+      const hit = targets.indexOf(group);
+      if (hit < 0) warnings.add('PIN_OUTSIDE_TIER');
+      const at = [hit, targets.indexOf(own[i] as number)].find((index) => index >= 0) ?? targets.length - 1;
       targets.splice(at, 1);
     });
     for (const group of targets) used[group] = (used[group] as number) + 1;
