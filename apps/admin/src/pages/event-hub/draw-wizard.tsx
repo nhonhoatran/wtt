@@ -10,7 +10,8 @@ import { DRAW_KIND_LABELS, mainEntryCount, MAX_GROUP_SIZE, THIRD_PLACE_MIN_ENTRI
 import type { DrawKind, DrawParams } from './draw-types';
 import type { EntrySubEvent } from './entry-labels';
 import { useDrawPreview, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
-import { drawErrorText } from './use-draw-pins';
+import { drawErrorText, type PinEntry } from './draw-pin-rules';
+import { usePinEntries } from './use-draw-pins';
 import { useDrawWizardBody } from './use-draw-wizard-body';
 
 type StepKey = 'params' | 'seeds' | 'draw';
@@ -24,9 +25,11 @@ interface DrawWizardProps {
   onDrawn: () => Promise<unknown>;
   /** Redrawing a group draft: its advance, best-placed seats and group count are the starting point. */
   initial?: DrawPreviewInitial;
+  /** Redrawing a draft with pins: seed and name of the pinned entries. */
+  pinEntries?: PinEntry[];
 }
 
-export function DrawWizard({ subEvent, kind, initial, open, onClose, onDrawn }: DrawWizardProps) {
+export function DrawWizard({ subEvent, kind, initial, pinEntries, open, onClose, onDrawn }: DrawWizardProps) {
   const [saving, setSaving] = useState(false);
   return (
     <Modal
@@ -40,7 +43,7 @@ export function DrawWizard({ subEvent, kind, initial, open, onClose, onDrawn }: 
       width={640}
       destroyOnHidden
     >
-      <WizardBody subEvent={subEvent} kind={kind} initial={initial} onClose={onClose} onDrawn={onDrawn} saving={saving} setSaving={setSaving} />
+      <WizardBody subEvent={subEvent} kind={kind} initial={initial} pinEntries={pinEntries} onClose={onClose} onDrawn={onDrawn} saving={saving} setSaving={setSaving} />
     </Modal>
   );
 }
@@ -63,16 +66,17 @@ const formValuesOf = (params: DrawParams): DrawParamValues => ({
 });
 
 /** Mounted only while the modal is open, so closing it resets every step. */
-function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSaving }: WizardBodyProps) {
+function WizardBody({ subEvent, kind, initial, pinEntries: draftPinEntries, onClose, onDrawn, saving, setSaving }: WizardBodyProps) {
   const { token } = theme.useToken();
   const { message } = App.useApp();
   const confirm = useConfirmAction();
   const [form] = Form.useForm<DrawParamValues>();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial);
+  const pinEntries = usePinEntries(draftPinEntries);
+  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, pinsDropped, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial, pinEntries.entryOf);
   const groupFed = kind === 'MAIN' && paramFieldsFor(kind, subEvent).length === 0;
-  const { groupField, onParamsChange, pinColumn } = useDrawWizardBody({ kind, groupFed, initial, body, preview, schedule });
+  const { groupField, onParamsChange, pinColumn } = useDrawWizardBody({ kind, groupFed, initial, body, preview, schedule, pinEntries, pinsDropped });
 
   const steps: StepKey[] = paramFieldsFor(kind, subEvent).length === 0 ? ['params', 'draw'] : ['params', 'seeds', 'draw'];
   const current = steps[step]!;
@@ -99,7 +103,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
         void refetch();
         setError('Nhánh nháp vừa được cập nhật ở nơi khác. Đã tải lại, hãy bấm Bốc thăm lần nữa.');
       } else {
-        setError(drawErrorText(failure, 'Không bốc thăm được, thử lại'));
+        setError(drawErrorText(failure, 'Không bốc thăm được, thử lại', body.pins ?? undefined, pinEntries.entryOf));
       }
     } finally {
       setSaving(false);
@@ -144,6 +148,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
             unitOutlook={previewError ? undefined : preview?.unitOutlook}
             onChange={onParamsChange}
           />
+          {pinsDropped && <Alert type="warning" showIcon message="Đã bỏ các ghim của lần bốc trước vì không còn hợp lệ" />}
           {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}
           {thirdPlaceHint && <Alert type="warning" showIcon message={thirdPlaceHint} />}
         </>

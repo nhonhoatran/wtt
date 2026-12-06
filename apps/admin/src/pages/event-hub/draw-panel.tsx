@@ -6,6 +6,7 @@ import { AdminBracketView, type CellActionTarget } from './admin-bracket-view';
 import { DrawActionBar } from './draw-action-bar';
 import { DrawEntryActionModal, type DrawActionTarget } from './draw-entry-action-modal';
 import { DRAW_LOCKED_LABEL, DRAW_STATUS_COLORS, DRAW_STATUS_LABELS, drawSectionTitle, drawViewKey } from './draw-labels';
+import { draftPinEntries } from './draw-pin-rules';
 import { DrawProcessSteps } from './draw-process-steps';
 import { DrawStickyActions } from './draw-sticky-actions';
 import { drawViewSummaryText } from './draw-summary-text';
@@ -57,7 +58,8 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
     ? { advancePerGroup: draftData.advancePerGroup, bestPlacedCount: draftData.bestPlacedCount ?? 0, ...(draftData.groupCount ? { groupCount: draftData.groupCount } : {}), groupSeedingMode: draftData.groupSeedingMode, separateByUnit: draftData.separateByUnit, ...draftPins(draftData) }
     : undefined;
   const initial = groupInitial ?? (kind === 'MAIN' && ref?.status === 'DRAFT' && view.data ? mainDraftInitial(view.data) : undefined);
-  const wizard = <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open={wizardOpen} onClose={() => setWizardOpen(false)} onDrawn={refresh} />;
+  const pinEntries = initial && 'pins' in initial && view.data ? draftPinEntries(view.data) : undefined;
+  const wizard = <DrawWizard subEvent={subEvent} kind={kind} initial={initial} pinEntries={pinEntries} open={wizardOpen} onClose={() => setWizardOpen(false)} onDrawn={refresh} />;
   const heading = (extra?: string, tags?: ReactNode) => (
     <Flex gap="small" align="center" wrap>
       <Typography.Title level={4} style={{ margin: 0 }}>

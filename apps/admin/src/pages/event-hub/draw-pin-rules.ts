@@ -1,0 +1,55 @@
+import type { ApiError } from '../../api/http-client';
+import type { BracketData, GroupsData, SeedPin } from './draw-types';
+
+/** What the wizard knows of a pinned entry: from the draft being redrawn, or from the rows of the seeds step. */
+export interface PinEntry {
+  id: string;
+  seed: number | null;
+  name: string;
+}
+
+/** The numbers a pin has to fit: MAIN seeds 1..seedCount; GROUP the first groupCount groups (A, B, …). Null = not known yet. */
+export interface PinLimits {
+  seedCount?: number | null;
+  groupCount?: number | null;
+}
+
+/**
+ * Pins that still fit after the params changed, so the preview is never sent a pin the step cannot clear.
+ * A position pin whose entry is not known yet is kept: the API still checks it.
+ */
+export function keepFittingPins(pins: SeedPin[], limits: PinLimits, entryOf: (id: string) => PinEntry | undefined): SeedPin[] {
+  return pins.filter((pin) => {
+    if ('group' in pin) return limits.groupCount == null || pin.group.charCodeAt(0) - 'A'.charCodeAt(0) < limits.groupCount;
+    const entry = entryOf(pin.entryId);
+    if (limits.seedCount == null || !entry) return true;
+    return entry.seed != null && entry.seed <= limits.seedCount;
+  });
+}
+
+/** The pinned entries of a draft, read from its bracket or group members. */
+export function draftPinEntries(draft: Partial<BracketData & GroupsData>): PinEntry[] {
+  const pinned = new Set((draft.pins ?? []).map((pin) => pin.entryId));
+  const briefs = [...(draft.positions ?? []).map((position) => position.entry), ...(draft.groups ?? []).flatMap((group) => group.members.map((member) => member.entry))];
+  return briefs.flatMap((brief) => (brief && pinned.has(brief.id) ? [{ id: brief.id, seed: brief.seed, name: brief.displayName }] : []));
+}
+
+// Structural check (not instanceof): extensionless imports of the transport do not load under plain Node unit tests.
+const isApiError = (error: unknown): error is ApiError => error instanceof Error && 'statusCode' in error && 'code' in error;
+
+/**
+ * A refused pin list names each bad pin ("pins.<i>" of the pins sent); the text names the player of that pin,
+ * e.g. "Có hạt giống được ghim không hợp lệ. Ghim của An: Vị trí ngoài nhánh (1–8)."
+ */
+export function drawErrorText(failure: unknown, fallback: string, pins?: readonly SeedPin[], entryOf?: (id: string) => PinEntry | undefined): string {
+  if (!isApiError(failure)) return fallback;
+  const pinFields = Object.entries(failure.errors ?? {}).filter(([key]) => key.startsWith('pins.'));
+  if (pinFields.length === 0) return failure.message;
+  const lines = pinFields.map(([key, text]) => {
+    const index = Number(key.slice('pins.'.length));
+    const pin = pins?.[index];
+    const name = pin && entryOf?.(pin.entryId)?.name;
+    return `${name ? `Ghim của ${name}` : `Ghim thứ ${index + 1}`}: ${text}.`;
+  });
+  return [failure.message, ...lines].join(' ');
+}

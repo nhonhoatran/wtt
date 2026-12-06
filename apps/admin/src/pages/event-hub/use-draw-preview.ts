@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
-import { isDraftSizingFallback, seedWithoutOversizedGroupCount } from './draw-preview-fallback';
-import { drawErrorText } from './use-draw-pins';
+import { draftSeedFallback, isDraftSizingFallback } from './draw-preview-fallback';
+import { drawErrorText, type PinEntry } from './draw-pin-rules';
 import type { DrawKind, DrawPreview, DrawPreviewBody, GroupSeedingMode } from './draw-types';
 
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
@@ -49,12 +49,13 @@ export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupFiel
  * First call sends only `kind` (or the draft's numbers on a redraw) and the API answers with the defaults (from AppSetting draw.*);
  * later calls follow the form after a debounce. `body` is what a commit should send.
  */
-export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: DrawPreviewInitial) {
+export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: DrawPreviewInitial, entryOf?: (id: string) => PinEntry | undefined) {
   // A redraw starts from the draft's own numbers, so an untouched commit reproduces it.
   const [seed, setSeed] = useState<DrawPreviewBody>(() => ({ kind, ...initial }));
   const [body, setBody] = useState<DrawPreviewBody | null>(null);
   const [debouncing, setDebouncing] = useState(false);
   const [resetFromDraft, setResetFromDraft] = useState(false);
+  const [pinsDropped, setPinsDropped] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const defaults = useQuery({
@@ -73,13 +74,14 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   });
 
   useEffect(() => () => clearTimeout(timer.current), []);
-  // The draft's group count no longer fits (group above the cap): reopen with default sizing so the form stays editable.
+  // The draft's group count no longer fits (group above the cap), or its pins / seed count were refused:
+  // reopen without them (once: the retried seed no longer carries them) so the form stays editable.
   useEffect(() => {
-    const fallback = seedWithoutOversizedGroupCount(seed, defaults.error);
-    if (fallback) {
-      setSeed(fallback);
-      setResetFromDraft(true);
-    }
+    const fallback = draftSeedFallback(seed, defaults.error);
+    if (!fallback) return;
+    setSeed(fallback);
+    if (seed.groupCount !== fallback.groupCount) setResetFromDraft(true);
+    if (seed.pins?.length && !fallback.pins) setPinsDropped(true);
   }, [seed, defaults.error]);
 
   const schedule = (next: DrawPreviewBody) => {
@@ -95,12 +97,14 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   return {
     defaults: defaults.data,
     preview: live.data ?? defaults.data,
-    loading: defaults.isLoading || seedWithoutOversizedGroupCount(seed, defaults.error) !== null,
+    loading: defaults.isLoading || draftSeedFallback(seed, defaults.error) !== null,
     calculating: debouncing || live.isFetching,
-    error: failure && !isDraftSizingFallback(body, seed, failure) ? drawErrorText(failure, 'Không tính được xem trước') : null,
+    error: failure && !isDraftSizingFallback(body, seed, failure) ? drawErrorText(failure, 'Không tính được xem trước', (body ?? seed).pins ?? undefined, entryOf) : null,
     body: body ?? seed,
     /** The draft's group count no longer fit, so the form restarted from the default sizing. */
     resetFromDraft,
+    /** The draft's pins were refused, so the wizard restarted without them (and without their seed count). */
+    pinsDropped,
     schedule,
     refetch: () => (body !== null ? live.refetch() : defaults.refetch()),
   };

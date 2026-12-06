@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ApiError } from '../../api/http-client';
+import { useRef, useState } from 'react';
+import type { PinEntry } from './draw-pin-rules';
 import type { DrawPreviewBody, SeedPin } from './draw-types';
 
 /** Where a pin puts its seed: a bracket position (MAIN) or a group (GROUP with SNAKE). */
@@ -16,20 +16,28 @@ export function useDrawPins(initial?: SeedPin[] | null) {
     setPins(next);
     return next;
   };
-  return { pins, pinOf, setPin };
+  return { pins, pinOf, setPin, replacePins: setPins };
 }
+
+/**
+ * Seed and name of each entry the wizard has seen (the draft's pinned entries, then the rows of the seeds step):
+ * enough to drop pins that stop fitting and to name a refused pin. Kept in a ref, it never re-renders the wizard.
+ */
+export function usePinEntries(initial?: PinEntry[]) {
+  const known = useRef<Map<string, PinEntry> | null>(null);
+  known.current ??= new Map((initial ?? []).map((entry) => [entry.id, entry]));
+  const map = known.current;
+  return {
+    entryOf: (id: string) => map.get(id),
+    note: (entries: PinEntry[]) => entries.forEach((entry) => map.set(entry.id, entry)),
+  };
+}
+
+export type PinEntries = ReturnType<typeof usePinEntries>;
 
 /** The body with the pins in it, or without the key at all when nothing is pinned or the draw takes no pins. */
 export function withPins(body: DrawPreviewBody, pins: SeedPin[], pinnable: boolean): DrawPreviewBody {
   const rest = { ...body };
   delete rest.pins;
   return pinnable && pins.length > 0 ? { ...rest, pins } : rest;
-}
-
-/** A refused pin list names each bad pin ("pins.<i>"); the messages follow the API's sentence, numbered by pin order. */
-export function drawErrorText(failure: unknown, fallback: string): string {
-  if (!(failure instanceof ApiError)) return fallback;
-  const pinFields = Object.entries(failure.errors ?? {}).filter(([key]) => key.startsWith('pins.'));
-  if (pinFields.length === 0) return failure.message;
-  return [failure.message, ...pinFields.map(([key, text]) => `Ghim thứ ${Number(key.slice(5)) + 1}: ${text}.`)].join(' ');
 }
