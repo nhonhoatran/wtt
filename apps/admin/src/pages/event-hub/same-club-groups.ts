@@ -48,3 +48,10 @@ export function findSameClubGroups(groups: GroupRecord[]): SameClubConflict[] {
 export function sameClubSummary(conflicts: SameClubConflict[]): string {
   return conflicts.map((item) => `Bảng ${item.groupCode} có ${item.entries.length} VĐV cùng ${item.by === 'unit' ? 'đơn vị' : 'CLB'} (${item.club})`).join('; ');
 }
+
+/** Tag text for flagged entries; `hasUnit` per entry says whether it was compared by unit (true) or by club (false). */
+export function conflictTagLabel(hasUnit: boolean[]): string {
+  if (hasUnit.length > 0 && hasUnit.every(Boolean)) return 'Trùng đơn vị';
+  if (hasUnit.some(Boolean)) return 'Trùng đơn vị / CLB';
+  return 'Trùng CLB';
+}

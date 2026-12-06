@@ -1,6 +1,7 @@
 import { Alert, App, Button, Flex, Form, Modal, Skeleton, Spin, Steps, Typography, theme } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
+import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useConfirmAction } from '../../components/confirm-action-button';
 import { DrawParamsStep, paramFieldsFor } from './draw-params-step';
 import { DrawSeedsStep } from './draw-seeds-step';
@@ -89,8 +90,9 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
     setSaving(true);
     setError(null);
     try {
-      await apiFetch(`/admin/sub-events/${subEvent.id}/draws`, { method: 'POST', body: { ...body, ...(existing && { expectedVersion: existing.version }) } });
+      const response = await apiFetch(`/admin/sub-events/${subEvent.id}/draws`, { method: 'POST', body: { ...body, ...(existing && { expectedVersion: existing.version }) } });
       message.success(`Đã bốc thăm ${DRAW_KIND_LABELS[kind].toLowerCase()}`);
+      showWarnings(message, warningsOf(response));
       await onDrawn();
       onClose();
     } catch (failure) {
@@ -140,7 +142,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
             subEvent={subEvent}
             initialValues={formValuesOf(defaults.params)}
             groupCount={preview?.groupCount ?? preview?.params.groupCount}
-            unitOutlook={preview?.unitOutlook}
+            unitOutlook={previewError ? undefined : preview?.unitOutlook}
             onChange={onParamsChange}
           />
           {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}

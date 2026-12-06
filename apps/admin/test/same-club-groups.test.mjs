@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findSameClubGroups, sameClubSummary } from '../src/pages/event-hub/same-club-groups.ts';
+import { conflictTagLabel, findSameClubGroups, sameClubSummary } from '../src/pages/event-hub/same-club-groups.ts';
 
 const entry = (id, ...clubs) => ({
   id,
@@ -60,4 +60,11 @@ test('an entry with a unit is not compared by club; entries without a unit keep 
 test('a null unit and a unit in different groups are not conflicts', () => {
   const hanoi = unit('hn', 'Hà Nội');
   assert.deepEqual(findSameClubGroups([group('A', withUnit(entry('1', null), null), withUnit(entry('2', null), null)), group('B', withUnit(entry('3'), hanoi)), group('C', withUnit(entry('4'), hanoi))]), []);
+});
+
+test('the tag text follows how the flagged entries were compared', () => {
+  assert.equal(conflictTagLabel([true, true]), 'Trùng đơn vị');
+  assert.equal(conflictTagLabel([false, false]), 'Trùng CLB');
+  assert.equal(conflictTagLabel([true, false]), 'Trùng đơn vị / CLB');
+  assert.equal(conflictTagLabel([]), 'Trùng CLB');
 });

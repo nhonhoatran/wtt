@@ -8,6 +8,7 @@ import { ENTRY_NAME_TITLES } from './sub-event-labels';
 import { GroupMemberList, type MemberSwapControl } from './group-member-list';
 import { GroupSchedule } from './group-schedule';
 import type { EntryBrief, GroupRecord, GroupStanding } from './draw-types';
+import { conflictTagLabel } from './same-club-groups';
 import type { DrawCall } from './use-draw-call';
 
 interface GroupCardProps {
@@ -37,6 +38,7 @@ export function GroupCard({ group, kind, canUpdate, canWithdraw, draft, flaggedI
   const needsTiebreak = standings.some((row) => row.needsManualTiebreak);
   const lotDecided = !needsTiebreak && standings.some((row) => row.byLot);
   const flagged = flaggedIds.size > 0;
+  const flagLabel = conflictTagLabel(group.members.filter((m) => flaggedIds.has(m.entryId)).map((m) => Boolean(m.entry.unit)));
   const columns: ColumnsType<GroupStanding> = [
     ...standingsColumns<GroupStanding>((row) => entries.get(row.entryId)?.displayName ?? '—', { nameTitle: ENTRY_NAME_TITLES[kind], rubbers: kind === 'TEAM' }),
     ...(canWithdraw
@@ -85,7 +87,7 @@ export function GroupCard({ group, kind, canUpdate, canWithdraw, draft, flaggedI
       title={
         <Flex gap="small" align="center" wrap>
           {`Bảng ${group.code}`}
-          {flagged && <Tag color="warning">Trùng CLB</Tag>}
+          {flagged && <Tag color="warning">{flagLabel}</Tag>}
         </Flex>
       }
       style={flagged ? { borderColor: token.colorWarning } : undefined}

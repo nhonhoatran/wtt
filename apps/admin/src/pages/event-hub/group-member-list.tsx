@@ -1,5 +1,6 @@
 import { Button, Flex, Tag, theme, Typography } from 'antd';
 import type { GroupRecord } from './draw-types';
+import { conflictTagLabel } from './same-club-groups';
 
 export interface MemberSwapControl {
   pickedId: string | null;
@@ -47,7 +48,7 @@ export function GroupMemberList({ group, flaggedIds, swap }: GroupMemberListProp
                     {clubsOf(entry.players) || 'Chưa có CLB'}
                     {flagged && (
                       <Tag color="warning" bordered={false} style={{ marginInlineStart: 6 }}>
-                        {entry.unit ? 'Trùng đơn vị' : 'Trùng CLB'}
+                        {conflictTagLabel([Boolean(entry.unit)])}
                       </Tag>
                     )}
                   </Typography.Text>

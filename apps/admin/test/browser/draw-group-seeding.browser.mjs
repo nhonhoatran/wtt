@@ -20,7 +20,7 @@ const previewReply = (body, outlook) => ({
   defaults: { seedPercent: 25, groupSize: 4, advancePerGroup: 2, bestPlacedCount: 0 }, existingDraw: null, unitOutlook: OUTLOOKS[outlook],
 });
 
-async function open(path, { outlook = 'ok', width = 1440 } = {}) {
+async function open(path, { outlook = 'ok', width = 1440, warnings } = {}) {
   const page = await harness.browser.newPage({ viewport: { width, height: 1000 } });
   const state = { errors: [], previews: [], commits: [] };
   page.on('pageerror', (error) => state.errors.push(error.message));
@@ -32,9 +32,10 @@ async function open(path, { outlook = 'ok', width = 1440 } = {}) {
     if (url.pathname.endsWith('/draws/preview')) {
       const body = request.postDataJSON();
       state.previews.push(body);
+      if (state.failPreview) return route.fulfill({ status: 500, json: { error: { code: 'SERVER_ERROR', message: 'Không tính được xem trước' } } });
       return route.fulfill({ json: { data: previewReply(body, outlook) } });
     }
-    if (request.method() === 'POST' && url.pathname.endsWith('/sub-events/s1/draws')) { state.commits.push(request.postDataJSON()); return route.fulfill({ json: { data: {} } }); }
+    if (request.method() === 'POST' && url.pathname.endsWith('/sub-events/s1/draws')) { state.commits.push(request.postDataJSON()); return route.fulfill({ json: { data: {}, ...(warnings && { warnings }) } }); }
     return route.fulfill({ json: { data: [], total: 0 } });
   });
   await page.goto(`${harness.origin}/test/browser/draw-group-seeding.html?${path}`);
@@ -42,15 +43,15 @@ async function open(path, { outlook = 'ok', width = 1440 } = {}) {
 }
 
 const CROWDED_TEXT = 'Đơn vị Hà Nội có 6 VĐV, nhiều hơn số bảng: sẽ có bảng có VĐV cùng đơn vị.';
-const NO_UNIT_TEXT = 'Chưa VĐV nào có đơn vị, không tách được. Gán đơn vị ở tab Đăng ký.';
+const NO_UNIT_TEXT = 'Chưa VĐV nào có đơn vị, không tách được. Gán đơn vị ở tab Danh sách đăng ký.';
 
 test('the toggles start from the API defaults and send groupSeedingMode and separateByUnit', { timeout: 90_000 }, async () => {
   const { page, state } = await open('case=wizard');
   try {
-    await expect(page.getByRole('radio', { name: 'Theo nhóm hạt giống (hiện tại)' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Theo nhóm hạt giống (mặc định)' })).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' })).not.toBeChecked();
-    await expect(page.getByText('Hạt giống cùng nhóm (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của nhóm đó.')).toBeVisible();
-    await expect(page.getByText('VĐV/cặp cùng đơn vị (Đoàn) được chia vào các bảng khác nhau khi có thể.')).toBeVisible();
+    await expect(page.getByText('Hạt giống cùng bậc (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của nhóm đó.')).toBeVisible();
+    await expect(page.getByText('VĐV/cặp cùng đơn vị (Đoàn/CLB) được chia vào các bảng khác nhau khi có thể.')).toBeVisible();
     assert.deepEqual(state.previews[0], { kind: 'GROUP' });
     await page.getByText('Rắn (ITTF): 1→A, 2→B… rồi quay lại', { exact: true }).click();
     await expect.poll(() => state.previews.at(-1)?.groupSeedingMode).toBe('SNAKE');
@@ -100,8 +101,39 @@ test('redrawing a draft prefills both flags, in the form and in an untouched com
 test('a group card flags members of one unit as "Trùng đơn vị" and club-only members as "Trùng CLB"', { timeout: 90_000 }, async () => {
   const { page, state } = await open('case=groups');
   try {
-    await expect(page.getByText('Trùng đơn vị')).toHaveCount(2);
-    await expect(page.getByText('Trùng CLB')).toHaveCount(2);
+    // Each card shows one tag in its title and one per flagged member.
+    await expect(page.getByText('Trùng đơn vị', { exact: true })).toHaveCount(3);
+    await expect(page.getByText('Trùng CLB', { exact: true })).toHaveCount(3);
     assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
+for (const [code, text] of [
+  ['UNIT_SEPARATION_RELAXED', 'Có bảng còn VĐV cùng đơn vị vì đơn vị có nhiều VĐV hơn số bảng.'],
+  ['UNIT_SEPARATION_INCOMPLETE', 'Có bảng còn VĐV cùng đơn vị.'],
+]) {
+  test(`a generate response carrying ${code} shows its toast`, { timeout: 90_000 }, async () => {
+    const { page, state } = await open('case=wizard', { warnings: [code] });
+    try {
+      await page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' }).click();
+      await page.getByRole('button', { name: /Tiếp tục$/ }).click();
+      await page.getByRole('button', { name: /Tiếp tục$/ }).click();
+      await page.getByRole('button', { name: /Bốc thăm$/ }).click();
+      await expect.poll(() => state.commits.length).toBe(1);
+      await expect(page.getByText(text, { exact: true })).toBeVisible();
+    } finally { await page.close(); }
+  });
+}
+
+test('the outlook alerts are hidden while the preview failed', { timeout: 90_000 }, async () => {
+  const { page, state } = await open('case=wizard', { outlook: 'crowded' });
+  try {
+    await page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' }).click();
+    await expect(page.getByText(CROWDED_TEXT)).toBeVisible();
+    state.failPreview = true;
+    await page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' }).click();
+    await page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' }).click();
+    await expect(page.getByText('Không tính được xem trước')).toBeVisible();
+    await expect(page.getByText(CROWDED_TEXT)).toHaveCount(0);
   } finally { await page.close(); }
 });
