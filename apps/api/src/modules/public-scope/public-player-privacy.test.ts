@@ -22,7 +22,7 @@ describe('public profile predicate', () => {
     expect(PUBLIC_PROFILE_WHERE).toEqual({ isActive: true, isPublicProfile: true, mergedIntoId: null });
     const sql = publicProfileSql('p');
     expect(sql).toBeInstanceOf(Prisma.Sql);
-    expect(sql.sql).toBe('p."isActive" = true AND p."isPublicProfile" = true AND p."mergedIntoId" IS NULL');
+    expect(sql.sql).toBe('(p."isActive" = true AND p."isPublicProfile" = true AND p."mergedIntoId" IS NULL)');
     expect(sql.values).toEqual([]);
   });
 

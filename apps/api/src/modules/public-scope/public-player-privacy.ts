@@ -14,7 +14,7 @@ const SQL_ALIAS = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export function publicProfileSql(alias: string): Prisma.Sql {
   if (!SQL_ALIAS.test(alias)) throw new Error(`Invalid SQL alias: ${alias}`);
   const a = Prisma.raw(alias);
-  return Prisma.sql`${a}."isActive" = true AND ${a}."isPublicProfile" = true AND ${a}."mergedIntoId" IS NULL`;
+  return Prisma.sql`(${a}."isActive" = true AND ${a}."isPublicProfile" = true AND ${a}."mergedIntoId" IS NULL)`;
 }
 
 export interface PublicProfileFlags {

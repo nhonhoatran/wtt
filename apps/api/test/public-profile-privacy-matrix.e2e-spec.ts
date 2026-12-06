@@ -42,7 +42,7 @@ describe('public profile privacy matrix (real Postgres)', () => {
     await kit.prisma.player.update({ where: { id: ids.merged }, data: { mergedIntoId: ids.public, mergedAt: new Date() } });
     for (const state of STATES) {
       const row = await kit.prisma.player.findUniqueOrThrow({ where: { id: ids[state] } });
-      publicNames[state] = `Alias ${state} ${world.tag}`;
+      publicNames[state] = `Alias ${world.tag} ${state}`;
       legalNames[state] = row.fullName;
       await kit.prisma.player.update({ where: { id: ids[state] }, data: { publicDisplayName: publicNames[state] } });
     }
@@ -68,10 +68,10 @@ describe('public profile privacy matrix (real Postgres)', () => {
   };
 
   it('player list: only the public player', async () => {
-    const body = (await get(`players?q=${encodeURIComponent(`Alias public ${world.tag}`)}`).expect(200)).body.data;
+    const body = (await get(`players?q=${encodeURIComponent(`Alias ${world.tag}`)}`).expect(200)).body.data;
     const listed = body.items.map((p: { slug: string }) => p.slug);
-    expect(listed).toContain(slugOf('public'));
-    for (const state of ['private', 'inactive', 'merged'] as const) expect(listed, state).not.toContain(slugOf(state));
+    expect(listed).toEqual([slugOf('public')]);
+    expect(body.total).toBe(1);
     expect(JSON.stringify(body)).not.toContain(legalNames.public);
   });
 
