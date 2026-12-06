@@ -1,6 +1,8 @@
 import { splitEvenly } from './bracket-size.js';
+import { allocatePotsSeparated } from './group-pot-unit-allocation.js';
+import { allocateSnake } from './group-snake-allocation.js';
 import type { Rng } from './seeded-random.js';
-import { DrawParamsError, type DrawEntry } from './types.js';
+import { DrawParamsError, type DrawEntry, type GroupSeedingMode } from './types.js';
 
 export const MIN_GROUP_SIZE = 3;
 export const MAX_GROUP_SIZE = 20;
@@ -42,12 +44,24 @@ function byStrength(a: DrawEntry, b: DrawEntry): number {
   return (b.pointsAtEntry ?? 0) - (a.pointsAtEntry ?? 0);
 }
 
-/** Pot 1 (the strongest G) goes to groups A..G in order; every later pot is dealt to groups in random order. */
-export function allocateGroups(params: { entries: readonly DrawEntry[]; groupCount: number; rng: Rng }): GroupAllocation[] {
-  const { entries, groupCount, rng } = params;
-  groupSizes(entries.length, groupCount);
+/**
+ * Pot 1 (the strongest G) goes to groups A..G in order; every later pot is dealt to groups in random order.
+ * `mode: 'SNAKE'` places seeds by the snake with a tier lottery; `separateByUnit` spreads entries of one unit over groups.
+ * Both off (the default) runs the original loop below with the same rng calls, so old draws replay identically.
+ */
+export function allocateGroups(params: {
+  entries: readonly DrawEntry[];
+  groupCount: number;
+  rng: Rng;
+  mode?: GroupSeedingMode;
+  separateByUnit?: boolean;
+}): GroupAllocation[] {
+  const { entries, groupCount, rng, mode, separateByUnit } = params;
+  const sizes = groupSizes(entries.length, groupCount);
   const sorted = [...entries].sort(byStrength);
   const groups: GroupAllocation[] = groupCodes(groupCount).map((code) => ({ code, members: [] }));
+  if (mode === 'SNAKE') return allocateSnake({ entries, groups, sizes, rng, separateByUnit: separateByUnit === true });
+  if (separateByUnit) return allocatePotsSeparated({ sorted, groups, rng });
 
   for (let start = 0, pot = 0; start < sorted.length; start += groupCount, pot++) {
     const order = pot === 0 ? groups.map((_, i) => i) : rng.shuffle(groups.map((_, i) => i));

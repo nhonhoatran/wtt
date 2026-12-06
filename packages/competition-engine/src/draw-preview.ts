@@ -1,6 +1,7 @@
 import { bracketSize, splitEvenly } from './bracket-size.js';
 import { MAX_GROUP_SIZE, MIN_GROUP_SIZE } from './group-allocation.js';
 import { DrawParamsError } from './types.js';
+import { unitCollisionFloor } from './unit-spread.js';
 
 export interface DrawPreviewParams {
   kind: 'MAIN' | 'QUALIFYING' | 'GROUP';
@@ -20,6 +21,8 @@ export interface DrawPreviewParams {
   advancePerGroup?: number;
   /** GROUP: slots for the best next-place finishers, 0..groups - 1 (default 0). */
   bestPlacedCount?: number;
+  /** GROUP: unit of each confirmed entry (null = none), to report the least collisions any draw can reach. */
+  unitIds?: readonly (string | null)[];
 }
 
 export interface DrawPreview {
@@ -31,6 +34,8 @@ export interface DrawPreview {
   groupCount: number;
   /** QUALIFYING: bracket size of each section. */
   sectionSizes: number[];
+  /** GROUP with `unitIds`: entries that must share a group with a unit mate however the draw goes. */
+  unitCollisionFloor?: number;
 }
 
 /** The group count previewDraw uses: explicit, else ceil(entries / max(MIN_GROUP_SIZE, groupSize)). Exported so callers check the same numbers. */
@@ -83,5 +88,5 @@ export function previewDraw(params: DrawPreviewParams): DrawPreview {
   }
   const qualifiers = groupCount * advance + best;
   const size = bracketSize(qualifiers);
-  return { ...EMPTY, size, byeCount: size - qualifiers, seedCount: groupCount, groupCount };
+  return { ...EMPTY, size, byeCount: size - qualifiers, seedCount: groupCount, groupCount, ...(params.unitIds && { unitCollisionFloor: unitCollisionFloor(params.unitIds, groupCount) }) };
 }

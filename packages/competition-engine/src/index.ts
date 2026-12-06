@@ -9,6 +9,8 @@ export * from './derive-matches.js';
 export * from './knockout-generator.js';
 export * from './qualifying-generator.js';
 export * from './group-allocation.js';
+export * from './unit-spread.js';
+export * from './group-snake-allocation.js';
 export * from './round-robin-generator.js';
 export * from './group-to-knockout-placement.js';
 export * from './fill-placeholder-positions.js';
