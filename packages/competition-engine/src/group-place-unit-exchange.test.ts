@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { groupLayoutIssues, halfOf } from './bracket-regions.js';
 import { groupCodes } from './group-allocation.js';
-import { exchangeGroupPlacesForUnits } from './group-place-unit-exchange.js';
+import { exchangeGroupPlacesForUnits, unitSwapDelta } from './group-place-unit-exchange.js';
 import { placeGroupsInKnockout } from './group-to-knockout-placement.js';
 import { fillGroupPlaces } from './fill-placeholder-positions.js';
-import { knockoutUnitCost } from './knockout-unit-separation.js';
+import { BracketUnits, knockoutUnitCost } from './knockout-unit-separation.js';
 import { createRng } from './seeded-random.js';
 import type { BracketPositionData } from './types.js';
 
@@ -87,5 +87,37 @@ describe('exchangeGroupPlacesForUnits', () => {
     const cost = knockoutUnitCost(fillGroupPlaces(result.positions, entryByPlace), draw.size, unitOf);
     expect(result.exchanges.length).toBeGreaterThan(0);
     expect(cost.firstRoundPairs).toBeLessThan(4);
+  });
+});
+
+describe('unitSwapDelta', () => {
+  it('equals the change of the full knockoutUnitCost when two slots trade units, on random layouts', () => {
+    const rng = createRng('swap-delta');
+    let checked = 0;
+    for (const size of [4, 8, 16, 32, 64, 128]) {
+      for (let layoutIndex = 0; layoutIndex < 20; layoutIndex++) {
+        // Some slots empty (BYE / no unit), the rest spread over 1 to 4 units.
+        const unitCount = 1 + rng.int(4);
+        const unitAt = new Map<number, string | null>();
+        for (let position = 1; position <= size; position++) unitAt.set(position, rng.int(5) === 0 ? null : `u${rng.int(unitCount)}`);
+        const layout = (units: ReadonlyMap<number, string | null>): BracketPositionData[] =>
+          [...units].map(([position, unit]) => ({ position, source: 'ENTRY', entryId: unit ? `${unit}@${position}` : undefined }) as BracketPositionData);
+        const unitOf = (entryId: string) => entryId.split('@')[0] ?? null;
+        const ledger = new BracketUnits(size, unitAt);
+        const before = knockoutUnitCost(layout(unitAt), size, unitOf).cost;
+        for (let swap = 0; swap < 10; swap++) {
+          const a = 1 + rng.int(size);
+          const b = 1 + rng.int(size);
+          if (a === b) continue;
+          const swapped = new Map(unitAt);
+          swapped.set(a, unitAt.get(b) ?? null);
+          swapped.set(b, unitAt.get(a) ?? null);
+          const after = knockoutUnitCost(layout(swapped), size, unitOf).cost;
+          expect(unitSwapDelta(ledger, a, unitAt.get(a) ?? null, b, unitAt.get(b) ?? null)).toBe(after - before);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
   });
 });

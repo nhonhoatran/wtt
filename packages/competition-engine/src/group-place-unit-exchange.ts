@@ -25,6 +25,15 @@ const notWorse = (next: GroupLayoutIssues, base: GroupLayoutIssues): boolean =>
   next.seeding <= base.seeding && next.halves <= base.halves && next.firstRound <= base.firstRound && next.quarters <= base.quarters;
 
 /**
+ * Change of the bracket's same-unit cost (knockoutUnitCost) when the units on slots `a` and `b` trade places, read from those
+ * two slots only: every other pair keeps its meeting round.
+ */
+export function unitSwapDelta(ledger: BracketUnits, a: number, unitA: string | null, b: number, unitB: string | null): number {
+  if (unitA === unitB) return 0;
+  return ledger.cost(unitB, a, b) + ledger.cost(unitA, b, a) - ledger.cost(unitA, a, b) - ledger.cost(unitB, b, a);
+}
+
+/**
  * Keeps units apart in a group-fed knockout at its first placement: swaps the placeholders of two slots holding the same place
  * (2nd, 3rd, ...) of different groups in the same half, so every "runner-up opposite its winner" rule still holds; winners
  * (place 1) never move. A swap is kept only when no layout counter (seeding, halves, first round, quarters) gets worse than
@@ -43,11 +52,7 @@ export function exchangeGroupPlacesForUnits(input: GroupPlaceUnitExchangeInput):
     unitAt.set(p.position, entryId ? unitOf(entryId) : null);
   }
   const ledger = new BracketUnits(size, unitAt);
-  const swapDelta = (a: number, b: number) => {
-    const [ua, ub] = [unitAt.get(a) ?? null, unitAt.get(b) ?? null];
-    if (ua === ub) return 0;
-    return ledger.cost(ub, a, b) + ledger.cost(ua, b, a) - ledger.cost(ua, a, b) - ledger.cost(ub, b, a);
-  };
+  const swapDelta = (a: number, b: number) => unitSwapDelta(ledger, a, unitAt.get(a) ?? null, b, unitAt.get(b) ?? null);
   const base = groupLayoutIssues(input.positions, size, groupCodes, bestGroups);
   const movable = input.positions.filter((p) => (groupRef(p)?.place ?? 0) >= 2).map((p) => p.position);
 
