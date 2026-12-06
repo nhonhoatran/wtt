@@ -120,6 +120,20 @@ describe('group draw seeding mode and unit separation (real Postgres)', () => {
     }
   });
 
+  it('SNAKE, G=3: seeds 3 and 4 of one unit share group C by the snake -> UNIT_SEPARATION_INCOMPLETE (collisions above floor 0)', async () => {
+    const entries = await kit.prisma.entry.findMany({ where: { subEventId: sub('WD') }, orderBy: { id: 'asc' }, select: { id: true } });
+    const byUnit = await kit.prisma.entry.findMany({ where: { id: { in: entries.map((e) => e.id) }, unitId: units[0]!.id }, select: { id: true } });
+    const [x, y] = byUnit.map((e) => e.id);
+    const others = entries.map((e) => e.id).filter((id) => id !== x && id !== y);
+    await kit.prisma.entry.updateMany({ where: { id: { in: entries.map((e) => e.id) } }, data: { seed: null } });
+    for (const [rank, id] of [[1, others[0]!], [2, others[1]!], [3, x!], [4, y!]] as const) await kit.prisma.entry.update({ where: { id }, data: { seed: rank } });
+    const draft = await kit.prisma.draw.findUniqueOrThrow({ where: { subEventId_kind: { subEventId: sub('WD'), kind: 'GROUP' } } });
+    const res = await generate('WD', { kind: 'GROUP', groupCount: 3, advancePerGroup: 2, groupSeedingMode: 'SNAKE', separateByUnit: true, expectedVersion: draft.version }).expect(201);
+    expect(res.body.warnings).toEqual(['UNIT_SEPARATION_INCOMPLETE']);
+    expect(res.body.data.unitCollisionFloor).toBe(0);
+    expect(res.body.data.unitCollisions).toBeGreaterThanOrEqual(1);
+  });
+
   it('omitted flags keep the original draw: POT_ORDER, no separation, no warning', async () => {
     const res = await generate('WS', { kind: 'GROUP', groupCount: 4, advancePerGroup: 1, expectedVersion: 0 }).expect(201);
     expect(res.body.warnings).toBeUndefined();

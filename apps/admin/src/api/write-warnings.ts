@@ -13,8 +13,8 @@ export const WARNING_LABELS: Record<string, string> = {
   TABLE_BUSY: 'Bàn này đang có trận đang đấu',
   ENTRY_UNIT_AMBIGUOUS: 'Cặp VĐV thuộc hai đơn vị khác nhau: hãy chọn đơn vị đăng ký cho cặp này',
   // Group draw with unit separation (phase 02b): the text depends on whether the collisions were unavoidable.
-  UNIT_SEPARATION_RELAXED: 'Có bảng còn VĐV cùng đơn vị vì đơn vị có nhiều VĐV hơn số bảng.',
-  UNIT_SEPARATION_INCOMPLETE: 'Có bảng còn VĐV cùng đơn vị.',
+  UNIT_SEPARATION_RELAXED: 'Có bảng còn VĐV cùng đơn vị vì đơn vị có nhiều VĐV hơn số bảng',
+  UNIT_SEPARATION_INCOMPLETE: 'Có bảng còn VĐV cùng đơn vị do vị trí hạt giống cố định',
   FIRST_ROUND_REMATCH: 'Có VĐV cùng bảng gặp lại nhau ngay ở vòng đầu nhánh chính, thể thức này không tránh được',
 };
 

@@ -8,7 +8,7 @@ export function DrawGroupRulesFields() {
       <Form.Item
         name="groupSeedingMode"
         label="Cách xếp hạt giống vào bảng"
-        extra="Hạt giống cùng bậc (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của nhóm đó."
+        extra="Hạt giống cùng bậc (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của bậc đó."
       >
         <Radio.Group options={GROUP_SEEDING_OPTIONS} />
       </Form.Item>

@@ -40,8 +40,7 @@ interface DrawParamsStepProps {
   initialValues: DrawParamValues;
   /** Groups in the current preview; the best-placed seats must stay below it. */
   groupCount?: number | null;
-  /** GROUP preview: shown as a warning while unit separation is on. */
-  /** Left out while the preview failed, so a stale outlook is never shown. */
+  /** GROUP preview: shown as a warning while unit separation is on; left out while the preview failed, so a stale outlook is never shown. */
   unitOutlook?: UnitOutlook;
   onChange: (values: DrawParamValues, changed: ParamField | undefined) => void;
 }

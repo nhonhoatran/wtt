@@ -50,7 +50,7 @@ test('the toggles start from the API defaults and send groupSeedingMode and sepa
   try {
     await expect(page.getByRole('radio', { name: 'Theo nhóm hạt giống (mặc định)' })).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' })).not.toBeChecked();
-    await expect(page.getByText('Hạt giống cùng bậc (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của nhóm đó.')).toBeVisible();
+    await expect(page.getByText('Hạt giống cùng bậc (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của bậc đó.')).toBeVisible();
     await expect(page.getByText('VĐV/cặp cùng đơn vị (Đoàn/CLB) được chia vào các bảng khác nhau khi có thể.')).toBeVisible();
     assert.deepEqual(state.previews[0], { kind: 'GROUP' });
     await page.getByText('Rắn (ITTF): 1→A, 2→B… rồi quay lại', { exact: true }).click();
@@ -109,8 +109,8 @@ test('a group card flags members of one unit as "Trùng đơn vị" and club-onl
 });
 
 for (const [code, text] of [
-  ['UNIT_SEPARATION_RELAXED', 'Có bảng còn VĐV cùng đơn vị vì đơn vị có nhiều VĐV hơn số bảng.'],
-  ['UNIT_SEPARATION_INCOMPLETE', 'Có bảng còn VĐV cùng đơn vị.'],
+  ['UNIT_SEPARATION_RELAXED', 'Có bảng còn VĐV cùng đơn vị vì đơn vị có nhiều VĐV hơn số bảng'],
+  ['UNIT_SEPARATION_INCOMPLETE', 'Có bảng còn VĐV cùng đơn vị do vị trí hạt giống cố định'],
 ]) {
   test(`a generate response carrying ${code} shows its toast`, { timeout: 90_000 }, async () => {
     const { page, state } = await open('case=wizard', { warnings: [code] });
