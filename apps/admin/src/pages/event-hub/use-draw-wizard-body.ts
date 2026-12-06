@@ -1,6 +1,6 @@
 import { resolveGroupCount } from '@kamito/competition-engine';
 import { useEffect, useRef, useState } from 'react';
-import { keepFittingPins, refusedPinIds, type PinLimits } from './draw-pin-rules';
+import { keepFittingPins, pinsDroppedText, refusedPinIds, type DroppedPins, type PinLimits } from './draw-pin-rules';
 import type { DrawKind, DrawPreview, DrawPreviewBody, GroupSeedingMode } from './draw-types';
 import type { SeedPinColumn } from './draw-seeds-step';
 import { toPreviewBody, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
@@ -31,7 +31,7 @@ export function useDrawWizardBody(params: {
   schedule: (body: DrawPreviewBody) => void;
   pinEntries: PinEntries;
   /** The draft's pins were refused on opening: start with none. */
-  pinsDropped: boolean;
+  pinsDropped: DroppedPins | null;
   /** Refusal of the last edited body; outside the seeds step a refused pin cannot be cleared by hand. */
   editFailure: unknown;
   pinsEditable: boolean;
@@ -39,11 +39,14 @@ export function useDrawWizardBody(params: {
   const { kind, groupFed, initial, body, preview, schedule, pinEntries, pinsDropped, editFailure, pinsEditable } = params;
   const groupField = useRef<'groupCount' | 'groupSize'>(initial?.groupCount ? 'groupCount' : 'groupSize');
   const { pins, pinOf, setPin, replacePins } = useDrawPins(initial?.pins);
-  const [droppedRefused, setDroppedRefused] = useState(false);
+  // The last drop the user did not make (stale draft pins, a params change, a refusal): the wizard always says so.
+  const [dropped, setDropped] = useState<DroppedPins | null>(null);
   const handled = useRef<DrawPreviewBody | null>(null);
 
   useEffect(() => {
-    if (pinsDropped) replacePins([]);
+    if (!pinsDropped) return;
+    replacePins([]);
+    setDropped(pinsDropped);
   }, [pinsDropped, replacePins]);
 
   // Safety net behind the pre-check: a body whose pins the preview refused (INVALID_PIN) away from the seeds step loses
@@ -54,7 +57,7 @@ export function useDrawWizardBody(params: {
     if (!refused) return;
     handled.current = body;
     replacePins((current) => current.filter((pin) => !refused.has(pin.entryId)));
-    setDroppedRefused(true);
+    setDropped({ entryIds: [...refused], seedCountReset: false });
     schedule(withPins(body, (body.pins ?? []).filter((pin) => !refused.has(pin.entryId)), true));
   }, [pinsEditable, editFailure, body, replacePins, schedule]);
 
@@ -62,7 +65,10 @@ export function useDrawWizardBody(params: {
     if (changed === 'groupCount' || changed === 'groupSize') groupField.current = changed;
     const next = toPreviewBody(kind, values, groupField.current);
     const kept = keepFittingPins(pins, limitsOf(kind, next, preview), pinEntries.entryOf);
-    if (kept.length !== pins.length) replacePins(kept);
+    if (kept.length !== pins.length) {
+      replacePins(kept);
+      setDropped({ entryIds: pins.filter((pin) => !kept.includes(pin)).map((pin) => pin.entryId), seedCountReset: false });
+    }
     schedule(withPins(next, kept, pinsAllowed(kind, groupFed, values.groupSeedingMode)));
   };
 
@@ -85,7 +91,6 @@ export function useDrawWizardBody(params: {
           note: pinEntries.note,
         }
       : null;
-  /** Pins were dropped without the user clearing them (stale draft pins, or refused ones): the wizard says so. */
-  const pinsNotice = pinsDropped || droppedRefused;
+  const pinsNotice = dropped ? pinsDroppedText(dropped, pinEntries.entryOf) : null;
   return { groupField, onParamsChange, pinColumn, pinsNotice };
 }

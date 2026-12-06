@@ -34,6 +34,20 @@ export function draftPinEntries(draft: Partial<BracketData & GroupsData>): PinEn
   return briefs.flatMap((brief) => (brief && pinned.has(brief.id) ? [{ id: brief.id, seed: brief.seed, name: brief.displayName }] : []));
 }
 
+/** Pins the wizard dropped without the user clearing them; `seedCountReset` when a redraw also gave up the draft's seed count. */
+export interface DroppedPins {
+  entryIds: string[];
+  seedCountReset: boolean;
+}
+
+/** The notice for dropped pins: their players when all are known, e.g. "Đã bỏ ghim của An, Cường vì không còn hợp lệ với thông số mới." */
+export function pinsDroppedText(dropped: DroppedPins, entryOf: (id: string) => PinEntry | undefined): string {
+  const names = dropped.entryIds.map((id) => entryOf(id)?.name);
+  const known = names.length > 0 && names.every((name): name is string => Boolean(name));
+  const head = known ? `Đã bỏ ghim của ${names.join(', ')} vì không còn hợp lệ với thông số mới.` : 'Đã bỏ các ghim không còn hợp lệ.';
+  return dropped.seedCountReset ? `${head} Số hạt giống trở về mặc định.` : head;
+}
+
 // Structural check (not instanceof): extensionless imports of the transport do not load under plain Node unit tests.
 const isApiError = (error: unknown): error is ApiError => error instanceof Error && 'statusCode' in error && 'code' in error;
 

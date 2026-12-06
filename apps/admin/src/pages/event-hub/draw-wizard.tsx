@@ -148,7 +148,7 @@ function WizardBody({ subEvent, kind, initial, pinEntries: draftPinEntries, onCl
             unitOutlook={previewError ? undefined : preview?.unitOutlook}
             onChange={onParamsChange}
           />
-          {pinsNotice && <Alert type="warning" showIcon message="Đã bỏ các ghim không còn hợp lệ" />}
+          {pinsNotice && <Alert type="warning" showIcon message={pinsNotice} />}
           {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}
           {thirdPlaceHint && <Alert type="warning" showIcon message={thirdPlaceHint} />}
         </>

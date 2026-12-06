@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { draftPinEntries, drawErrorText, keepFittingPins, refusedPinIds } from '../src/pages/event-hub/draw-pin-rules.ts';
+import { draftPinEntries, drawErrorText, keepFittingPins, pinsDroppedText, refusedPinIds } from '../src/pages/event-hub/draw-pin-rules.ts';
 import { draftSeedFallback, isDraftSizingFallback, seedWithoutOversizedGroupCount } from '../src/pages/event-hub/draw-preview-fallback.ts';
 
 const known = new Map([
@@ -57,4 +57,11 @@ test('the pins a preview refused are those its fields name, or every pin sent wh
   assert.equal(refusedPinIds(refusal({ 'pins.0': 'x' }), []), null);
   assert.equal(refusedPinIds(Object.assign(new Error('x'), { statusCode: 422, code: 'INVALID_SEED' }), pins), null);
   assert.equal(refusedPinIds(new Error('network'), pins), null);
+});
+
+test('the dropped-pins notice names the players when all are known, and says when the seed count went back to the default', () => {
+  assert.equal(pinsDroppedText({ entryIds: ['e1', 'e3'], seedCountReset: false }, entryOf), 'Đã bỏ ghim của An, Cường vì không còn hợp lệ với thông số mới.');
+  assert.equal(pinsDroppedText({ entryIds: ['e1', 'e9'], seedCountReset: false }, entryOf), 'Đã bỏ các ghim không còn hợp lệ.');
+  assert.equal(pinsDroppedText({ entryIds: ['e3'], seedCountReset: true }, entryOf), 'Đã bỏ ghim của Cường vì không còn hợp lệ với thông số mới. Số hạt giống trở về mặc định.');
+  assert.equal(pinsDroppedText({ entryIds: [], seedCountReset: true }, entryOf), 'Đã bỏ các ghim không còn hợp lệ. Số hạt giống trở về mặc định.');
 });

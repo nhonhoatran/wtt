@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import { draftSeedFallback, isDraftSizingFallback } from './draw-preview-fallback';
-import { drawErrorText, type PinEntry } from './draw-pin-rules';
+import { drawErrorText, type DroppedPins, type PinEntry } from './draw-pin-rules';
 import type { DrawKind, DrawPreview, DrawPreviewBody, GroupSeedingMode } from './draw-types';
 
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
@@ -55,7 +55,7 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   const [body, setBody] = useState<DrawPreviewBody | null>(null);
   const [debouncing, setDebouncing] = useState(false);
   const [resetFromDraft, setResetFromDraft] = useState(false);
-  const [pinsDropped, setPinsDropped] = useState(false);
+  const [pinsDropped, setPinsDropped] = useState<DroppedPins | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const defaults = useQuery({
@@ -81,7 +81,7 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
     if (!fallback) return;
     setSeed(fallback);
     if (seed.groupCount !== fallback.groupCount) setResetFromDraft(true);
-    if (seed.pins?.length && !fallback.pins) setPinsDropped(true);
+    if (seed.pins?.length && !fallback.pins) setPinsDropped({ entryIds: seed.pins.map((pin) => pin.entryId), seedCountReset: seed.seedCount != null && fallback.seedCount == null });
   }, [seed, defaults.error]);
 
   const schedule = (next: DrawPreviewBody) => {
@@ -103,7 +103,7 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
     body: body ?? seed,
     /** The draft's group count no longer fit, so the form restarted from the default sizing. */
     resetFromDraft,
-    /** The draft's pins were refused, so the wizard restarted without them (and without their seed count). */
+    /** The draft's pins were refused, so the wizard restarted without them (and without their seed count when it carried one). */
     pinsDropped,
     /** Refusal of the user's own edit (not the first preview), for the wizard's pin safety net. */
     editFailure: body !== null ? live.error : null,
