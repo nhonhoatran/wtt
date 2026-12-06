@@ -67,4 +67,26 @@ describe('allocateGroups SNAKE', () => {
       expect(groups.map((g) => g.members.length)).toEqual(groupSizes(19, 5));
     }
   });
+
+  it('one seed per group per snake row: a tier never spans two rows (G 2-8, every seed placed)', () => {
+    for (let groupCount = 2; groupCount <= 8; groupCount++) {
+      const n = groupCount * 4;
+      const entries = seeded(n, Array.from({ length: n }, (_, i) => i + 1));
+      for (let s = 0; s < 40; s++) {
+        const groups = run(entries, groupCount, `row${groupCount}-${s}`);
+        for (let row = 0; row < 4; row++) {
+          const ids = Array.from({ length: groupCount }, (_, i) => `e${row * groupCount + i + 1}`);
+          expect(new Set(ids.map((id) => groupOf(groups, id))).size).toBe(groupCount);
+        }
+      }
+    }
+  });
+
+  it('G=6: seeds 5 and 6 never share a group, nor do 7 and 8', () => {
+    for (let s = 0; s < 100; s++) {
+      const groups = run(seeded(24, Array.from({ length: 12 }, (_, i) => i + 1)), 6, `g6-${s}`);
+      expect(groupOf(groups, 'e5')).not.toBe(groupOf(groups, 'e6'));
+      expect(groupOf(groups, 'e7')).not.toBe(groupOf(groups, 'e8'));
+    }
+  });
 });

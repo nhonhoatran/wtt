@@ -21,11 +21,11 @@ function entriesOf(n: number, groupCount: number): DrawEntry[] {
   });
 }
 
-function snapshot(): Record<string, string[]> {
+function snapshot(explicit = false): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const [n, g] of SHAPES) {
     for (let s = 0; s < 40; s++) {
-      const groups = allocateGroups({ entries: entriesOf(n, g), groupCount: g, rng: createRng(`s${s}`) });
+      const groups = allocateGroups({ entries: entriesOf(n, g), groupCount: g, rng: createRng(`s${s}`), ...(explicit && { mode: 'POT_ORDER' as const, separateByUnit: false }) });
       out[`${n}-${g}-s${s}`] = groups.map((grp) => `${grp.code}:${grp.members.map((m) => `${m.entryId}.${m.slot}`).join(',')}`);
     }
   }
@@ -41,5 +41,9 @@ describe('allocateGroups replay (flags off)', () => {
   }
   it('matches the golden captured before the group seeding modes', () => {
     expect(snapshot()).toEqual(JSON.parse(readFileSync(GOLDEN_URL, 'utf8')));
+  });
+
+  it('replays the same golden when the API passes POT_ORDER and false explicitly', () => {
+    expect(snapshot(true)).toEqual(JSON.parse(readFileSync(GOLDEN_URL, 'utf8')));
   });
 });

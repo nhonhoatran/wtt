@@ -105,6 +105,7 @@ export function spreadByUnit(items: readonly SpreadItem[], targets: readonly num
   for (const index of order) {
     const item = items[index] as SpreadItem;
     const open = [...free.entries()].filter(([, slots]) => slots > 0).sort((p, q) => p[0] - q[0]);
+    if (open.length === 0) throw new Error('spreadByUnit needs at least one target slot per item');
     const cost = (group: number): number => (item.unit ? ledger.count(group, item.unit) : 0);
     const best = Math.min(...open.map(([group]) => cost(group)));
     const cheapest = open.filter(([group]) => cost(group) === best);

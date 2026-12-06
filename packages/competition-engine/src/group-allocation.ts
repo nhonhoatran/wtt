@@ -1,5 +1,6 @@
 import { splitEvenly } from './bracket-size.js';
 import { allocatePotsSeparated } from './group-pot-unit-allocation.js';
+import { bestOfUnitAttempts } from './group-unit-attempts.js';
 import { allocateSnake } from './group-snake-allocation.js';
 import type { Rng } from './seeded-random.js';
 import { DrawParamsError, type DrawEntry, type GroupSeedingMode } from './types.js';
@@ -60,8 +61,12 @@ export function allocateGroups(params: {
   const sizes = groupSizes(entries.length, groupCount);
   const sorted = [...entries].sort(byStrength);
   const groups: GroupAllocation[] = groupCodes(groupCount).map((code) => ({ code, members: [] }));
-  if (mode === 'SNAKE') return allocateSnake({ entries, groups, sizes, rng, separateByUnit: separateByUnit === true });
-  if (separateByUnit) return allocatePotsSeparated({ sorted, groups, rng });
+  if (mode === 'SNAKE' || separateByUnit) {
+    const run = (target: GroupAllocation[]) =>
+      mode === 'SNAKE' ? allocateSnake({ entries, groups: target, sizes, rng, separateByUnit: separateByUnit === true }) : allocatePotsSeparated({ sorted, groups: target, rng });
+    if (!separateByUnit) return run(groups);
+    return bestOfUnitAttempts(run, groups, () => groupCodes(groupCount).map((code) => ({ code, members: [] })), entries);
+  }
 
   for (let start = 0, pot = 0; start < sorted.length; start += groupCount, pot++) {
     const order = pot === 0 ? groups.map((_, i) => i) : rng.shuffle(groups.map((_, i) => i));

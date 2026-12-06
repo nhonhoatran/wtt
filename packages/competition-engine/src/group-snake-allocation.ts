@@ -28,11 +28,16 @@ function snakeOrder(sizes: readonly number[]): number[] {
   return order;
 }
 
-/** Seed ranks (1-based) split into the lottery tiers 1 | 2 | 3-4 | 5-8 | 9-16 | ... */
-function tiersOf(seedCount: number): number[][] {
+/**
+ * Seed ranks (1-based) split into the lottery tiers 1 | 2 | 3-4 | 5-8 | 9-16 | ..., each cut at the end of a snake row
+ * so one seed per group per row stays true when a tier is longer than the group count.
+ */
+function tiersOf(seedCount: number, groupCount: number): number[][] {
   const tiers: number[][] = [];
   for (let from = 1; from <= seedCount; ) {
-    const to = from <= 2 ? from : Math.min(seedCount, 2 ** Math.ceil(Math.log2(from + 1)));
+    const tierEnd = from <= 2 ? from : 2 ** Math.ceil(Math.log2(from));
+    const rowEnd = Math.ceil(from / groupCount) * groupCount;
+    const to = Math.min(seedCount, tierEnd, rowEnd);
     tiers.push(Array.from({ length: to - from + 1 }, (_, i) => from + i));
     from = to + 1;
   }
@@ -77,7 +82,7 @@ export function allocateSnake(params: {
     });
   };
 
-  for (const tier of tiersOf(seeded.length)) {
+  for (const tier of tiersOf(seeded.length, groups.length)) {
     place(tier.map((rank) => seeded[rank - 1] as DrawEntry), tier.map((rank) => snake[rank - 1] as number));
   }
   place(unseeded, snake.slice(seeded.length));

@@ -101,6 +101,33 @@ describe('allocateGroups separateByUnit (property sweep)', () => {
     }
   });
 
+  it('POT_ORDER with separation reaches the collision floor on small shapes, and on the 4 units x 3 entries shape (500 seeds)', () => {
+    for (let s = 0; s < 500; s++) {
+      const groupCount = 2 + (s % 4);
+      const n = groupCount * 3 + (s % (groupCount + 1));
+      const entries = entriesFor(n, `potfloor${s}`);
+      const units = unitMap(entries);
+      const groups = allocateGroups({ entries, groupCount, rng: createRng(`f${s}`), separateByUnit: true });
+      expect(countUnitCollisions(groups, (id) => units.get(id))).toBe(unitCollisionFloor([...units.values()], groupCount));
+    }
+    const fixed: DrawEntry[] = Array.from({ length: 12 }, (_, i) => ({ id: `e${i + 1}`, unitId: `u${i % 4}`, ...(i < 3 && { seed: i + 1 }) }));
+    const unitsFixed = unitMap(fixed);
+    for (let s = 0; s < 500; s++) {
+      const groups = allocateGroups({ entries: fixed, groupCount: 3, rng: createRng(`ms${s}`), separateByUnit: true });
+      expect(countUnitCollisions(groups, (id) => unitsFixed.get(id))).toBe(0);
+    }
+  });
+
+  it('a partial last pot lets the units choose the groups', () => {
+    // 10 entries in 3 groups (4,3,3): pot 1 holds x in A; one more x sits in the last pot of one entry.
+    const entries: DrawEntry[] = [{ id: 'x1', unitId: 'x' }, ...Array.from({ length: 8 }, (_, i) => ({ id: `n${i}`, unitId: null })), { id: 'x2', unitId: 'x' }];
+    const units = unitMap(entries);
+    for (let s = 0; s < 200; s++) {
+      const groups = allocateGroups({ entries, groupCount: 3, rng: createRng(`part${s}`), separateByUnit: true });
+      expect(countUnitCollisions(groups, (id) => units.get(id))).toBe(0);
+    }
+  });
+
   it('is deterministic for the same seed and handles entries without any unit', () => {
     const entries = entriesFor(20, 'det');
     const run = () => allocateGroups({ entries, groupCount: 4, rng: createRng('same'), mode: 'SNAKE', separateByUnit: true });
