@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { draftPinEntries, drawErrorText, keepFittingPins } from '../src/pages/event-hub/draw-pin-rules.ts';
+import { draftPinEntries, drawErrorText, keepFittingPins, refusedPinIds } from '../src/pages/event-hub/draw-pin-rules.ts';
 import { draftSeedFallback, isDraftSizingFallback, seedWithoutOversizedGroupCount } from '../src/pages/event-hub/draw-preview-fallback.ts';
 
 const known = new Map([
@@ -47,4 +47,14 @@ test('a first preview refusing the draft pins or seed count retries once without
 test('the oversized group count fallback drops the draft pins too', () => {
   const seed = { kind: 'GROUP', groupCount: 2, groupSeedingMode: 'SNAKE', pins: [{ entryId: 'e1', group: 'B' }] };
   assert.deepEqual(seedWithoutOversizedGroupCount(seed, { code: 'GROUP_TOO_LARGE' }), { kind: 'GROUP', groupSeedingMode: 'SNAKE' });
+});
+
+test('the pins a preview refused are those its fields name, or every pin sent when none is named', () => {
+  const refusal = (errors) => Object.assign(new Error('Có hạt giống được ghim không hợp lệ.'), { statusCode: 422, code: 'INVALID_PIN', errors });
+  const pins = [{ entryId: 'e1', position: 12 }, { entryId: 'e3', position: 5 }];
+  assert.deepEqual(refusedPinIds(refusal({ 'pins.0': 'Vị trí ngoài nhánh (1–8)' }), pins), new Set(['e1']));
+  assert.deepEqual(refusedPinIds(refusal({}), pins), new Set(['e1', 'e3']));
+  assert.equal(refusedPinIds(refusal({ 'pins.0': 'x' }), []), null);
+  assert.equal(refusedPinIds(Object.assign(new Error('x'), { statusCode: 422, code: 'INVALID_SEED' }), pins), null);
+  assert.equal(refusedPinIds(new Error('network'), pins), null);
 });

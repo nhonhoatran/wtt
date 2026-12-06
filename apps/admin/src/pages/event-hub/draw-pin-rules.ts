@@ -38,6 +38,17 @@ export function draftPinEntries(draft: Partial<BracketData & GroupsData>): PinEn
 const isApiError = (error: unknown): error is ApiError => error instanceof Error && 'statusCode' in error && 'code' in error;
 
 /**
+ * The entries whose pins a preview refused (INVALID_PIN): those named in `fields["pins.<i>"]` of the pins sent, or every
+ * pin sent when no field names one. Null for any other failure, or when nothing was pinned.
+ */
+export function refusedPinIds(failure: unknown, pins: readonly SeedPin[] | null | undefined): Set<string> | null {
+  if (!isApiError(failure) || failure.code !== 'INVALID_PIN' || !pins?.length) return null;
+  const named = Object.keys(failure.errors ?? {}).flatMap((key) => (key.startsWith('pins.') ? [pins[Number(key.slice('pins.'.length))]?.entryId] : []));
+  const ids = named.filter((id): id is string => id != null);
+  return new Set(ids.length > 0 ? ids : pins.map((pin) => pin.entryId));
+}
+
+/**
  * A refused pin list names each bad pin ("pins.<i>" of the pins sent); the text names the player of that pin,
  * e.g. "Có hạt giống được ghim không hợp lệ. Ghim của An: Vị trí ngoài nhánh (1–8)."
  */

@@ -74,12 +74,12 @@ function WizardBody({ subEvent, kind, initial, pinEntries: draftPinEntries, onCl
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const pinEntries = usePinEntries(draftPinEntries);
-  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, pinsDropped, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial, pinEntries.entryOf);
+  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, pinsDropped, editFailure, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial, pinEntries.entryOf);
   const groupFed = kind === 'MAIN' && paramFieldsFor(kind, subEvent).length === 0;
-  const { groupField, onParamsChange, pinColumn } = useDrawWizardBody({ kind, groupFed, initial, body, preview, schedule, pinEntries, pinsDropped });
-
   const steps: StepKey[] = paramFieldsFor(kind, subEvent).length === 0 ? ['params', 'draw'] : ['params', 'seeds', 'draw'];
   const current = steps[step]!;
+  const wizardBody = { kind, groupFed, initial, body, preview, schedule, pinEntries, pinsDropped, editFailure, pinsEditable: current === 'seeds' };
+  const { groupField, onParamsChange, pinColumn, pinsNotice } = useDrawWizardBody(wizardBody);
   const existing = preview?.existingDraw ?? null;
 
   useEffect(() => {
@@ -148,7 +148,7 @@ function WizardBody({ subEvent, kind, initial, pinEntries: draftPinEntries, onCl
             unitOutlook={previewError ? undefined : preview?.unitOutlook}
             onChange={onParamsChange}
           />
-          {pinsDropped && <Alert type="warning" showIcon message="Đã bỏ các ghim của lần bốc trước vì không còn hợp lệ" />}
+          {pinsNotice && <Alert type="warning" showIcon message="Đã bỏ các ghim không còn hợp lệ" />}
           {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}
           {thirdPlaceHint && <Alert type="warning" showIcon message={thirdPlaceHint} />}
         </>

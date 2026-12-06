@@ -105,6 +105,8 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
     resetFromDraft,
     /** The draft's pins were refused, so the wizard restarted without them (and without their seed count). */
     pinsDropped,
+    /** Refusal of the user's own edit (not the first preview), for the wizard's pin safety net. */
+    editFailure: body !== null ? live.error : null,
     schedule,
     refetch: () => (body !== null ? live.refetch() : defaults.refetch()),
   };
