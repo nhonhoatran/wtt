@@ -1,10 +1,13 @@
 // A-B-C side by lot and the roster maximum: real admin code, mocked HTTP shaped like the V2-02e API.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawer } from './phone-score-entry-support.mjs';
+import { drawer, useHarness } from './phone-score-entry-support.mjs';
 import { dialog, open as openHub, row } from './registration-payment-inbox-support.mjs';
 import { ENTRIES, expect, harness, open as openEntries, rosterDialog } from './team-entries-support.mjs';
 import { detailOf, FULL_LINEUP, openTie, tieState } from './tie-score-entry-support.mjs';
+
+// `openTie` opens pages on the score-entry harness; the hub and roster tests use the team-entries one.
+useHarness();
 
 const TEAM_SUB_EVENT = {
   id: 'sub-1', code: 'MT', name: 'Đồng đội nam', format: 'KNOCKOUT', hasQualifying: false, hasThirdPlaceMatch: false, maxEntries: null, entryFeeVnd: 0, matchFormatId: 'mf', groupScoringRuleId: null, rankingListId: null,
@@ -113,7 +116,7 @@ test('the roster dialog counts the sub-event maximum: 5 on a 4-player preset, fu
     await page.reload();
     await page.getByRole('button', { name: 'Thành viên: Hà Nội A' }).click();
     const dialogOf = rosterDialog(page, 'Hà Nội A');
-    await expect(dialogOf.getByText('Cần 2–5 VĐV theo thể thức.')).toBeVisible();
+    await expect(dialogOf.getByText('Cần 2–5 VĐV theo nội dung.')).toBeVisible();
     await expect(dialogOf.getByText(/^Đã đủ/)).toHaveCount(0);
     roster.push({ ...roster[0], playerId: '5', fullName: 'Thành viên 5', code: 'P5', isCaptain: false });
     await page.reload();
