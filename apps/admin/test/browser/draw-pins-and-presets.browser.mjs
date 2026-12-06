@@ -11,6 +11,8 @@ const DEFAULTS = { seedPercent: 25, groupSize: 3, advancePerGroup: 2, bestPlaced
 const SEEDS = { e1: 1, e2: 2, e3: 3, e4: 4 };
 
 // Six entries in both cases; a knockout of 6 is a bracket of 8 (2 BYE), so at most 4 seeds and the 8 and 16 shortcuts are off.
+// Qualifier slots join the bracket: 4 of them make it 16.
+const sizeOf = (body) => 2 ** Math.ceil(Math.log2(6 + (body.qualifierCount ?? 0)));
 const previewReply = (body) => {
   const seedCount = body.seedCount ?? 4;
   const pins = body.pins ?? null;
@@ -25,22 +27,27 @@ const previewReply = (body) => {
       defaults: DEFAULTS, existingDraw: null, unitOutlook: { total: 6, withUnit: 0, floor: 0, crowded: [] },
     };
   }
+  const qualifiers = body.qualifierCount ?? 0;
+  const size = sizeOf(body);
   return {
-    size: 8, byeCount: 2, seedCount, qualifierSlots: 0, groupCount: null, sectionSizes: [],
-    params: { kind: 'MAIN', entryCount: 6, seedCount, qualifierCount: null, separateByUnit: body.separateByUnit ?? false, balanceByesByHalf: body.balanceByesByHalf ?? false, pins },
+    size, byeCount: size - 6 - qualifiers, seedCount, qualifierSlots: qualifiers, groupCount: null, sectionSizes: [],
+    params: { kind: 'MAIN', entryCount: 6, seedCount, qualifierCount: qualifiers, separateByUnit: body.separateByUnit ?? false, balanceByesByHalf: body.balanceByesByHalf ?? false, pins },
     defaults: DEFAULTS, existingDraw: null,
   };
 };
 
 const PIN_MESSAGE = 'Có hạt giống được ghim không hợp lệ.';
+const PINS_DROPPED = 'Đã bỏ các ghim không còn hợp lệ';
 
-// The API's own checks, as far as these specs need them: a position pin needs a seed within the seed count, a group pin an existing group.
+// The API's own checks, as far as these specs need them: a position pin needs a seed within the seed count and a position in the bracket,
+// a group pin an existing group.
 function refusal(body, state) {
   if (!body.pins) return null;
   if (state.refusePins) return { code: 'INVALID_PIN', message: PIN_MESSAGE, fields: { 'pins.0': 'Vị trí ngoài nhánh (1–8)' } };
   const fields = {};
   body.pins.forEach((pin, i) => {
     if ('position' in pin && !(state.seeds[pin.entryId] <= (body.seedCount ?? 4))) fields[`pins.${i}`] = 'Chỉ ghim được hạt giống';
+    else if ('position' in pin && pin.position > sizeOf(body)) fields[`pins.${i}`] = `Vị trí ngoài nhánh (1–${sizeOf(body)})`;
     if ('group' in pin && pin.group.charCodeAt(0) - 65 >= (body.groupCount ?? 2)) fields[`pins.${i}`] = `Không có bảng ${pin.group}`;
   });
   return Object.keys(fields).length > 0 ? { code: 'INVALID_PIN', message: PIN_MESSAGE, fields } : null;
@@ -260,7 +267,7 @@ test('a draft whose pins went stale reopens without them and their seed count, w
   // Cường's seed was cleared after the draft: the API refuses the draft's pin on the first preview.
   const { page, state } = await open('case=main&draft=1', { seeds: { e1: 1, e2: 2, e4: 4 } });
   try {
-    await expect(page.getByText('Đã bỏ các ghim của lần bốc trước vì không còn hợp lệ', { exact: true })).toBeVisible();
+    await expect(page.getByText(PINS_DROPPED, { exact: true })).toBeVisible();
     assert.equal(state.previews.length >= 2, true);
     assert.deepEqual(state.previews[1], { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true });
     await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
@@ -271,6 +278,31 @@ test('a draft whose pins went stale reopens without them and their seed count, w
     await drawNow(page);
     await expect.poll(() => state.commits.length).toBe(1);
     assert.deepEqual(state.commits[0], { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true });
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
+test('a qualifier count that shrinks the bracket below a pinned position drops that pin and previews again, with a notice', { timeout: 90_000 }, async () => {
+  const { page, state } = await open('case=qual');
+  try {
+    const qualifiers = page.getByRole('spinbutton', { name: 'Số suất dành cho vòng loại' });
+    await qualifiers.fill('4');
+    await expect.poll(() => state.previews.at(-1)?.qualifierCount).toBe(4);
+    await next(page);
+    await expect(page.getByText('Để trống = bốc thăm theo luật. Chỉ ghim được hạt giống. Vị trí từ 1 đến 16.', { exact: true })).toBeVisible();
+    await page.getByRole('spinbutton', { name: 'Ghim của An' }).fill('12');
+    await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e1', position: 12 }]);
+
+    // Back to the params: without qualifiers the bracket is 8, so position 12 is refused and the pin is dropped.
+    await back(page);
+    await qualifiers.fill('0');
+    await expect(page.getByText(PINS_DROPPED, { exact: true })).toBeVisible();
+    await expect.poll(() => state.previews.at(-1) && { qualifierCount: state.previews.at(-1).qualifierCount, pinned: 'pins' in state.previews.at(-1) }).toEqual({ qualifierCount: 0, pinned: false });
+    assert.ok(state.previews.some((body) => body.qualifierCount === 0 && body.pins?.length === 1), 'the refused body was sent once with the pin');
+    await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
+    await next(page);
+    await expect(page.getByRole('spinbutton', { name: 'Ghim của An' })).toHaveValue('');
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });

@@ -8,7 +8,7 @@ import type { EntryRecord, EntrySubEvent } from '../../src/pages/event-hub/entry
 import { DrawWizard } from '../../src/pages/event-hub/draw-wizard';
 import type { DrawPreviewInitial } from '../../src/pages/event-hub/use-draw-preview';
 
-// One page, one wizard per `?case=`: `main` (knockout only), `fed` (main draw fed by the groups) or `group`. The specs mock the API routes.
+// One page, one wizard per `?case=`: `main` (knockout only), `qual` (knockout after a qualifying round), `fed` (main draw fed by the groups) or `group`. The specs mock the API routes.
 const query = new URLSearchParams(location.search);
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const noop = async () => undefined;
@@ -23,8 +23,9 @@ const entries: EntryRecord[] = names.map((name, index) => ({
 const dataProvider = { getList: async () => ({ data: entries, total: entries.length }) } as unknown as DataProvider;
 
 const kind = query.get('case') === 'group' ? 'GROUP' : 'MAIN';
+const knockoutOnly = query.get('case') === 'main' || query.get('case') === 'qual';
 const subEvent = {
-  id: 's1', code: 'MS', name: 'Đơn nam', format: query.get('case') === 'main' ? 'KNOCKOUT' : 'GROUP_KNOCKOUT', hasQualifying: false, hasThirdPlaceMatch: false, maxEntries: null, entryFeeVnd: 0,
+  id: 's1', code: 'MS', name: 'Đơn nam', format: knockoutOnly ? 'KNOCKOUT' : 'GROUP_KNOCKOUT', hasQualifying: query.get('case') === 'qual', hasThirdPlaceMatch: false, maxEntries: null, entryFeeVnd: 0,
   matchFormatId: 'mf', groupScoringRuleId: 'gr', rankingListId: null,
   discipline: { id: 'd', code: 'MS', name: 'Đơn nam', competitorKind: 'SINGLES', genderRule: 'MEN' }, category: null,
   matchFormat: { id: 'mf', name: 'BO3', bestOf: 3, pointsPerGame: 21, winBy: 2 }, groupScoringRule: null, rankingList: null,
