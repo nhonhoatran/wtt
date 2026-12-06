@@ -1,4 +1,5 @@
-// Seed pins, seed-count shortcuts and knockout switches in the admin draw wizard: what each control sends, the refused pin message and the warning toasts.
+// Seed pins, seed-count shortcuts and knockout switches in the admin draw wizard: what each control sends, the Tab order,
+// pins dropped when the params change or a redrawn draft's pins went stale, the refused pin message and the warning toasts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { expect, useHarness } from './request-foundation-support.mjs';
@@ -6,16 +7,19 @@ import { expect, useHarness } from './request-foundation-support.mjs';
 const harness = useHarness();
 
 const DEFAULTS = { seedPercent: 25, groupSize: 3, advancePerGroup: 2, bestPlacedCount: 0 };
+// Seeds of the fixture entries (An, Bình, Cường, Dũng); Em and Giang are unseeded.
+const SEEDS = { e1: 1, e2: 2, e3: 3, e4: 4 };
 
 // Six entries in both cases; a knockout of 6 is a bracket of 8 (2 BYE), so at most 4 seeds and the 8 and 16 shortcuts are off.
 const previewReply = (body) => {
   const seedCount = body.seedCount ?? 4;
   const pins = body.pins ?? null;
   if (body.kind === 'GROUP') {
+    const groupCount = body.groupCount ?? 2;
     return {
-      size: null, byeCount: 0, seedCount, qualifierSlots: 0, groupCount: 2, sectionSizes: [3, 3],
+      size: null, byeCount: 0, seedCount, qualifierSlots: 0, groupCount, sectionSizes: Array.from({ length: groupCount }, () => 6 / groupCount),
       params: {
-        kind: 'GROUP', entryCount: 6, seedCount, qualifierCount: null, groupCount: 2, groupSize: 3, advancePerGroup: body.advancePerGroup ?? 2, bestPlacedCount: 0,
+        kind: 'GROUP', entryCount: 6, seedCount, qualifierCount: null, groupCount, groupSize: 6 / groupCount, advancePerGroup: body.advancePerGroup ?? 2, bestPlacedCount: 0,
         groupSeedingMode: body.groupSeedingMode ?? 'POT_ORDER', separateByUnit: body.separateByUnit ?? false, pins,
       },
       defaults: DEFAULTS, existingDraw: null, unitOutlook: { total: 6, withUnit: 0, floor: 0, crowded: [] },
@@ -28,11 +32,23 @@ const previewReply = (body) => {
   };
 };
 
-const REFUSED_PIN = { error: { code: 'INVALID_PIN', message: 'Có hạt giống được ghim không hợp lệ.', fields: { 'pins.0': 'Vị trí ngoài nhánh (1–8)' } } };
+const PIN_MESSAGE = 'Có hạt giống được ghim không hợp lệ.';
 
-async function open(path, { warnings } = {}) {
+// The API's own checks, as far as these specs need them: a position pin needs a seed within the seed count, a group pin an existing group.
+function refusal(body, state) {
+  if (!body.pins) return null;
+  if (state.refusePins) return { code: 'INVALID_PIN', message: PIN_MESSAGE, fields: { 'pins.0': 'Vị trí ngoài nhánh (1–8)' } };
+  const fields = {};
+  body.pins.forEach((pin, i) => {
+    if ('position' in pin && !(state.seeds[pin.entryId] <= (body.seedCount ?? 4))) fields[`pins.${i}`] = 'Chỉ ghim được hạt giống';
+    if ('group' in pin && pin.group.charCodeAt(0) - 65 >= (body.groupCount ?? 2)) fields[`pins.${i}`] = `Không có bảng ${pin.group}`;
+  });
+  return Object.keys(fields).length > 0 ? { code: 'INVALID_PIN', message: PIN_MESSAGE, fields } : null;
+}
+
+async function open(path, { warnings, seeds = SEEDS } = {}) {
   const page = await harness.browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const state = { errors: [], previews: [], commits: [], refusePins: false };
+  const state = { errors: [], previews: [], commits: [], refusePins: false, seeds };
   page.on('pageerror', (error) => state.errors.push(error.message));
   await page.route('**/config.json', (route) => route.fulfill({ json: { API_BASE_PATH: '/api/v1' } }));
   await page.route('**/api/v1/**', (route) => {
@@ -42,7 +58,8 @@ async function open(path, { warnings } = {}) {
     if (url.pathname.endsWith('/draws/preview')) {
       const body = request.postDataJSON();
       state.previews.push(body);
-      if (state.refusePins && body.pins) return route.fulfill({ status: 422, json: REFUSED_PIN });
+      const error = refusal(body, state);
+      if (error) return route.fulfill({ status: 422, json: { error } });
       return route.fulfill({ json: { data: previewReply(body) } });
     }
     if (request.method() === 'POST' && url.pathname.endsWith('/sub-events/s1/draws')) { state.commits.push(request.postDataJSON()); return route.fulfill({ json: { data: {}, ...(warnings && { warnings }) } }); }
@@ -53,7 +70,9 @@ async function open(path, { warnings } = {}) {
 }
 
 const next = (page) => page.getByRole('button', { name: /Tiếp tục$/ }).click();
+const back = (page) => page.getByRole('button', { name: /Quay lại$/ }).click();
 const drawNow = (page) => page.getByRole('button', { name: /Bốc thăm$/ }).click();
+const lastHasPins = (state) => Boolean(state.previews.at(-1) && 'pins' in state.previews.at(-1));
 
 test('the seed-count shortcuts fill the field and are off above half the bracket or the entries', { timeout: 90_000 }, async () => {
   const { page, state } = await open('case=main');
@@ -79,6 +98,7 @@ test('the knockout switches start off and send separateByUnit and balanceByesByH
     const balance = page.getByRole('switch', { name: 'Chia đều BYE cho hai nửa nhánh' });
     await expect(separate).not.toBeChecked();
     await expect(balance).not.toBeChecked();
+    await expect(page.getByText('Hạt giống được ưu tiên trước, rồi mới tách đơn vị.', { exact: true })).toBeVisible();
     await separate.click();
     await expect.poll(() => state.previews.at(-1)?.separateByUnit).toBe(true);
     await balance.click();
@@ -96,6 +116,7 @@ test('a main draw fed by the groups offers unit separation only: no shortcuts, n
   const { page, state } = await open('case=fed');
   try {
     await expect(page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' })).toBeVisible();
+    await expect(page.getByText('Hạt giống và luật nhất–nhì cùng bảng được ưu tiên trước, rồi mới tách đơn vị.', { exact: true })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Chia đều BYE cho hai nửa nhánh' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Đặt 2 hạt giống' })).toHaveCount(0);
     await page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' }).click();
@@ -107,50 +128,92 @@ test('a main draw fed by the groups offers unit separation only: no shortcuts, n
   } finally { await page.close(); }
 });
 
-test('a seed pinned to a position is sent as pins, and PIN_OFF_PATTERN shows its toast', { timeout: 90_000 }, async () => {
+test('a seed pinned to a position is sent as pins, Tab visits each pin cell after its seed cell, and PIN_OFF_PATTERN shows its toast', { timeout: 90_000 }, async () => {
   const { page, state } = await open('case=main', { warnings: ['PIN_OFF_PATTERN'] });
   try {
     await next(page);
     await expect(page.getByRole('columnheader', { name: 'Ghim' })).toBeVisible();
-    await expect(page.getByText('Để trống = bốc thăm theo luật. Chỉ ghim được hạt giống.')).toBeVisible();
+    await expect(page.getByText('Để trống = bốc thăm theo luật. Chỉ ghim được hạt giống. Vị trí từ 1 đến 8.', { exact: true })).toBeVisible();
     // Seeds 1–4 can be pinned; unseeded rows have no pin cell.
     await expect(page.getByRole('spinbutton', { name: /^Ghim của / })).toHaveCount(4);
     await expect(page.getByRole('spinbutton', { name: 'Ghim của Em' })).toHaveCount(0);
+
+    await page.getByRole('spinbutton', { name: 'Hạt giống của An' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('spinbutton', { name: 'Ghim của An' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('spinbutton', { name: 'Hạt giống của Bình' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('spinbutton', { name: 'Ghim của An' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('spinbutton', { name: 'Hạt giống của An' })).toBeFocused();
+
     await page.getByRole('spinbutton', { name: 'Ghim của Bình' }).fill('3');
     await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e2', position: 3 }]);
     await next(page);
     await drawNow(page);
     await expect.poll(() => state.commits.length).toBe(1);
     assert.deepEqual(state.commits[0].pins, [{ entryId: 'e2', position: 3 }]);
-    await expect(page.getByText('Có hạt giống được ghim ngoài vị trí theo luật.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Có hạt giống được ghim ngoài vị trí theo luật', { exact: true })).toBeVisible();
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });
 
-test('a refused pin names the pin in the preview error, and clearing it drops the pins key', { timeout: 90_000 }, async () => {
+test('a refused pin names its player in the preview error, and clearing it drops the pins key', { timeout: 90_000 }, async () => {
   const { page, state } = await open('case=main');
   try {
     state.refusePins = true;
     await next(page);
     const cell = page.getByRole('spinbutton', { name: 'Ghim của An' });
     await cell.fill('5');
-    await expect(page.getByText('Có hạt giống được ghim không hợp lệ. Ghim thứ 1: Vị trí ngoài nhánh (1–8).')).toBeVisible();
+    await expect(page.getByText(`${PIN_MESSAGE} Ghim của An: Vị trí ngoài nhánh (1–8).`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeDisabled();
     await cell.fill('');
-    await expect.poll(() => state.previews.at(-1) && 'pins' in state.previews.at(-1)).toBe(false);
-    await expect(page.getByText(/Ghim thứ 1/)).toHaveCount(0);
+    await expect.poll(() => lastHasPins(state)).toBe(false);
+    await expect(page.getByText(/Ghim của An:/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
   } finally { await page.close(); }
 });
 
-test('group pins appear only with snake seeding and send the chosen group; PIN_OUTSIDE_TIER shows its toast', { timeout: 90_000 }, async () => {
+test('a lower seed count drops the pins of seeds above it before the preview, so the params step never gets stuck', { timeout: 90_000 }, async () => {
+  const { page, state } = await open('case=main');
+  try {
+    await next(page);
+    await page.getByRole('spinbutton', { name: 'Ghim của Dũng' }).fill('3');
+    await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e4', position: 3 }]);
+    await back(page);
+    await page.getByRole('button', { name: 'Đặt 2 hạt giống' }).click();
+    await expect.poll(() => state.previews.at(-1)?.seedCount).toBe(2);
+    assert.equal(lastHasPins(state), false);
+    await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
+test('group pins appear only with snake seeding, send the chosen group, drop when the group count shrinks; PIN_OUTSIDE_TIER shows its toast', { timeout: 90_000 }, async () => {
   const { page, state } = await open('case=group', { warnings: ['PIN_OUTSIDE_TIER'] });
   try {
     await next(page);
     await expect(page.getByRole('columnheader', { name: 'Ghim' })).toHaveCount(0);
-    await page.getByRole('button', { name: /Quay lại$/ }).click();
+    await back(page);
     await page.getByText('Rắn (ITTF): 1→A, 2→B… rồi quay lại', { exact: true }).click();
     await expect.poll(() => state.previews.at(-1)?.groupSeedingMode).toBe('SNAKE');
+    await next(page);
+    await expect(page.getByText('Để trống = bốc thăm theo luật. Chỉ ghim được hạt giống.', { exact: true })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Ghim của Cường' }).click();
+    await page.locator('.ant-select-item-option', { hasText: 'Bảng B' }).click();
+    await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e3', group: 'B' }]);
+
+    // One group only: the pin to B no longer fits and is dropped before the preview.
+    await back(page);
+    await page.getByRole('spinbutton', { name: 'Số bảng' }).fill('1');
+    await expect.poll(() => state.previews.at(-1)?.groupCount).toBe(1);
+    assert.equal(lastHasPins(state), false);
+    await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
+
+    await page.getByRole('spinbutton', { name: 'Số bảng' }).fill('2');
+    await expect.poll(() => state.previews.at(-1)?.groupCount).toBe(2);
     await next(page);
     await page.getByRole('combobox', { name: 'Ghim của Cường' }).click();
     await page.locator('.ant-select-item-option', { hasText: 'Bảng A' }).click();
@@ -160,13 +223,13 @@ test('group pins appear only with snake seeding and send the chosen group; PIN_O
     await expect.poll(() => state.commits.length).toBe(1);
     assert.equal(state.commits[0].groupSeedingMode, 'SNAKE');
     assert.deepEqual(state.commits[0].pins, [{ entryId: 'e3', group: 'A' }]);
-    await expect(page.getByText('Có hạt giống được ghim vào bảng ngoài nhóm hạt giống của mình.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Có hạt giống được ghim vào bảng ngoài nhóm hạt giống của mình', { exact: true })).toBeVisible();
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });
 
 test('redrawing a draft keeps its switches and pins, in the form and in an untouched commit', { timeout: 90_000 }, async () => {
-  const draft = { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true, seedCount: 4, pins: [{ entryId: 'e1', position: 8 }] };
+  const draft = { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true, seedCount: 4, pins: [{ entryId: 'e3', position: 8 }] };
   const { page, state } = await open('case=main&draft=1');
   try {
     // The form shows once the first preview answered, so the first body is recorded by then.
@@ -174,10 +237,40 @@ test('redrawing a draft keeps its switches and pins, in the form and in an untou
     await expect(page.getByRole('switch', { name: 'Chia đều BYE cho hai nửa nhánh' })).toBeChecked();
     assert.deepEqual(state.previews[0], draft);
     await next(page);
-    await expect(page.getByRole('spinbutton', { name: 'Ghim của An' })).toHaveValue('8');
+    await expect(page.getByRole('spinbutton', { name: 'Ghim của Cường' })).toHaveValue('8');
     await next(page);
     await drawNow(page);
     await expect.poll(() => state.commits.length).toBe(1);
     assert.deepEqual(state.commits[0], draft);
+  } finally { await page.close(); }
+});
+
+test('redrawing a draft and lowering the seed count drops the draft pin of a seed above it', { timeout: 90_000 }, async () => {
+  const { page, state } = await open('case=main&draft=1');
+  try {
+    await expect(page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' })).toBeChecked();
+    await page.getByRole('button', { name: 'Đặt 2 hạt giống' }).click();
+    await expect.poll(() => state.previews.at(-1)?.seedCount).toBe(2);
+    assert.equal(lastHasPins(state), false);
+    await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
+  } finally { await page.close(); }
+});
+
+test('a draft whose pins went stale reopens without them and their seed count, with a notice', { timeout: 90_000 }, async () => {
+  // Cường's seed was cleared after the draft: the API refuses the draft's pin on the first preview.
+  const { page, state } = await open('case=main&draft=1', { seeds: { e1: 1, e2: 2, e4: 4 } });
+  try {
+    await expect(page.getByText('Đã bỏ các ghim của lần bốc trước vì không còn hợp lệ', { exact: true })).toBeVisible();
+    assert.equal(state.previews.length >= 2, true);
+    assert.deepEqual(state.previews[1], { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true });
+    await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' })).toBeChecked();
+    await next(page);
+    await expect(page.getByRole('spinbutton', { name: 'Ghim của Cường' })).toHaveValue('');
+    await next(page);
+    await drawNow(page);
+    await expect.poll(() => state.commits.length).toBe(1);
+    assert.deepEqual(state.commits[0], { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true });
+    assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });

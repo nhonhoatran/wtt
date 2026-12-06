@@ -30,12 +30,13 @@ const subEvent = {
   matchFormat: { id: 'mf', name: 'BO3', bestOf: 3, pointsPerGame: 21, winBy: 2 }, groupScoringRule: null, rankingList: null,
 } as unknown as EntrySubEvent;
 
-// `?draft=1`: redrawing a draft that had both switches on and seed 1 pinned.
+// `?draft=1`: redrawing a draft that had both switches on and seed 3 (Cường) pinned; the panel passes the pinned entries along.
 const initial: DrawPreviewInitial | undefined = query.get('draft')
   ? kind === 'MAIN'
-    ? { separateByUnit: true, balanceByesByHalf: true, seedCount: 4, pins: [{ entryId: 'e1', position: 8 }] }
-    : { advancePerGroup: 2, bestPlacedCount: 0, groupCount: 2, groupSeedingMode: 'SNAKE', separateByUnit: false, seedCount: 4, pins: [{ entryId: 'e1', group: 'B' }] }
+    ? { separateByUnit: true, balanceByesByHalf: true, seedCount: 4, pins: [{ entryId: 'e3', position: 8 }] }
+    : { advancePerGroup: 2, bestPlacedCount: 0, groupCount: 2, groupSeedingMode: 'SNAKE', separateByUnit: false, seedCount: 4, pins: [{ entryId: 'e3', group: 'B' }] }
   : undefined;
+const pinEntries = initial ? [{ id: 'e3', seed: 3, name: 'Cường' }] : undefined;
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
@@ -43,7 +44,7 @@ createRoot(document.getElementById('root')!).render(
       <App>
         {/* The seed cells of the seeds step need the step-up provider, as in the app shell. */}
         <StepUpProvider>
-          <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open onClose={noop} onDrawn={noop} />
+          <DrawWizard subEvent={subEvent} kind={kind} initial={initial} pinEntries={pinEntries} open onClose={noop} onDrawn={noop} />
         </StepUpProvider>
       </App>
     </Refine>
