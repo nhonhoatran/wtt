@@ -1,14 +1,16 @@
-import { Form, InputNumber, Radio, type FormInstance } from 'antd';
+import { Flex, Form, InputNumber, Radio, type FormInstance } from 'antd';
 import { ADVANCE_PER_GROUP_OPTIONS, bestPlacedFieldLabel, MAX_GROUP_SIZE, MIN_GROUP_SIZE } from './draw-labels';
 import type { EntrySubEvent } from './entry-labels';
 import { DrawGroupRulesFields } from './draw-group-rules-fields';
+import { DrawKnockoutRulesFields } from './draw-knockout-rules-fields';
+import { DrawSeedCountPresets } from './draw-seed-count-presets';
 import { DrawUnitOutlookAlert } from './draw-unit-outlook-alert';
 import type { DrawKind, UnitOutlook } from './draw-types';
 import type { DrawParamValues } from './use-draw-preview';
 
 type ParamField = keyof DrawParamValues;
-/** Fields that decide which wizard steps a kind has; the group rule switches below are extra and GROUP-only. */
-type SizingField = Exclude<ParamField, 'groupSeedingMode' | 'separateByUnit'>;
+/** Fields that decide which wizard steps a kind has; the group and knockout rule switches below are extra. */
+type SizingField = Exclude<ParamField, 'groupSeedingMode' | 'separateByUnit' | 'balanceByesByHalf'>;
 type PlainField = Exclude<SizingField, 'advancePerGroup' | 'bestPlacedCount'>;
 
 /** Which inputs a draw kind needs; the main draw of a group stage takes its players from the groups. */
@@ -40,16 +42,24 @@ interface DrawParamsStepProps {
   initialValues: DrawParamValues;
   /** Groups in the current preview; the best-placed seats must stay below it. */
   groupCount?: number | null;
+  /** MAIN preview: bracket size and entries, which cap the seed-count shortcuts. */
+  size?: number | null;
+  entryCount?: number;
   /** GROUP preview: shown as a warning while unit separation is on; left out while the preview failed, so a stale outlook is never shown. */
   unitOutlook?: UnitOutlook;
   onChange: (values: DrawParamValues, changed: ParamField | undefined) => void;
 }
 
 /** Starting values come from the preview response (AppSetting draw.*), never from the UI. */
-export function DrawParamsStep({ form, kind, subEvent, initialValues, groupCount, unitOutlook, onChange }: DrawParamsStepProps) {
+export function DrawParamsStep({ form, kind, subEvent, initialValues, groupCount, size, entryCount, unitOutlook, onChange }: DrawParamsStepProps) {
   const fields = paramFieldsFor(kind, subEvent);
   const advance = Form.useWatch('advancePerGroup', form) ?? initialValues.advancePerGroup;
   const separate = Form.useWatch('separateByUnit', form) ?? initialValues.separateByUnit;
+  // A shortcut sets the field directly, which antd does not report as a change: pass it on like a typed value.
+  const pickSeedCount = (seedCount: number) => {
+    form.setFieldValue('seedCount', seedCount);
+    onChange(form.getFieldsValue(), 'seedCount');
+  };
 
   const renderField = (name: SizingField) => {
     if (name === 'advancePerGroup') {
@@ -72,6 +82,18 @@ export function DrawParamsStep({ form, kind, subEvent, initialValues, groupCount
       );
     }
     const { label, extra, min, max } = NUMBER_FIELDS[name];
+    if (name === 'seedCount' && kind === 'MAIN') {
+      return (
+        <Form.Item key={name} label={label} extra={extra}>
+          <Flex vertical gap="small" align="start">
+            <Form.Item name={name} noStyle>
+              <InputNumber<number> min={min} max={max} precision={0} aria-label={label} />
+            </Form.Item>
+            <DrawSeedCountPresets size={size} entryCount={entryCount} onPick={pickSeedCount} />
+          </Flex>
+        </Form.Item>
+      );
+    }
     return (
       <Form.Item key={name} name={name} label={label} extra={extra}>
         <InputNumber<number> min={min} max={max} precision={0} />
@@ -93,6 +115,7 @@ export function DrawParamsStep({ form, kind, subEvent, initialValues, groupCount
           {separate && <DrawUnitOutlookAlert outlook={unitOutlook} />}
         </>
       )}
+      {kind === 'MAIN' && <DrawKnockoutRulesFields groupFed={fields.length === 0} />}
     </Form>
   );
 }

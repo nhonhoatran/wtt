@@ -4,6 +4,8 @@ export type DrawKind = 'MAIN' | 'QUALIFYING' | 'GROUP';
 export type DrawStatus = 'DRAFT' | 'PUBLISHED';
 /** GROUP draws: pots by strength (original) or ITTF snake with a lottery inside each seed tier. */
 export type GroupSeedingMode = 'POT_ORDER' | 'SNAKE';
+/** A seed placed before the draw: on a bracket position (MAIN) or into a group (GROUP with SNAKE). */
+export type SeedPin = { entryId: string; position: number } | { entryId: string; group: string };
 
 export interface DrawRef {
   id: string;
@@ -35,6 +37,9 @@ export interface DrawSummary extends DrawRef {
   /** GROUP draws; missing in payloads cached before the deploy, read it as POT_ORDER / false. */
   groupSeedingMode?: GroupSeedingMode;
   separateByUnit?: boolean;
+  /** Seeds pinned before the draw (null = none) and the MAIN BYE balance; missing in older cached payloads. */
+  pins?: SeedPin[] | null;
+  balanceByesByHalf?: boolean;
   /** Only returned to roles that may edit draws. */
   randomSeed?: string | number | null;
   publishedAt: string | null;
@@ -150,6 +155,9 @@ export interface DrawParams {
   /** GROUP only; null on other draws. */
   groupSeedingMode?: GroupSeedingMode | null;
   separateByUnit?: boolean;
+  pins?: SeedPin[] | null;
+  /** MAIN (not group-fed) only. */
+  balanceByesByHalf?: boolean;
   /** The MAIN draw reads it from the sub-event; set on MAIN previews only. */
   thirdPlaceMatch?: boolean;
 }

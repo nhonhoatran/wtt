@@ -9,8 +9,9 @@ import { DRAW_LOCKED_LABEL, DRAW_STATUS_COLORS, DRAW_STATUS_LABELS, drawSectionT
 import { DrawProcessSteps } from './draw-process-steps';
 import { DrawStickyActions } from './draw-sticky-actions';
 import { drawViewSummaryText } from './draw-summary-text';
-import type { BracketData, DrawKind, DrawRef, GroupsData } from './draw-types';
+import type { BracketData, DrawKind, DrawRef, DrawSummary, GroupsData } from './draw-types';
 import { DrawWizard } from './draw-wizard';
+import type { DrawPreviewInitial } from './use-draw-preview';
 import type { EntrySubEvent } from './entry-labels';
 import { GroupTablesView } from './group-tables-view';
 import { findSameClubGroups, sameClubSummary } from './same-club-groups';
@@ -25,6 +26,15 @@ interface DrawPanelProps {
   canUpdate: boolean;
   /** Refetch the overview and every open draw view. */
   refresh: () => Promise<unknown>;
+}
+
+/** A draft's pins come back with the seed count they were checked against, so an untouched redraw keeps them valid. */
+const draftPins = (draft: DrawSummary) => (draft.pins?.length ? { pins: draft.pins, ...(draft.seedCount != null && { seedCount: draft.seedCount }) } : {});
+
+/** Redrawing a MAIN draft starts from its switches (only those that are on) and its pins; undefined when there is nothing to carry. */
+function mainDraftInitial(draft: DrawSummary): DrawPreviewInitial | undefined {
+  const initial: DrawPreviewInitial = { ...(draft.separateByUnit && { separateByUnit: true }), ...(draft.balanceByesByHalf && { balanceByesByHalf: true }), ...draftPins(draft) };
+  return Object.keys(initial).length > 0 ? initial : undefined;
 }
 
 /** One draw kind of a sub-event as a page section: steps, status, group tables / bracket and the action bar. */
@@ -43,9 +53,10 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
   const conflicts = useMemo(() => (kind === 'GROUP' && view.data ? findSameClubGroups(view.data.groups) : []), [kind, view.data]);
 
   const draftData = kind === 'GROUP' && ref?.status === 'DRAFT' ? view.data : undefined;
-  const initial = draftData?.advancePerGroup
-    ? { advancePerGroup: draftData.advancePerGroup, bestPlacedCount: draftData.bestPlacedCount ?? 0, ...(draftData.groupCount ? { groupCount: draftData.groupCount } : {}), groupSeedingMode: draftData.groupSeedingMode, separateByUnit: draftData.separateByUnit }
+  const groupInitial = draftData?.advancePerGroup
+    ? { advancePerGroup: draftData.advancePerGroup, bestPlacedCount: draftData.bestPlacedCount ?? 0, ...(draftData.groupCount ? { groupCount: draftData.groupCount } : {}), groupSeedingMode: draftData.groupSeedingMode, separateByUnit: draftData.separateByUnit, ...draftPins(draftData) }
     : undefined;
+  const initial = groupInitial ?? (kind === 'MAIN' && ref?.status === 'DRAFT' && view.data ? mainDraftInitial(view.data) : undefined);
   const wizard = <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open={wizardOpen} onClose={() => setWizardOpen(false)} onDrawn={refresh} />;
   const heading = (extra?: string, tags?: ReactNode) => (
     <Flex gap="small" align="center" wrap>

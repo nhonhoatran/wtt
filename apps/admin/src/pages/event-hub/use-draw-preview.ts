@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, apiFetch } from '../../api/http-client';
+import { apiFetch } from '../../api/http-client';
 import { isDraftSizingFallback, seedWithoutOversizedGroupCount } from './draw-preview-fallback';
+import { drawErrorText } from './use-draw-pins';
 import type { DrawKind, DrawPreview, DrawPreviewBody, GroupSeedingMode } from './draw-types';
 
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
@@ -12,10 +13,14 @@ type NumberKey = 'seedCount' | 'qualifierCount' | 'groupCount' | 'groupSize' | '
 export type DrawParamValues = Partial<Record<NumberKey, number | null>> & {
   groupSeedingMode?: GroupSeedingMode;
   separateByUnit?: boolean;
+  balanceByesByHalf?: boolean;
 };
 
-/** What a redraw of a group draft starts from. */
-export type DrawPreviewInitial = Pick<DrawPreviewBody, 'advancePerGroup' | 'bestPlacedCount' | 'groupCount' | 'groupSeedingMode' | 'separateByUnit'>;
+/** What a redraw of a draft starts from (group sizing and switches, MAIN switches, and the pins with their seed count). */
+export type DrawPreviewInitial = Pick<
+  DrawPreviewBody,
+  'advancePerGroup' | 'bestPlacedCount' | 'groupCount' | 'groupSeedingMode' | 'separateByUnit' | 'seedCount' | 'pins' | 'balanceByesByHalf'
+>;
 
 const postPreview = async (subEventId: string, body: DrawPreviewBody) =>
   (await apiFetch<{ data: DrawPreview }>(`/admin/sub-events/${subEventId}/draws/preview`, { method: 'POST', body })).data;
@@ -31,6 +36,11 @@ export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupFiel
   if (kind === 'GROUP') {
     if (values.groupSeedingMode) body.groupSeedingMode = values.groupSeedingMode;
     if (typeof values.separateByUnit === 'boolean') body.separateByUnit = values.separateByUnit;
+  }
+  // MAIN switches are sent only while their field is in the form (the BYE one is absent for a group-fed MAIN).
+  if (kind === 'MAIN') {
+    if (typeof values.separateByUnit === 'boolean') body.separateByUnit = values.separateByUnit;
+    if (typeof values.balanceByesByHalf === 'boolean') body.balanceByesByHalf = values.balanceByesByHalf;
   }
   return body;
 }
@@ -87,7 +97,7 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
     preview: live.data ?? defaults.data,
     loading: defaults.isLoading || seedWithoutOversizedGroupCount(seed, defaults.error) !== null,
     calculating: debouncing || live.isFetching,
-    error: failure && !isDraftSizingFallback(body, seed, failure) ? (failure instanceof ApiError ? failure.message : 'Không tính được xem trước') : null,
+    error: failure && !isDraftSizingFallback(body, seed, failure) ? drawErrorText(failure, 'Không tính được xem trước') : null,
     body: body ?? seed,
     /** The draft's group count no longer fit, so the form restarted from the default sizing. */
     resetFromDraft,
