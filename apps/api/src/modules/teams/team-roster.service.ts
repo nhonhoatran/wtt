@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import { TEAM_TIE_FORMATS, type AddTeamMemberBody, type TeamTieFormatCode, type TeamView, type UserRoleName } from '@kamito/shared';
+import { effectiveRosterMax, TEAM_TIE_FORMATS, type AddTeamMemberBody, type TeamTieFormatCode, type TeamView, type UserRoleName } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { issueSummary } from '../entries/entry-creation.service.js';
@@ -31,7 +31,7 @@ function rekeyPlayerField(error: unknown): never {
 function maxPlayers(subEvent: SubEventRules): number {
   const format = subEvent.teamFormat ? TEAM_TIE_FORMATS[subEvent.teamFormat as TeamTieFormatCode] : undefined;
   if (!format) throw new UnprocessableEntityException({ code: 'TEAM_FORMAT_REQUIRED', message: 'Nội dung chưa chọn thể thức đồng đội' });
-  return format.maxPlayers;
+  return effectiveRosterMax(format, subEvent.teamRosterMax);
 }
 
 /** Roster writes (members, captain). Each runs under the sub-event + entry locks of `lockTeamEntry`. */
@@ -59,7 +59,7 @@ export class TeamRosterService {
         throw new ConflictException({ code: 'TEAM_MEMBER_TAKEN', message });
       }
       if ((await tx.teamMember.count({ where: { teamId: team.id } })) >= limit) {
-        throw new ConflictException({ code: 'TEAM_FULL', message: `Đội đã đủ ${limit} VĐV, tối đa của thể thức này` });
+        throw new ConflictException({ code: 'TEAM_FULL', message: `Đội đã đủ ${limit} VĐV, tối đa của ${subEvent.teamRosterMax === null ? 'thể thức' : 'nội dung'} này` });
       }
       const issues = await this.eligibility.assessTeamMember(subEvent, player!);
       if (issues.length > 0 && body.overrideReason === undefined) {

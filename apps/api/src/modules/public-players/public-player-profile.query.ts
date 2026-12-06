@@ -6,8 +6,9 @@ import type { ApiEnv } from '../../common/config/env-schema.js';
 import { mediaPublicBaseUrl } from '../media/media-dtos.js';
 import { formatDateOnly } from '../events/date-only.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { publicProfileSql } from '../public-scope/public-player-privacy.js';
 import { publicScope } from '../public-scope/public-scope.js';
-import { publicPlayerOutcomeWhere } from './public-player-results-where.js';
+import { publicPlayerRecord } from './public-player-record.query.js';
 import { publicPlayerRanks } from './public-player-ranks.query.js';
 import { toPublicPlayer, type PublicPlayerRow } from './public-player.serializer.js';
 
@@ -49,17 +50,16 @@ export class PublicPlayerProfileQuery {
         (SELECT value FROM "AppSetting" WHERE key = ${tournamentSettings.defaultTimezone.key}) AS "timezoneValue"
       FROM chain c JOIN "Player" p ON p.id = c.id
       LEFT JOIN "MediaAsset" m ON m.id = p."photoMediaId"
-      WHERE p."mergedIntoId" IS NULL AND p."isActive" = true AND p."isPublicProfile" = true
+      WHERE ${publicProfileSql('p')}
     `);
     if (!player) return null;
     const publicSlug = publicPlayerSlug(player.id);
     if (publicSlug !== slug) return { redirectTo: publicSlug };
-    const [ranks, events, unitHistory, wins, losses] = await Promise.all([
+    const [ranks, events, unitHistory, record] = await Promise.all([
       publicPlayerRanks(this.prisma, [player.id]),
       this.events(player.id),
       this.unitHistory(player.id),
-      this.prisma.match.count({ where: publicPlayerOutcomeWhere(player.id, 'win') }),
-      this.prisma.match.count({ where: publicPlayerOutcomeWhere(player.id, 'loss') }),
+      publicPlayerRecord(this.prisma, player.id),
     ]);
     const showAge = resolveAppSetting(playerSettings.showAge, player.showAgeValue);
     const timezone = resolveAppSetting(tournamentSettings.defaultTimezone, player.timezoneValue);
@@ -76,7 +76,7 @@ export class PublicPlayerProfileQuery {
       bio: player.bio,
       bioEn: player.bioEn,
       events,
-      record: { wins, losses },
+      record,
       unit: unitHistory.find((stint) => stint.toDate === null)?.unit ?? null,
       unitHistory,
     };

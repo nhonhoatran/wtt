@@ -15,13 +15,15 @@ export function toDrawSummary(draw: Draw, locked: boolean, includeSeed = true) {
     groupCount: draw.groupCount,
     advancePerGroup: draw.advancePerGroup,
     bestPlacedCount: draw.bestPlacedCount,
+    groupSeedingMode: draw.groupSeedingMode,
+    separateByUnit: draw.separateByUnit,
     ...(includeSeed && { randomSeed: draw.randomSeed }),
     publishedAt: draw.publishedAt,
   };
 }
 
 /** What an audit row keeps about a draw so a dispute can replay it: seed plus the parameters. */
-export function drawAuditFields(draw: Pick<Draw, 'kind' | 'randomSeed' | 'size' | 'seedCount' | 'qualifierCount' | 'groupCount' | 'advancePerGroup' | 'bestPlacedCount' | 'version'>) {
+export function drawAuditFields(draw: Pick<Draw, 'kind' | 'randomSeed' | 'size' | 'seedCount' | 'qualifierCount' | 'groupCount' | 'advancePerGroup' | 'bestPlacedCount' | 'groupSeedingMode' | 'separateByUnit' | 'version'>) {
   return {
     kind: draw.kind,
     randomSeed: draw.randomSeed,
@@ -33,6 +35,8 @@ export function drawAuditFields(draw: Pick<Draw, 'kind' | 'randomSeed' | 'size' 
       groupCount: draw.groupCount,
       advancePerGroup: draw.advancePerGroup,
       bestPlacedCount: draw.bestPlacedCount,
+      groupSeedingMode: draw.groupSeedingMode,
+      separateByUnit: draw.separateByUnit,
     },
   };
 }

@@ -1,6 +1,6 @@
 # Phase 40c — One public-profile predicate and the player-results query shape (Group AG)
 
-**Status: pending** · **Schema migration: none (indexes already exist)** · **Effort ~1.5 d** · **Depends on:** VTTF 02a merged to main (shared files, see overlap). File-disjoint from 40a, 40b, 40d, 40e.
+**Status: gated on w8/p40c (2b748a7, 2026-12-06), awaiting owner review before merge into main** · **Schema migration: none (indexes already exist)** · **Effort ~1.5 d** · **Depends on:** VTTF 02a merged to main (shared files, see overlap). File-disjoint from 40a, 40b, 40d, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40c-public-profile-predicate-and-player-results-query.md`
 Worktree `F:/wtt-wt/p40c`, branch `w8/p40c` from main **after 02a lands**.
@@ -85,3 +85,16 @@ Revert the branch commit. No schema or setting.
 
 ## Unresolved questions
 - Should `public-player-upcoming.query.ts` also use the entry-id shape? Default: no (5-row `take`, status filter; not in F13).
+
+## Gate result (2026-12-06)
+- Work: `w8/p40c` HEAD 2b748a7, from main 23d631c (commits 7ff54e7, 9348553). No migration, no setting. Gated, not merged into main, not pushed. Dev report: `reports/fullstack-developer-261206-p40c.md`. Review 9/10.
+- Done: `public-player-privacy.ts` (+ test) holds the one predicate and name select; all listed definitions switched, exports kept. Results: entry-id lookup, then `$transaction([findMany, count])`. Profile record: entry ids, then two counts in one transaction.
+- Evidence: privacy matrix e2e (4 tests) and query-shape e2e (5 tests; old vs new identical ids, total, wins, losses per page; one `entry.findMany` + one `$transaction` per results request). Targeted set 56/56, regression 96/96 (pre-gate).
+- Gate: combined run on v2/b-int 90aa025 (`reports/tester-261206-v2b-regression-gate.md`). API first run 1606 pass / 3 fail / 2 skip. Fails: login-limit pair (gate DB row `auth.login.ipMaxAttempts=500`) and one date-dependent payment test, same red on main, fixed 25e0725.
+- EXPLAIN (fixture only: Match 23 rows, Entry 24): old shape seq-scans Pair/Competitor; new shape scans no identity table; with `enable_seqscan=off` the side predicate uses a BitmapOr over `Match_side1EntryId_idx` / `Match_side2EntryId_idx`. One extra statement per request. No production claim.
+
+### Carried to 40e (inbound from 40c)
+- L3 photo assertions missing from the privacy matrix.
+- Claim view and team roster covered at function level on real rows, not through HTTP.
+- EXPLAIN evidence is fixture-sized only; no production-size claim.
+- Bull-board teardown log noise, browser-DSN path, bundle claim, AppSetting DB leftover check: also listed in 40e "Carried from the 40a/40b/40d gate"; not duplicated there.

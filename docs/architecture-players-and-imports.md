@@ -272,7 +272,7 @@ Lỗi khi thêm hoặc bỏ thành viên:
 
 | Code | HTTP | Khi nào |
 |---|---|---|
-| `TEAM_FULL` | 409 | Đội đã đủ số VĐV tối đa của thể thức |
+| `TEAM_FULL` | 409 | Đội đã đủ số VĐV tối đa của nội dung (`teamRosterMax`) hoặc của thể thức |
 | `TEAM_MEMBER_TAKEN` | 409 | VĐV đã ở đội khác của cùng nội dung (kể cả đội đã rút), hoặc đã ở đội này. Một đội mỗi VĐV mỗi nội dung |
 | `TEAM_MEMBER_NOT_ELIGIBLE` | 422 | Giới tính hoặc tuổi không hợp với nội dung (kiểm như đăng ký đơn cho từng người). `issues` không có cờ `overridable`; ADMIN gửi lại kèm `overrideReason` (3–500 ký tự). Lý do chỉ nằm trong audit |
 | `TEAM_MEMBER_HAS_PLAYED` | 409 | VĐV có tên trong đội hình của một trận đồng đội đã có trận con bắt đầu |
@@ -281,7 +281,7 @@ Lỗi khi thêm hoặc bỏ thành viên:
 | `TEAM_FORMAT_REQUIRED` | 422 | Nội dung chưa chọn thể thức đồng đội |
 | `VALIDATION_FAILED` | 422 | `playerId` sai hoặc VĐV đã gộp, `fields.playerId` |
 
-- Số VĐV tối đa lấy từ thể thức (bảng thể thức ở [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03)). Số tối thiểu chỉ là gợi ý trên màn admin, API không chặn.
+- Số VĐV tối đa lấy từ thể thức (bảng thể thức ở [Migration W7](./architecture-data-and-media.md#migration-w7-2026-12-03)). Nội dung có `teamRosterMax` (02e, từ 2 đến 8) dùng mức đó thay cho thể thức; đặt mức thấp hơn số VĐV đang có bị từ chối (409 `TEAM_ROSTER_MAX_TOO_LOW`). Chi tiết: [bên A-B-C và sức chứa đội](./match-results.md#bên-a-b-c-và-sức-chứa-đội-v2-02e). Số tối thiểu chỉ là gợi ý trên màn admin, API không chặn.
 - Slug đội: `slugifyVietnamese(name)`, chỉ `[a-z0-9-]`, duy nhất toàn hệ thống, thêm `-2`, `-3` khi trùng; tên không có chữ hoặc số thì dùng `team`. Hai lần tạo đồng thời trùng slug ở hai nội dung khác nhau thì transaction chạy lại (tối đa 3 lần).
 - Rút đội rồi xác nhận lại (`PATCH /admin/entries/:id {status: CONFIRMED}`): không kiểm số người; kiểm thành viên không nằm ở đội khác của nội dung, rồi kiểm sức chứa.
 - Rút, thay entry trong nhánh và bỏ thành viên xóa đội hình của các trận chưa có trận con nào bắt đầu, và tăng `version` của các trận đó. Thay entry chỉ dọn các trận nó viết lại; trận đã bắt đầu thì từ chối bằng `POSITION_ALREADY_PLAYED`.

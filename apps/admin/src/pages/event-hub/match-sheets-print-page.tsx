@@ -48,6 +48,8 @@ interface Sheet {
   side2: SheetSide;
   /** A team tie's rubbers; null (missing in older payloads) for other matches. */
   rubbers?: SheetRubber[] | null;
+  /** The A-B-C side is drawn at the table and not recorded yet (older payloads lack it). */
+  abcPending?: boolean;
 }
 
 interface SheetsResponse {
@@ -84,7 +86,7 @@ function MatchSheet({ sheet, timeZone, eventId }: { sheet: Sheet; timeZone: stri
         )}
       </dl>
       {sheet.rubbers ? (
-        <TieSheetRubbers rubbers={sheet.rubbers} bestOf={sheet.bestOf} side1={sheet.side1} side2={sheet.side2} />
+        <TieSheetRubbers rubbers={sheet.rubbers} bestOf={sheet.bestOf} side1={sheet.side1} side2={sheet.side2} abcPending={sheet.abcPending} />
       ) : (
         <table>
           <thead>

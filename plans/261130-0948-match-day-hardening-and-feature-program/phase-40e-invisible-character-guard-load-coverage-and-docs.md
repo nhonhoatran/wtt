@@ -93,3 +93,9 @@ Revert the branch commit (CI step and script go together).
 - Per-page dictionary bundle claim unverified: the gate compared against the p38 build, not a clean pre-40 baseline. Measure per page on a clean baseline (gzip too), or drop the per-page claim. Two chunks still carry both dictionaries via `format` from `get-dictionary.ts` in the account and auth forms (`registration-form`, `account-panel`, `reset-password-form`, `sign-up-form`). (40d)
 - AppSetting DB check owed: no `psql` on the gate host, so the read-only SELECT on the gate DB for leftover keys is not done. The code check found no new keys from phase-40 specs; existing writers restore state. (gate, layer 6)
 - Sitemap TTL note for the docs: `suppressed` counts can carry over from an earlier burst (40a L6). Say so in `code-standards.md`.
+
+## Carried inbound from 40c (2026-12-06)
+- Privacy matrix (`public-profile-privacy-matrix.e2e-spec.ts`): add L3 photo assertions (photo only for the public, active, unmerged player).
+- Claim view and team roster are covered at function level only; add HTTP coverage in the matrix or record the gap.
+- EXPLAIN evidence for player results is fixture-sized (Match 23, Entry 24). Re-run on a larger fixture before any performance wording in docs, or state "fixture only".
+- Bull-board teardown noise, browser-DSN path, bundle claim, AppSetting leftover check: same items as above; tracked once, here.

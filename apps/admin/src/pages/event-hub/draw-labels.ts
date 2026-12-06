@@ -1,5 +1,5 @@
 import { describeRoundCode } from '@kamito/competition-engine';
-import type { DrawKind, DrawOverviewRow, DrawRef, DrawStatus, SideSource } from './draw-types';
+import type { DrawKind, DrawOverviewRow, DrawRef, DrawStatus, GroupSeedingMode, SideSource } from './draw-types';
 
 export const DRAW_KIND_LABELS: Record<DrawKind, string> = { GROUP: 'Bảng đấu', QUALIFYING: 'Vòng loại', MAIN: 'Nhánh chính' };
 
@@ -19,6 +19,12 @@ export const ADVANCE_PER_GROUP_OPTIONS = [
   { value: 2, label: 'Nhất và nhì bảng (2)' },
   { value: 3, label: 'Nhất đến hạng 3 (3)' },
   { value: 4, label: 'Nhất đến hạng 4 (4)' },
+];
+
+/** GROUP draws: how seeds are placed into groups. */
+export const GROUP_SEEDING_OPTIONS: { value: GroupSeedingMode; label: string }[] = [
+  { value: 'POT_ORDER', label: 'Theo nhóm hạt giống (mặc định)' },
+  { value: 'SNAKE', label: 'Rắn (ITTF): 1→A, 2→B… rồi quay lại' },
 ];
 
 /** The place right after those who advance is the one the best-placed seats are filled from. */

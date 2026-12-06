@@ -1,6 +1,6 @@
 # Phase 02e — Team ties: A-B-C / X-Y-Z side by lot and roster maximum per sub-event (Group V2-B)
 
-**Status: pending** · **Priority P1** · **Effort ~2 d** · **Schema migration: YES** (additive: `SubEvent.teamSideByLot BOOLEAN NOT NULL DEFAULT false`, `SubEvent.teamRosterMax INT NULL` + CHECK, `Match.teamAbcSide INT NULL` + CHECK)
+**Status: gated on v2/b-int (48a24b3, 2026-12-06), awaiting owner review before merge into main** · **Priority P1** · **Effort ~2 d** · **Schema migration: YES** (additive: `SubEvent.teamSideByLot BOOLEAN NOT NULL DEFAULT false`, `SubEvent.teamRosterMax INT NULL` + CHECK, `Match.teamAbcSide INT NULL` + CHECK)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02e-team-side-lot-and-roster-max.md`
 Blocked by: 02a (owns `audit-log-labels.ts` label `match.tieSides.set`; moved `Draw` out of `draws-and-matches.prisma`). Parallel with 02b (file-disjoint). Migration order in V2-B: 02b, **then 02e**.
 
@@ -67,7 +67,7 @@ Lock order unchanged: the new route uses `loadMatchLocked` (SubEvent → Draw �
 6. **Admin** — first `ui-consistency:finding-patterns` (sub-event modal switches, tie drawer controls, Radio usage). Sub-event modal (TEAM only): Switch "Bốc thăm bên A-B-C / X-Y-Z từng trận" (extra "Tắt: đội bên trái luôn là A-B-C. Khóa khi nội dung đã có nhánh."), InputNumber "Số VĐV tối đa mỗi đội" (placeholder "Theo thể thức ({max})", min = preset min, max 5, allowClear). `tie-side-lot-picker.tsx` above the two columns when `tie.sideByLot`: Radio.Group "Đội chọn A-B-C" with the two team names + Button "Lưu kết quả bốc thăm"; when `sidesLocked` → text "{team} đánh A-B-C"; before the lot the line-up columns show Alert info "Nhập kết quả bốc thăm bên A-B-C trước." `tie-lineup-editor.tsx` uses `sideSlots(preset, side, tie.abcSide)`; `tie-rubber-labels.ts` `lineupsReady` uses it too; `use-tie-actions.ts` adds `setSides`. `team-roster-modal.tsx` uses `effectiveRosterMax`. Sheet: `tie-sheet-rubbers.tsx` shows "Bên A-B-C: ☐ {đội 1}  ☐ {đội 2}" when `abcPending`. Last: `ui-consistency:verifying` (desktop + 390 px).
 
 ## Todo List
-- [ ] migration + rollback rehearsed · [ ] shared mapping + tests · [ ] sub-event switches + guards · [ ] roster max · [ ] tie-sides route + line-up/rubber/view/public/sheet wiring · [ ] admin UI (finding-patterns → verifying)
+- [x] migration + rollback rehearsed · [x] shared mapping + tests · [x] sub-event switches + guards · [x] roster max · [x] tie-sides route + line-up/rubber/view/public/sheet wiring · [x] admin UI (finding-patterns → verifying; UI check closed)
 
 ## Success Criteria
 - **F** `team-tie-formats.test.ts` / `team-contract.test.ts`: cases in step 2; `effectiveRosterMax`; body shape.
@@ -115,3 +115,11 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_team_side_lo
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - Side change after line-ups: 409 (as planned). `teamRosterMax` range 2–8; BTC sets 5.
 See [decisions](decisions.md).
+
+## Gate result (2026-12-06)
+- Work: `v2/02e` HEAD 48a24b3 (spec-only fix after the first gate run). Gated on `v2/b-int` (90aa025). Not merged, not pushed. Dev report: `reports/fullstack-developer-261206-p02e.md`. Review 9/10. UI check closed.
+- Migration `20261206100100_add_team_side_lot_and_roster_max` (add-only; rollback rehearsed on `_test`). Migrations now 36.
+- Lead decisions: roster max range 2–8 (`TEAM_ROSTER_MAX_LIMIT = 8`, CHECK 2–8); the Requirements text above still says 2–5 and is superseded. One-line `tie-drawer-body.tsx` edit (passes `onSetSides`) accepted. Reopen clears the A-B-C lot for ties whose result resets (not in spec, accepted).
+- Known limits: public pages and match sheets show letters as A-B-C before the lot is recorded (`sidesPending`).
+- Open for V4c: point scoring must use `rubberSlots(…, abcSide)`.
+- Gate (`reports/tester-261206-v2b-regression-gate.md`): first run red on 4 `tie-side-lot.browser.mjs` tests (harness not wired) and one roster wording expectation. Fixed in 48a24b3 (spec only). Browser `tie-side-lot` 5/5 after fix; team e2e 7/7. Full admin browser rerun 329/329: gate GREEN.

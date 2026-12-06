@@ -22,7 +22,12 @@ export interface DrawEntry {
   /** Null/undefined = unseeded. Withdrawn entries may carry null. */
   seed?: number | null;
   pointsAtEntry?: number | null;
+  /** Unit registered for the sub-event; null/undefined = none (never collides). */
+  unitId?: string | null;
 }
+
+/** GROUP draws: POT_ORDER = pots by strength (original); SNAKE = ITTF snake with a lottery inside each seed tier. */
+export type GroupSeedingMode = 'POT_ORDER' | 'SNAKE';
 
 /** One slot of a knockout section; positions are 1..size. */
 export interface BracketPositionData {

@@ -4,6 +4,7 @@
 > Nguồn đối chiếu: `packages/competition-engine/src/`, `apps/api/src/modules/{draws,groups,matches}/`, `packages/db/prisma/schema/{draws-and-matches,groups-and-standings}.prisma`, `packages/db/src/domain/draw-locks.ts`, `packages/shared/src/tournament-settings.ts`.
 > Bổ sung 2026-11-30: khóa luật thi đấu sau bốc thăm (phase 02, commit `fce65bb`). Xem [Khóa luật sau bốc thăm](#khóa-luật-sau-bốc-thăm-phase-02).
 > Bổ sung 2026-12-02 (W5 thể thức, plan 261130, nhóm P–T, đã commit trên `main`): đi tiếp 1–4 mỗi bảng, suất tốt nhất (API, xếp hạng, gán vào nhánh), xếp hạng 3–4 vào nhánh, trận tranh hạng Ba (API, mở lại, admin). Xem [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5). Site công khai (27e, `0289ca3`) đã có trên `main`: bảng suất tốt nhất, trận 3P trên nhánh và đường đi, xem [public-site](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e). Gate W5 đang chạy, chưa có kết quả xanh.
+> Bổ sung 2026-12-06 (V2 nhóm B, phase 02b, plan 261204-1108): hạt giống rắn (`Draw.groupSeedingMode`) và tách đơn vị (`Draw.separateByUnit`) cho vòng bảng, cả hai tắt mặc định. Xem [Tách đơn vị và hạt giống rắn (V2, 02b)](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b). Trạng thái: gated trên `v2/b-int`, chờ merge vào `main`.
 > Tổng quan kiến trúc: [system-architecture](./system-architecture.md). Quy ước code: [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
 
 ## Contents
@@ -19,6 +20,7 @@
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Khóa luật sau bốc thăm (phase 02)](#khóa-luật-sau-bốc-thăm-phase-02)
 - [Truất quyền, bốc thăm tự động và xếp tay (V2, 02d)](#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d)
+- [Tách đơn vị và hạt giống rắn (V2, 02b)](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)
 - [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)
 - [Mã lỗi](#mã-lỗi)
 - [Chưa làm](#chưa-làm)
@@ -48,6 +50,7 @@ Nguồn: `packages/competition-engine/src/index.ts` (export mọi module).
 | Loại trực tiếp | `knockout-generator.ts`, `derive-matches.ts`, `round-codes.ts` | Sinh trận, liên kết trận kế tiếp, mã vòng (R64…F, QF-1/QF-2) |
 | Vòng loại | `qualifying-generator.ts`, `fill-placeholder-positions.ts` | Nhiều nhánh con, điền ô `QUALIFIER` và `GROUP_PLACE` |
 | Vòng bảng | `group-allocation.ts`, `round-robin-generator.ts` | Chia bảng theo pot, lịch vòng tròn |
+| Hạt giống rắn và tách đơn vị (V2, 02b) | `group-snake-allocation.ts`, `group-pot-unit-allocation.ts`, `unit-spread.ts`, `group-unit-attempts.ts` | Xếp `SNAKE`, rải VĐV cùng đơn vị, thử lại lấy kết quả ít va chạm nhất |
 | Điểm và BXH | `group-match-scoring.ts`, `group-standings-calculator.ts`, `tiebreak-resolvers.ts`, `ratio-compare.ts` | Tính điểm, phá hòa theo tiêu chí, so tỷ lệ không chia |
 | Bảng sang nhánh | `group-to-knockout-placement.ts`, `group-places-layout.ts`, `group-place-regions.ts`, `group-place-search.ts` | Xếp suất bảng 1–4 và suất tốt nhất vào nhánh chính (W5) |
 | Suất tốt nhất | `best-placed-ranking.ts`, `best-placed-assignment.ts`, `best-placed-slot-cost.ts`, `min-cost-assignment.ts` | Xếp hạng suất tốt nhất qua các bảng, gán vào ô (W5) |
@@ -59,11 +62,11 @@ Kiểm thử: 18 file, 178 test, độ phủ dòng 99.57% (`plans/reports/tester
 
 ## Mô hình dữ liệu
 
-Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`. Migration: `20261113030544_add_draws_rounds_matches_games`, `20261113030600_add_groups_and_standings`. Cả hai chỉ thêm bảng, cột nullable và FK. Migration W5 `20261202150000_add_knockout_formats` (cột, enum, CHECK, rollback): [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02). Migration V2 nhóm A `20261205130100_add_group_rule_dq_points_and_lots` thêm `GroupScoringRule.pointsDisqualifiedLoss`, `GroupScoringRule.autoDrawLots` và `GroupStanding.byLot`: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-a-2026-12-05).
+Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`. Migration: `20261113030544_add_draws_rounds_matches_games`, `20261113030600_add_groups_and_standings`. Cả hai chỉ thêm bảng, cột nullable và FK. Migration W5 `20261202150000_add_knockout_formats` (cột, enum, CHECK, rollback): [architecture-data-and-media](./architecture-data-and-media.md#migration-w5-2026-12-02). Migration V2 nhóm A `20261205130100_add_group_rule_dq_points_and_lots` thêm `GroupScoringRule.pointsDisqualifiedLoss`, `GroupScoringRule.autoDrawLots` và `GroupStanding.byLot`: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-a-2026-12-05). Migration V2 nhóm B `20261206100000_add_draw_group_seeding` thêm `Draw.groupSeedingMode` và `Draw.separateByUnit`: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-b-2026-12-06).
 
 | Model | Vai trò | Ràng buộc chính |
 |---|---|---|
-| `Draw` | Một nhánh của nội dung | unique `(subEventId, kind)`. `status` DRAFT/PUBLISHED. `version` tăng mỗi lần ghi. `randomSeed`, `size`, `seedCount`, `qualifierCount`, `groupCount`, `advancePerGroup`, `bestPlacedCount` (W5, xem [mục W5](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)). Không lưu cờ khóa |
+| `Draw` | Một nhánh của nội dung | unique `(subEventId, kind)`. `status` DRAFT/PUBLISHED. `version` tăng mỗi lần ghi. `randomSeed`, `size`, `seedCount`, `qualifierCount`, `groupCount`, `advancePerGroup`, `bestPlacedCount` (W5, xem [mục W5](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)), `groupSeedingMode`, `separateByUnit` (02b, xem [mục 02b](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)). Không lưu cờ khóa |
 | `BracketPosition` | Một ô trong nhánh | unique `(drawId, section, position)`. `source`: ENTRY, BYE, QUALIFIER, GROUP_PLACE, BEST_PLACED (W5). `sourceRef` (JSON) cho ô chưa biết VĐV; `BEST_PLACED` có `{place, index}` |
 | `Round` | Một vòng | unique `(drawId, scopeKey, number)`. `scopeKey` là `S1..Sk` (nhánh loại trực tiếp) hoặc `G-<mã bảng>` (vòng bảng). `matchFormatId` có thể ghi đè theo vòng |
 | `Match` | Một trận | unique `(eventId, matchNo)`. `side1/2EntryId`, `side1/2Source` (JSON: `WINNER_OF`, `LOSER_OF` (W5), `QUALIFIER`, `GROUP_PLACE`), `nextMatchId`/`nextMatchSide`, `loserNextMatchId`/`loserNextMatchSide` (W5: đường của người thua bán kết tới trận 3P). `status` SCHEDULED/LIVE/OFFICIAL, `resultType`, `winnerSide`, `isVoided`, `version`. Các cột lịch (`sessionId`, `tableId`, `scheduledAt`…) để trống tới phase 07 |
@@ -82,8 +85,8 @@ Base `/api/v1/admin`. Quyền theo `PERMISSION_MATRIX` (`packages/shared/src/per
 | Method và đường dẫn | Quyền | Ghi chú |
 |---|---|---|
 | `GET /events/:eventId/draws` | `tournaments.list` | Tóm tắt nhánh theo nội dung |
-| `POST /sub-events/:id/draws/preview` | `tournaments.create` | Xem trước, không ghi |
-| `POST /sub-events/:id/draws` | `tournaments.create` | Sinh nháp (201). Có nháp cùng loại thì bắt buộc `expectedVersion` |
+| `POST /sub-events/:id/draws/preview` | `tournaments.create` | Xem trước, không ghi. Nhánh GROUP nhận `groupSeedingMode`, `separateByUnit` và trả thêm `unitOutlook` (02b) |
+| `POST /sub-events/:id/draws` | `tournaments.create` | Sinh nháp (201). Có nháp cùng loại thì bắt buộc `expectedVersion`. Nhánh GROUP lưu `groupSeedingMode`, `separateByUnit`; có thể trả `warnings` `UNIT_SEPARATION_*` (02b) |
 | `GET /draws/:id/bracket` | `tournaments.read` | Ô, vòng, trận. `randomSeed` chỉ trả khi caller có `tournaments.update` |
 | `GET /draws/:id/groups` | `tournaments.read` | Bảng, thành viên, BXH, trận, `bestPlaced` (W5, `null` khi không có suất tốt nhất). Cùng quy tắc `randomSeed` |
 | `POST /draws/:id/swap` | `tournaments.update` | Đổi chỗ hai ô cùng nhánh con, chỉ khi nháp |
@@ -286,6 +289,34 @@ Hai công tắc trên luật vòng bảng (`GroupScoringRule`). Luật có sẵn
 - Seed của nhánh nằm trong audit của nhánh. Ai đọc được audit nhánh đoán được kết quả bốc. Cùng mô hình với bảng suất tốt nhất; chấp nhận vì chỉ người có quyền audit đọc được.
 
 **Triển khai.** BTC chọn luật ITTF/VN cho nội dung trước khi bốc thăm. Luật đã khóa sau bốc thăm (xem [khóa luật](#khóa-luật-sau-bốc-thăm-phase-02)), nên đổi công tắc phải làm trước đó. Các bước deploy: [deployment-guide](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05).
+
+## Tách đơn vị và hạt giống rắn (V2, 02b)
+
+Hai công tắc của nhánh `GROUP`, cả hai tắt mặc định. Khi tắt, `allocateGroups` chạy vòng lặp cũ với cùng lượt gọi RNG, nên bốc lại theo seed cũ cho cùng kết quả (được khóa bằng golden test).
+
+| Công tắc | Cột | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| Cách xếp hạt giống | `Draw.groupSeedingMode`: `POT_ORDER` hoặc `SNAKE` | `POT_ORDER` | `POT_ORDER`: pot 1 vào A..G theo thứ tự, các pot sau xáo trộn. `SNAKE`: hạt giống đi theo hàng rắn |
+| Tách đơn vị | `Draw.separateByUnit` | `false` | Rải VĐV cùng `Entry.unitId` qua các bảng |
+
+**Hạt giống rắn.** Mỗi bậc hạt giống bốc ngẫu nhiên trong các bảng của bậc đó. Bậc là 1 | 2 | 3–4 | 5–8 | 9–16… và bị cắt ở cuối hàng rắn (`tiersOf` trong `group-snake-allocation.ts`), để mỗi bảng có đúng một hạt giống mỗi hàng. Ví dụ G = 3: 1 | 2 | 3 | 4 | 5–6 | 7–8 | 9 | 10–12. Hạt giống không rời bậc của mình. VĐV không có hạt giống được xếp vào các ô còn lại.
+
+**Tách đơn vị.** Chỉ VĐV có đơn vị mới va chạm. Mức tối thiểu (floor) là `Σ max(0, n_u − G)`, với `n_u` là số VĐV của đơn vị `u` và `G` là số bảng (`unitCollisionFloor` trong `unit-spread.ts`). Số va chạm của một bảng là tổng `c − 1` với mỗi đơn vị có `c` VĐV trong bảng.
+
+- `POT_ORDER`: `group-pot-unit-allocation.ts` xếp từng pot; pot 1 giữ A..G, pot cuối lẻ được nhắm tới mọi bảng.
+- `SNAKE`: `allocateSnake` rải VĐV trong bậc của hạt giống (và các ô còn lại với VĐV không hạt giống).
+- Thử lại: `bestOfUnitAttempts` (`group-unit-attempts.ts`) chạy tối đa 16 lần trên cùng RNG, số lần = `clamp(floor(2000 / số VĐV), 2, 16)`. Dừng khi đạt floor, giữ kết quả ít va chạm nhất. Thứ tự lượt gọi RNG cố định nên seed vẫn tái lập được.
+
+**Xem trước và cảnh báo.** Nhánh GROUP trả `unitOutlook` (`draw-unit-outlook.ts`): `total`, `withUnit`, `floor`, và `crowded` (đơn vị có nhiều VĐV hơn số bảng, lớn nhất trước). Admin hiện cảnh báo khi công tắc tách đơn vị bật. Sau khi bốc, `unitWarnings` chỉ phát khi công tắc bật và có va chạm:
+
+| Mã | Điều kiện | Nghĩa |
+|---|---|---|
+| `UNIT_SEPARATION_RELAXED` | Va chạm bằng floor | Không tránh được: có đơn vị nhiều VĐV hơn số bảng |
+| `UNIT_SEPARATION_INCOMPLETE` | Va chạm lớn hơn floor | Còn tránh được, nhưng hạt giống hoặc vị trí cố định chặn |
+
+Bản ghi audit bốc thăm ghi thêm `unitCollisions` và `unitCollisionFloor`. Trong admin, thẻ bảng hiện "Trùng đơn vị" (mọi VĐV trùng đều có đơn vị), "Trùng đơn vị / CLB" (lẫn lộn) hoặc "Trùng CLB" (`same-club-groups.ts`).
+
+**Giới hạn đã biết.** Với `POT_ORDER` và tách đơn vị, pot 1 giữ cố định trên A..G theo spec, nên kết quả có thể cao hơn floor và cảnh báo là `UNIT_SEPARATION_INCOMPLETE`. Chủ dự án chưa quyết định có cho pot 1 đổi chỗ không.
 
 ## Thể thức đi tiếp và trận tranh hạng Ba (W5)
 

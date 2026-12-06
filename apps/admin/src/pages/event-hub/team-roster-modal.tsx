@@ -1,4 +1,4 @@
-import { TEAM_TIE_FORMATS, type TeamView } from '@kamito/shared';
+import { effectiveRosterMax, TEAM_TIE_FORMATS, type TeamView } from '@kamito/shared';
 import { Button, Flex, Modal, Typography } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { genderForRule, type EntryRecord, type EntrySubEvent } from './entry-labels';
@@ -61,7 +61,8 @@ function RosterBody({ entry, subEvent, canOverride, readOnly, onChanged, onRenam
   const roster = useTeamRoster(entry, onChanged);
   const format = subEvent.teamFormat ? TEAM_TIE_FORMATS[subEvent.teamFormat] : undefined;
   const members = roster.team.members;
-  const full = Boolean(format) && members.length >= format!.maxPlayers;
+  const rosterMax = format ? effectiveRosterMax(format, subEvent.teamRosterMax) : 0;
+  const full = Boolean(format) && members.length >= rosterMax;
   const fullLine = useRef<HTMLElement>(null);
   const wasFull = useRef(full);
   // The add row gives way to the full line; keep focus in the dialog by moving it there (not when the dialog opens already full).
@@ -79,7 +80,7 @@ function RosterBody({ entry, subEvent, canOverride, readOnly, onChanged, onRenam
     <Flex vertical gap="middle">
       {format && (
         <Typography.Text type="secondary">
-          Cần {format.minPlayers}–{format.maxPlayers} VĐV theo thể thức.
+          Cần {format.minPlayers}–{rosterMax} VĐV theo {subEvent.teamRosterMax != null ? 'nội dung' : 'thể thức'}.
         </Typography.Text>
       )}
       {!readOnly && <TeamRenameForm team={roster.team} saving={roster.saving} onSave={rename} />}
@@ -88,7 +89,7 @@ function RosterBody({ entry, subEvent, canOverride, readOnly, onChanged, onRenam
       {!readOnly &&
         (format && full ? (
           <Typography.Text type="secondary" ref={fullLine} tabIndex={-1} role="status">
-            Đã đủ {format.maxPlayers} VĐV.
+            Đã đủ {rosterMax} VĐV.
           </Typography.Text>
         ) : (
           <TeamMemberAddRow roster={roster} gender={genderForRule(subEvent.discipline.genderRule)} canOverride={canOverride} />

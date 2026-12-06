@@ -1,7 +1,35 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-05. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-06. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-06 — V2 nhóm B: rút thăm vòng bảng (02b), bên A-B-C và sức chứa đội (02e), hồ sơ công khai (40c)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02b, 02e); phase 40c thuộc `plans/261130-0948-match-day-hardening-and-feature-program/`. Nhánh tích hợp `v2/b-int` (worktree `F:/wtt-wt/v2-b-int`), HEAD `90aa025`, nằm trên `main` `23d631c`. Trạng thái: gated on `v2/b-int`, chờ merge vào `main`. Hai migration, chỉ thêm; tổng 36 migration.
+
+### Thêm
+- **Tách đơn vị khi bốc thăm vòng bảng** (02b): `Draw.separateByUnit` (mặc định tắt). VĐV cùng đơn vị được rải qua các bảng; số va chạm tối thiểu là tổng `max(0, số VĐV của đơn vị − số bảng)`. Xem trước trả thêm `unitOutlook`. Chi tiết: [draws-and-groups](./draws-and-groups.md#tách-đơn-vị-và-hạt-giống-rắn-v2-02b).
+- **Hạt giống rắn** (02b): `Draw.groupSeedingMode` = `SNAKE` (mặc định `POT_ORDER`). Hạt giống đi theo hàng rắn; mỗi bậc (1, 2, 3–4, 5–8…) bốc ngẫu nhiên trong các bảng của bậc đó, bậc bị cắt ở cuối hàng để mỗi bảng có một hạt giống mỗi hàng.
+- **Cảnh báo sau khi bốc** (02b): `UNIT_SEPARATION_RELAXED` (va chạm không tránh được) và `UNIT_SEPARATION_INCOMPLETE` (còn tránh được, nhưng hạt giống hoặc vị trí cố định chặn). Audit bốc thăm ghi thêm `unitCollisions` và `unitCollisionFloor`.
+- **Bên A-B-C bốc thăm** (02e): `SubEvent.teamSideByLot` (mặc định tắt). `PUT /admin/matches/:id/tie-sides` ghi bên đã bốc (`Match.teamAbcSide`), audit `match.tieSides.set`. Khóa khi đã có đội hình.
+- **Sức chứa đội** (02e): `SubEvent.teamRosterMax`, để trống nghĩa là theo thể thức, nhập từ 2 đến 8. Đội không vượt được mức này.
+- **Hồ sơ công khai dùng một predicate** (40c, nội bộ): `apps/api/src/modules/public-scope/public-player-privacy.ts`. Kết quả và thành tích tra `entryId` trước, rồi đếm và lấy trang trong một transaction REPEATABLE READ. Đầu ra không đổi.
+
+### Đổi
+- **Thẻ trùng trong bảng** (02b): "Trùng đơn vị" khi mọi VĐV trùng đều có đơn vị, "Trùng đơn vị / CLB" khi lẫn lộn, còn lại "Trùng CLB". Trùng được tính theo đơn vị khi có, không thì theo CLB.
+- **Mở lại trận đồng đội** (02e): khi không còn đội hình nào của trận, bên A-B-C bị xóa và phải bốc lại.
+
+### Breaking và lưu ý triển khai
+- Migration, theo thứ tự: `20261206100000_add_draw_group_seeding`, rồi `20261206100100_add_team_side_lot_and_roster_max`. Chạy `migrate deploy` trước api và worker. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-b-2026-12-06).
+- Bốn công tắc mới đều tắt mặc định. Khi tắt, bốc thăm cho cùng kết quả như trước, trận đồng đội chạy như trước.
+- **Giới hạn đã biết** (02b): với `POT_ORDER` và tách đơn vị, pot 1 giữ cố định trên bảng A..G, nên có thể còn va chạm tránh được. Lúc đó cảnh báo là `UNIT_SEPARATION_INCOMPLETE`.
+- **Giới hạn đã biết** (02e): trang công khai và phiếu in ghi chữ A-B-C theo thứ tự đăng ký cho đến khi có kết quả bốc thăm.
+
+### Kiểm chứng
+- Cổng hồi quy trên `v2/b-int` (`90aa025` cộng các sửa test): lint 9/9, typecheck 14/14, build 9/9; engine 428 đạt; migration 36 đã áp trên ba DB. Client Playwright production 264 đạt, 0 đỏ, 30 bỏ qua, cùng số với `main`.
+- API: một test ngày theo giờ thật đã ghim đồng hồ; cặp test giới hạn đăng nhập đỏ trên DB cổng (xanh trên DB sạch). Browser admin `tie-side-lot` đỏ 4/5 do lỗi test, sau sửa xanh 5/5.
+- Review 02b: hai mục High (cảnh báo chưa hiện; POT_ORDER với tách đơn vị bỏ sót kết quả đạt tối thiểu) và mục Medium về hai hạt giống cùng hàng đã sửa, có probe và test.
+- Chạy lại đầy đủ browser admin sau khi sửa: 329/329. Còn mở: chủ dự án cần quyết định có cho pot 1 đổi chỗ với `POT_ORDER` và tách đơn vị không; `UNIT_SEPARATION_INCOMPLETE` chưa có test e2e riêng.
 
 ## 2026-12-05 — Phase 40 (40a, 40b, 40d) hạ tầng API, danh sách đọc một snapshot, loader và sitemap phía client
 
@@ -717,82 +745,6 @@ Bằng chứng: [audit UI](../plans/261111-1512-kamito-table-tennis-tournament-p
 - Kiểm: admin typecheck/lint/build, test 29/29; Playwright luồng tám bước trên dịch vụ local thật đạt desktop + mobile cùng build cuối, cleanup về 0.
 
 Bằng chứng: [full UI flow](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261120-full-ui-flow.md).
-
-## 2026-11-20 — Phase 08–12: kiểm dịch vụ thật và sửa accessibility (chưa commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-20--phase-0812-kiểm-dịch-vụ-thật-và-sửa-accessibility-chưa-commit).
-
-## 2026-11-20 — Phase 08–12: print64, unit ranking và công cụ nghiệm thu (giai đoạn đầu, chưa commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-20--phase-0812-print64-unit-ranking-và-công-cụ-nghiệm-thu-giai-đoạn-đầu-chưa-commit).
-
-## 2026-11-19 — Phase 12: tiếng Anh, SEO và hardening local (chưa commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-19--phase-12-tiếng-anh-seo-và-hardening-local-chưa-commit).
-
-## 2026-11-17 — Phase 10: xếp hạng và hồ sơ VĐV công khai (chưa commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-17--phase-10-xếp-hạng-và-hồ-sơ-vđv-công-khai-chưa-commit).
-
-## 2026-11-16 — Phase 09: màn admin xếp hạng (chưa commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-16--phase-09-màn-admin-xếp-hạng-chưa-commit).
-
-## 2026-11-15 — Phase 08: hoàn tất nợ code còn lại (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-15--phase-08-hoàn-tất-nợ-code-còn-lại-đã-commit).
-
-## 2026-11-15 — Phase 08: rà ghi nợ review cũ (chưa commit; trạng thái tại lượt rà trước)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-15--phase-08-rà-ghi-nợ-review-cũ-chưa-commit-trạng-thái-tại-lượt-rà-trước).
-
-## 2026-11-15 — Phase 08: lịch công khai theo session/bàn và bản in lịch (đã commit a26f833)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-15--phase-08-lịch-công-khai-theo-sessionbàn-và-bản-in-lịch-đã-commit-a26f833).
-
-## 2026-11-14 — Đóng ghi nợ review (c449c75..608d948)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-14--đóng-ghi-nợ-review-c449c75608d948).
-
-## 2026-11-14 — Phase 07 đợt 2: lịch, session, sửa và mở lại tỷ số, revalidate mọi route ghi (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-14--phase-07-đợt-2-lịch-session-sửa-và-mở-lại-tỷ-số-revalidate-mọi-route-ghi-đã-commit).
-
-## 2026-11-14 — Phase 08: site công khai, đợt 1 đến 3 (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-14--phase-08-site-công-khai-đợt-1-đến-3-đã-commit).
-
-## 2026-11-13 — Phase 08 lát cắt: site công khai và trang nhánh đấu (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-13--phase-08-lát-cắt-site-công-khai-và-trang-nhánh-đấu-đã-commit).
-
-## 2026-11-13 — Phase 07 lát cắt: nhập tỷ số và revalidate cache (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-13--phase-07-lát-cắt-nhập-tỷ-số-và-revalidate-cache-đã-commit).
-
-## 2026-11-13 — Phase 06: bốc thăm, hạt giống, vòng bảng, sinh nhánh (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-13--phase-06-bốc-thăm-hạt-giống-vòng-bảng-sinh-nhánh-đã-commit).
-
-## 2026-11-12 — Phase 05: VĐV, đăng ký, import Excel (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-12--phase-05-vđv-đăng-ký-import-excel-đã-commit).
-
-## 2026-11-12 — Phase 04: dữ liệu gốc giải đấu, cấu hình, upload ảnh (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-12--phase-04-dữ-liệu-gốc-giải-đấu-cấu-hình-upload-ảnh-đã-commit).
-
-## 2026-11-12 — Phase 03: đăng nhập admin, RBAC, users, /settings, nhật ký, khung admin (đã commit)
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-12--phase-03-đăng-nhập-admin-rbac-users-settings-nhật-ký-khung-admin-đã-commit).
-
-## 2026-11-12 — Phase 02: spike Refine, Better Auth, Next revalidate
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-12--phase-02-spike-refine-better-auth-next-revalidate).
-
-## 2026-11-12 — Phase 01: khung monorepo, compose, health, audit
-
-Đã chuyển sang [lưu trữ 2026-11-12 đến 2026-11-20](./project-changelog-archive-2026-11-12-to-2026-11-20.md#2026-11-12--phase-01-khung-monorepo-compose-health-audit).
 
 ## Lưu trữ
 

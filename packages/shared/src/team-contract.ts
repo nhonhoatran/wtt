@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { PlayerGender } from './entry-eligibility.js';
 import type { UnitBrief } from './unit-contract.js';
-import type { TeamTieFormatCode } from './team-tie-formats.js';
+import type { AbcSide, TeamTieFormatCode } from './team-tie-formats.js';
 import type { RubberState } from './team-tie-score.js';
 
 /** Match/rubber result types, as the Prisma ResultType enum. */
@@ -50,6 +50,13 @@ export const saveLineupBody = z.object({
   expectedVersion,
 });
 export type SaveLineupBody = z.infer<typeof saveLineupBody>;
+
+/** Records which match side the teams drew for A-B-C (SubEvent.teamSideByLot). */
+export const setTieSidesBody = z.object({
+  abcSide: tieSide,
+  expectedVersion,
+});
+export type SetTieSidesBody = z.infer<typeof setTieSidesBody>;
 
 export const saveRubberBody = z.object({
   games: z.array(z.object({ score1: points, score2: points })).max(MAX_RUBBER_GAMES, `Tối đa ${MAX_RUBBER_GAMES} ván`),
@@ -109,6 +116,14 @@ export interface TieView {
   lockedSlots: { side1: string[]; side2: string[] };
   rosters: { side1: TeamMemberView[]; side2: TeamMemberView[] };
   rubbers: RubberView[];
+  /** Match side that plays A-B-C (1 until a lot is recorded). */
+  abcSide: AbcSide;
+  /** SubEvent.teamSideByLot: the A-B-C side is drawn per tie. */
+  sideByLot: boolean;
+  /** A line-up row exists, so the A-B-C side can no longer change. */
+  sidesLocked: boolean;
+  /** sideByLot and no lot recorded yet: line-ups cannot be entered. */
+  sidesPending: boolean;
 }
 
 export const TEAM_ERROR_CODES = [
@@ -133,6 +148,11 @@ export const TEAM_ERROR_CODES = [
   'RUBBER_OUT_OF_ORDER',
   'TIE_DECIDED',
   'TIE_USE_RUBBERS',
+  'TIE_SIDES_NOT_ENABLED',
+  'TIE_SIDES_REQUIRED',
+  'TIE_SIDES_LOCKED',
+  'TEAM_ROSTER_MAX_INVALID',
+  'TEAM_ROSTER_MAX_TOO_LOW',
 ] as const;
 export type TeamErrorCode = (typeof TEAM_ERROR_CODES)[number];
 
@@ -142,6 +162,7 @@ export const TEAM_AUDIT_ACTIONS = [
   'team.member.remove',
   'team.captain.set',
   'match.lineup.save',
+  'match.tieSides.set',
   'match.rubber.save',
   'match.rubber.confirm',
 ] as const;

@@ -2,6 +2,7 @@
 
 > Bổ sung 2026-12-03 (W7, P32b `de2fd32`): trận đồng đội nhập theo đội hình và trận con, tự chốt khi đủ đa số. Xem [Trận đồng đội (W7)](#trận-đồng-đội-w7). Drawer trận đồng đội của admin (P33b): [Drawer trận đồng đội](#drawer-trận-đồng-đội-admin-p33b).
 > Cập nhật: 2026-12-01 (W3: P17 cảnh báo bận khi bắt đầu trận, `startedAt` trong danh sách; P22 nhập trên điện thoại, panel xung đột 409, `officialBy`/`officialAt`) · 2026-11-30 (nhóm D: lưu ván tự bắt đầu trận, bản nháp, làm mới danh sách; nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`7691364`, `1a538fb`, `4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
+> Bổ sung 2026-12-06 (V2 nhóm B, phase 02e): trận đồng đội có thể bốc thăm bên A-B-C và đặt sức chứa đội. Xem [Bên A-B-C và sức chứa đội (V2, 02e)](#bên-a-b-c-và-sức-chứa-đội-v2-02e). Trạng thái: gated trên `v2/b-int`, chờ merge vào `main`.
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
 > Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
 > Hợp đồng API theo màn admin (tóm tắt): [phase-07-api-contract](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md).
@@ -18,6 +19,7 @@
 - [Mở lại trận](#mở-lại-trận)
 - [Trọng tài (W6)](#trọng-tài-w6)
 - [Trận đồng đội (W7)](#trận-đồng-đội-w7)
+- [Bên A-B-C và sức chứa đội (V2, 02e)](#bên-a-b-c-và-sức-chứa-đội-v2-02e)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Revalidate cache công khai](#revalidate-cache-công-khai)
 - [Màn hình nhập tỷ số](#màn-hình-nhập-tỷ-số)
@@ -350,6 +352,18 @@ Trạng thái trận con: "Chưa đấu", "Đang đấu", "Đã chốt", và "Kh
 - Sau mở lại, bàn đóng lại trận bằng cách chốt lại một trận con (drawer P33b cho người có quyền sửa).
 - Sau mở lại và đổi kết quả, trận con `OFFICIAL` nằm sau điểm quyết định mới vẫn được ghi và tính vào BXH.
 - Trận đồng đội vừa mở lại có `games1/games2` = `null` tới lần chốt trận con kế tiếp, nên danh sách admin không hiện tỷ số.
+
+## Bên A-B-C và sức chứa đội (V2, 02e)
+
+Nội dung đồng đội có thể bốc thăm bên A-B-C: `SubEvent.teamSideByLot`, mặc định tắt. Khi tắt, bên 1 là A-B-C như trước. Khi bật, đội bốc thăm chọn bên trước khi xếp đội hình.
+
+- **Ghi kết quả bốc.** `PUT /admin/matches/:id/tie-sides` với body `{abcSide, expectedVersion}` (`setTieSidesBody` trong `packages/shared/src/team-contract.ts`; `abcSide` là 1 hoặc 2). Quyền và phạm vi trọng tài như ghi trận. Lưu vào `Match.teamAbcSide`, audit `match.tieSides.set`, tag `match.saveProgress`.
+- **Khi không ghi được.** 409 `TIE_SIDES_NOT_ENABLED` nếu nội dung không bật bốc thăm; 409 `TIE_DECIDED` nếu trận đã `OFFICIAL`; 409 `TIE_SIDES_LOCKED` nếu đã có dòng đội hình (muốn đổi thì xóa thứ tự của cả hai đội trước).
+- **Bắt buộc trước đội hình.** Nội dung bốc thăm mà trận chưa có bên A-B-C thì lưu đội hình trả 409 `TIE_SIDES_REQUIRED`.
+- **Chữ A-B-C.** Ô, trận con, bảng trận đồng đội và phiếu in theo bên A-B-C. Kết quả, người thắng và tỷ số vẫn tính theo bên của trận (`side1`, `side2`). Khi chưa ghi kết quả bốc, chữ theo thứ tự đăng ký (`sidesPending` trong `TieView`, `abcPending` trên phiếu).
+- **Mở lại.** Khi mở lại xóa hết đội hình của trận, bên A-B-C của trận bị xóa và phải bốc lại (`clearReopenedTieRows`).
+- **Sức chứa đội** (`SubEvent.teamRosterMax`). Để trống thì theo mức tối đa của thể thức (`effectiveRosterMax` trong `team-tie-formats.ts`, ví dụ 4 với thể thức 4 đơn 1 đôi); nhập từ 2 đến 8 (CHECK trong DB, `TEAM_ROSTER_MAX_LIMIT`). Thêm VĐV quá mức: 409 `TEAM_FULL`. Đặt mức thấp hơn số VĐV đang có: 409 `TEAM_ROSTER_MAX_TOO_LOW`.
+- **Giới hạn đã biết.** Trang công khai và phiếu in ghi chữ A-B-C theo thứ tự đăng ký cho đến khi có kết quả bốc thăm.
 
 ## Khóa và đồng thời
 

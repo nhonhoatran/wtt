@@ -78,3 +78,11 @@ test('the sheet order line lists the letters of each side with blanks, and the f
   const free = [{ number: 1, label: 'A – X' }, { number: 2, label: 'Đôi' }, { number: 3, label: 'B – Y' }];
   assert.equal(tieOrderLine(free), 'Thứ tự thi đấu: A ____ B ____ Đôi ____ ____ / X ____ Y ____ Đôi ____ ____');
 });
+
+test('with the A-B-C side drawn by lot, a line-up is ready by the letters of each side', () => {
+  const abc = { A: 'a', B: 'b', C: 'c' };
+  const xyz = { X: 'x', Y: 'y', Z: 'z' };
+  assert.equal(lineupsReady(tie({ abcSide: 2, lineup: { side1: xyz, side2: abc } })), true);
+  assert.equal(lineupsReady(tie({ abcSide: 2, lineup: { side1: abc, side2: xyz } })), false);
+  assert.equal(lineupsReady(tie({ abcSide: 1, lineup: { side1: abc, side2: xyz } })), true);
+});

@@ -2,6 +2,8 @@ import type { BestPlacedData } from './best-placed-types';
 
 export type DrawKind = 'MAIN' | 'QUALIFYING' | 'GROUP';
 export type DrawStatus = 'DRAFT' | 'PUBLISHED';
+/** GROUP draws: pots by strength (original) or ITTF snake with a lottery inside each seed tier. */
+export type GroupSeedingMode = 'POT_ORDER' | 'SNAKE';
 
 export interface DrawRef {
   id: string;
@@ -30,6 +32,9 @@ export interface DrawSummary extends DrawRef {
   advancePerGroup: number | null;
   /** Null (or missing in a cached payload) means none; read it as `?? 0`. */
   bestPlacedCount?: number | null;
+  /** GROUP draws; missing in payloads cached before the deploy, read it as POT_ORDER / false. */
+  groupSeedingMode?: GroupSeedingMode;
+  separateByUnit?: boolean;
   /** Only returned to roles that may edit draws. */
   randomSeed?: string | number | null;
   publishedAt: string | null;
@@ -43,6 +48,8 @@ export interface EntryBrief {
   type: string;
   displayName: string;
   players: { id: string; fullName: string; club: string | null }[];
+  /** Unit registered for the sub-event; null or missing = none. */
+  unit?: { id: string; code: string; name: string } | null;
 }
 
 export type PositionSource = 'ENTRY' | 'BYE' | 'QUALIFIER' | 'GROUP_PLACE' | 'BEST_PLACED';
@@ -140,8 +147,19 @@ export interface DrawParams {
   groupSize: number | null;
   advancePerGroup: number | null;
   bestPlacedCount?: number | null;
+  /** GROUP only; null on other draws. */
+  groupSeedingMode?: GroupSeedingMode | null;
+  separateByUnit?: boolean;
   /** The MAIN draw reads it from the sub-event; set on MAIN previews only. */
   thirdPlaceMatch?: boolean;
+}
+
+/** GROUP preview: how well entries of one unit can be kept in different groups. */
+export interface UnitOutlook {
+  total: number;
+  withUnit: number;
+  floor: number;
+  crowded: { code: string; name: string; count: number }[];
 }
 
 export interface DrawPreview {
@@ -154,6 +172,7 @@ export interface DrawPreview {
   params: DrawParams;
   defaults: { seedPercent: number; groupSize: number; advancePerGroup: number; bestPlacedCount?: number };
   existingDraw: { id: string; status: DrawStatus; version: number } | null;
+  unitOutlook?: UnitOutlook;
 }
 
 export type DrawPreviewBody = Partial<Omit<DrawParams, 'entryCount'>> & { kind: DrawKind };

@@ -70,3 +70,12 @@ describe('previewDraw GROUP', () => {
     expect(() => previewDraw({ kind: 'MAIN', entryCount: -1 })).toThrow(DrawParamsError);
   });
 });
+
+describe('previewDraw GROUP unitCollisionFloor', () => {
+  it('7 entries of one unit in 6 groups -> floor 1; absent without unitIds', () => {
+    const unitIds = ['a', 'a', 'a', 'a', 'a', 'a', 'a', ...Array.from({ length: 11 }, () => null)];
+    expect(previewDraw({ kind: 'GROUP', entryCount: 18, groupCount: 6, advancePerGroup: 1, unitIds }).unitCollisionFloor).toBe(1);
+    expect(previewDraw({ kind: 'GROUP', entryCount: 18, groupCount: 6, advancePerGroup: 1 }).unitCollisionFloor).toBeUndefined();
+    expect(previewDraw({ kind: 'MAIN', entryCount: 18, unitIds }).unitCollisionFloor).toBeUndefined();
+  });
+});
