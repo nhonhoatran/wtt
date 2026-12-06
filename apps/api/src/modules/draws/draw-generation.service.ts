@@ -23,9 +23,9 @@ export class DrawGenerationService {
 
   async preview(subEventId: string, body: DrawParamsBody) {
     const resolved = await this.params.resolve(this.prisma, subEventId, body);
-    const { preview, params, defaults, existing, entries, warnings } = resolved;
+    const { preview, params, defaults, existing, entries } = resolved;
     const unitOutlook = params.kind === 'GROUP' ? await buildUnitOutlook(this.prisma, entries, preview.groupCount) : undefined;
-    return { data: { ...preview, params, defaults, existingDraw: existing, ...(unitOutlook && { unitOutlook }) }, ...(warnings.length > 0 && { warnings }) };
+    return { data: { ...preview, params, defaults, existingDraw: existing, ...(unitOutlook && { unitOutlook }) } };
   }
 
   /** Creates the DRAFT of `kind`, or replaces the existing DRAFT of that kind (the old one is audited first). */
