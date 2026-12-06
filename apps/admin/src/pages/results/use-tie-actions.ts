@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { SaveLineupBody, SaveRubberBody } from '@kamito/shared';
+import type { SaveLineupBody, SaveRubberBody, SetTieSidesBody } from '@kamito/shared';
 import { App } from 'antd';
 import { useEffect } from 'react';
 import { apiFetch, MATCH_DAY_WRITE_TIMEOUT_MS } from '../../api/http-client';
@@ -9,7 +9,7 @@ import { matchDetailKey, matchesKey, MATCH_CONFLICT_TEXT, type MatchDetail, type
 import { rubberConfirmText } from './tie-rubber-labels';
 import { readFreshMatch } from './use-match-actions';
 
-export type TieWrite = { kind: 'lineup'; body: SaveLineupBody } | { kind: 'rubber'; number: number; body: SaveRubberBody };
+export type TieWrite = { kind: 'lineup'; body: SaveLineupBody } | { kind: 'sides'; body: SetTieSidesBody } | { kind: 'rubber'; number: number; body: SaveRubberBody };
 
 const VERSION_CONFLICT = 'MATCH_VERSION_CONFLICT';
 const sameGames = (saved: readonly { score1: number; score2: number }[], sent: readonly { score1: number; score2: number }[]) =>
@@ -21,6 +21,7 @@ const sameSlots = (saved: Record<string, string>, sent: Record<string, string>) 
 export function tieWriteLanded(write: TieWrite, fresh: MatchDetail): boolean {
   const tie = fresh.tie;
   if (!tie || fresh.version <= write.body.expectedVersion) return false;
+  if (write.kind === 'sides') return tie.abcSide === write.body.abcSide && !tie.sidesPending;
   if (write.kind === 'lineup') return sameSlots(write.body.side === 1 ? tie.lineup.side1 : tie.lineup.side2, write.body.slots);
   const rubber = tie.rubbers.find((item) => item.number === write.number);
   if (!rubber || !sameGames(rubber.games, write.body.games)) return false;
@@ -28,6 +29,7 @@ export function tieWriteLanded(write: TieWrite, fresh: MatchDetail): boolean {
 }
 
 const successText = (write: TieWrite, detail: MatchDetail) => {
+  if (write.kind === 'sides') return 'Đã lưu kết quả bốc thăm bên A-B-C';
   if (write.kind === 'lineup') return 'Đã lưu thứ tự thi đấu';
   return write.body.confirm ? rubberConfirmText(write.number, detail) : 'Đã lưu tạm';
 };
@@ -39,7 +41,7 @@ const successText = (write: TieWrite, detail: MatchDetail) => {
 export function useTieActions(matchId: string, eventId: string, onLanded: (detail: MatchDetail) => void) {
   const queryClient = useQueryClient();
   const { message } = App.useApp();
-  const path = (write: TieWrite) => `/admin/matches/${encodeURIComponent(matchId)}/${write.kind === 'lineup' ? 'lineup' : `rubbers/${write.number}`}`;
+  const path = (write: TieWrite) => `/admin/matches/${encodeURIComponent(matchId)}/${write.kind === 'rubber' ? `rubbers/${write.number}` : write.kind === 'sides' ? 'tie-sides' : 'lineup'}`;
   const mutation = useApiMutation<TieWrite, MatchWriteResponse>({
     call: (write) => apiFetch<MatchWriteResponse>(path(write), { method: 'PUT', body: write.body, timeoutMs: MATCH_DAY_WRITE_TIMEOUT_MS }),
     successText: ({ data }, write) => successText(write, data),
@@ -68,6 +70,7 @@ export function useTieActions(matchId: string, eventId: string, onLanded: (detai
     conflictText: conflict ? MATCH_CONFLICT_TEXT : null,
     clearProblem: mutation.clearProblem,
     saveLineup: (body: SaveLineupBody) => mutation.run({ kind: 'lineup', body }),
+    setSides: (body: SetTieSidesBody) => mutation.run({ kind: 'sides', body }),
     saveRubber: (number: number, body: SaveRubberBody) => mutation.run({ kind: 'rubber', number, body }),
   };
 }

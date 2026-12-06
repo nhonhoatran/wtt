@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  effectiveRosterMax,
   rubberPlayerIds,
   rubberSlots,
+  sideSlots,
   slotsUsedBy,
+  TEAM_ROSTER_MAX_LIMIT,
   TEAM_TIE_FORMAT_CODES,
   TEAM_TIE_FORMATS,
   teamTieFormatSchema,
@@ -90,5 +93,51 @@ describe('slotsUsedBy', () => {
     expect(slotsUsedBy(TEAM_TIE_FORMATS.DOUBLES_FIRST_FOUR_SINGLES, 1, 'C')).toEqual([1, 3]);
     expect(slotsUsedBy(TEAM_TIE_FORMATS.FOUR_SINGLES_ONE_DOUBLES, 2, 'D1')).toEqual([3]);
     expect(slotsUsedBy(TEAM_TIE_FORMATS.FIVE_SINGLES, 1, 'X')).toEqual([]);
+  });
+});
+
+describe('A-B-C side by lot (abcSide 2)', () => {
+  it('swaps the template sides; omitted abcSide equals 1', () => {
+    const format = TEAM_TIE_FORMATS.FIVE_SINGLES;
+    expect(rubberSlots(format, 1, 2)).toEqual({ side1: ['X'], side2: ['A'] });
+    expect(rubberSlots(format, 4, 2)).toEqual({ side1: ['Y'], side2: ['A'] });
+    for (let n = 1; n <= 5; n += 1) expect(rubberSlots(format, n)).toEqual(rubberSlots(format, n, 1));
+  });
+
+  it('rubberPlayerIds takes the X player of side 1 and the A player of side 2', () => {
+    const format = TEAM_TIE_FORMATS.FIVE_SINGLES;
+    const lineup = [
+      { side: 1 as const, slot: 'X', playerId: 'p1x' },
+      { side: 2 as const, slot: 'A', playerId: 'p2a' },
+    ];
+    expect(rubberPlayerIds(format, lineup, 1, 2)).toEqual({ side1: ['p1x'], side2: ['p2a'] });
+    expect(rubberPlayerIds(format, lineup, 1)).toEqual({ side1: null, side2: null });
+  });
+
+  it('free doubles stay symmetric', () => {
+    const format = TEAM_TIE_FORMATS.FOUR_SINGLES_ONE_DOUBLES;
+    expect(rubberSlots(format, 3, 2)).toEqual({ side1: ['D1', 'D2'], side2: ['D1', 'D2'] });
+  });
+
+  it('slotsUsedBy follows the A-B-C side', () => {
+    const format = TEAM_TIE_FORMATS.FIVE_SINGLES;
+    expect(slotsUsedBy(format, 2, 'A', 2)).toEqual([1, 4]);
+    expect(slotsUsedBy(format, 1, 'A', 2)).toEqual([]);
+    expect(slotsUsedBy(format, 1, 'X', 2)).toEqual([1, 5]);
+  });
+
+  it('sideSlots gives A-B-C letters to the drawn side', () => {
+    const format = TEAM_TIE_FORMATS.FIVE_SINGLES;
+    expect(sideSlots(format, 1)).toEqual(['A', 'B', 'C']);
+    expect(sideSlots(format, 1, 2)).toEqual(['X', 'Y', 'Z']);
+    expect(sideSlots(format, 2, 2)).toEqual(['A', 'B', 'C']);
+  });
+});
+
+describe('effectiveRosterMax', () => {
+  it('uses the override, else the preset maximum', () => {
+    expect(effectiveRosterMax(TEAM_TIE_FORMATS.FOUR_SINGLES_ONE_DOUBLES, null)).toBe(4);
+    expect(effectiveRosterMax(TEAM_TIE_FORMATS.FOUR_SINGLES_ONE_DOUBLES, 5)).toBe(5);
+    expect(TEAM_ROSTER_MAX_LIMIT).toBe(8);
   });
 });

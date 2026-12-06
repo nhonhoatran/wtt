@@ -13,6 +13,8 @@ interface TieSheetRubbersProps {
   bestOf: number;
   side1: { name: string; club: string };
   side2: { name: string; club: string };
+  /** The teams draw lots for A-B-C at the table: the sheet leaves boxes for the result. */
+  abcPending?: boolean;
 }
 
 /** A team as the singles sheet heads its columns: the name, then the club when there is one. */
@@ -24,13 +26,18 @@ const teamText = (side: TieSheetRubbersProps['side1']) => (
 );
 
 /** The score grid of a team tie sheet: one row per rubber with blank game cells and the winner, and the line for both orders of play. */
-export function TieSheetRubbers({ rubbers, bestOf, side1, side2 }: TieSheetRubbersProps) {
+export function TieSheetRubbers({ rubbers, bestOf, side1, side2, abcPending = false }: TieSheetRubbersProps) {
   const games = Array.from({ length: bestOf }, (_, index) => index + 1);
   return (
     <>
       <p className={styles.sheetNote}>
         {teamText(side1)} – {teamText(side2)}
       </p>
+      {abcPending && (
+        <p className={styles.sheetNote}>
+          Bên A-B-C: ☐ {side1.name} / ☐ {side2.name}
+        </p>
+      )}
       <p className={styles.sheetNote}>{tieOrderLine(rubbers)}</p>
       <table>
         <thead>

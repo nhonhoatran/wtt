@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import type { SaveLineupBody, TeamTieFormat } from '@kamito/shared';
+import { sideSlots, type AbcSide, type SaveLineupBody, type TeamTieFormat } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import type { MatchDetailRow } from '../matches/match-result-view.js';
@@ -10,7 +10,7 @@ import { assertReady } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner } from './match-write-runner.js';
 import { assertMayWrite, type MatchActor } from './match-write-scope.js';
-import { lineupInvalid, lineupSlotLocked, notATeamTie, tieDecided, tieFormatOf } from './tie-guards.js';
+import { abcSideOf, lineupInvalid, lineupSlotLocked, notATeamTie, tieDecided, tieFormatOf, tieSidesRequired } from './tie-guards.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -21,8 +21,8 @@ const isDoublesSlot = (slot: string) => slot === 'D1' || slot === 'D2';
  * Checks one side's new line-up against the preset and the team's roster (members read FOR SHARE under the match
  * lock, so a removal waits for this write): known slots only, members only, distinct singles players, D1 ≠ D2.
  */
-async function assertLineupValid(tx: Tx, preset: TeamTieFormat, teamId: string, side: 1 | 2, slots: Record<string, string>): Promise<void> {
-  const allowed = side === 1 ? preset.side1Slots : preset.side2Slots;
+async function assertLineupValid(tx: Tx, preset: TeamTieFormat, teamId: string, side: 1 | 2, abcSide: AbcSide, slots: Record<string, string>): Promise<void> {
+  const allowed = sideSlots(preset, side, abcSide);
   const members = await tx.$queryRaw<{ playerId: string }[]>`SELECT "playerId" FROM "TeamMember" WHERE "teamId" = ${teamId} FOR SHARE`;
   const memberIds = new Set(members.map((row) => row.playerId));
   for (const [slot, playerId] of Object.entries(slots)) {
@@ -55,13 +55,15 @@ export class TieLineupService {
       if (!preset) throw notATeamTie();
       if (m.status === 'OFFICIAL') throw tieDecided();
       assertReady(m);
+      if (m.subEvent.teamSideByLot && m.teamAbcSide === null) throw tieSidesRequired();
+      const abcSide = abcSideOf(m);
       const teamId = sideTeamId(m, body.side);
-      await assertLineupValid(tx, preset, teamId, body.side, body.slots);
+      await assertLineupValid(tx, preset, teamId, body.side, abcSide, body.slots);
 
       const rows = await tx.teamTieLineup.findMany({ where: { matchId }, select: { side: true, slot: true, playerId: true } });
       const before = Object.fromEntries(rows.filter((r) => r.side === body.side).map((r) => [r.slot, r.playerId]));
       const rubbers = await tx.teamRubber.findMany({ where: { matchId }, select: { number: true, status: true } });
-      for (const slot of lockedSlotsOf(preset, rubbers, body.side)) {
+      for (const slot of lockedSlotsOf(preset, rubbers, body.side, abcSide)) {
         if (before[slot] !== body.slots[slot]) throw lineupSlotLocked(slot);
       }
 

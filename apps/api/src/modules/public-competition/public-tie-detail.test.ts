@@ -26,7 +26,7 @@ describe('loadPublicTie reads', () => {
     const result = await loadPublicTie(prisma, tie, format);
     expect(findUnique).toHaveBeenCalledTimes(1);
     const select = findUnique.mock.calls[0]![0].select;
-    expect(Object.keys(select)).toEqual(['teamRubbers']);
+    expect(Object.keys(select)).toEqual(['teamAbcSide', 'teamRubbers']);
     expect(result?.lineups).toBeNull();
     expect(result?.rubbers.every((r) => r.side1Players.length === 0 && r.side2Players.length === 0)).toBe(true);
   });

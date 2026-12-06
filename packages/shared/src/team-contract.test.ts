@@ -5,6 +5,7 @@ import {
   saveLineupBody,
   saveRubberBody,
   setTeamCaptainBody,
+  setTieSidesBody,
   TEAM_AUDIT_ACTIONS,
   TEAM_ERROR_CODES,
   updateTeamBody,
@@ -85,5 +86,23 @@ describe('codes', () => {
     expect(TEAM_ERROR_CODES).toContain('TIE_USE_RUBBERS');
     expect(new Set(TEAM_AUDIT_ACTIONS).size).toBe(TEAM_AUDIT_ACTIONS.length);
     expect(TEAM_AUDIT_ACTIONS).toContain('match.lineup.save');
+  });
+});
+
+describe('setTieSidesBody', () => {
+  it('takes the A-B-C side and the tie version', () => {
+    const body = { abcSide: 2, expectedVersion: 3 };
+    expect(setTieSidesBody.parse(body)).toEqual(body);
+  });
+
+  it('refuses side 0, 3 and a missing version', () => {
+    expect(setTieSidesBody.safeParse({ abcSide: 3, expectedVersion: 0 }).success).toBe(false);
+    expect(setTieSidesBody.safeParse({ abcSide: 0, expectedVersion: 0 }).success).toBe(false);
+    expect(setTieSidesBody.safeParse({ abcSide: 1 }).success).toBe(false);
+  });
+
+  it('registers the new codes and audit action', () => {
+    expect(TEAM_ERROR_CODES).toEqual(expect.arrayContaining(['TIE_SIDES_NOT_ENABLED', 'TIE_SIDES_REQUIRED', 'TIE_SIDES_LOCKED', 'TEAM_ROSTER_MAX_INVALID', 'TEAM_ROSTER_MAX_TOO_LOW']));
+    expect(TEAM_AUDIT_ACTIONS).toContain('match.tieSides.set');
   });
 });

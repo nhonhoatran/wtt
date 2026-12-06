@@ -15,6 +15,8 @@ export const MATCH_RESULT_INCLUDE = {
       name: true,
       // Team sub-events only: the tie preset; a match of such a sub-event is a tie.
       teamFormat: true,
+      // Team sub-events only: the A-B-C side is drawn per tie (Match.teamAbcSide).
+      teamSideByLot: true,
       matchFormat: FORMAT_SELECT,
       discipline: { select: { id: true, code: true, name: true, colorHex: true } },
     },
