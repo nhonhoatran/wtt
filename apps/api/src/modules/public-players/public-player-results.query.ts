@@ -3,9 +3,9 @@ import { publicPlayerIdFromSlug, tournamentSettings, type PublicPlayerResults } 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { pageWindow, parsePublicPage } from '../public-scope/public-query-params.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
-import { PUBLIC_PROFILE_WHERE } from './public-players.query.js';
+import { PUBLIC_PROFILE_WHERE } from '../public-scope/public-player-privacy.js';
 import { PUBLIC_PLAYER_MATCH_SELECT, toPublicPlayerMatch } from './public-player-matches.js';
-import { publicPlayerResultsWhere } from './public-player-results-where.js';
+import { publicPlayerEntryIds, publicPlayerResultsByEntriesWhere } from './public-player-results-where.js';
 
 @Injectable()
 export class PublicPlayerResultsQuery {
@@ -17,8 +17,11 @@ export class PublicPlayerResultsQuery {
     if (!player) return null;
     const page = parsePublicPage(pageParam);
     const pageSize = await this.settings.get(tournamentSettings.publicListPageSize);
-    const where = publicPlayerResultsWhere(player.id);
-    const [rows, total] = await Promise.all([
+    const entryIds = await publicPlayerEntryIds(this.prisma, player.id);
+    if (!entryIds.length) return { items: [], page, pageSize, total: 0 };
+    const where = publicPlayerResultsByEntriesWhere(entryIds);
+    // List and count read the same snapshot.
+    const [rows, total] = await this.prisma.$transaction([
       this.prisma.match.findMany({
         where,
         select: PUBLIC_PLAYER_MATCH_SELECT,
