@@ -1,6 +1,6 @@
 # Phase 40 — Runtime, client, and release hygiene (Group AG)
 
-**Status: split into 40a–40e (2026-12-05). 40a, 40b, 40d: merged into main (27edbef). 40c: pending, VTTF 02a now on main (78045be). 40e: pending (code part, then docs).** · **Schema migration: none** · **Depends on:** relevant behavior phases 35–39 before broad gates.
+**Status: split into 40a–40e (2026-12-05). 40a, 40b, 40d: merged into main (27edbef). 40c: gated on w8/p40c (2b748a7, 2026-12-06), awaiting owner review before merge into main. 40e: pending (code part, then docs).** · **Schema migration: none** · **Depends on:** relevant behavior phases 35–39 before broad gates.
 
 Do not cook this file; cook the sub-phases (planner notes: [report](reports/planner-261205-p40-split.md)).
 

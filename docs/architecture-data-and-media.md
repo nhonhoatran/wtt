@@ -440,3 +440,16 @@ Hai migration, đều chỉ thêm: không `DROP`, không đổi dữ liệu cũ,
 - **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker. API kiểm migration chờ khi khởi động và tự dừng nếu còn (xem [system-architecture](./system-architecture.md)).
 - **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này, nên sau khi lùi code có thể chạy SQL rollback an toàn. Lùi SQL khi code mới còn chạy làm API lỗi.
 - **Dữ liệu đơn vị ban đầu** không đến từ migration mà từ script [backfill](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05), chạy sau khi đã có CSV đã duyệt.
+
+## Migration V2 nhóm B (2026-12-06)
+
+Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột mới có mặc định nên dòng cũ giữ hành vi. Sau hai migration này, tổng là 36. Nghiệp vụ: [tách đơn vị và hạt giống rắn](./draws-and-groups.md#tách-đơn-vị-và-hạt-giống-rắn-v2-02b), [bên A-B-C và sức chứa đội](./match-results.md#bên-a-b-c-và-sức-chứa-đội-v2-02e).
+
+| Migration | Thay đổi | Khóa và thời điểm | Rollback |
+|---|---|---|---|
+| `20261206100000_add_draw_group_seeding` | Enum `GroupSeedingMode` (`POT_ORDER`, `SNAKE`); `Draw.groupSeedingMode` (NOT NULL, mặc định `POT_ORDER`); `Draw.separateByUnit` (NOT NULL, mặc định `false`) | Ngoài giờ thi đấu. Khóa ngắn trên `Draw` | SQL trong file migration (bỏ hai cột, rồi bỏ enum). Lùi mất cài đặt SNAKE và tách đơn vị đã lưu; các nhánh GROUP đó đọc như `POT_ORDER` không tách |
+| `20261206100100_add_team_side_lot_and_roster_max` | `Match.teamAbcSide` (INTEGER, null); `SubEvent.teamSideByLot` (BOOLEAN, mặc định `false`); `SubEvent.teamRosterMax` (INTEGER, null); CHECK `SubEvent_teamRosterMax_check` (2–8); CHECK `Match_teamAbcSide_check` (1 hoặc 2) | Ngoài giờ thi đấu. Khóa ngắn trên `Match` và `SubEvent` | SQL trong file migration. Trước khi lùi, nếu có trận đồng đội đã chọn bên 2 thì BTC xác nhận: giữ code mới, hoặc xóa đội hình chưa thi đấu của các trận đó. Lùi mất bên A-B-C và sức chứa đã đặt |
+
+- **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker (như [nhóm A](#migration-v2-nhóm-a-2026-12-05)).
+- **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này.
+- **Kiểm tra:** `migrate status` phải báo 36 migration và không còn chờ áp dụng.

@@ -1,6 +1,6 @@
 # Phase 02b — Group draw: snake, tier lottery and unit separation (Group V2-B)
 
-**Status: pending** · **Priority P1** · **Effort ~2.5 d** · **Schema migration: YES** (additive: enum `GroupSeedingMode`; `Draw.groupSeedingMode` NOT NULL DEFAULT `'POT_ORDER'`, `Draw.separateByUnit` NOT NULL DEFAULT false)
+**Status: gated on v2/b-int (53e6fd7, 2026-12-06), awaiting owner review before merge into main** · **Priority P1** · **Effort ~2.5 d** · **Schema migration: YES** (additive: enum `GroupSeedingMode`; `Draw.groupSeedingMode` NOT NULL DEFAULT `'POT_ORDER'`, `Draw.separateByUnit` NOT NULL DEFAULT false)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02b-group-draw-snake-tier-lottery-and-unit-separation.md`
 Blocked by: 02a (Entry.unitId, `draws.prisma`). Parallel with 02e (file-disjoint). Migration order inside V2-B: **02b first**, then 02e.
 
@@ -88,7 +88,7 @@ Omitted request fields = defaults. Stored per draw, so a redraw/replay (V5a) kno
 5. **Admin** — first `ui-consistency:finding-patterns` (draw wizard params, Alert usage in the wizard, group card warnings). `draw-group-rules-fields.tsx` (GROUP only, rendered by `DrawParamsStep`): Radio "Cách xếp hạt giống vào bảng" with "Theo nhóm hạt giống (hiện tại)" / "Rắn (ITTF): 1→A, 2→B… rồi quay lại"; extra "Hạt giống cùng nhóm (3–4, 5–8…) được bốc ngẫu nhiên vào các bảng của nhóm đó."; Switch "Tách VĐV cùng đơn vị", extra "VĐV/cặp cùng đơn vị (Đoàn) được chia vào các bảng khác nhau khi có thể.". `draw-unit-outlook-alert.tsx` (warning, only when switch on): floor > 0 → "Đơn vị {name} có {count} VĐV, nhiều hơn số bảng: sẽ có bảng có VĐV cùng đơn vị."; `withUnit = 0` → "Chưa VĐV nào có đơn vị, không tách được. Gán đơn vị ở tab Đăng ký.". `use-draw-preview.ts`/`draw-types.ts`: values + body + `DrawPreviewInitial` include both fields; `draw-wizard.tsx` only maps them in `formValuesOf` and passes `preview?.unitOutlook` (≤ 4 lines; stays < 200). `draw-panel.tsx` passes the draft's flags into `initial`. `same-club-groups.ts`: key = `entry.unit` when present (label "cùng đơn vị ({name})"), else today's club key/label. `write-warnings.ts`: `UNIT_SEPARATION_RELAXED` → "Có bảng còn VĐV cùng đơn vị vì đơn vị có nhiều VĐV hơn số bảng.". Last: `ui-consistency:verifying`.
 
 ## Todo List
-- [ ] golden JSON captured on HEAD · [ ] migration + rollback rehearsed · [ ] spread + snake engine · [ ] property sweep green · [ ] API params/outlook/audit · [ ] admin toggles + warnings (finding-patterns → verifying)
+- [x] golden JSON captured on HEAD · [x] migration + rollback rehearsed · [x] spread + snake engine · [x] property sweep green · [x] API params/outlook/audit · [x] admin toggles + warnings (finding-patterns → verifying; UI check closed)
 
 ## Success Criteria
 - **Must pass on HEAD and after:** `group-allocation-replay.test.ts`, `draw-planner.test.ts` golden (flags off/omitted = identical groups and slots).
@@ -134,3 +134,10 @@ Before code rollback: draws generated with `SNAKE`/separate keep their groups (d
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - Unseeded entries in SNAKE mode: random draw (as planned). No global AppSetting defaults for draw switches.
 See [decisions](decisions.md).
+
+## Gate result (2026-12-06)
+- Work: `v2/02b` HEAD 53e6fd7 (6 commits from main 23d631c). Gated on integration branch `v2/b-int` (90aa025, with 02e and 40c). Not merged, not pushed. Dev report: `reports/fullstack-developer-261206-p02b.md`. Review `reports/code-reviewer-261206-p02b.md` 9/10. UI check closed.
+- Migration `20261206100000_add_draw_group_seeding` (add-only; rollback rehearsed on `_test`). Migrations now 36.
+- Lead decisions: SNAKE tiers clipped at snake row ends (one seed per group per row); warning `UNIT_SEPARATION_INCOMPLETE` added beside `UNIT_SEPARATION_RELAXED`; unseeded entries drawn at random.
+- Known limit: POT_ORDER + separation keeps pot 1 fixed (spec), so unseeded-only POT_ORDER input can exceed the unit collision floor. The floor is required for SNAKE and spread-only.
+- Gate (`reports/tester-261206-v2b-regression-gate.md`): first run not green, 2 test-side defects, no product bug (fixed: harness wiring in 48a24b3 on 02e; pinned clock in 25e0725 on `registration-payment-view.test.ts`). Targeted engine 21/21, API 31/31, `draw-group-seeding.browser.mjs` 5/5. Full admin browser rerun after the fixes 329/329: gate GREEN.
