@@ -9,7 +9,7 @@ export function meetRound(p: number, q: number): number {
 }
 
 /** Same-unit pairs in a bracket: position -> unit, weighted 4^(rounds - meeting round) so early meetings dominate. */
-class BracketUnits {
+export class BracketUnits {
   private readonly rounds: number;
   private readonly members = new Map<string, Set<number>>();
 

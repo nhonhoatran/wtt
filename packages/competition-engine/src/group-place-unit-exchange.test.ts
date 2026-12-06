@@ -68,6 +68,14 @@ describe('exchangeGroupPlacesForUnits', () => {
     expect(result).toEqual({ positions: filled, exchanges: [] });
   });
 
+  it('stays under 300 ms at the largest shape, 26 groups x 4 places with 3 units', () => {
+    const { codes, draw, entryByPlace, unitOf } = scenario(26, 4, 'perf');
+    const started = performance.now();
+    const result = exchangeGroupPlacesForUnits({ positions: draw.positions, size: draw.size, groupCodes: codes, entryByPlace, unitOf });
+    expect(performance.now() - started).toBeLessThan(300);
+    expect(result.exchanges.length).toBeGreaterThan(0);
+  });
+
   it('moves a runner-up away from a same-unit winner in the first round', () => {
     // 4 groups x 2 places, size 8: winners on 1, 8, 4|5; runners-up opposite. Make every first-round pair one unit.
     const codes = groupCodes(4);
