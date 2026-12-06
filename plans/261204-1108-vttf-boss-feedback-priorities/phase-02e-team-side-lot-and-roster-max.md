@@ -1,6 +1,6 @@
 # Phase 02e — Team ties: A-B-C / X-Y-Z side by lot and roster maximum per sub-event (Group V2-B)
 
-**Status: gated on v2/b-int (48a24b3, 2026-12-06), awaiting owner review before merge into main** · **Priority P1** · **Effort ~2 d** · **Schema migration: YES** (additive: `SubEvent.teamSideByLot BOOLEAN NOT NULL DEFAULT false`, `SubEvent.teamRosterMax INT NULL` + CHECK, `Match.teamAbcSide INT NULL` + CHECK)
+**Status: merged into main (9be245e, 2026-12-06)** · **Priority P1** · **Effort ~2 d** · **Schema migration: YES** (additive: `SubEvent.teamSideByLot BOOLEAN NOT NULL DEFAULT false`, `SubEvent.teamRosterMax INT NULL` + CHECK, `Match.teamAbcSide INT NULL` + CHECK)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02e-team-side-lot-and-roster-max.md`
 Blocked by: 02a (owns `audit-log-labels.ts` label `match.tieSides.set`; moved `Draw` out of `draws-and-matches.prisma`). Parallel with 02b (file-disjoint). Migration order in V2-B: 02b, **then 02e**.
 

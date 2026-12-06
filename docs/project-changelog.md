@@ -5,7 +5,7 @@
 
 ## 2026-12-06 — V2 nhóm B: rút thăm vòng bảng (02b), bên A-B-C và sức chứa đội (02e), hồ sơ công khai (40c)
 
-Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02b, 02e); phase 40c thuộc `plans/261130-0948-match-day-hardening-and-feature-program/`. Nhánh tích hợp `v2/b-int` (worktree `F:/wtt-wt/v2-b-int`), HEAD `90aa025`, nằm trên `main` `23d631c`. Trạng thái: gated on `v2/b-int`, chờ merge vào `main`. Hai migration, chỉ thêm; tổng 36 migration.
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02b, 02e); phase 40c thuộc `plans/261130-0948-match-day-hardening-and-feature-program/`. Nhánh tích hợp `v2/b-int` (worktree `F:/wtt-wt/v2-b-int`), nằm trên `main` `23d631c`. Trạng thái: đã merge vào `main` (`9be245e`). Hai migration, chỉ thêm; tổng 36 migration.
 
 ### Thêm
 - **Tách đơn vị khi bốc thăm vòng bảng** (02b): `Draw.separateByUnit` (mặc định tắt). VĐV cùng đơn vị được rải qua các bảng; số va chạm tối thiểu là tổng `max(0, số VĐV của đơn vị − số bảng)`. Xem trước trả thêm `unitOutlook`. Chi tiết: [draws-and-groups](./draws-and-groups.md#tách-đơn-vị-và-hạt-giống-rắn-v2-02b).
@@ -29,7 +29,7 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02b, 02e); phase
 - Cổng hồi quy trên `v2/b-int` (`90aa025` cộng các sửa test): lint 9/9, typecheck 14/14, build 9/9; engine 428 đạt; migration 36 đã áp trên ba DB. Client Playwright production 264 đạt, 0 đỏ, 30 bỏ qua, cùng số với `main`.
 - API: một test ngày theo giờ thật đã ghim đồng hồ; cặp test giới hạn đăng nhập đỏ trên DB cổng (xanh trên DB sạch). Browser admin `tie-side-lot` đỏ 4/5 do lỗi test, sau sửa xanh 5/5.
 - Review 02b: hai mục High (cảnh báo chưa hiện; POT_ORDER với tách đơn vị bỏ sót kết quả đạt tối thiểu) và mục Medium về hai hạt giống cùng hàng đã sửa, có probe và test.
-- Chạy lại đầy đủ browser admin sau khi sửa: 329/329. Còn mở: chủ dự án cần quyết định có cho pot 1 đổi chỗ với `POT_ORDER` và tách đơn vị không; `UNIT_SEPARATION_INCOMPLETE` chưa có test e2e riêng.
+- Chạy lại đầy đủ browser admin sau khi sửa: 329/329. Chủ dự án quyết định giữ pot 1 cố định với `POT_ORDER` và tách đơn vị (2026-12-06). Còn mở: `UNIT_SEPARATION_INCOMPLETE` chưa có test e2e riêng.
 
 ## 2026-12-05 — Phase 40 (40a, 40b, 40d) hạ tầng API, danh sách đọc một snapshot, loader và sitemap phía client
 

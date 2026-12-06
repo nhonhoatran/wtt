@@ -1,6 +1,6 @@
 # Phase 02b — Group draw: snake, tier lottery and unit separation (Group V2-B)
 
-**Status: gated on v2/b-int (53e6fd7, 2026-12-06), awaiting owner review before merge into main** · **Priority P1** · **Effort ~2.5 d** · **Schema migration: YES** (additive: enum `GroupSeedingMode`; `Draw.groupSeedingMode` NOT NULL DEFAULT `'POT_ORDER'`, `Draw.separateByUnit` NOT NULL DEFAULT false)
+**Status: merged into main (9be245e, 2026-12-06)** · **Priority P1** · **Effort ~2.5 d** · **Schema migration: YES** (additive: enum `GroupSeedingMode`; `Draw.groupSeedingMode` NOT NULL DEFAULT `'POT_ORDER'`, `Draw.separateByUnit` NOT NULL DEFAULT false)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02b-group-draw-snake-tier-lottery-and-unit-separation.md`
 Blocked by: 02a (Entry.unitId, `draws.prisma`). Parallel with 02e (file-disjoint). Migration order inside V2-B: **02b first**, then 02e.
 
@@ -139,5 +139,5 @@ See [decisions](decisions.md).
 - Work: `v2/02b` HEAD 53e6fd7 (6 commits from main 23d631c). Gated on integration branch `v2/b-int` (90aa025, with 02e and 40c). Not merged, not pushed. Dev report: `reports/fullstack-developer-261206-p02b.md`. Review `reports/code-reviewer-261206-p02b.md` 9/10. UI check closed.
 - Migration `20261206100000_add_draw_group_seeding` (add-only; rollback rehearsed on `_test`). Migrations now 36.
 - Lead decisions: SNAKE tiers clipped at snake row ends (one seed per group per row); warning `UNIT_SEPARATION_INCOMPLETE` added beside `UNIT_SEPARATION_RELAXED`; unseeded entries drawn at random.
-- Known limit: POT_ORDER + separation keeps pot 1 fixed (spec), so unseeded-only POT_ORDER input can exceed the unit collision floor. The floor is required for SNAKE and spread-only.
+- Known limit: POT_ORDER + separation keeps pot 1 fixed (spec), so unseeded-only POT_ORDER input can exceed the unit collision floor. The floor is required for SNAKE and spread-only. Owner decision 2026-12-06: keep pot 1 fixed as specified (known limit; use SNAKE for the best separation).
 - Gate (`reports/tester-261206-v2b-regression-gate.md`): first run not green, 2 test-side defects, no product bug (fixed: harness wiring in 48a24b3 on 02e; pinned clock in 25e0725 on `registration-payment-view.test.ts`). Targeted engine 21/21, API 31/31, `draw-group-seeding.browser.mjs` 5/5. Full admin browser rerun after the fixes 329/329: gate GREEN.

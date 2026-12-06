@@ -1,6 +1,6 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0 xong trên main 2646eaa; V1 đã merge và push (f0f9f39); V2 nhóm A (02a, 02d) đã merge vào main 78045be ngày 2026-12-05; V2 nhóm B (02b, 02e) gated trên v2/b-int ngày 2026-12-06, chờ owner duyệt merge)
+status: in-progress (V0 xong trên main 2646eaa; V1 đã merge và push (f0f9f39); V2 nhóm A (02a, 02d) đã merge vào main 78045be ngày 2026-12-05; V2 nhóm B (02b, 02e) và 40c đã merge vào main 9be245e ngày 2026-12-06)
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d (~8d tuần tự) · V3 ~7d (~5d) · V4 ~10d (~9d); V3 và V4 chạy được 2 luồng song song"
 created: 2026-12-04
@@ -32,8 +32,8 @@ blocks: []
 | — | 38 | Phase 38 của plan 261130 (đội + trọng tài) | — | — | V1 | merged + pushed (ef9ff45, 2026-12-05) |
 | P1 | 02a | [Đơn vị, lịch sử CLB, đơn vị của entry](phase-02a-units-catalog-player-unit-history-and-entry-unit.md) 🗄 | M | — | 38 | **xong**, đã merge vào main (78045be, 2026-12-05) |
 | P1 | 02d | [Truất quyền 0đ, bốc thăm tự động](phase-02d-tiebreak-disqualified-points-and-automatic-lot.md) 🗄 | S | `pointsDisqualifiedLoss` (null), `autoDrawLots` (false) | 38 | **xong**, đã merge vào main (78045be, 2026-12-05) |
-| P1 | 02b | [Snake, bốc theo nhóm HS, tách đơn vị (bảng)](phase-02b-group-draw-snake-tier-lottery-and-unit-separation.md) 🗄 | M | `Draw.groupSeedingMode` (POT_ORDER), `separateByUnit` (false) | 02a | **gated** trên v2/b-int (53e6fd7), review 9/10, UI check đóng; chờ owner duyệt merge vào main (migration 36) |
-| P1 | 02e | [Bốc thăm bên ABC/XYZ, roster 5](phase-02e-team-side-lot-and-roster-max.md) 🗄 | S | `teamSideByLot` (false), `teamRosterMax` (null) | 02a | **gated** trên v2/b-int (48a24b3), review 9/10, UI check đóng; chờ owner duyệt merge vào main (migration 36) |
+| P1 | 02b | [Snake, bốc theo nhóm HS, tách đơn vị (bảng)](phase-02b-group-draw-snake-tier-lottery-and-unit-separation.md) 🗄 | M | `Draw.groupSeedingMode` (POT_ORDER), `separateByUnit` (false) | 02a | **đã merge** vào main (9be245e), review 9/10, UI check đóng (migration 36) |
+| P1 | 02e | [Bốc thăm bên ABC/XYZ, roster 5](phase-02e-team-side-lot-and-roster-max.md) 🗄 | S | `teamSideByLot` (false), `teamRosterMax` (null) | 02a | **đã merge** vào main (9be245e), review 9/10, UI check đóng (migration 36) |
 | P1 | 02c | [Ghim HS, 2/4/8/16, tách đơn vị (KO), cân bye](phase-02c-seed-pinning-seed-count-presets-and-knockout-unit-separation.md) 🗄 | M | `Draw.pins` (null), `balanceByesByHalf` (false) | 02a, 02b | pending |
 | P1 | 03a | [CCCD mã hóa + import hồ sơ VĐV](phase-03a-player-identity-cccd-and-player-only-import.md) 🗄 | M | chưa đặt khóa env thì chưa chạy | 02a | pending |
 | P1 | 03b | [Hội viên năm + QR phí hội viên](phase-03b-annual-membership-and-membership-fee-qr.md) 🗄 | M | `payment.memoPrefix` (KMT), `membership.feeVnd` (0) | 03a (migration) | pending |
@@ -50,7 +50,7 @@ blocks: []
 ## Thứ tự chạy
 - **V0** xong, gate W8 xanh trên 2646eaa. **V1** xong trên v1/integration; gate V1 xanh trừ 2 test API login-limit (xem việc owner #1). Merge vào main chờ owner duyệt.
 - **V1:** 01a và 01d chạy song song → 01c → 01b. Ba phase 01a, 01c, 01b sửa chung contract `/site` nên phải nối tiếp nhau.
-- **V2:** nhóm A gồm 02a và 02d → nhóm B gồm 02b và 02e → nhóm C là 02c. Migration vẫn tạo từng cái một. Nhóm A đã merge vào main 2026-12-05 (78045be; [gate main](reports/tester-261206-main-postmerge-gate.md) xanh). Nhóm B (02b + 02e) gated trên v2/b-int 2026-12-06: [gate](reports/tester-261206-v2b-regression-gate.md), xanh sau khi sửa test (admin browser 329/329), chờ owner duyệt merge. Tiếp theo: 02c (nhóm C), rồi 40e của plan 261130. Phase 40c của plan 261130 gated trên w8/p40c, chờ owner duyệt.
+- **V2:** nhóm A gồm 02a và 02d → nhóm B gồm 02b và 02e → nhóm C là 02c. Migration vẫn tạo từng cái một. Nhóm A đã merge vào main 2026-12-05 (78045be; [gate main](reports/tester-261206-main-postmerge-gate.md) xanh). Nhóm B (02b + 02e) gated trên v2/b-int 2026-12-06: [gate](reports/tester-261206-v2b-regression-gate.md), xanh sau khi sửa test (admin browser 329/329); đã merge vào main 9be245e cùng phase 40c của plan 261130 (owner giữ pot 1 cố định với POT_ORDER). Tiếp theo: 02c (nhóm C), rồi 40e của plan 261130.
 - **V3 và V4** chạy được thành 2 luồng sau V2, nếu các file dùng chung được sửa lần lượt theo thứ tự trong báo cáo V3–V4. Có 2 nhóm file: (i) i18n, nhãn audit, registry settings; (ii) `match-progress.service.ts`, `reopen-apply.ts`.
 - **Gate** sau mỗi wave: lint, typecheck, build, toàn bộ test, admin browser, client Playwright. Wave có migration thì tập dượt rollback. Làm giống gate W7.
 

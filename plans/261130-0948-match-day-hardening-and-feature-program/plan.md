@@ -211,7 +211,7 @@ Groups X → Y → Z → AA, at most 3 at once (Y, Z). 31a runs alone: one addit
 | 37b | [Draw errors, withdrawals and placement](phase-37b-draw-errors-withdrawals-and-placement.md) | AD | landed on main (6a05cbb, d5613c9); W8 gate green (2646eaa) |
 | 38 | [Team and officials follow-ups](phase-38-team-and-officials-follow-ups.md) | AE | split into 38a–38d; merged into main (ef9ff45, 2026-12-05) |
 | 39 | [Storage privacy and data lifecycle](phase-39-storage-privacy-and-data-lifecycle.md) | AF | landed on main (58bdf67, bd44c61); W8 gate green (2646eaa); retention purge deferred |
-| 40 | [Runtime, client and release hygiene](phase-40-runtime-client-and-release-hygiene.md) | AG | split into 40a–40e; 40a, 40b, 40d merged into main (27edbef; gate on w8/p40-int 0e39f45, 2026-12-05); 40c gated on w8/p40c (2b748a7, 2026-12-06), awaiting owner review before merge into main ([combined gate](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-v2b-regression-gate.md)); 40e pending (code, then docs); req 3, 13, 14 already resolved; main post-merge gate GREEN on 23d631c ([report](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-main-postmerge-gate.md)) |
+| 40 | [Runtime, client and release hygiene](phase-40-runtime-client-and-release-hygiene.md) | AG | split into 40a–40e; 40a, 40b, 40d merged into main (27edbef; gate on w8/p40-int 0e39f45, 2026-12-05); 40c merged into main (9be245e, 2026-12-06; [combined gate](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-v2b-regression-gate.md)); 40e pending (code, then docs); req 3, 13, 14 already resolved; main post-merge gate GREEN on 23d631c ([report](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-main-postmerge-gate.md)) |
 
 Groups AB (admin) and AC (post-commit tail migration) are independent. AD follows the relevant W5/W7 evidence; AE depends on recorded W7 results; AF has explicit storage and retention policy gates; AG closes the release checks after behavior changes. Phase 36 tails are partitioned by service family; share the runner conventions, but avoid concurrent edits to runner wiring. Read the [W8 detailing report](reports/planner-261203-w8-detailing.md) before starting.
 
@@ -238,7 +238,7 @@ Groups AB (admin) and AC (post-commit tail migration) are independent. AD follow
 | W5 formats | done (phases 27a–29c; result above) |
 | W6 officials | done (result above) (phases 30a–30f) |
 | W7 team events | detailed above (phases 31a–34b) |
-| W8 cleanup | 35a–37b, 39 landed, gate green on 2646eaa (result above); 38 merged (ef9ff45); 40a, 40b, 40d merged (27edbef); 40c gated on w8/p40c (2b748a7), awaiting owner review; 40e pending |
+| W8 cleanup | 35a–37b, 39 landed, gate green on 2646eaa (result above); 38 merged (ef9ff45); 40a, 40b, 40d merged (27edbef); 40c merged (9be245e); 40e pending |
 
 ## Owner actions (the plan is not done until W3–W8 ship)
 1. Push `main`, watch the first GitHub CI run incl. new `client-e2e` job (~40 min cap).

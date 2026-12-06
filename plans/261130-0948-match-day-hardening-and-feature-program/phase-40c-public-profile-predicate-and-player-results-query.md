@@ -1,6 +1,6 @@
 # Phase 40c — One public-profile predicate and the player-results query shape (Group AG)
 
-**Status: gated on w8/p40c (2b748a7, 2026-12-06), awaiting owner review before merge into main** · **Schema migration: none (indexes already exist)** · **Effort ~1.5 d** · **Depends on:** VTTF 02a merged to main (shared files, see overlap). File-disjoint from 40a, 40b, 40d, 40e.
+**Status: merged into main (9be245e, 2026-12-06)** · **Schema migration: none (indexes already exist)** · **Effort ~1.5 d** · **Depends on:** VTTF 02a merged to main (shared files, see overlap). File-disjoint from 40a, 40b, 40d, 40e.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40c-public-profile-predicate-and-player-results-query.md`
 Worktree `F:/wtt-wt/p40c`, branch `w8/p40c` from main **after 02a lands**.

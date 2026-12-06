@@ -316,7 +316,7 @@ Hai công tắc của nhánh `GROUP`, cả hai tắt mặc định. Khi tắt, `
 
 Bản ghi audit bốc thăm ghi thêm `unitCollisions` và `unitCollisionFloor`. Trong admin, thẻ bảng hiện "Trùng đơn vị" (mọi VĐV trùng đều có đơn vị), "Trùng đơn vị / CLB" (lẫn lộn) hoặc "Trùng CLB" (`same-club-groups.ts`).
 
-**Giới hạn đã biết.** Với `POT_ORDER` và tách đơn vị, pot 1 giữ cố định trên A..G theo spec, nên kết quả có thể cao hơn floor và cảnh báo là `UNIT_SEPARATION_INCOMPLETE`. Chủ dự án chưa quyết định có cho pot 1 đổi chỗ không.
+**Giới hạn đã biết.** Với `POT_ORDER` và tách đơn vị, pot 1 giữ cố định trên A..G theo spec, nên kết quả có thể cao hơn floor và cảnh báo là `UNIT_SEPARATION_INCOMPLETE`. Chủ dự án đã quyết định (2026-12-06) giữ pot 1 cố định như spec; muốn tách đơn vị tốt nhất thì dùng `SNAKE`.
 
 ## Thể thức đi tiếp và trận tranh hạng Ba (W5)
 

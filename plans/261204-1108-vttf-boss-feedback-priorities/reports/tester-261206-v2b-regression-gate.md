@@ -42,3 +42,6 @@ Branch v2/b-int at 90aa025 (main 23d631c + w8/p40c + v2/02b + v2/02e). Logs: `te
 **Final verdict: GREEN** (only the known login-limit pair on the gate DB, green on clean p33a).
 
 Console warning `Received false for a non-boolean attribute replace` predates this branch (24× in the first admin run).
+
+## Post-merge on main 9be245e (tree identical to v2/b-int 27e9178)
+Logs `test-results/gate-main-postmerge-261206/`. Install, lint 9/9, typecheck 14/14, build 9/9 green. Unit: shared 365, ui-tokens 15, ranking 43, competition 428, client 433, worker 142, admin 284. API 1607 / 2 fail / 2 skip: only the login-limit pair on the gate DB, green on clean p33a 14/14; `registration-payment-view` now green. Scripts 63/0/1 skip. Migrate status 36, up to date. **GREEN**; pushed per owner approval.
