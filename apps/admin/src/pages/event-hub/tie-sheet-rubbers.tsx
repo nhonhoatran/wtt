@@ -35,7 +35,7 @@ export function TieSheetRubbers({ rubbers, bestOf, side1, side2, abcPending = fa
       </p>
       {abcPending && (
         <p className={styles.sheetNote}>
-          Bên A-B-C: ☐ {side1.name}  ☐ {side2.name}
+          Bên A-B-C: ☐ {side1.name} / ☐ {side2.name}
         </p>
       )}
       <p className={styles.sheetNote}>{tieOrderLine(rubbers)}</p>

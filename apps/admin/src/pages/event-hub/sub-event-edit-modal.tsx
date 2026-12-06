@@ -83,7 +83,8 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
       if (error instanceof ApiError && error.errors) {
         form.setFields(Object.entries(error.errors).map(([name, text]) => ({ name: name as keyof EditValues, errors: [text] })));
         // A lock conflict means a draw appeared meanwhile: say why, and reload the overview so the switch locks.
-        if (error.statusCode === 409) {
+        // A roster refusal is a field error only; any other 409 means a draw appeared meanwhile.
+        if (error.statusCode === 409 && error.code !== 'TEAM_ROSTER_MAX_TOO_LOW') {
           message.error(error.message);
           void queryClient.invalidateQueries({ queryKey: drawsOverviewKey(eventId) });
         }
@@ -119,7 +120,7 @@ export function SubEventEditModal({ eventId, subEvent, draws, drawsLoading, onCl
                 name="teamSideByLot"
                 label="Bốc thăm bên A-B-C / X-Y-Z từng trận"
                 valuePropName="checked"
-                extra={locked ? 'Đã khóa vì nội dung đã có bốc thăm.' : 'Tắt: đội bên trái luôn là A-B-C. Khóa khi nội dung đã có nhánh.'}
+                extra={locked ? 'Đã khóa vì nội dung đã có bốc thăm.' : 'Tắt: đội ghi trước luôn là A-B-C. Khóa khi nội dung đã có bốc thăm.'}
               >
                 <Switch disabled={readOnly} />
               </Form.Item>

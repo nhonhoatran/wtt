@@ -31,7 +31,7 @@ export function TieSideLotPicker({ tie, names, editable, busy, onSave }: TieSide
           <Radio value={2}>{names[2]}</Radio>
         </Space>
       </Radio.Group>
-      <Button type="primary" disabled={picked === undefined || picked === saved} loading={busy} onClick={() => picked && onSave(picked)} style={{ alignSelf: 'flex-start' }}>
+      <Button type="primary" disabled={picked === undefined || picked === saved} loading={busy && picked !== saved} onClick={() => picked && onSave(picked)} style={{ alignSelf: 'flex-start' }}>
         Lưu kết quả bốc thăm
       </Button>
     </Flex>

@@ -36,12 +36,12 @@ test('the lot picker sends the side, then the line-up columns relabel to the dra
   server.sideWrites = [];
   try {
     await withLot(page, server, { abcSide: null });
-    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước.')).toBeVisible();
+    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước khi xếp đội hình')).toBeVisible();
     await expect(drawer(page).getByRole('button', { name: 'Lưu thứ tự thi đấu' })).toHaveCount(0);
     await drawer(page).getByRole('radio', { name: 'CLB Sài Gòn' }).check();
     await drawer(page).getByRole('button', { name: 'Lưu kết quả bốc thăm' }).click();
     await expect.poll(() => server.sideWrites).toEqual([{ abcSide: 2, expectedVersion: 3 }]);
-    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước.')).toHaveCount(0);
+    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước khi xếp đội hình')).toHaveCount(0);
     // Side 2 (CLB Sài Gòn) plays A-B-C, side 1 plays X-Y-Z.
     await expect(drawer(page).getByRole('combobox', { name: 'A · CLB Sài Gòn' })).toBeVisible();
     await expect(drawer(page).getByRole('combobox', { name: 'X · CLB Hà Nội' })).toBeVisible();
@@ -91,7 +91,7 @@ test('the sub-event form of a team content has the lot switch and the roster max
     const modal = dialog(page, 'Sửa nội dung');
     const lotSwitch = modal.getByRole('switch', { name: 'Bốc thăm bên A-B-C / X-Y-Z từng trận' });
     const max = modal.getByLabel('Số VĐV tối đa mỗi đội');
-    await expect(modal.getByText('Tắt: đội bên trái luôn là A-B-C. Khóa khi nội dung đã có nhánh.')).toBeVisible();
+    await expect(modal.getByText('Tắt: đội ghi trước luôn là A-B-C. Khóa khi nội dung đã có bốc thăm.')).toBeVisible();
     await expect(max).toHaveAttribute('placeholder', 'Theo thể thức (4)');
     await lotSwitch.click();
     await max.fill('5');

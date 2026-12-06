@@ -80,7 +80,7 @@ function RosterBody({ entry, subEvent, canOverride, readOnly, onChanged, onRenam
     <Flex vertical gap="middle">
       {format && (
         <Typography.Text type="secondary">
-          Cần {format.minPlayers}–{rosterMax} VĐV theo thể thức.
+          Cần {format.minPlayers}–{rosterMax} VĐV theo {subEvent.teamRosterMax != null ? 'nội dung' : 'thể thức'}.
         </Typography.Text>
       )}
       {!readOnly && <TeamRenameForm team={roster.team} saving={roster.saving} onSave={rename} />}

@@ -29,7 +29,7 @@ export function tieWriteLanded(write: TieWrite, fresh: MatchDetail): boolean {
 }
 
 const successText = (write: TieWrite, detail: MatchDetail) => {
-  if (write.kind === 'sides') return 'Đã lưu kết quả bốc thăm';
+  if (write.kind === 'sides') return 'Đã lưu kết quả bốc thăm bên A-B-C';
   if (write.kind === 'lineup') return 'Đã lưu thứ tự thi đấu';
   return write.body.confirm ? rubberConfirmText(write.number, detail) : 'Đã lưu tạm';
 };
