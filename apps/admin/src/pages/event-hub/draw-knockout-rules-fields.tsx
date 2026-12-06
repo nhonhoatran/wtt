@@ -13,7 +13,7 @@ export function DrawKnockoutRulesFields({ groupFed }: DrawKnockoutRulesFieldsPro
         name="separateByUnit"
         label="Tách VĐV cùng đơn vị"
         valuePropName="checked"
-        extra="Hạt giống và luật nhất–nhì cùng bảng được ưu tiên trước, rồi mới tách đơn vị."
+        extra={groupFed ? 'Hạt giống và luật nhất–nhì cùng bảng được ưu tiên trước, rồi mới tách đơn vị.' : 'Hạt giống được ưu tiên trước, rồi mới tách đơn vị.'}
       >
         <Switch />
       </Form.Item>
