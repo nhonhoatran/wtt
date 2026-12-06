@@ -37,7 +37,7 @@ const previewReply = (body) => {
 };
 
 const PIN_MESSAGE = 'Có hạt giống được ghim không hợp lệ.';
-const PINS_DROPPED = 'Đã bỏ các ghim không còn hợp lệ';
+const dropNotice = (names) => `Đã bỏ ghim của ${names} vì không còn hợp lệ với thông số mới.`;
 
 // The API's own checks, as far as these specs need them: a position pin needs a seed within the seed count and a position in the bracket,
 // a group pin an existing group.
@@ -189,9 +189,13 @@ test('a lower seed count drops the pins of seeds above it before the preview, so
     await page.getByRole('spinbutton', { name: 'Ghim của Dũng' }).fill('3');
     await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e4', position: 3 }]);
     await back(page);
+    await expect(page.getByText(dropNotice('Dũng'), { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Đặt 2 hạt giống' }).click();
     await expect.poll(() => state.previews.at(-1)?.seedCount).toBe(2);
     assert.equal(lastHasPins(state), false);
+    // Dropped before the preview (no refusal ever sent), and the wizard says whose pin went.
+    assert.equal(state.previews.some((body) => body.seedCount === 2 && body.pins), false);
+    await expect(page.getByText(dropNotice('Dũng'), { exact: true })).toBeVisible();
     await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
     assert.deepEqual(state.errors, []);
@@ -217,6 +221,7 @@ test('group pins appear only with snake seeding, send the chosen group, drop whe
     await page.getByRole('spinbutton', { name: 'Số bảng' }).fill('1');
     await expect.poll(() => state.previews.at(-1)?.groupCount).toBe(1);
     assert.equal(lastHasPins(state), false);
+    await expect(page.getByText(dropNotice('Cường'), { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
 
     await page.getByRole('spinbutton', { name: 'Số bảng' }).fill('2');
@@ -259,6 +264,7 @@ test('redrawing a draft and lowering the seed count drops the draft pin of a see
     await page.getByRole('button', { name: 'Đặt 2 hạt giống' }).click();
     await expect.poll(() => state.previews.at(-1)?.seedCount).toBe(2);
     assert.equal(lastHasPins(state), false);
+    await expect(page.getByText(dropNotice('Cường'), { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
   } finally { await page.close(); }
 });
@@ -267,7 +273,7 @@ test('a draft whose pins went stale reopens without them and their seed count, w
   // Cường's seed was cleared after the draft: the API refuses the draft's pin on the first preview.
   const { page, state } = await open('case=main&draft=1', { seeds: { e1: 1, e2: 2, e4: 4 } });
   try {
-    await expect(page.getByText(PINS_DROPPED, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Đã bỏ ghim của Cường vì không còn hợp lệ với thông số mới. Số hạt giống trở về mặc định.`, { exact: true })).toBeVisible();
     assert.equal(state.previews.length >= 2, true);
     assert.deepEqual(state.previews[1], { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true });
     await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
@@ -296,7 +302,7 @@ test('a qualifier count that shrinks the bracket below a pinned position drops t
     // Back to the params: without qualifiers the bracket is 8, so position 12 is refused and the pin is dropped.
     await back(page);
     await qualifiers.fill('0');
-    await expect(page.getByText(PINS_DROPPED, { exact: true })).toBeVisible();
+    await expect(page.getByText(dropNotice('An'), { exact: true })).toBeVisible();
     await expect.poll(() => state.previews.at(-1) && { qualifierCount: state.previews.at(-1).qualifierCount, pinned: 'pins' in state.previews.at(-1) }).toEqual({ qualifierCount: 0, pinned: false });
     assert.ok(state.previews.some((body) => body.qualifierCount === 0 && body.pins?.length === 1), 'the refused body was sent once with the pin');
     await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
