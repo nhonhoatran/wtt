@@ -1,3 +1,11 @@
+/// How seeded entries are placed into the groups of a GROUP draw.
+enum GroupSeedingMode {
+  /// Pots by strength: pot 1 fixed A..G, later pots dealt in random order (the original behaviour).
+  POT_ORDER
+  /// Snake: seed 1 to A, 2 to B ...; seeds of one tier (3-4, 5-8, 9-16 ...) are drawn into that tier's groups.
+  SNAKE
+}
+
 model Draw {
   id              String            @id @default(uuid())
   subEventId      String
@@ -12,6 +20,10 @@ model Draw {
   advancePerGroup Int?
   // GROUP draws: entries of place advancePerGroup+1 that also advance, best across groups first; null = none (never 0).
   bestPlacedCount Int?
+  // GROUP draws: how seeds are placed into groups; other draws keep the default and ignore it.
+  groupSeedingMode GroupSeedingMode @default(POT_ORDER)
+  // GROUP draws: spread entries of one unit over different groups when possible.
+  separateByUnit  Boolean           @default(false)
   matchFormatId   String?
   matchFormat     MatchFormat?      @relation(fields: [matchFormatId], references: [id], onDelete: SetNull)
   // Seed of the RNG used to generate the draw; makes a draw reproducible for disputes.
