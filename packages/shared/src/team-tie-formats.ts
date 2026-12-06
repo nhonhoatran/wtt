@@ -92,10 +92,28 @@ function rubberAt(format: TeamTieFormat, number: number): RubberTemplate {
   return rubber;
 }
 
-/** Slots each side plays in rubber `number` (1-based). */
-export function rubberSlots(format: TeamTieFormat, number: number): { side1: string[]; side2: string[] } {
+/** Match side that plays A-B-C (side 1 unless the teams drew lots for it). */
+export type AbcSide = 1 | 2;
+
+/** Upper bound of SubEvent.teamRosterMax (the preset maxPlayers is the default). */
+export const TEAM_ROSTER_MAX_LIMIT = 8;
+
+/** Roster maximum of a team: the sub-event override when set, else the preset maximum. */
+export function effectiveRosterMax(format: TeamTieFormat, override: number | null | undefined): number {
+  return override ?? format.maxPlayers;
+}
+
+/** Slot names `side` may use in a line-up when `abcSide` plays A-B-C. */
+export function sideSlots(format: TeamTieFormat, side: TieSide, abcSide: AbcSide = 1): string[] {
+  return [...(side === abcSide ? format.side1Slots : format.side2Slots)];
+}
+
+/** Slots each match side plays in rubber `number` (1-based); `abcSide` 2 swaps the template sides. */
+export function rubberSlots(format: TeamTieFormat, number: number, abcSide: AbcSide = 1): { side1: string[]; side2: string[] } {
   const rubber = rubberAt(format, number);
-  return { side1: [...rubber.side1], side2: [...rubber.side2] };
+  const abc = [...rubber.side1];
+  const xyz = [...rubber.side2];
+  return abcSide === 1 ? { side1: abc, side2: xyz } : { side1: xyz, side2: abc };
 }
 
 /** Player ids per side for rubber `number`; a side is null while any of its slots is not set. */
@@ -103,8 +121,9 @@ export function rubberPlayerIds(
   format: TeamTieFormat,
   lineup: readonly TieLineupRow[],
   number: number,
+  abcSide: AbcSide = 1,
 ): { side1: string[] | null; side2: string[] | null } {
-  const slots = rubberSlots(format, number);
+  const slots = rubberSlots(format, number, abcSide);
   const resolve = (side: TieSide, wanted: string[]) => {
     const ids = wanted.map((slot) => lineup.find((row) => row.side === side && row.slot === slot)?.playerId);
     return ids.every((id): id is string => typeof id === 'string' && id.length > 0) ? ids : null;
@@ -113,10 +132,10 @@ export function rubberPlayerIds(
 }
 
 /** Rubber numbers that use `slot` on `side`; the slot locks once the first of them starts. */
-export function slotsUsedBy(format: TeamTieFormat, side: TieSide, slot: string): number[] {
+export function slotsUsedBy(format: TeamTieFormat, side: TieSide, slot: string, abcSide: AbcSide = 1): number[] {
   const numbers: number[] = [];
-  format.rubbers.forEach((rubber, index) => {
-    const slots: readonly string[] = side === 1 ? rubber.side1 : rubber.side2;
+  format.rubbers.forEach((_rubber, index) => {
+    const slots = rubberSlots(format, index + 1, abcSide)[side === 1 ? 'side1' : 'side2'];
     if (slots.includes(slot)) numbers.push(index + 1);
   });
   return numbers;
