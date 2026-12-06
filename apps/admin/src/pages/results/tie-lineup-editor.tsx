@@ -18,7 +18,7 @@ interface TieLineupEditorProps {
   onSetSides?: (abcSide: Side) => void;
 }
 
-const LOT_FIRST = 'Nhập kết quả bốc thăm bên A-B-C trước khi xếp đội hình';
+const LOT_FIRST = 'Nhập kết quả bốc thăm bên A-B-C trước khi xếp thứ tự thi đấu';
 
 const NO_PLAYER = '—';
 const sameSlots = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([slot, id]) => b[slot] === id);
@@ -47,7 +47,7 @@ export function TieLineupEditor({ tie, names, editable, busy, onSave, onDirtyCha
   return (
     <Flex vertical gap="small">
       <Typography.Text strong>Thứ tự thi đấu</Typography.Text>
-      {tie.sideByLot && <TieSideLotPicker tie={tie} names={names} editable={editable && onSetSides !== undefined && !dirtySides[1] && !dirtySides[2]} busy={busy} onSave={(abcSide) => onSetSides?.(abcSide)} />}
+      {tie.sideByLot && <TieSideLotPicker tie={tie} names={names} editable={editable && onSetSides !== undefined} blocked={dirtySides[1] || dirtySides[2]} busy={busy} onSave={(abcSide) => onSetSides?.(abcSide)} />}
       {tie.sidesPending && editable && <Alert type="info" showIcon message={LOT_FIRST} />}
       <Flex wrap gap="middle">
         {sides.map((item) => (

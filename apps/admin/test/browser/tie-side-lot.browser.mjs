@@ -36,12 +36,12 @@ test('the lot picker sends the side, then the line-up columns relabel to the dra
   server.sideWrites = [];
   try {
     await withLot(page, server, { abcSide: null });
-    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước khi xếp đội hình')).toBeVisible();
+    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước khi xếp thứ tự thi đấu')).toBeVisible();
     await expect(drawer(page).getByRole('button', { name: 'Lưu thứ tự thi đấu' })).toHaveCount(0);
     await drawer(page).getByRole('radio', { name: 'CLB Sài Gòn' }).check();
     await drawer(page).getByRole('button', { name: 'Lưu kết quả bốc thăm' }).click();
     await expect.poll(() => server.sideWrites).toEqual([{ abcSide: 2, expectedVersion: 3 }]);
-    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước khi xếp đội hình')).toHaveCount(0);
+    await expect(drawer(page).getByText('Nhập kết quả bốc thăm bên A-B-C trước khi xếp thứ tự thi đấu')).toHaveCount(0);
     // Side 2 (CLB Sài Gòn) plays A-B-C, side 1 plays X-Y-Z.
     await expect(drawer(page).getByRole('combobox', { name: 'A · CLB Sài Gòn' })).toBeVisible();
     await expect(drawer(page).getByRole('combobox', { name: 'X · CLB Hà Nội' })).toBeVisible();
