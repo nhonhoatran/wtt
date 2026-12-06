@@ -3,6 +3,7 @@ import {
   countUnitCollisions,
   unitCollisionFloor,
   createRng,
+  DrawParamsError,
   generateKnockout,
   generateQualifying,
   generateRoundRobin,
@@ -45,6 +46,16 @@ export interface PlannedStructure {
 
 const EMPTY: PlannedStructure = { size: null, byeCount: 0, positions: [], rounds: [], matches: [], groups: [] };
 
+/** Pins can crowd one half so its BYEs no longer fit under the balance cap; that refusal gets words the organiser can act on. */
+function balancedWithPins<T>(active: boolean, draw: () => T): T {
+  try {
+    return draw();
+  } catch (error) {
+    if (!active || !(error instanceof DrawParamsError) || error.code !== 'CANNOT_PLACE') throw error;
+    throw new DrawParamsError('CANNOT_PLACE', 'Không chia đều BYE được với các ghim này; bỏ bớt ghim hoặc tắt chia đều BYE.');
+  }
+}
+
 /** Deterministic for (randomSeed, entries, params); engine errors propagate as DrawParamsError. */
 export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[], randomSeed: string): PlannedStructure {
   const rng = createRng(randomSeed);
@@ -62,15 +73,17 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
 
   if (params.kind === 'MAIN') {
     const pins = (params.pins ?? []).filter((pin): pin is PositionPin => 'position' in pin);
-    const generated = generateKnockout({
-      entries,
-      seedCount: params.seedCount,
-      qualifierSlots: params.qualifierCount ?? 0,
-      rng,
-      ...(pins.length > 0 && { pins }),
-      ...(params.separateByUnit && { separateByUnit: true }),
-      ...(params.balanceByesByHalf && { balanceByesByHalf: true }),
-    });
+    const generated = balancedWithPins(params.balanceByesByHalf && pins.length > 0, () =>
+      generateKnockout({
+        entries,
+        seedCount: params.seedCount,
+        qualifierSlots: params.qualifierCount ?? 0,
+        rng,
+        ...(pins.length > 0 && { pins }),
+        ...(params.separateByUnit && { separateByUnit: true }),
+        ...(params.balanceByesByHalf && { balanceByesByHalf: true }),
+      }),
+    );
     const draw = params.thirdPlaceMatch ? addThirdPlaceMatch(generated) : generated;
     const unitOf = new Map(entries.map((e) => [e.id, e.unitId ?? null]));
     const units = params.separateByUnit ? knockoutUnitCost(draw.positions, draw.size, (id) => unitOf.get(id)) : null;

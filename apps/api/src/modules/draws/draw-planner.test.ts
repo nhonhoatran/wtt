@@ -44,3 +44,20 @@ describe('planDraw GROUP replay (flags omitted)', () => {
     expect(digest({ groups: plan.groups, rounds: plan.rounds, matches: plan.matches })).toBe(GOLDEN[key]);
   });
 });
+
+describe('planDraw MAIN with BYE balance and pins', () => {
+  // 10 entries in a bracket of 16 (6 BYEs); 6 seeds pinned into the top half leave it room for 1 BYE pair only.
+  const entries: DrawEntry[] = Array.from({ length: 10 }, (_, i) => ({ id: `m${i + 1}`, seed: i < 6 ? i + 1 : null, pointsAtEntry: null }));
+  const params = (balanceByesByHalf: boolean) =>
+    ({
+      kind: 'MAIN', entryCount: 10, seedCount: 6, qualifierCount: 0, groupCount: null, groupSize: null, advancePerGroup: null, bestPlacedCount: null,
+      thirdPlaceMatch: false, groupSeedingMode: null, separateByUnit: false, balanceByesByHalf,
+      pins: [1, 3, 5, 7, 2, 4].map((position, i) => ({ entryId: `m${i + 1}`, position })),
+    }) as unknown as EffectiveParams;
+
+  it('a BYE balance the pins make impossible is refused in Vietnamese', () => {
+    expect(() => planDraw(params(true), entries, 'balance')).toThrow(
+      expect.objectContaining({ code: 'CANNOT_PLACE', message: 'Không chia đều BYE được với các ghim này; bỏ bớt ghim hoặc tắt chia đều BYE.' }),
+    );
+  });
+});
