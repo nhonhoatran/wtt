@@ -75,7 +75,8 @@ export class DrawGenerationService {
         const warnings = [
           ...resolved.warnings,
           ...unitWarnings(params.separateByUnit, plan.unitCollisions, plan.unitCollisionFloor),
-          ...((plan.unitFirstRoundPairs ?? 0) > 0 ? ['UNIT_SEPARATION_RELAXED'] : []),
+          // MAIN only (GROUP keeps RELAXED / INCOMPLETE above): a same-unit pair is left in the first round.
+          ...((plan.unitFirstRoundPairs ?? 0) > 0 ? ['UNIT_SEPARATION_FIRST_ROUND'] : []),
         ];
         await this.audit.record(
           {

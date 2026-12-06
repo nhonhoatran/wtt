@@ -99,6 +99,20 @@ describe('knockout seed pins, unit separation and bye balance (real Postgres)', 
     expect(read.body.data).toMatchObject({ pins: body.pins, balanceByesByHalf: true });
   });
 
+  it('MAIN: a same-unit first-round pair that cannot be avoided warns UNIT_SEPARATION_FIRST_ROUND, not the group code', async () => {
+    const draft = await kit.prisma.draw.findUniqueOrThrow({ where: { subEventId_kind: { subEventId: sub('MS'), kind: 'MAIN' } } });
+    try {
+      for (const id of ms) await setUnit(id, units[0]!.id);
+      const res = await generate('MS', { kind: 'MAIN', seedCount: 4, separateByUnit: true, expectedVersion: draft.version }).expect(201);
+      expect(res.body.data.unitFirstRoundPairs).toBeGreaterThan(0);
+      expect(res.body.warnings).toEqual(['UNIT_SEPARATION_FIRST_ROUND']);
+      const audit = await kit.prisma.auditLog.findFirstOrThrow({ where: { entityId: res.body.data.id, action: 'draw.generate' }, orderBy: { createdAt: 'desc' } });
+      expect((audit.after as { warnings: string[] }).warnings).toEqual(['UNIT_SEPARATION_FIRST_ROUND']);
+    } finally {
+      for (const [i, id] of ms.entries()) await setUnit(id, units[i % 3]!.id);
+    }
+  });
+
   it('MAIN: an off-pattern pin warns; bad pins answer 422 INVALID_PIN with per-pin fields; swap and publish still work', async () => {
     const draft = await kit.prisma.draw.findUniqueOrThrow({ where: { subEventId_kind: { subEventId: sub('MS'), kind: 'MAIN' } } });
     const bad = await generate('MS', { kind: 'MAIN', seedCount: 4, pins: [{ entryId: ms[8], position: 2 }, { entryId: ms[1], position: 17 }], expectedVersion: draft.version }).expect(422);
