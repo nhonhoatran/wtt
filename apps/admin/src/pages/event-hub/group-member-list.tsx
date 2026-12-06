@@ -47,7 +47,7 @@ export function GroupMemberList({ group, flaggedIds, swap }: GroupMemberListProp
                     {clubsOf(entry.players) || 'Chưa có CLB'}
                     {flagged && (
                       <Tag color="warning" bordered={false} style={{ marginInlineStart: 6 }}>
-                        Trùng CLB
+                        {entry.unit ? 'Trùng đơn vị' : 'Trùng CLB'}
                       </Tag>
                     )}
                   </Typography.Text>

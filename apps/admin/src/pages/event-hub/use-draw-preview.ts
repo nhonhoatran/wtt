@@ -2,15 +2,20 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { isDraftSizingFallback, seedWithoutOversizedGroupCount } from './draw-preview-fallback';
-import type { DrawKind, DrawPreview, DrawPreviewBody } from './draw-types';
+import type { DrawKind, DrawPreview, DrawPreviewBody, GroupSeedingMode } from './draw-types';
 
 /** Wait for the user to stop typing before asking the API to recompute the summary. */
 export const DRAW_PREVIEW_DEBOUNCE_MS = 400;
 
-export type DrawParamValues = Partial<Record<'seedCount' | 'qualifierCount' | 'groupCount' | 'groupSize' | 'advancePerGroup' | 'bestPlacedCount', number | null>>;
+type NumberKey = 'seedCount' | 'qualifierCount' | 'groupCount' | 'groupSize' | 'advancePerGroup' | 'bestPlacedCount';
+
+export type DrawParamValues = Partial<Record<NumberKey, number | null>> & {
+  groupSeedingMode?: GroupSeedingMode;
+  separateByUnit?: boolean;
+};
 
 /** What a redraw of a group draft starts from. */
-export type DrawPreviewInitial = Pick<DrawPreviewBody, 'advancePerGroup' | 'bestPlacedCount' | 'groupCount'>;
+export type DrawPreviewInitial = Pick<DrawPreviewBody, 'advancePerGroup' | 'bestPlacedCount' | 'groupCount' | 'groupSeedingMode' | 'separateByUnit'>;
 
 const postPreview = async (subEventId: string, body: DrawPreviewBody) =>
   (await apiFetch<{ data: DrawPreview }>(`/admin/sub-events/${subEventId}/draws/preview`, { method: 'POST', body })).data;
@@ -18,10 +23,14 @@ const postPreview = async (subEventId: string, body: DrawPreviewBody) =>
 /** groupCount and groupSize both derive the other, so only the one the user edited last is sent. Best-placed seats belong to the group draw only. */
 export function toPreviewBody(kind: DrawKind, values: DrawParamValues, groupField: 'groupCount' | 'groupSize'): DrawPreviewBody {
   const body: DrawPreviewBody = { kind };
-  const keep: (keyof DrawParamValues)[] = ['seedCount', 'qualifierCount', 'advancePerGroup', groupField, ...(kind === 'GROUP' ? (['bestPlacedCount'] as const) : [])];
+  const keep: NumberKey[] = ['seedCount', 'qualifierCount', 'advancePerGroup', groupField, ...(kind === 'GROUP' ? (['bestPlacedCount'] as const) : [])];
   for (const key of keep) {
     const value = values[key];
     if (typeof value === 'number') body[key] = value;
+  }
+  if (kind === 'GROUP') {
+    if (values.groupSeedingMode) body.groupSeedingMode = values.groupSeedingMode;
+    if (typeof values.separateByUnit === 'boolean') body.separateByUnit = values.separateByUnit;
   }
   return body;
 }

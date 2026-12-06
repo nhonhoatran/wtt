@@ -54,6 +54,8 @@ const formValuesOf = (params: DrawParams): DrawParamValues => ({
   groupSize: params.groupSize,
   advancePerGroup: params.advancePerGroup,
   bestPlacedCount: params.bestPlacedCount ?? 0,
+  groupSeedingMode: params.groupSeedingMode ?? undefined,
+  separateByUnit: params.separateByUnit,
 });
 
 /** Mounted only while the modal is open, so closing it resets every step. */
@@ -138,6 +140,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
             subEvent={subEvent}
             initialValues={formValuesOf(defaults.params)}
             groupCount={preview?.groupCount ?? preview?.params.groupCount}
+            unitOutlook={preview?.unitOutlook}
             onChange={onParamsChange}
           />
           {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}
