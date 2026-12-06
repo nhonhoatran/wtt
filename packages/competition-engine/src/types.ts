@@ -84,7 +84,18 @@ export interface KnockoutDraw extends KnockoutStructure {
   size: number;
   byeCount: number;
   positions: BracketPositionData[];
+  /** Only when a seed was pinned outside the slots the seeding pattern allows it. */
+  warnings?: KnockoutDrawWarning[];
+  /** Only with unit separation: sum over same-unit pairs of 4^(rounds - meeting round); lower = units meet later. */
+  unitCost?: number;
 }
+
+export type KnockoutDrawWarning = 'PIN_OFF_PATTERN';
+
+/** A seed placed before the draw: on a bracket position (MAIN) or into a group (GROUP, snake seeding only). */
+export type SeedPin = { entryId: string; position: number } | { entryId: string; group: string };
+export type PositionPin = Extract<SeedPin, { position: number }>;
+export type GroupPin = Extract<SeedPin, { group: string }>;
 
 export type DrawParamsErrorCode =
   | 'INVALID_SIZE'
@@ -96,7 +107,8 @@ export type DrawParamsErrorCode =
   | 'CANNOT_PLACE'
   | 'INVALID_PLACEHOLDER_FILL'
   | 'WITHDRAWAL_POLICY_MISSING'
-  | 'INVALID_MATCH_DATA';
+  | 'INVALID_MATCH_DATA'
+  | 'INVALID_PIN';
 
 /** Stable machine-readable context of a draw-parameter failure; the message stays free text. */
 export interface DrawParamsErrorDetails {
@@ -104,6 +116,8 @@ export interface DrawParamsErrorDetails {
   groups?: string[];
   advancePerGroup?: number;
   bestPlacedCount?: number;
+  /** INVALID_PIN: the pinned entries at fault, in pin order. */
+  pinEntryIds?: string[];
 }
 
 /** Thrown for parameters the engine cannot honour; the API maps it to a 4xx. */
