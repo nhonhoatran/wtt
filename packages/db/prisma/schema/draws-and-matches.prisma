@@ -132,6 +132,8 @@ model Match {
   // Last score amendment; plain columns like officialById (officialById null means a system walkover).
   amendedAt       DateTime?
   amendedById     String?
+  // Team tie with SubEvent.teamSideByLot: match side that plays A-B-C; null = side 1.
+  teamAbcSide     Int?
   version         Int           @default(0)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

@@ -98,6 +98,10 @@ model SubEvent {
   entryFeeVnd        Int       @default(0)
   // TEAM disciplines only: preset code from @kamito/shared TEAM_TIE_FORMATS.
   teamFormat         String?
+  // TEAM only: teams draw lots for the A-B-C side before each tie (Match.teamAbcSide); false = side 1 is A-B-C.
+  teamSideByLot      Boolean   @default(false)
+  // TEAM only: roster maximum; null = the preset maxPlayers.
+  teamRosterMax      Int?
   order              Int                   @default(0)
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
