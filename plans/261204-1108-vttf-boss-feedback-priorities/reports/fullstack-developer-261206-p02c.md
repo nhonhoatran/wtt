@@ -68,6 +68,5 @@ Flags off / omitted → same draws: the knockout golden and group-fed snapshot a
 - L7: the exchange runs again if a reopen clears every group slot.
 - L8: `FIRST_ROUND_REMATCH` is counted before the exchange and can only overstate.
 - L9: the seeds-step pin-drop effect settles over a few renders.
-- Pin dropping on a params change knows seeds from the draft and the seeds-step rows. A pin whose entry it has not seen is left to the API.
-- A qualifier-count change that shrinks the bracket is not pre-checked; the redraw fallback covers it only on opening.
+- Pin dropping on a params change knows seeds from the draft and the seeds-step rows. What it cannot foresee (an unseen entry, a qualifier count that shrinks the bracket) is caught by the safety net (3a24019): away from the seeds step, a preview INVALID_PIN drops the pins named in `fields` (all if none), previews once more and shows "Đã bỏ các ghim không còn hợp lệ" (the one notice, also for stale draft pins). Browser spec 11/11 with the qualifier-count case; admin unit 293.
 - POT_ORDER + separation still keeps pot 1 fixed (owner decision).
