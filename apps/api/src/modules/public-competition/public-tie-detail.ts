@@ -1,12 +1,13 @@
 import type { Prisma } from '@kamito/db';
 import type { ScoreFormat } from '@kamito/competition-engine';
-import { rubberPlayerIds, tieScore, type PublicGame, type PublicPlayerName, type PublicTie, type TieLineupRow } from '@kamito/shared';
+import { rubberPlayerIds, rubberSlots, sideSlots, tieScore, type PublicGame, type PublicPlayerName, type PublicTie, type TieLineupRow } from '@kamito/shared';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { PLAYER_SELECT } from './public-bracket.query.js';
 import { toPlayerName } from './public-bracket.serializer.js';
 import { publicGameTotals, tieFormatOf } from './public-live-games.js';
 
 const RUBBERS_SELECT = {
+  teamAbcSide: true,
   teamRubbers: {
     orderBy: { number: 'asc' },
     select: { number: true, status: true, resultType: true, winnerSide: true, games1: true, games2: true, games: true },
@@ -45,6 +46,7 @@ export async function loadPublicTie(
   if (!preset) return null;
   const row = await prisma.match.findUnique({ where: { id: tie.id }, select: RUBBERS_SELECT });
   if (!row) return null;
+  const abcSide = row.teamAbcSide === 2 ? 2 : 1;
   const started = row.teamRubbers.some((r) => r.status !== 'SCHEDULED');
   const detail = started ? await prisma.match.findUnique({ where: { id: tie.id }, select: LINEUPS_SELECT }) : null;
   const members = (entry: NonNullable<typeof detail>['side1Entry'] | undefined) => new Set(entry?.competitor.team?.members.map((m) => m.playerId) ?? []);
@@ -61,12 +63,13 @@ export async function loadPublicTie(
     const rubber = byNumber.get(number);
     const games = rubber ? toGames(rubber.games) : [];
     const totals = rubber ? publicGameTotals({ status: rubber.status, games1: rubber.games1, games2: rubber.games2, games }, format) : { games1: null, games2: null };
-    const ids = started ? rubberPlayerIds(preset, lineupRows, number) : { side1: null, side2: null };
+    const slots = rubberSlots(preset, number, abcSide);
+    const ids = started ? rubberPlayerIds(preset, lineupRows, number, abcSide) : { side1: null, side2: null };
     return {
       number,
       kind: template.kind,
-      side1Slots: [...template.side1],
-      side2Slots: [...template.side2],
+      side1Slots: slots.side1,
+      side2Slots: slots.side2,
       side1Players: named(ids.side1),
       side2Players: named(ids.side2),
       state: states[number] ?? 'SCHEDULED',
@@ -83,6 +86,6 @@ export async function loadPublicTie(
       const player = playerId ? names.get(playerId) : undefined;
       return player ? [{ slot, player }] : [];
     });
-  const lineups = started ? { side1: slotsOf(1, preset.side1Slots), side2: slotsOf(2, preset.side2Slots) } : null;
+  const lineups = started ? { side1: slotsOf(1, sideSlots(preset, 1, abcSide)), side2: slotsOf(2, sideSlots(preset, 2, abcSide)) } : null;
   return { format: preset.code, lineups, rubbers };
 }

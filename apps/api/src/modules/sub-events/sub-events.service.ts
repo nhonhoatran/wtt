@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { CACHE_TAGS, type CacheTagMutation } from '../revalidation/cache-tags.js';
 import type { BulkSubEventsBody, CreateSubEventBody, UpdateSubEventBody } from './sub-event-dtos.js';
+import { assertRosterMaxFits } from './sub-event-roster-max-guard.js';
 import { assertFeeAllowed } from './sub-event-fee-guard.js';
 import { resolveFormat } from './sub-event-format.js';
 import { resolveItems, singleCreateData, SUB_EVENT_INCLUDE } from './sub-event-items.js';
@@ -80,11 +81,11 @@ export class SubEventsService {
         await assertTeamRules(tx, disciplineIds, body.defaults, 'defaults.');
         await assertRankingListFits(tx, body.defaults.rankingListId, disciplineIds);
         const start = await nextOrder(tx, eventId);
-        const { hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat } = body.defaults;
+        const { hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat, teamSideByLot, teamRosterMax } = body.defaults;
         const ids: string[] = [];
         for (const [index, item] of items.entries()) {
           const row = await tx.subEvent.create({
-            data: { eventId, ...item, ...format, format: body.defaults.format, hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat, order: start + index },
+            data: { eventId, ...item, ...format, format: body.defaults.format, hasQualifying, maxEntries, rankingListId, entryFeeVnd, teamFormat, teamSideByLot, teamRosterMax, order: start + index },
             select: { id: true },
           });
           ids.push(row.id);
@@ -113,13 +114,14 @@ export class SubEventsService {
       const locked = await tx.subEvent.findUnique({ where: { id } });
       if (!locked) throw new NotFoundException({ code: 'SUB_EVENT_NOT_FOUND', message: 'Sub-event not found' });
       const data = await resolveRuleUpdate(tx, locked, body);
+      await assertRosterMaxFits(tx, locked, body);
       const row = await tx.subEvent.update({ where: { id }, data, include: SUB_EVENT_INCLUDE });
       await this.audit.record(
         {
           action: 'subEvent.update',
           entity: 'SubEvent',
           entityId: id,
-          before: { entryFeeVnd: locked.entryFeeVnd, hasThirdPlaceMatch: locked.hasThirdPlaceMatch, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId, teamFormat: locked.teamFormat },
+          before: { entryFeeVnd: locked.entryFeeVnd, hasThirdPlaceMatch: locked.hasThirdPlaceMatch, format: locked.format, matchFormatId: locked.matchFormatId, groupScoringRuleId: locked.groupScoringRuleId, rankingListId: locked.rankingListId, teamFormat: locked.teamFormat, teamSideByLot: locked.teamSideByLot, teamRosterMax: locked.teamRosterMax },
           after: data,
         },
         tx,

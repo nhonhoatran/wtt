@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { saveLineupBody, saveRubberBody } from '@kamito/shared';
+import { saveLineupBody, saveRubberBody, setTieSidesBody } from '@kamito/shared';
 import { parseBody } from '../../common/validation/parse-body.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
 import { RequireStepUp } from '../auth/auth-decorators.js';
@@ -12,6 +12,7 @@ import { MatchResultService } from './match-result.service.js';
 import { amendScoresBody, confirmMatchBody, reopenMatchBody, saveProgressBody, versionedMatchBody } from './match-result-dtos.js';
 import type { MatchActor } from './match-write-scope.js';
 import { TieLineupService } from './tie-lineup.service.js';
+import { TieSidesService } from './tie-sides.service.js';
 import { TieRubberService } from './tie-rubber.service.js';
 
 const actorOf = (req: Request): MatchActor => {
@@ -28,6 +29,7 @@ export class AdminMatchResultsController {
     private readonly reopens: MatchReopenService,
     private readonly lineups: TieLineupService,
     private readonly rubbers: TieRubberService,
+    private readonly tieSides: TieSidesService,
   ) {}
 
   /** Team tie: one side's line-up (W7). */
@@ -35,6 +37,13 @@ export class AdminMatchResultsController {
   @RequirePermission('matches', 'update')
   saveLineup(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
     return this.lineups.save(id, parseBody(saveLineupBody, body), actorOf(req));
+  }
+
+  /** Team tie: the match side that drew A-B-C (sub-events with teamSideByLot). */
+  @Put(':id/tie-sides')
+  @RequirePermission('matches', 'update')
+  setTieSides(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    return this.tieSides.set(id, parseBody(setTieSidesBody, body), actorOf(req));
   }
 
   /** Team tie: save or confirm rubber `number` (1-based); re-confirming an official rubber needs matches.amend. */

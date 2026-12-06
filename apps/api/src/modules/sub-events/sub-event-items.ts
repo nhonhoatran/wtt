@@ -39,6 +39,8 @@ export function singleCreateData(eventId: string, item: ResolvedItem, format: Re
     entryFeeVnd: body.entryFeeVnd,
     rankingListId: body.rankingListId,
     teamFormat: body.teamFormat,
+    teamSideByLot: body.teamSideByLot,
+    teamRosterMax: body.teamRosterMax,
     order,
   };
 }

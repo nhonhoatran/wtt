@@ -46,3 +46,36 @@ describe('toTieView', () => {
     expect(tie.nextRubber).toBeNull();
   });
 });
+
+describe('toTieView with the A-B-C side drawn (abcSide 2)', () => {
+  // Side 1 holds X/Y/Z, side 2 holds A/B/C.
+  const swapped = [
+    ...['X', 'Y', 'Z'].map((slot, i) => ({ side: 1 as const, slot, playerId: `p${i}`, name: `Player ${i}` })),
+    ...['A', 'B', 'C'].map((slot, i) => ({ side: 2 as const, slot, playerId: `q${i}`, name: `Opponent ${i}` })),
+  ];
+  const lotView = (rubbers: TieViewRubberRow[], abcSide: number | null = 2) =>
+    toTieView({ preset, tieOfficial: false, rubbers, lineup: swapped, rosters: { side1: [], side2: [] }, sideByLot: true, abcSide });
+
+  it('labels each rubber per match side and resolves players through the swapped slots', () => {
+    const tie = lotView([]);
+    expect(tie).toMatchObject({ abcSide: 2, sideByLot: true, sidesLocked: true, sidesPending: false });
+    expect(tie.rubbers[0]).toMatchObject({ side1Slots: ['X'], side2Slots: ['A'] });
+    expect(tie.rubbers[0]!.side1Players).toEqual([{ id: 'p0', name: 'Player 0' }]);
+    expect(tie.rubbers[0]!.side2Players).toEqual([{ id: 'q0', name: 'Opponent 0' }]);
+    expect(tie.rubbers[3]).toMatchObject({ side1Slots: ['Y'], side2Slots: ['A'] });
+  });
+
+  it('locks the slots of the side that plays A-B-C by its own letters', () => {
+    const tie = lotView([rubber(1, 'OFFICIAL', 2), rubber(2, 'LIVE')]);
+    expect(tie.lockedSlots).toEqual({ side1: ['X', 'Y'], side2: ['A', 'B'] });
+  });
+
+  it('is pending until a lot is recorded, then reads as side 1', () => {
+    const tie = lotView([], null);
+    expect(tie).toMatchObject({ abcSide: 1, sidesPending: true, sidesLocked: true });
+  });
+
+  it('keeps the old output when the switch is off', () => {
+    expect(view([])).toMatchObject({ abcSide: 1, sideByLot: false, sidesPending: false });
+  });
+});

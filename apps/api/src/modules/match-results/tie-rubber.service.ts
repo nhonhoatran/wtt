@@ -13,7 +13,7 @@ import { assertReady, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
 import { MatchWriteRunner, type WriteOutcome } from './match-write-runner.js';
 import { assertMayWrite, assertResultTypeAllowed, assertRetirementPlayed, type MatchActor } from './match-write-scope.js';
-import { lineupMissing, rubberForbidden, notATeamTie, rubberNotFound, rubberOutOfOrder, tieDecided, tieFormatOf } from './tie-guards.js';
+import { abcSideOf, lineupMissing, rubberForbidden, notATeamTie, rubberNotFound, rubberOutOfOrder, tieDecided, tieFormatOf } from './tie-guards.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -49,7 +49,7 @@ export class TieRubberService {
       // After a reopen the rubbers may still hold a majority: only an official rubber can be re-confirmed then.
       if (m.status === 'OFFICIAL' || (tieScore(rubbers, preset.rubbers.length).decidedSide && rubber?.status !== 'OFFICIAL')) throw tieDecided();
       const lineup = await tx.teamTieLineup.findMany({ where: { matchId }, select: { side: true, slot: true, playerId: true } });
-      const players = rubberPlayerIds(preset, lineup.map((l) => ({ ...l, side: l.side as TieSide })), number);
+      const players = rubberPlayerIds(preset, lineup.map((l) => ({ ...l, side: l.side as TieSide })), number, abcSideOf(m));
       if (!players.side1 || !players.side2) throw lineupMissing(number);
       // Rubbers are played in order: one may start or be confirmed only once every earlier rubber is official.
       for (let earlier = 1; earlier < number; earlier++) {

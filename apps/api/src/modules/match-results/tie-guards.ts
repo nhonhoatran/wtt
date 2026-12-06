@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import type { TeamTieFormat } from '@kamito/shared';
+import type { AbcSide, TeamTieFormat } from '@kamito/shared';
 import { fieldError } from '../../common/validation/parse-body.js';
 import type { MatchDetailRow } from '../matches/match-result-view.js';
 import { tieFormatOf as presetOf } from '../public-competition/public-live-games.js';
@@ -15,6 +15,11 @@ export const notATeamTie = () => new UnprocessableEntityException({ code: 'NOT_A
 export const lineupInvalid = (field: string, message: string) => fieldError(field, message, 'LINEUP_INVALID');
 export const lineupSlotLocked = (slot: string) =>
   new ConflictException({ code: 'LINEUP_SLOT_LOCKED', message: `Vị trí ${slot} đã thi đấu, không đổi VĐV được`, fields: { [`slots.${slot}`]: 'Đã thi đấu' } });
+export const tieSidesNotEnabled = () => new ConflictException({ code: 'TIE_SIDES_NOT_ENABLED', message: 'Nội dung không bật bốc thăm bên A-B-C.' });
+export const tieSidesRequired = () =>
+  new ConflictException({ code: 'TIE_SIDES_REQUIRED', message: 'Nhập kết quả bốc thăm bên A-B-C trước khi xếp thứ tự thi đấu.' });
+export const tieSidesLocked = () =>
+  new ConflictException({ code: 'TIE_SIDES_LOCKED', message: 'Đã nhập thứ tự thi đấu. Xóa thứ tự của cả hai đội trước khi đổi bên A-B-C.' });
 export const lineupMissing = (number: number) => new ConflictException({ code: 'LINEUP_MISSING', message: `Chưa đủ đội hình cho trận con ${number}` });
 export const rubberOutOfOrder = (number: number) => new ConflictException({ code: 'RUBBER_OUT_OF_ORDER', message: `Chốt trận con ${number} trước` });
 export const rubberNotFound = () => new NotFoundException({ code: 'RUBBER_NOT_FOUND', message: 'Không có trận con này' });
@@ -22,6 +27,9 @@ export const rubberForbidden = (message: string) => new ForbiddenException({ cod
 
 /** The preset of a tie, or null for a singles or doubles match. */
 export const tieFormatOf = (m: { subEvent: { teamFormat: string | null } }): TeamTieFormat | null => presetOf(m.subEvent.teamFormat);
+
+/** Match side that plays A-B-C: the recorded lot, else side 1. */
+export const abcSideOf = (m: { teamAbcSide: number | null }): AbcSide => (m.teamAbcSide === 2 ? 2 : 1);
 
 /** start, un-start, save-progress and amend go through the rubbers on a tie. */
 export function assertNotTie(m: MatchDetailRow): void {
@@ -70,6 +78,8 @@ export async function clearReopenedTieRows(tx: Tx, cells: readonly { matchId: st
     if (rubbers.length + lineups.length === 0) continue;
     await tx.teamTieLineup.deleteMany({ where });
     await tx.teamRubber.deleteMany({ where });
+    // The lot was drawn between the old pairing: the new opponents draw again.
+    await tx.match.updateMany({ where: { id: cell.matchId, teamAbcSide: { not: null } }, data: { teamAbcSide: null } });
     cleared.set(cell.matchId, { rubbers, lineups });
   }
   return cleared;

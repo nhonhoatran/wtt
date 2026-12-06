@@ -10,10 +10,11 @@ import { MatchResultService } from './match-result.service.js';
 import { MatchWriteRunner } from './match-write-runner.js';
 import { TieLineupService } from './tie-lineup.service.js';
 import { TieRubberService } from './tie-rubber.service.js';
+import { TieSidesService } from './tie-sides.service.js';
 
 @Module({
   imports: [MatchesModule, GroupsModule, RankingJobsModule],
   controllers: [AdminMatchResultsController],
-  providers: [MatchWriteRunner, MatchResultService, MatchProgressService, MatchAmendService, MatchReopenService, TieLineupService, TieRubberService],
+  providers: [MatchWriteRunner, MatchResultService, MatchProgressService, MatchAmendService, MatchReopenService, TieLineupService, TieRubberService, TieSidesService],
 })
 export class MatchResultsModule {}

@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { tournamentSettings } from '@kamito/shared';
+import { rubberSlots, tournamentSettings, type AbcSide } from '@kamito/shared';
 import { formatDateOnly } from '../events/date-only.js';
 import { MATCH_RESULT_INCLUDE, resolveMatchFormat } from '../matches/match-result-view.js';
 import { toEntryBrief } from '../matches/match-view.js';
@@ -15,11 +15,15 @@ const clubOf = (side: ReturnType<typeof toEntryBrief>) => [...new Set((side?.pla
 const sideSheet = (side: ReturnType<typeof toEntryBrief>) => ({ name: side?.displayName ?? '', club: clubOf(side) });
 
 /** Rubber rows of a tie sheet (players are written in by hand from the line-ups): `A – X`, `BC – YZ`, or `Đôi` for the free pair; null for other matches. */
-const rubberRows = (teamFormat: string | null) =>
-  tieFormatOf(teamFormat)?.rubbers.map((r, i) => ({
-    number: i + 1,
-    label: r.side1.includes('D1') ? 'Đôi' : `${r.side1.join('')} – ${r.side2.join('')}`,
-  })) ?? null;
+const rubberRows = (teamFormat: string | null, abcSide: AbcSide) => {
+  const preset = tieFormatOf(teamFormat);
+  return (
+    preset?.rubbers.map((r, i) => {
+      const slots = rubberSlots(preset, i + 1, abcSide);
+      return { number: i + 1, label: r.side1.includes('D1') ? 'Đôi' : `${slots.side1.join('')} – ${slots.side2.join('')}` };
+    }) ?? null
+  );
+};
 
 @Injectable()
 export class MatchSheetsService {
@@ -73,7 +77,9 @@ export class MatchSheetsService {
         winBy: format.winBy,
         side1: sideSheet(toEntryBrief(m.side1Entry)),
         side2: sideSheet(toEntryBrief(m.side2Entry)),
-        rubbers: rubberRows(m.subEvent.teamFormat),
+        rubbers: rubberRows(m.subEvent.teamFormat, m.teamAbcSide === 2 ? 2 : 1),
+        // The teams draw lots for A-B-C at the table: the sheet leaves a box for the result.
+        abcPending: m.subEvent.teamFormat !== null && m.subEvent.teamSideByLot && m.teamAbcSide === null,
       };
     });
     return { data: { event, sheets, truncated: total > sheets.length } };

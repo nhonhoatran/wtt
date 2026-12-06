@@ -31,6 +31,10 @@ const formatDefaults = {
   entryFeeVnd: z.number().int('Phải là số nguyên').min(0, 'Không âm').max(ENTRY_FEE_MAX_VND, 'Lệ phí quá lớn').optional(),
   /** TEAM disciplines only (required there); a preset code of TEAM_TIE_FORMATS. */
   teamFormat: z.enum(TEAM_TIE_FORMAT_CODES, { message: 'Chọn thể thức đồng đội' }).nullable().optional(),
+  /** TEAM only: the A-B-C / X-Y-Z side is drawn per tie (Match.teamAbcSide). */
+  teamSideByLot: z.boolean({ message: 'Giá trị không hợp lệ' }).optional(),
+  /** TEAM only: roster maximum; null = the preset maximum. The range is checked against the preset (TEAM_ROSTER_MAX_INVALID). */
+  teamRosterMax: z.number({ message: 'Phải là số nguyên' }).int('Phải là số nguyên').nullable().optional(),
 };
 
 /** Single create/update only (not a bulk default): the third-place match is a per-content choice. */
