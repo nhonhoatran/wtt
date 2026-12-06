@@ -3,6 +3,7 @@ import { Refine, type DataProvider } from '@refinedev/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from 'antd';
 import { createRoot } from 'react-dom/client';
+import { StepUpProvider } from '../../src/components/step-up-modal';
 import type { EntryRecord, EntrySubEvent } from '../../src/pages/event-hub/entry-labels';
 import { DrawWizard } from '../../src/pages/event-hub/draw-wizard';
 import type { DrawPreviewInitial } from '../../src/pages/event-hub/use-draw-preview';
@@ -40,7 +41,10 @@ createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <Refine dataProvider={dataProvider} options={{ disableTelemetry: true }}>
       <App>
-        <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open onClose={noop} onDrawn={noop} />
+        {/* The seed cells of the seeds step need the step-up provider, as in the app shell. */}
+        <StepUpProvider>
+          <DrawWizard subEvent={subEvent} kind={kind} initial={initial} open onClose={noop} onDrawn={noop} />
+        </StepUpProvider>
       </App>
     </Refine>
   </QueryClientProvider>,

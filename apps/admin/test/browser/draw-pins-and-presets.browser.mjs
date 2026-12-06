@@ -169,9 +169,10 @@ test('redrawing a draft keeps its switches and pins, in the form and in an untou
   const draft = { kind: 'MAIN', separateByUnit: true, balanceByesByHalf: true, seedCount: 4, pins: [{ entryId: 'e1', position: 8 }] };
   const { page, state } = await open('case=main&draft=1');
   try {
-    assert.deepEqual(state.previews[0], draft);
+    // The form shows once the first preview answered, so the first body is recorded by then.
     await expect(page.getByRole('switch', { name: 'Tách VĐV cùng đơn vị' })).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Chia đều BYE cho hai nửa nhánh' })).toBeChecked();
+    assert.deepEqual(state.previews[0], draft);
     await next(page);
     await expect(page.getByRole('spinbutton', { name: 'Ghim của An' })).toHaveValue('8');
     await next(page);
