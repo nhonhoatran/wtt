@@ -1,5 +1,6 @@
 import type { Match } from '@kamito/db';
 import type { TeamTieFormatCode } from '@kamito/shared';
+import { stepUp } from './support/match-flow-helpers.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import { API } from './support/entries-fixtures.js';
@@ -95,7 +96,8 @@ describe('team side lot and roster maximum', () => {
     const live = await api.detail(tie.id);
     expect(live).toMatchObject({ games1: 0, games2: 2 });
     expect(live.tie.rubbers[0]).toMatchObject({ winnerSide: 2, games1: 0, games2: 3 });
-    // Slot A (side 2) played rubber 1: its player is locked.
+    // Slot A (side 2) played rubber 1: its player is locked, also through the API.
+    expect(code(await api.lineup(tie.id, 2, { A: s2[1]!, B: s2[0]!, C: s2[2]! }))).toEqual([409, 'LINEUP_SLOT_LOCKED']);
     expect(live.tie.lockedSlots.side2).toContain('A');
     expect(live.tie.lockedSlots.side1).toContain('X');
 
@@ -138,6 +140,44 @@ describe('team side lot and roster maximum', () => {
     const sheet = await sheetOf();
     expect(sheet.abcPending).toBe(false);
     expect(sheet.rubbers.map((r) => r.label)).toEqual(['X – A', 'Y – B', 'Z – C', 'Y – A', 'X – B']);
+  });
+
+  it('reopening a feeder tie force-resets the later tie: its lot is cleared and recorded in the audit', async () => {
+    const admin = await kit.createUser({ role: 'ADMIN' });
+    const own = await kit.signIn(admin);
+    await stepUp(kit, own, admin.password);
+    const made = await teamDrawWorld(kit, worlds, 'FIVE_SINGLES', 4, 3);
+    await patch(made.w, { teamSideByLot: true }).expect(200);
+    const drawId = await publishTeamDraw(kit, cookie, made.w.subEventId, 'MAIN');
+    const matches = await kit.prisma.match.findMany({ where: { drawId }, orderBy: { matchNo: 'asc' } });
+    const semis = matches.filter((m) => m.side1EntryId && m.side2EntryId);
+    const final = matches.find((m) => !m.side1EntryId && !m.side2EntryId)!;
+    const lineUpAndWin = async (tie: Match, winners: (1 | 2)[]) => {
+      expect((await setSides(tie.id, 1)).status).toBe(200);
+      await api.lineups(tie, made.teams);
+      await api.play(tie.id, winners);
+    };
+    await lineUpAndWin(semis[0]!, [1, 1, 1]);
+    await lineUpAndWin(semis[1]!, [1, 1, 1]);
+    const ready = await kit.prisma.match.findUniqueOrThrow({ where: { id: final.id } });
+    expect((await setSides(final.id, 2)).status).toBe(200);
+    await api.lineups(ready, made.teams, ['X', 'Y', 'Z'], ['A', 'B', 'C']);
+    expect((await api.rubber(final.id, 1, { games: [{ score1: 5, score2: 2 }], confirm: false })).status).toBe(200);
+
+    const preview = (await kit.get(`${API}/matches/${semis[0]!.id}/reopen-preview`, cookie).expect(200)).body.data;
+    const expectedBlockingIds = [...new Set(preview.blocking.map((c: { matchId: string }) => c.matchId))];
+    const reopened = await kit.write('post', `${API}/matches/${semis[0]!.id}/reopen`, own, { expectedVersion: await api.version(semis[0]!.id), reason: 'Nhập nhầm trận con', force: true, expectedBlockingIds });
+    expect(reopened.status).toBe(200);
+    expect(await kit.prisma.match.findUniqueOrThrow({ where: { id: final.id } })).toMatchObject({ teamAbcSide: null });
+    const audit = await kit.prisma.auditLog.findFirstOrThrow({ where: { entityId: final.id, action: 'match.resetByReopen' } });
+    expect(audit.before).toMatchObject({ abcSide: 2 });
+  });
+
+  it('a format change or an unchanged override behaves as before, even with a roster above the new preset maximum', async () => {
+    const made = await teamDrawWorld(kit, worlds, 'FIVE_SINGLES', 1, 5);
+    await patch(made.w, { teamFormat: 'FOUR_SINGLES_ONE_DOUBLES', teamRosterMax: null }).expect(200);
+    await patch(made.w, { name: 'Đổi tên', teamRosterMax: null }).expect(200);
+    expect(code(await patch(made.w, { teamRosterMax: 3 }))).toEqual([409, 'TEAM_ROSTER_MAX_TOO_LOW']);
   });
 
   it('refuses the lot on a singles match', async () => {
