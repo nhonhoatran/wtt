@@ -7,6 +7,7 @@ const confirmedInPublicEvent = {
 } satisfies Prisma.EntryWhereInput;
 
 /**
+ * Not the public-profile rule (PUBLIC_PROFILE_WHERE in public-scope/public-player-privacy.ts): this one is wider on purpose.
  * Players a visitor may find: active, not merged, and already public somewhere
  * (public profile, or a confirmed entry in a published, non-cancelled event, alone or as half of a pair).
  * Compose with a `normalizedPublicName` filter only: searching legal names would reveal alias to legal-name links.

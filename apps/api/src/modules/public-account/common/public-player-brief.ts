@@ -3,7 +3,7 @@ import type { PublicPlayerLookupItem } from '@kamito/shared';
 
 export const PLAYER_BRIEF_SELECT = { id: true, fullName: true, publicDisplayName: true, club: true } satisfies Prisma.PlayerSelect;
 
-/** Claim view only: what decides whether an approved claim links to a public profile (same rule as PUBLIC_PROFILE_WHERE). */
+/** Claim view only: what decides whether an approved claim links to a public profile (decided by public-player-privacy). */
 export const CLAIM_PLAYER_SELECT = { ...PLAYER_BRIEF_SELECT, isActive: true, isPublicProfile: true, mergedIntoId: true } satisfies Prisma.PlayerSelect;
 
 export type PlayerBriefRow = Prisma.PlayerGetPayload<{ select: typeof PLAYER_BRIEF_SELECT }>;
