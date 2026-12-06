@@ -56,16 +56,21 @@ const LINEUP_AUDIT = { side: true, slot: true, playerId: true } as const;
 export interface ClearedTieRows {
   rubbers: Prisma.TeamRubberGetPayload<{ select: typeof RUBBER_AUDIT }>[];
   lineups: Prisma.TeamTieLineupGetPayload<{ select: typeof LINEUP_AUDIT }>[];
+  /** The A-B-C lot that was cleared with the line-ups (SubEvent.teamSideByLot); absent when none was recorded. */
+  abcSide?: number;
 }
 
 /**
  * Before a reopen clears sides or resets results of later ties: a reset tie loses its line-ups and rubbers (its
- * opponent changes); a tie that only loses a side drops that side's unstarted line-up (31b cleanup). Returns the
- * deleted rows of each reset tie by match id, for the audit.
+ * opponent changes); a tie that only loses a side drops that side's unstarted line-up (31b cleanup). A tie left
+ * without any line-up row also loses its A-B-C lot: the lot was drawn between the old pairing. Returns what was
+ * deleted from each reset tie by match id, for the audit.
  */
 export async function clearReopenedTieRows(tx: Tx, cells: readonly { matchId: string; entryId: string; effect: string }[]): Promise<Map<string, ClearedTieRows>> {
   const cleared = new Map<string, ClearedTieRows>();
+  const touched = new Set<string>();
   for (const cell of cells) {
+    touched.add(cell.matchId);
     if (cell.effect !== 'RESET_RESULT') {
       await clearUnstartedTieRows(tx, cell.entryId, { matchIds: [cell.matchId] });
       continue;
@@ -78,9 +83,13 @@ export async function clearReopenedTieRows(tx: Tx, cells: readonly { matchId: st
     if (rubbers.length + lineups.length === 0) continue;
     await tx.teamTieLineup.deleteMany({ where });
     await tx.teamRubber.deleteMany({ where });
-    // The lot was drawn between the old pairing: the new opponents draw again.
-    await tx.match.updateMany({ where: { id: cell.matchId, teamAbcSide: { not: null } }, data: { teamAbcSide: null } });
     cleared.set(cell.matchId, { rubbers, lineups });
+  }
+  for (const matchId of touched) {
+    const row = await tx.match.findUnique({ where: { id: matchId }, select: { teamAbcSide: true, _count: { select: { teamLineups: true } } } });
+    if (!row || row.teamAbcSide === null || row._count.teamLineups > 0) continue;
+    await tx.match.update({ where: { id: matchId }, data: { teamAbcSide: null } });
+    cleared.set(matchId, { rubbers: [], lineups: [], ...cleared.get(matchId), abcSide: row.teamAbcSide });
   }
   return cleared;
 }

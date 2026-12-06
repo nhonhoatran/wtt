@@ -113,6 +113,8 @@ export class SubEventsService {
       await lockSubEvent(tx, id);
       const locked = await tx.subEvent.findUnique({ where: { id } });
       if (!locked) throw new NotFoundException({ code: 'SUB_EVENT_NOT_FOUND', message: 'Sub-event not found' });
+      // The locked row is the truth: re-check the team rules (roster range) against it.
+      await assertTeamRules(tx, [locked.disciplineId], teamRuleValuesAfterUpdate(locked, body));
       const data = await resolveRuleUpdate(tx, locked, body);
       await assertRosterMaxFits(tx, locked, body);
       const row = await tx.subEvent.update({ where: { id }, data, include: SUB_EVENT_INCLUDE });
