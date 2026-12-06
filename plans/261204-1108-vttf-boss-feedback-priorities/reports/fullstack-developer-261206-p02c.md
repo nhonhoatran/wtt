@@ -45,7 +45,8 @@ Flags off / omitted → same draws: the knockout golden and group-fed snapshot a
   - "Ghim" column; Tab goes seed cell → the row's pin cell → next row.
   - MAIN hint gives "Vị trí từ 1 đến {size}".
   - A params change drops pins that no longer fit (seed above the seed count, group beyond the group count) before the preview.
-  - Redraw: a first preview refusing the draft pins/seed count (`INVALID_PIN`, `INVALID_SEED`, `PINS_REQUIRE_SNAKE`) retries once without both, resets the pins and shows "Đã bỏ các ghim của lần bốc trước vì không còn hợp lệ". The `GROUP_TOO_LARGE` fallback drops pins too.
+  - Redraw: a first preview refusing the draft pins/seed count (`INVALID_PIN`, `INVALID_SEED`, `PINS_REQUIRE_SNAKE`) retries once without both, and resets the pins. The `GROUP_TOO_LARGE` fallback drops pins too.
+  - Every drop the user did not make (params change, refusal, redraw) shows one notice: "Đã bỏ ghim của {tên, …} vì không còn hợp lệ với thông số mới." (else "Đã bỏ các ghim không còn hợp lệ."), plus " Số hạt giống trở về mặc định." when a redraw gave up the draft's seed count.
   - Refused pins read "Ghim của {tên}: …".
 
 ## Tests
@@ -68,5 +69,5 @@ Flags off / omitted → same draws: the knockout golden and group-fed snapshot a
 - L7: the exchange runs again if a reopen clears every group slot.
 - L8: `FIRST_ROUND_REMATCH` is counted before the exchange and can only overstate.
 - L9: the seeds-step pin-drop effect settles over a few renders.
-- Pin dropping on a params change knows seeds from the draft and the seeds-step rows. What it cannot foresee (an unseen entry, a qualifier count that shrinks the bracket) is caught by the safety net (3a24019): away from the seeds step, a preview INVALID_PIN drops the pins named in `fields` (all if none), previews once more and shows "Đã bỏ các ghim không còn hợp lệ" (the one notice, also for stale draft pins). Browser spec 11/11 with the qualifier-count case; admin unit 293.
+- Pin dropping on a params change knows seeds from the draft and the seeds-step rows. What it cannot foresee (an unseen entry, a qualifier count that shrinks the bracket) is caught by the safety net (3a24019): away from the seeds step, a preview INVALID_PIN drops the pins named in `fields` (all if none), previews once more and shows the dropped-pins notice. Final: browser spec 11/11, admin unit 294, engine 476 (swap delta checked against the full unit cost, 4b7dd17).
 - POT_ORDER + separation still keeps pot 1 fixed (owner decision).
