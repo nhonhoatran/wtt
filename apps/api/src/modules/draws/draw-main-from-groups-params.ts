@@ -30,6 +30,8 @@ export function resolveMainFromGroups(
     advancePerGroup: advance,
     bestPlacedCount,
     thirdPlaceMatch: subEvent.hasThirdPlaceMatch,
+    groupSeedingMode: null,
+    separateByUnit: false,
     groupCodes,
   };
   return { subEvent, entries: [], preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version } };

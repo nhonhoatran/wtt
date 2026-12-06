@@ -9,6 +9,7 @@ import { alreadyPublished, engineToHttp, structureLocked, versionConflict } from
 import { DrawParamsService } from './draw-params.service.js';
 import { DrawPersistenceService } from './draw-persistence.service.js';
 import { planDraw } from './draw-planner.js';
+import { buildUnitOutlook } from './draw-unit-outlook.js';
 import { drawAuditFields, toDrawSummary } from './draw-view.js';
 
 @Injectable()
@@ -22,8 +23,9 @@ export class DrawGenerationService {
 
   async preview(subEventId: string, body: DrawParamsBody) {
     const resolved = await this.params.resolve(this.prisma, subEventId, body);
-    const { preview, params, defaults, existing } = resolved;
-    return { data: { ...preview, params, defaults, existingDraw: existing } };
+    const { preview, params, defaults, existing, entries } = resolved;
+    const unitOutlook = params.kind === 'GROUP' ? await buildUnitOutlook(this.prisma, entries, preview.groupCount) : undefined;
+    return { data: { ...preview, params, defaults, existingDraw: existing, ...(unitOutlook && { unitOutlook }) } };
   }
 
   /** Creates the DRAFT of `kind`, or replaces the existing DRAFT of that kind (the old one is audited first). */
@@ -53,6 +55,8 @@ export class DrawGenerationService {
           advancePerGroup: params.advancePerGroup,
           // Never store 0: null means no best-placed slots (DB CHECK > 0).
           bestPlacedCount: params.kind === 'GROUP' ? params.bestPlacedCount || null : null,
+          groupSeedingMode: params.groupSeedingMode ?? 'POT_ORDER',
+          separateByUnit: params.separateByUnit,
           randomSeed,
           publishedAt: null,
         };
@@ -71,12 +75,21 @@ export class DrawGenerationService {
             action: 'draw.generate',
             entity: 'Draw',
             entityId: draw.id,
-            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous), ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }) },
+            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous), ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }), ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions }) },
           },
           tx,
         );
+        const relaxed = params.separateByUnit && (plan.unitCollisions ?? 0) > 0;
         return {
-          data: { ...toDrawSummary(draw, false), byeCount: plan.byeCount, matchCount, params, sectionSizes: preview.sectionSizes },
+          data: {
+            ...toDrawSummary(draw, false),
+            byeCount: plan.byeCount,
+            matchCount,
+            params,
+            sectionSizes: preview.sectionSizes,
+            ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions }),
+          },
+          ...(relaxed && { warnings: ['UNIT_SEPARATION_RELAXED'] }),
         };
       },
       { timeout: 30_000 },
