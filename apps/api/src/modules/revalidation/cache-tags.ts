@@ -143,6 +143,8 @@ export const CACHE_TAGS = {
   'match.start': matchLifecycleTags,
   'match.unStart': matchLifecycleTags,
   'match.saveProgress': matchLifecycleTags,
+  // Stream link: event header, schedule, draw/groups cards and the match page; no results strip or player pages.
+  'match.stream': matchTags,
   'match.confirm': matchResultTags,
   'match.amend': matchResultTags,
   'match.reopen': matchResultTags,

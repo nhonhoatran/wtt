@@ -79,6 +79,7 @@ export function toMatchResultItem(m: MatchResultRow, people: Pick<MatchPeople, '
     officialAt: m.officialAt?.toISOString() ?? null,
     scheduleVersion: m.scheduleVersion,
     umpire: people.umpire,
+    stream: m.streamUrl === null ? null : { url: m.streamUrl, label: m.streamLabel },
     canEnter: people.canEnter,
   };
 }

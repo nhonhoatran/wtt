@@ -6,7 +6,7 @@ import { publicScope } from '../public-scope/public-scope.js';
 import { pageWindow, parsePublicCode, parsePublicDate, parsePublicPage, parsePublicSearch, zonedDayRange } from '../public-scope/public-query-params.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { publicMatchFormat } from './public-live-games.js';
-import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard } from './public-match.serializer.js';
+import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard, toPublicStream } from './public-match.serializer.js';
 import { loadPublicTie } from './public-tie-detail.js';
 import { teamIdsNamed } from '../teams/team-name-search.js';
 
@@ -85,6 +85,7 @@ export class PublicMatchesQuery {
       select: {
         ...PUBLIC_MATCH_CARD_SELECT,
         id: true,
+        streamLabel: true,
         startedAt: true,
         officialAt: true,
         session: { select: { code: true, name: true, nameEn: true } },
@@ -92,12 +93,14 @@ export class PublicMatchesQuery {
       },
     });
     if (!row) return null;
+    const stream = toPublicStream(row.streamUrl, row.streamLabel);
     return {
       ...toPublicMatchCard(row),
       event: { slug: row.event.slug, name: row.event.name, nameEn: row.event.nameEn, timezone: row.event.timezone },
       startedAt: row.startedAt?.toISOString() ?? null,
       officialAt: row.officialAt?.toISOString() ?? null,
       session: row.session ? { code: row.session.code, name: row.session.name, nameEn: row.session.nameEn } : null,
+      ...(stream && { stream }),
       tie: await loadPublicTie(this.prisma, { id: row.id, status: row.status, teamFormat: row.subEvent.teamFormat }, publicMatchFormat(row)),
     };
   }
