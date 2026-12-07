@@ -6,8 +6,8 @@ import { loadPlayerIndex } from './player-lookup.js';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-/** Database facts for a set of sheet rows: players by code/name, CCCD holders by hash, units and open unit stints. */
-export async function loadPlayerImportContext(db: Db, rows: PlayerImportRawRow[], keys: IdentityKeys | null, today: Date): Promise<PlayerImportContext> {
+/** Database facts for a set of sheet rows (`excludeIds`: profiles this job already created, never match candidates): players by code/name, CCCD holders by hash, units and open unit stints. */
+export async function loadPlayerImportContext(db: Db, rows: PlayerImportRawRow[], keys: IdentityKeys | null, today: Date, excludeIds: string[] = []): Promise<PlayerImportContext> {
   const hashes = new Set<string>();
   if (keys) {
     for (const row of rows) {
@@ -26,7 +26,7 @@ export async function loadPlayerImportContext(db: Db, rows: PlayerImportRawRow[]
     ...rows.map((row) => ({ code: row.playerCode?.trim() || null, fullName: row.fullName ?? '' })),
     ...[...identityByHash.values()].map((holder) => ({ code: holder.code, fullName: '' })),
   ];
-  const index = await loadPlayerIndex(db, wanted);
+  const index = await loadPlayerIndex(db, wanted, excludeIds);
   const playerIds = [...index.byCode.values()].map((player) => player.id);
 
   const identities = playerIds.length ? await db.playerIdentity.findMany({ where: { playerId: { in: playerIds } }, select: { playerId: true } }) : [];

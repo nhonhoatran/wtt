@@ -33,7 +33,7 @@ export class PlayerRowEvaluator {
     else if (fields.cccd && context.keys) {
       hash = cccdHash(fields.cccd, context.keys.hmacKey);
       const first = this.seenHashes.get(hash);
-      if (first !== undefined) messages.push(`CCCD …${last4} trùng với dòng ${first} trong file`);
+      if (first !== undefined) messages.push(`CCCD trùng với dòng ${first} trong file`);
       else this.seenHashes.set(hash, rowNo);
     }
 
@@ -45,7 +45,7 @@ export class PlayerRowEvaluator {
 
     let resolution: Resolution = { target: null, action: 'CREATE_PLAYER', newKey: null, candidates: [] };
     if (!errors.length) {
-      resolution = this.resolve(fields, hash, last4, decision, messages);
+      resolution = this.resolve(fields, hash, decision, messages);
       if (resolution.target) this.checkLink(resolution.target, fields, hash, unitId, messages);
       else if (resolution.action === 'CREATE_PLAYER') this.checkNewDuplicate(rowNo, resolution.newKey, hash, messages);
     }
@@ -77,15 +77,15 @@ export class PlayerRowEvaluator {
   }
 
   /** CCCD hit first, then code / name matching; a same-name profile that already holds another CCCD is a different person. */
-  private resolve(fields: PlayerRowFields, hash: string | null, last4: string | null, decision: string | undefined, messages: string[]): Resolution {
+  private resolve(fields: PlayerRowFields, hash: string | null, decision: string | undefined, messages: string[]): Resolution {
     const { context } = this;
     const input = { code: fields.code, fullName: fields.fullName, gender: fields.gender, birthYear: fields.birthYear };
     const holder = hash ? context.identityByHash.get(hash) : undefined;
     if (holder) {
       const known = context.index.byCode.get(holder.code.toUpperCase());
-      if (!known) messages.push(`CCCD …${last4} thuộc VĐV mã ${holder.code} đã ngừng hoạt động`);
-      else if (fields.fullName && normalizePersonName(fields.fullName) !== known.normalizedName) messages.push(`CCCD …${last4} đã thuộc VĐV mã ${holder.code}`);
-      else if (fields.code && fields.code.toUpperCase() !== known.code.toUpperCase()) messages.push(`CCCD …${last4} đã thuộc VĐV mã ${holder.code}, không phải mã ${fields.code}`);
+      if (!known) messages.push(`CCCD thuộc VĐV mã ${holder.code} đã ngừng hoạt động`);
+      else if (fields.fullName && normalizePersonName(fields.fullName) !== known.normalizedName) messages.push(`CCCD đã thuộc VĐV mã ${holder.code}`);
+      else if (fields.code && fields.code.toUpperCase() !== known.code.toUpperCase()) messages.push(`CCCD đã thuộc VĐV mã ${holder.code}, không phải mã ${fields.code}`);
       else return this.fromMatch(matchPlayer({ ...input, code: known.code }, context.index), decision, messages);
       return { target: null, action: 'CREATE_PLAYER', newKey: null, candidates: [] };
     }

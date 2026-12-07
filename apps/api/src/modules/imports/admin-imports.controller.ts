@@ -40,8 +40,8 @@ export class AdminImportsController {
 
   @Get()
   @RequirePermission('tournaments', 'list')
-  async list(@Query() raw: Record<string, unknown>) {
-    return this.imports.list(parsePaginationQuery(raw, IMPORT_LIST_RULES, await this.pagination.limits()));
+  async list(@Query() raw: Record<string, unknown>, @Req() req: Request) {
+    return this.imports.list(parsePaginationQuery(raw, IMPORT_LIST_RULES, await this.pagination.limits()), actorOf(req).role);
   }
 
   @Post()
@@ -80,8 +80,8 @@ export class AdminImportsController {
 
   @Get(':id')
   @RequirePermission('tournaments', 'read')
-  async get(@Param('id') id: string) {
-    return { data: await this.imports.get(id) };
+  async get(@Param('id') id: string, @Req() req: Request) {
+    return { data: await this.imports.get(id, actorOf(req).role) };
   }
 
   @Get(':id/rows')

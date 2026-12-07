@@ -17,7 +17,11 @@ export interface PlayerBatchResult {
 }
 
 const DUPLICATE_CCCD = 'CCCD trùng hồ sơ khác';
-const isUniqueViolation = (error: unknown) => typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002';
+/** Only a clash on the national-ID hash is reported as a duplicate CCCD; any other unique error is a real failure. */
+const isIdentityHashViolation = (error: unknown) => {
+  const e = error as { code?: string; message?: string; meta?: unknown } | null;
+  return !!e && e.code === 'P2002' && `${JSON.stringify(e.meta ?? {})} ${e.message ?? ''}`.includes('cccdHash');
+};
 
 /**
  * Commits one batch of VALID rows of a player import inside the caller's transaction. Rows are re-read from the verified
@@ -30,7 +34,13 @@ export async function commitPlayerBatch(tx: Tx, batch: ImportRow[], raw: Map<num
   if (!rows.length) return { written };
 
   const cells = rows.map((row) => raw.get(row.rowNo) ?? {});
-  const context = await loadPlayerImportContext(tx, cells, settings.keys, settings.now);
+  // Profiles created by earlier batches of this job are not match candidates, so commit equals the preview (which never saw them).
+  const createdBefore = await tx.importRow.findMany({ where: { importJobId: settings.jobId, status: 'COMMITTED' }, select: { createdEntityIds: true } });
+  const excludeIds = createdBefore.flatMap((row) => {
+    const made = row.createdEntityIds as { playerId?: string; created?: boolean } | null;
+    return made?.created && made.playerId ? [made.playerId] : [];
+  });
+  const context = await loadPlayerImportContext(tx, cells, settings.keys, settings.now, excludeIds);
   const evaluator = new PlayerRowEvaluator(context);
   const evaluations = rows.map((row) => evaluator.evaluate(row.rowNo, raw.get(row.rowNo) ?? {}, ((row.decisions ?? {}) as Record<string, string>)['1']));
   await lockPlayersForUpdate(tx, evaluations.flatMap((item) => item.plan?.playerId ?? []));
@@ -48,7 +58,7 @@ export async function commitPlayerBatch(tx: Tx, batch: ImportRow[], raw: Map<num
         result = plan.playerId ? await fillPlayer(tx, plan, settings) : await createPlayer(tx, plan, settings);
         if (!result) messages = ['Hồ sơ đã được gộp vào hồ sơ khác, hãy kiểm tra lại file'];
       } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
+        if (!isIdentityHashViolation(error)) throw error;
         await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT import_player_row');
         messages = [DUPLICATE_CCCD];
       }

@@ -1,7 +1,7 @@
 import { EyeOutlined } from '@ant-design/icons';
 import { maskCccd } from '@kamito/shared';
 import { useCan } from '@refinedev/core';
-import { Alert, Button, Card, Flex, Input, Space, Typography, theme } from 'antd';
+import { Alert, App, Button, Card, Flex, Input, Space, Typography, theme } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
@@ -17,14 +17,17 @@ interface PlayerIdentityFieldProps {
   playerId: string;
   /** `identity.masked` from the player record; null when the profile has no number. */
   masked: string | null;
+  /** False when the server has no encryption keys: a notice replaces the input and the reveal button. */
+  configured: boolean;
   /** False for a merged profile or a role that may only view players. */
   canWrite: boolean;
   onChanged: () => void;
 }
 
 /** National ID (CCCD) of one profile: masked by default, changed through its own endpoint, revealed only on request (audited, step-up). */
-export function PlayerIdentityField({ playerId, masked, canWrite, onChanged }: PlayerIdentityFieldProps) {
+export function PlayerIdentityField({ playerId, masked, configured, canWrite, onChanged }: PlayerIdentityFieldProps) {
   const { token } = theme.useToken();
+  const { message } = App.useApp();
   const canReveal = useCan({ resource: 'players', action: 'viewIdentity' }).data?.can ?? false;
   const [input, setInput] = useState('');
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -63,18 +66,21 @@ export function PlayerIdentityField({ playerId, masked, canWrite, onChanged }: P
     timer.current = setTimeout(hide, REVEAL_VISIBLE_MS);
   };
 
-  const notConfigured = [reveal.problem, save.problem].find((problem) => problem?.code === NOT_CONFIGURED);
+  const notConfigured = !configured || [reveal.problem, save.problem].some((problem) => problem?.code === NOT_CONFIGURED);
   const fieldError = save.problem && FIELD_ERRORS.includes(save.problem.code) ? save.problem.text : null;
   const otherError = [reveal.problem, save.problem].find((problem) => problem && problem.code !== NOT_CONFIGURED && !FIELD_ERRORS.includes(problem.code));
+  // Failures that belong to no field (merged profile, expired step-up, server error) toast like the other admin actions.
+  useEffect(() => {
+    if (otherError) message.error(otherError.text);
+  }, [otherError, message]);
 
   return (
     <Card title="Số CCCD (riêng tư)" style={{ maxWidth: PLAYER_FORM_MAX_WIDTH }}>
       <Flex vertical gap={token.margin}>
         {notConfigured && <Alert type="warning" showIcon message="Máy chủ chưa cấu hình mã hóa CCCD" description="Liên hệ quản trị hệ thống để bật tính năng này." />}
-        {otherError && <Alert type="error" showIcon message={otherError.text} />}
         <Flex gap="small" align="center" wrap>
           {masked || revealed ? <Typography.Text code>{revealed ?? masked}</Typography.Text> : <Typography.Text type="secondary">Chưa có số CCCD</Typography.Text>}
-          {masked && canReveal && !revealed && (
+          {masked && canReveal && configured && !revealed && (
             <Button size="small" icon={<EyeOutlined />} loading={reveal.busy} onClick={() => void show()}>
               Xem đầy đủ
             </Button>
@@ -85,7 +91,7 @@ export function PlayerIdentityField({ playerId, masked, canWrite, onChanged }: P
             </Button>
           )}
         </Flex>
-        {canWrite && (
+        {canWrite && configured && (
           <Flex vertical gap={token.marginXXS}>
             <label htmlFor="player-identity-input">Số CCCD mới (12 số)</label>
             <Space.Compact style={{ maxWidth: 360 }}>

@@ -35,6 +35,8 @@ export interface PlayerDetail extends PlayerRecord {
   unit?: { id: string; code: string; name: string } | null;
   /** Masked national ID; the key is absent for roles that may not see personal data. */
   identity?: { masked: string } | null;
+  /** Whether the server holds national-ID encryption keys (staff who may see personal data only). */
+  identityConfigured?: boolean;
 }
 
 export interface PlayerLookupItem {

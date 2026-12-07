@@ -40,11 +40,11 @@ export function toPlayerListItem(player: Player, entryCount: number, role: UserR
 
 export type MergedIntoRef = { id: string; code: string; fullName: string } | null;
 
-export function toPlayerDetail(player: Player, extra: { entryCount: number; pairCount: number; mergedInto: MergedIntoRef; unit: UnitBrief | null; identity?: IdentityView | null }, role: UserRoleName) {
-  const { entryCount, identity, ...rest } = extra;
+export function toPlayerDetail(player: Player, extra: { entryCount: number; pairCount: number; mergedInto: MergedIntoRef; unit: UnitBrief | null; identity?: IdentityView | null; identityConfigured?: boolean }, role: UserRoleName) {
+  const { entryCount, identity, identityConfigured, ...rest } = extra;
   return {
     ...toPlayerListItem(player, entryCount, role, identity ?? null),
-    ...(canSeePlayerPii(role) && { phone: player.phone, email: player.email }),
+    ...(canSeePlayerPii(role) && { phone: player.phone, email: player.email, identityConfigured: identityConfigured ?? false }),
     handedness: player.handedness,
     gripStyle: player.gripStyle,
     playStyle: player.playStyle,

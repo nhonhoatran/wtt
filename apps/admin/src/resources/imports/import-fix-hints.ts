@@ -16,8 +16,9 @@ const HINTS: [RegExp, string][] = [
   [/đã đăng ký nội dung/, 'VĐV đã có trong nội dung này: bỏ dòng khỏi file, hoặc rút đăng ký cũ trước.'],
   [/Hạt giống \S+ đã có người/, 'Đổi sang hạt giống khác hoặc để trống.'],
   [/Chưa cấu hình mã hóa CCCD/, 'Xóa ô Số CCCD, hoặc nhờ quản trị hệ thống bật mã hóa CCCD.'],
+  [/Số CCCD không hợp lệ \(dòng mẫu/, 'Xóa dòng mẫu của file mẫu hoặc nhập số CCCD thật của VĐV.'],
   [/Số CCCD phải gồm/, 'Nhập đúng 12 chữ số; đặt cột CCCD là Văn bản để giữ số 0 đầu.'],
-  [/CCCD …\d+ trùng với dòng|Trùng dòng \d+ trong file/, 'Xóa hoặc sửa một trong hai dòng trong file, rồi tải lại.'],
+  [/CCCD trùng với dòng|Trùng dòng \d+ trong file/, 'Xóa hoặc sửa một trong hai dòng trong file, rồi tải lại.'],
   [/Ngày sinh/, 'Điền ngày sinh dạng dd/mm/yyyy.'],
   [/Đơn vị khác hệ thống/, 'Đổi đơn vị trong hồ sơ VĐV trước, hoặc để trống ô Mã đơn vị.'],
 ];

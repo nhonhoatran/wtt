@@ -18,3 +18,9 @@ export function maskCccd(last4: string): string {
 
 /** A bare 12-digit run (not part of a longer hex string such as an HMAC), for tests that assert no raw national ID leaked. */
 export const CCCD_LEAK_PATTERN = /(?<![0-9a-f])\d{12}(?![0-9a-f])/;
+
+/** Real numbers start with a province code 001 to 096 and are never one repeated digit; the template's sample row (000000000000) fails this. */
+export function isPlausibleCccd(digits: string): boolean {
+  return !digits.startsWith('000') && !/^(\d)\1{11}$/.test(digits);
+}
+export const CCCD_SAMPLE_MESSAGE = 'Số CCCD không hợp lệ (dòng mẫu hoặc số giả), hãy xóa hoặc sửa';

@@ -4,7 +4,7 @@ import { PLAYER_IMPORT_COLUMNS, playerSettings, todayInTimezone, tournamentSetti
 import { readSetting } from '../read-setting.js';
 import { committableWhere } from './commit-batch.js';
 import { effectiveImportLimits, type ImportDeps } from './import-deps.js';
-import { failImportJob } from './import-job-state.js';
+import { failImportJob, stripPlayerIdentityMarkers } from './import-job-state.js';
 import { ImportFailure } from './import-row-types.js';
 import { refreshPublicAfterPlayerImport } from './import-revalidate-tags.js';
 import { commitPlayerBatch, type PlayerBatchSettings } from './player-commit-batch.js';
@@ -73,6 +73,7 @@ async function finishPlayerImport(deps: ImportDeps, jobId: string, actorId: stri
       where: { id: jobId },
       data: { status: 'DONE', committedRows: countOf('COMMITTED'), validRows: countOf('VALID'), errorRows: countOf('ERROR'), needsConfirmRows: countOf('NEEDS_CONFIRM'), failureReason: null, finishedAt: (deps.now ?? (() => new Date()))() },
     }),
+    stripPlayerIdentityMarkers(deps.prisma, jobId),
     deps.prisma.auditLog.create({
       data: { actorType: 'USER', actorId, action: 'import.commit', entity: 'ImportJob', entityId: jobId, after: { kind: 'PLAYERS', committedRows: countOf('COMMITTED'), errorRows: countOf('ERROR'), createdPlayers, updatedPlayers: countOf('COMMITTED') - createdPlayers } },
     }),

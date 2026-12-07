@@ -1,4 +1,4 @@
-import { cleanPersonName, GENDER_IMPORT_VALUES, normalizeCccd, normalizePersonName, type PlayerImportRawRow } from '@kamito/shared';
+import { CCCD_SAMPLE_MESSAGE, cleanPersonName, GENDER_IMPORT_VALUES, isPlausibleCccd, normalizeCccd, normalizePersonName, type PlayerImportRawRow } from '@kamito/shared';
 import type { Gender } from './import-row-types.js';
 
 const MAX_NAME = 120;
@@ -53,8 +53,10 @@ export function parsePlayerRow(raw: PlayerImportRawRow, today: Date): { fields: 
   else if (!birthDate) errors.push('Ngày sinh không hợp lệ (dd/mm/yyyy, không ở tương lai)');
 
   const cccdText = (raw.cccd ?? '').trim();
-  const cccd = cccdText ? normalizeCccd(cccdText) : null;
-  if (cccdText && !cccd) errors.push('Số CCCD phải gồm đúng 12 chữ số (định dạng cột là Văn bản để giữ số 0 đầu)');
+  const normalized = cccdText ? normalizeCccd(cccdText) : null;
+  const cccd = normalized && isPlausibleCccd(normalized) ? normalized : null;
+  if (cccdText && !normalized) errors.push('Số CCCD phải gồm đúng 12 chữ số (định dạng cột là Văn bản để giữ số 0 đầu)');
+  else if (normalized && !cccd) errors.push(CCCD_SAMPLE_MESSAGE);
 
   const phoneText = (raw.phone ?? '').trim();
   if (phoneText && !PHONE.test(phoneText)) errors.push('Số điện thoại không hợp lệ');

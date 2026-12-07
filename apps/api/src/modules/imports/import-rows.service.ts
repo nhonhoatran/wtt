@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ImportStatus, Prisma, type ImportRow } from '@kamito/db';
 import { can, playerSettings, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
 import { buildListWhere, enumFilter, listRules, type ListSpec } from '../../common/crud/prisma-list-query.js';
@@ -33,14 +33,19 @@ export class ImportRowsService {
     private readonly settings: AppSettingsService,
   ) {}
 
-  private async requireJob(id: string) {
+  /** Player-only jobs need the players right for the action (read to look, create to decide); otherwise they look absent. */
+  private async requireJob(id: string, role: UserRoleName, action: 'read' | 'create') {
     const job = await this.prisma.importJob.findUnique({ where: { id }, select: { id: true, status: true, kind: true } });
+    if (job?.kind === 'PLAYERS' && !can(role, 'players', action)) {
+      if (action === 'create' && can(role, 'players', 'read')) throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Bạn không có quyền tạo hồ sơ VĐV' });
+      throw new NotFoundException({ code: 'IMPORT_NOT_FOUND', message: 'Không tìm thấy lượt import' });
+    }
     if (!job) throw new NotFoundException({ code: 'IMPORT_NOT_FOUND', message: 'Không tìm thấy lượt import' });
     return job;
   }
 
   async list(importJobId: string, query: PaginationQueryShape, role: UserRoleName) {
-    await this.requireJob(importJobId);
+    await this.requireJob(importJobId, role, 'read');
     // ImportRow has no id column, so the shared list helper (which adds an id tiebreak) does not fit.
     const where = buildListWhere(query, LIST_SPEC, { importJobId });
     const [rows, total] = await this.prisma.$transaction([
@@ -56,7 +61,7 @@ export class ImportRowsService {
   }
 
   async decide(importJobId: string, rowNo: number, body: DecisionBody, role: UserRoleName) {
-    const job = await this.requireJob(importJobId);
+    const job = await this.requireJob(importJobId, role, 'create');
     const ageMethod = await this.settings.get(playerSettings.ageCalculation);
     const updated = await this.prisma.$transaction(async (tx) => {
       // Locking the job row makes a concurrent commit wait, so a choice is never saved once the commit has started.
@@ -106,7 +111,7 @@ async function refreshCounters(tx: Prisma.TransactionClient, importJobId: string
 const playersOf = (row: ImportRow) => (row.data as unknown as { players: RowPlayerData[] }).players;
 
 /** Player-import rows keep only `cccdLast4` + `cccdHash`; the hash never leaves the server and the last 4 digits only reach roles that may see personal data. */
-function toRowView(row: ImportRow, players: Map<string, { id: string }>, seeIdentity = true) {
+function toRowView(row: ImportRow, players: Map<string, { id: string }>, seeIdentity: boolean) {
   const candidates = Object.entries((row.candidatePlayerIds ?? {}) as Slots).map(([slot, ids]) => ({
     slot: Number(slot),
     players: ids.map((id) => players.get(id)).filter((player) => player !== undefined),

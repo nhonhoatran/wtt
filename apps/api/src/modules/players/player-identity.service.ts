@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, InternalServerErrorException, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { Prisma } from '@kamito/db';
-import { maskCccd, normalizeCccd } from '@kamito/shared';
+import { lockPlayersForUpdate, Prisma } from '@kamito/db';
+import { CCCD_SAMPLE_MESSAGE, isPlausibleCccd, maskCccd, normalizeCccd } from '@kamito/shared';
 import { cccdHash, decryptCccd, encryptCccd, type IdentityKeys } from '@kamito/shared/player-identity-crypto';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { API_ENV } from '../../common/config/app-config.module.js';
@@ -24,6 +24,11 @@ export class PlayerIdentityService {
     @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
+  /** Whether national-ID encryption keys are configured; the admin shows a notice and hides the input when not. */
+  isConfigured(): boolean {
+    return identityKeysOrNull(this.env) !== null;
+  }
+
   /** Throws 503 when the owner has not configured the encryption keys. */
   requireKeys(): IdentityKeys {
     const keys = identityKeysOrNull(this.env);
@@ -41,10 +46,13 @@ export class PlayerIdentityService {
   async set(playerId: string, input: string | null, adminUserId: string): Promise<{ data: { identity: IdentityView | null } }> {
     const digits = input === null ? null : normalizeCccd(input);
     if (input !== null && digits === null) throw new BadRequestException({ code: 'CCCD_INVALID', message: 'Số CCCD phải gồm đúng 12 chữ số' });
+    if (digits !== null && !isPlausibleCccd(digits)) throw new BadRequestException({ code: 'CCCD_INVALID', message: CCCD_SAMPLE_MESSAGE });
     // Clearing needs no key: removing personal data must always be possible.
     const keys = digits === null ? null : this.requireKeys();
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Same lock order as merge (players by id), so a concurrent merge or import write waits instead of racing this one.
+        await lockPlayersForUpdate(tx, [playerId]);
         const player = await tx.player.findUnique({ where: { id: playerId }, select: { id: true, mergedIntoId: true } });
         if (!player) throw new NotFoundException({ code: 'PLAYER_NOT_FOUND', message: 'Không tìm thấy VĐV' });
         if (player.mergedIntoId) throw new ConflictException({ code: 'PLAYER_MERGED', message: 'Hồ sơ này đã được gộp vào hồ sơ khác, không sửa được' });
@@ -65,7 +73,7 @@ export class PlayerIdentityService {
       });
     } catch (error) {
       // Two admins saving the same number at once: the unique hash index decides.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw duplicate();
+      if (isIdentityHashViolation(error)) throw duplicate();
       throw error;
     }
   }
@@ -75,7 +83,12 @@ export class PlayerIdentityService {
     const row = await tx.playerIdentity.findUnique({ where: { playerId: sourceId }, select: { cccdCiphertext: true, cccdKeyVersion: true } });
     if (!row) return false;
     const keys = this.requireKeys();
-    const digits = decryptCccd(row, sourceId, keys);
+    let digits: string;
+    try {
+      digits = decryptCccd(row, sourceId, keys);
+    } catch {
+      throw new ConflictException({ code: 'IDENTITY_KEYS_MISSING', message: 'Không giải mã được CCCD của hồ sơ trùng (thiếu khóa mã hóa cũ), chưa gộp được' });
+    }
     const enc = encryptCccd(digits, targetId, keys);
     await tx.playerIdentity.update({ where: { playerId: sourceId }, data: { playerId: targetId, cccdCiphertext: new Uint8Array(enc.ciphertext), cccdKeyVersion: enc.keyVersion } });
     return true;
@@ -100,3 +113,9 @@ export class PlayerIdentityService {
 
 const duplicate = (playerCode?: string) =>
   new ConflictException({ code: 'IDENTITY_DUPLICATE', message: playerCode ? `CCCD này đã thuộc VĐV mã ${playerCode}` : 'CCCD này đã thuộc VĐV khác', ...(playerCode && { playerCode }) });
+
+/** Only a clash on the national-ID hash index is a duplicate CCCD; other unique errors keep their own handling. */
+function isIdentityHashViolation(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') return false;
+  return `${JSON.stringify(error.meta ?? {})} ${error.message}`.includes('cccdHash');
+}

@@ -63,6 +63,8 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'PATCH /admin/matches/:id/schedule': tags('schedule.update'),
   'PATCH /admin/media/:id': tags('media.update'),
   'PATCH /admin/players/:id': tags('player.update'),
+  'PUT /admin/players/:id/identity': none('national ID is never shown on a public page'),
+  'POST /admin/players/:id/identity/reveal': none('read-only reveal; changes nothing public'),
   'PATCH /admin/ranking-lists/:id': tags('rankingList.write'),
   'PATCH /admin/rounds/:id': none(FORMAT),
   'PATCH /admin/tiers/:id': tags('tier.write'),

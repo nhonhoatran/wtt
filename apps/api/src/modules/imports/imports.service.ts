@@ -71,6 +71,7 @@ export class ImportsService {
   private async findForActor(actor: Actor, id: string): Promise<ImportJob> {
     const job = await this.prisma.importJob.findUnique({ where: { id } });
     if (!job) throw new NotFoundException({ code: 'IMPORT_NOT_FOUND', message: 'Không tìm thấy lượt import' });
+    if (job.kind === 'PLAYERS' && !can(actor.role, 'players', 'create')) throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Bạn không có quyền tạo hồ sơ VĐV' });
     if (job.createdById !== actor.id && actor.role !== 'ADMIN') throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Chỉ người tạo hoặc ADMIN được thao tác' });
     return job;
   }
@@ -100,7 +101,7 @@ export class ImportsService {
     if (moved.count === 0) throw new ConflictException({ code: 'NOT_AWAITING_UPLOAD', message: 'Lượt import này đã được xử lý' });
     const current = await this.prisma.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
     await this.enqueueOrRevert(id, { from: ImportStatus.VALIDATING, to: ImportStatus.AWAITING_UPLOAD, attemptNo: current.attemptNo }, () => this.queue.enqueueValidate(id, current.attemptNo));
-    return this.get(id);
+    return this.get(id, actor.role);
   }
 
   async commit(actor: Actor, id: string, body: CommitBody) {
@@ -123,7 +124,7 @@ export class ImportsService {
       return tx.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
     });
     await this.enqueueOrRevert(id, { from: ImportStatus.COMMITTING, to: job.status, attemptNo: current.attemptNo }, () => this.queue.enqueueCommit(id, current.attemptNo));
-    return this.get(id);
+    return this.get(id, actor.role);
   }
 
   async revalidate(actor: Actor, id: string) {
@@ -143,7 +144,7 @@ export class ImportsService {
       return tx.importJob.findUniqueOrThrow({ where: { id }, select: { attemptNo: true } });
     });
     await this.enqueueOrRevert(id, { from: ImportStatus.VALIDATING, to: job.status, attemptNo: current.attemptNo }, () => this.queue.enqueueValidate(id, current.attemptNo));
-    return this.get(id);
+    return this.get(id, actor.role);
   }
 
   /** Undoes this request's status change only while the job is still in the state and attempt it created. */
@@ -156,16 +157,18 @@ export class ImportsService {
     }
   }
 
-  list(query: PaginationQueryShape) {
-    return prismaListQuery(this.prisma, this.prisma.importJob, query, LIST_SPEC, { include: { event: EVENT_SUMMARY } }).then((page) => ({
+  /** Player-only jobs carry personal data: staff without the players read right neither see them in the list nor open them. */
+  list(query: PaginationQueryShape, role: UserRoleName) {
+    const baseWhere = can(role, 'players', 'read') ? undefined : { kind: 'ENTRIES' };
+    return prismaListQuery(this.prisma, this.prisma.importJob, query, LIST_SPEC, { baseWhere, include: { event: EVENT_SUMMARY } }).then((page) => ({
       ...page,
       data: page.data.map((job) => toImportView(job as Parameters<typeof toImportView>[0])),
     }));
   }
 
-  async get(id: string) {
+  async get(id: string, role: UserRoleName) {
     const job = await this.prisma.importJob.findUnique({ where: { id }, include: { event: EVENT_SUMMARY } });
-    if (!job) throw new NotFoundException({ code: 'IMPORT_NOT_FOUND', message: 'Không tìm thấy lượt import' });
+    if (!job || (job.kind === 'PLAYERS' && !can(role, 'players', 'read'))) throw new NotFoundException({ code: 'IMPORT_NOT_FOUND', message: 'Không tìm thấy lượt import' });
     const groups = await this.prisma.importRow.groupBy({ by: ['status'], where: { importJobId: id }, _count: true });
     const countsByStatus = { VALID: 0, ERROR: 0, NEEDS_CONFIRM: 0, COMMITTED: 0 };
     for (const group of groups) countsByStatus[group.status] = group._count;

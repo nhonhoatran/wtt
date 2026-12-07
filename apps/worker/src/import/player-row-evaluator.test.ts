@@ -47,7 +47,7 @@ describe('PlayerRowEvaluator', () => {
     expect(ok.plan?.playerId).toBe('pa');
     const bad = new PlayerRowEvaluator(ctx).evaluate(2, row({ cccd: CCCD }));
     expect(bad.row.status).toBe('ERROR');
-    expect(bad.row.messages[0]).toBe('CCCD …3456 đã thuộc VĐV mã VTTF001');
+    expect(bad.row.messages[0]).toBe('CCCD đã thuộc VĐV mã VTTF001');
   });
 
   it('flags the same CCCD twice in one file on the later row', () => {
@@ -70,6 +70,15 @@ describe('PlayerRowEvaluator', () => {
     expect(evaluated.status).toBe('ERROR');
     expect(evaluated.messages).toHaveLength(4);
     expect(JSON.stringify(evaluated.messages)).not.toContain('12345');
+  });
+
+  it('rejects the template sample and all-same-digit CCCDs without echoing them', () => {
+    for (const fake of ['000000000000', '000123456789', '777777777777']) {
+      const { row: evaluated } = new PlayerRowEvaluator(context()).evaluate(2, row({ cccd: fake }));
+      expect(evaluated.status).toBe('ERROR');
+      expect(evaluated.messages).toEqual(['Số CCCD không hợp lệ (dòng mẫu hoặc số giả), hãy xóa hoặc sửa']);
+      expect(evaluated.data.cccdHash).toBeNull();
+    }
   });
 
   it('links by code and enforces the fill-blanks policy', () => {

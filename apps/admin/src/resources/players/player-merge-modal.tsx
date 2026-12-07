@@ -13,6 +13,8 @@ interface MergePreview {
   counts: { entries: number; pairs: number; matches: number };
   conflicts: { code: string; message: string }[];
   canMerge: boolean;
+  /** The duplicate holds a national ID that moves to the kept profile. */
+  identityMoves?: boolean;
 }
 
 interface PlayerMergeModalProps {
@@ -107,6 +109,7 @@ export function PlayerMergeModal({ target, onClose, onMerged }: PlayerMergeModal
               <Descriptions.Item label="Đăng ký">{data.counts.entries}</Descriptions.Item>
               <Descriptions.Item label="Cặp đôi">{data.counts.pairs}</Descriptions.Item>
               <Descriptions.Item label="Trận đấu">{data.counts.matches}</Descriptions.Item>
+              {data.identityMoves && <Descriptions.Item label="Số CCCD">Chuyển sang hồ sơ được giữ</Descriptions.Item>}
             </Descriptions>
             {data.conflicts.length > 0 && (
               <Alert

@@ -74,7 +74,7 @@ export class PlayersService {
     const identity = canSeePlayerPii(role) ? ((await this.identity.loadMasked(db, [id])).get(id) ?? null) : null;
     return toPlayerDetail(
       player,
-      { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto, unit, identity },
+      { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto, unit, identity, identityConfigured: this.identity.isConfigured() },
       role,
     );
   }

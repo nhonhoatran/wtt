@@ -52,3 +52,17 @@ Branch `v3/03a` (from main f8b13d7). Migration `20261207130000_add_player_identi
 
 ## Unresolved questions
 - None blocking. Follow-ups from the spec stay open: CCCD search filter, key-rotation CLI, photo zip import.
+
+## Fix round 1 (review c7ae364, 7/10)
+Fixed:
+- H1: route-tag rules `none(...)` for `PUT /admin/players/:id/identity` and `POST .../identity/reveal`; cache-tags-coverage green.
+- M1: commit equals preview. Profiles created earlier by the same job (COMMITTED rows with created=true) are passed as `excludeIds` to the player index at every batch, so they are never match candidates; operator "NEW" is never overridden. Test with batch size 1 (same name, one row with CCCD, one without -> 2 profiles).
+- M2: `lockPlayersForUpdate(tx,[playerId])` first in identity set/clear, then merged re-check (409 PLAYER_MERGED). Test on a merged-away profile (set and clear).
+- M3: PLAYERS jobs need the players right: create/upload/validate/commit/decide = players.create (else 403); get/list/rows/template = players.read (UMPIRE sees 404 and an empty list). Row messages no longer carry CCCD digits (admin fix hint and tests updated). `seeIdentity` is now a required argument (L5). Tests for UMPIRE, RESULTS_OPERATOR, CHIEF_REFEREE.
+- M4: when a PLAYERS job ends DONE or FAILED, `cccdHash` and `cccdLast4` are removed from its rows in the same transaction (`stripPlayerIdentityMarkers`). Test for DONE and FAILED. Upload-expired jobs have no rows.
+- L1: `isPlausibleCccd` (rejects 000..., all-same digits) in API set, worker parser and template sample; tests. L2: duplicate-CCCD message only for the `cccdHash` unique index (API and worker). L3: merge key problems give 409 IDENTITY_KEYS_MISSING. L6: merge modal shows "Số CCCD: chuyển sang hồ sơ được giữ". L7: e2e split into player-import, player-import-guards and support/player-import-world (all <200 lines).
+- U1: non-field errors on the CCCD card use `message.error`. U2: player detail returns `identityConfigured`; when false the card shows the warning up front and hides input and reveal.
+Known / not changed:
+- L4: a resumed commit does not refresh public tags for batches committed before the crash (no public page shows player CCCD data; low impact).
+- After FAILED the preview no longer shows last 4 digits (data minimisation by decision).
+Gate: `pnpm turbo run lint typecheck test --filter '...[main]'` with p36a env (`_test` DB): 23/24 tasks green; the only failure is the pre-existing session-lifecycle "never leaves zero active admins when two admins demote each other at once" (fails on clean main too, not touched). API 270 files passed, worker 24, shared 50, client 76, engines green.

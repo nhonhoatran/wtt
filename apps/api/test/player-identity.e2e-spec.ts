@@ -8,7 +8,7 @@ import { PUBLIC, publicGet } from './support/public-api-kit.js';
 const API = '/api/v1/admin';
 const KEYS = { PLAYER_IDENTITY_ENC_KEYS: `1:${randomBytes(32).toString('base64')}`, PLAYER_IDENTITY_HMAC_KEY: randomBytes(32).toString('base64') };
 // Unique per run and per use: the hash column is unique across the whole table.
-const digits = () => Array.from({ length: 12 }, () => randomInt(0, 10)).join('');
+const digits = () => `${randomInt(1, 10)}${Array.from({ length: 11 }, () => randomInt(0, 10)).join('')}`;
 
 describe('player identity / CCCD (real Postgres)', () => {
   let kit: AuthTestKit;
@@ -138,5 +138,20 @@ describe('player identity / CCCD (real Postgres)', () => {
     expect(decryptCccd(moved, lone.id, keys)).toBe(moving);
     expect(() => decryptCccd(moved, source.id, keys)).toThrow();
     expect((await reveal(admin, lone.id).expect(200)).body.data.cccd).toBe(moving);
+
+    // A merged-away profile takes no national ID, neither set nor clear (checked under the player row lock).
+    const set = await setCccd(admin, source.id, digits()).expect(409);
+    expect(set.body.error.code).toBe('PLAYER_MERGED');
+    await setCccd(admin, source.id, null).expect(409);
+    expect(await kit.prisma.playerIdentity.count({ where: { playerId: source.id } })).toBe(0);
+  });
+
+  it('refuses sample and fake numbers such as 000000000000 or all-same digits', async () => {
+    const p = await newPlayer('Fake');
+    for (const fake of ['000000000000', '000123456789', '111111111111']) {
+      const res = await setCccd(admin, p.id, fake).expect(400);
+      expect(res.body.error.code).toBe('CCCD_INVALID');
+    }
+    expect(await kit.prisma.playerIdentity.count({ where: { playerId: p.id } })).toBe(0);
   });
 });

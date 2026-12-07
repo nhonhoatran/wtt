@@ -59,7 +59,7 @@ export function PlayerEdit() {
       </Form>
       {id && record?.identity !== undefined && (
         <div style={{ marginTop: token.margin }}>
-          <PlayerIdentityField playerId={id} masked={record.identity?.masked ?? null} canWrite={!readOnly} onChanged={() => void query?.refetch()} />
+          <PlayerIdentityField playerId={id} masked={record.identity?.masked ?? null} configured={record.identityConfigured ?? false} canWrite={!readOnly} onChanged={() => void query?.refetch()} />
         </div>
       )}
       {id && (
