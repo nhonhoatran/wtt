@@ -2,6 +2,7 @@ import type { Player, Prisma } from '@kamito/db';
 import { can, type UserRoleName } from '@kamito/shared';
 import type { UnitBrief } from '@kamito/shared';
 import { formatDateOnly } from '../events/date-only.js';
+import type { IdentityView } from './player-identity.service.js';
 
 type Reader = Pick<Prisma.TransactionClient, 'entry'>;
 
@@ -12,7 +13,8 @@ export const PLAYER_LOOKUP_SELECT = { id: true, code: true, fullName: true, gend
 /** Phone, email and exact birth date are private: only roles allowed to edit players see them. */
 export const canSeePlayerPii = (role: UserRoleName): boolean => can(role, 'players', 'update');
 
-export function toPlayerListItem(player: Player, entryCount: number, role: UserRoleName) {
+/** `identity` (masked national ID) is shown only to roles that may see personal data; RESULTS_OPERATOR gets no key at all. */
+export function toPlayerListItem(player: Player, entryCount: number, role: UserRoleName, identity: IdentityView | null = null) {
   return {
     id: player.id,
     code: player.code,
@@ -32,15 +34,16 @@ export function toPlayerListItem(player: Player, entryCount: number, role: UserR
     mergedIntoId: player.mergedIntoId,
     photoMediaId: player.photoMediaId,
     entryCount,
+    ...(canSeePlayerPii(role) && { identity }),
   };
 }
 
 export type MergedIntoRef = { id: string; code: string; fullName: string } | null;
 
-export function toPlayerDetail(player: Player, extra: { entryCount: number; pairCount: number; mergedInto: MergedIntoRef; unit: UnitBrief | null }, role: UserRoleName) {
-  const { entryCount, ...rest } = extra;
+export function toPlayerDetail(player: Player, extra: { entryCount: number; pairCount: number; mergedInto: MergedIntoRef; unit: UnitBrief | null; identity?: IdentityView | null }, role: UserRoleName) {
+  const { entryCount, identity, ...rest } = extra;
   return {
-    ...toPlayerListItem(player, entryCount, role),
+    ...toPlayerListItem(player, entryCount, role, identity ?? null),
     ...(canSeePlayerPii(role) && { phone: player.phone, email: player.email }),
     handedness: player.handedness,
     gripStyle: player.gripStyle,

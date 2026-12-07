@@ -12,7 +12,8 @@ import type { CreatePlayerBody, LookupQuery, UpdatePlayerBody } from './player-d
 import { loadCurrentUnits } from '../units/unit-brief.js';
 import { resolveBirth } from './player-birth.js';
 import { mapPlayerSlugConflict, PlayerCreationService } from './player-creation.service.js';
-import { auditFields, countEntriesByPlayer, diffFields, PLAYER_LOOKUP_SELECT, toPlayerDetail, toPlayerListItem } from './player-views.js';
+import { PlayerIdentityService } from './player-identity.service.js';
+import { auditFields, canSeePlayerPii, countEntriesByPlayer, diffFields, PLAYER_LOOKUP_SELECT, toPlayerDetail, toPlayerListItem } from './player-views.js';
 
 /** Player fields that bracket, groups, entries, schedule and match pages print next to a competitor. */
 const PUBLIC_SIDE_FIELDS = ['fullName', 'fullNameEn', 'publicDisplayName', 'club'] as const;
@@ -45,6 +46,7 @@ export class PlayersService {
     private readonly committed: CommittedWriteRunner,
     private readonly audit: AuditService,
     private readonly creation: PlayerCreationService,
+    private readonly identity: PlayerIdentityService,
   ) {}
 
   async list(query: PaginationQueryShape, role: UserRoleName) {
@@ -57,10 +59,11 @@ export class PlayersService {
       { baseWhere: { AND: [unmergedByDefault, searchWhere(query.q)] } },
     );
     const counts = await countEntriesByPlayer(this.prisma, page.data.map((player) => player.id));
-    return { ...page, data: page.data.map((player) => toPlayerListItem(player, counts.get(player.id) ?? 0, role)) };
+    const identities = canSeePlayerPii(role) ? await this.identity.loadMasked(this.prisma, page.data.map((player) => player.id)) : new Map();
+    return { ...page, data: page.data.map((player) => toPlayerListItem(player, counts.get(player.id) ?? 0, role, identities.get(player.id) ?? null)) };
   }
 
-  async get(id: string, role: UserRoleName, db: Pick<Prisma.TransactionClient, 'player' | 'entry' | 'playerUnitHistory'> = this.prisma) {
+  async get(id: string, role: UserRoleName, db: Pick<Prisma.TransactionClient, 'player' | 'entry' | 'playerUnitHistory' | 'playerIdentity'> = this.prisma) {
     const player = await db.player.findUnique({
       where: { id },
       include: { mergedInto: { select: { id: true, code: true, fullName: true } }, _count: { select: { pairsAsA: true, pairsAsB: true } } },
@@ -68,9 +71,10 @@ export class PlayersService {
     if (!player) throw notFound();
     const counts = await countEntriesByPlayer(db, [id]);
     const unit = (await loadCurrentUnits(db, [id])).get(id) ?? null;
+    const identity = canSeePlayerPii(role) ? ((await this.identity.loadMasked(db, [id])).get(id) ?? null) : null;
     return toPlayerDetail(
       player,
-      { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto, unit },
+      { entryCount: counts.get(id) ?? 0, pairCount: player._count.pairsAsA + player._count.pairsAsB, mergedInto: player.mergedInto, unit, identity },
       role,
     );
   }

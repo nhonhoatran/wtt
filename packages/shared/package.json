@@ -22,6 +22,10 @@
       "types": "./dist/media/index.d.ts",
       "default": "./dist/media/index.js"
     },
+    "./player-identity-crypto": {
+      "types": "./dist/player-identity-crypto/index.d.ts",
+      "default": "./dist/player-identity-crypto/index.js"
+    },
     "./object-storage": {
       "types": "./dist/object-storage/index.d.ts",
       "default": "./dist/object-storage/index.js"

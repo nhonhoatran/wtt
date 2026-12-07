@@ -1,5 +1,6 @@
 import { API_DB_POOL_DEFAULTS, appEnvSchema, csvList, dbPoolEnvShape, isQueuePrefixValid, requiredString, secretString } from '@kamito/shared';
 import { refineStorageEnv, storageEnvShape } from '@kamito/shared/media';
+import { playerIdentityEnvShape, refinePlayerIdentityEnv } from '@kamito/shared/player-identity-crypto';
 import { z } from 'zod';
 
 const positiveInt = z.coerce.number().int().positive();
@@ -44,9 +45,12 @@ export const apiEnvSchema = z
     JOB_ALERT_FAILED_THRESHOLD: positiveInt.default(10),
     JOB_ALERT_REVALIDATE_BACKLOG: positiveInt.default(500),
     WORKER_HEARTBEAT_STALE_SECONDS: positiveInt.default(60),
+    // Optional: both unset = national-ID (CCCD) feature inert.
+    ...playerIdentityEnvShape,
   })
   .superRefine((env, ctx) => {
     refineStorageEnv(env, ctx);
+    refinePlayerIdentityEnv(env, ctx);
     if (!isQueuePrefixValid(env.QUEUE_PREFIX, env.APP_ENV)) {
       ctx.addIssue({ code: 'custom', path: ['QUEUE_PREFIX'], message: 'must be "kamito-tt:<APP_ENV>"' });
     }

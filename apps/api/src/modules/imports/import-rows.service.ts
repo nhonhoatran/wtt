@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ImportStatus, Prisma, type ImportRow } from '@kamito/db';
-import { playerSettings, type PaginationQueryShape } from '@kamito/shared';
+import { can, playerSettings, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
 import { buildListWhere, enumFilter, listRules, type ListSpec } from '../../common/crud/prisma-list-query.js';
 import { toPaginatedResult } from '../../common/pagination/pagination-query.js';
 import { fieldError } from '../../common/validation/parse-body.js';
@@ -34,12 +34,12 @@ export class ImportRowsService {
   ) {}
 
   private async requireJob(id: string) {
-    const job = await this.prisma.importJob.findUnique({ where: { id }, select: { id: true, status: true } });
+    const job = await this.prisma.importJob.findUnique({ where: { id }, select: { id: true, status: true, kind: true } });
     if (!job) throw new NotFoundException({ code: 'IMPORT_NOT_FOUND', message: 'Không tìm thấy lượt import' });
     return job;
   }
 
-  async list(importJobId: string, query: PaginationQueryShape) {
+  async list(importJobId: string, query: PaginationQueryShape, role: UserRoleName) {
     await this.requireJob(importJobId);
     // ImportRow has no id column, so the shared list helper (which adds an id tiebreak) does not fit.
     const where = buildListWhere(query, LIST_SPEC, { importJobId });
@@ -51,11 +51,12 @@ export class ImportRowsService {
     const ids = new Set(page.data.flatMap((row) => Object.values((row.candidatePlayerIds ?? {}) as Slots).flat()));
     const players = ids.size ? await this.prisma.player.findMany({ where: { id: { in: [...ids] } }, select: PLAYER_VIEW }) : [];
     const byId = new Map(players.map((player) => [player.id, player]));
-    return { ...page, data: page.data.map((row) => toRowView(row, byId)) };
+    const seeIdentity = can(role, 'players', 'update');
+    return { ...page, data: page.data.map((row) => toRowView(row, byId, seeIdentity)) };
   }
 
-  async decide(importJobId: string, rowNo: number, body: DecisionBody) {
-    await this.requireJob(importJobId);
+  async decide(importJobId: string, rowNo: number, body: DecisionBody, role: UserRoleName) {
+    const job = await this.requireJob(importJobId);
     const ageMethod = await this.settings.get(playerSettings.ageCalculation);
     const updated = await this.prisma.$transaction(async (tx) => {
       // Locking the job row makes a concurrent commit wait, so a choice is never saved once the commit has started.
@@ -75,7 +76,10 @@ export class ImportRowsService {
       const next = { ...decisions, [String(body.slot)]: body.choice };
       const undecided = playersOf(row).some((player) => player.action === 'NEEDS_CONFIRM' && !next[String(player.slot)]);
       let outcome: Prisma.ImportRowUpdateInput = { decisions: next, status: 'NEEDS_CONFIRM', messages: [] };
-      if (!undecided) {
+      if (!undecided && job.kind === 'PLAYERS') {
+        // Player-only rows have no entry rules to re-check; commit re-matches and refuses conflicts per row.
+        outcome = { decisions: next, status: 'VALID', messages: [] };
+      } else if (!undecided) {
         const check = await revalidateDecidedRow(tx, { row, decisions: next, ageMethod });
         const data = { ...(row.data as object), overridable: check.messages.length > 0 && check.overridable } as Prisma.InputJsonValue;
         outcome = { decisions: next, status: check.messages.length ? 'ERROR' : 'VALID', messages: check.messages, data };
@@ -86,7 +90,7 @@ export class ImportRowsService {
     });
     const candidates = new Set(Object.values((updated.candidatePlayerIds ?? {}) as Slots).flat());
     const players = candidates.size ? await this.prisma.player.findMany({ where: { id: { in: [...candidates] } }, select: PLAYER_VIEW }) : [];
-    return toRowView(updated, new Map(players.map((player) => [player.id, player])));
+    return toRowView(updated, new Map(players.map((player) => [player.id, player])), can(role, 'players', 'update'));
   }
 }
 
@@ -101,7 +105,8 @@ async function refreshCounters(tx: Prisma.TransactionClient, importJobId: string
 
 const playersOf = (row: ImportRow) => (row.data as unknown as { players: RowPlayerData[] }).players;
 
-function toRowView(row: ImportRow, players: Map<string, { id: string }>) {
+/** Player-import rows keep only `cccdLast4` + `cccdHash`; the hash never leaves the server and the last 4 digits only reach roles that may see personal data. */
+function toRowView(row: ImportRow, players: Map<string, { id: string }>, seeIdentity = true) {
   const candidates = Object.entries((row.candidatePlayerIds ?? {}) as Slots).map(([slot, ids]) => ({
     slot: Number(slot),
     players: ids.map((id) => players.get(id)).filter((player) => player !== undefined),
@@ -110,9 +115,17 @@ function toRowView(row: ImportRow, players: Map<string, { id: string }>) {
     rowNo: row.rowNo,
     status: row.status,
     plannedAction: row.plannedAction,
-    data: row.data,
+    data: sanitizeRowData(row.data, seeIdentity),
     messages: (row.messages ?? []) as string[],
     candidates,
     decisions: row.decisions,
   };
+}
+
+function sanitizeRowData(data: Prisma.JsonValue, seeIdentity: boolean): Prisma.JsonValue {
+  if (!data || typeof data !== 'object' || Array.isArray(data) || !('cccdHash' in data)) return data;
+  const rest: Record<string, Prisma.JsonValue> = { ...(data as Record<string, Prisma.JsonValue>) };
+  delete rest.cccdHash;
+  if (!seeIdentity) delete rest.cccdLast4;
+  return rest;
 }

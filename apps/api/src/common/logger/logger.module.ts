@@ -22,6 +22,8 @@ export const LOG_REDACT_PATHS = [
   '*.password',
   '*.secret',
   '*.token',
+  '*.cccd',
+  '*.cccdCiphertext',
 ];
 
 const HTTP_METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'CONNECT', 'TRACE']);
