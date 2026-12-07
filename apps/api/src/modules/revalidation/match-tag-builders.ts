@@ -11,7 +11,6 @@ export const scheduleTags = (c: ScheduleTagContext) => [
   ...(c.playerSlugs ?? []).map(t.player),
 ];
 
-
 export const matchTags = (c: MatchTagContext) => [
   t.event(c.eventSlug),
   t.schedule(c.eventSlug),
@@ -27,4 +26,3 @@ export const matchTags = (c: MatchTagContext) => [
 export const matchLifecycleTags = (c: MatchTagContext) => [...matchTags(c).filter((tag) => tag !== t.event(c.eventSlug)), t.resultsStrip(), ...c.playerSlugs.map(t.player)];
 
 export const matchResultTags = (c: MatchTagContext) => [...matchTags(c), t.resultsStrip(), ...c.playerSlugs.map(t.player)];
-

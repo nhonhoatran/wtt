@@ -5,6 +5,7 @@ import { isUuid } from '../../common/crud/prisma-list-query.js';
 import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
+import { lockSessionsInOrder } from '../scheduling/schedule-locks.js';
 import { loadScheduleTagContext } from '../scheduling/schedule-tag-context.js';
 
 const tableNotInSession = () => new NotFoundException({ code: 'SESSION_TABLE_NOT_FOUND', message: 'Bàn không thuộc buổi thi đấu này' });
@@ -24,6 +25,7 @@ export class SessionTableDelayService {
   set(eventId: string, sessionId: string, tableId: string, body: SetTableDelayBody) {
     if (![eventId, sessionId, tableId].every(isUuid)) throw tableNotInSession();
     return this.committed.run(async (tx) => {
+      await lockSessionsInOrder(tx, [sessionId]);
       const row = await tx.eventSessionTable.findFirst({ where: { sessionId, tableId, session: { eventId } }, select: { delayMinutes: true } });
       if (!row) throw tableNotInSession();
       const changed = row.delayMinutes !== body.delayMinutes;

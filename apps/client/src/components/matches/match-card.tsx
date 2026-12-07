@@ -47,9 +47,13 @@ export function MatchCard({ match: m, eventSlug, locale, timeZone, t, showSubEve
             {tableLabel && <span className={styles.table}>{tableLabel}</span>}
             {m.hasStream && <StreamIcon label={t.match.stream.available} />}
             {m.status === 'LIVE' ? <LiveBadge label={t.bracket.live} /> : <span>{m.status === 'SCHEDULED' ? when : result}</span>}
-            {m.status === 'SCHEDULED' && <MatchForecastText forecast={m.forecast} scheduledAt={m.scheduledAt} locale={locale} timeZone={timeZone} t={t} />}
           </span>
         </Link>
+        {m.status === 'SCHEDULED' && (
+          <div className={styles.forecastLine}>
+            <MatchForecastText forecast={m.forecast} scheduledAt={m.scheduledAt} locale={locale} timeZone={timeZone} t={t} />
+          </div>
+        )}
         {sides.map(({ side, source, games, won }, i) => (
           <div key={i} className={`${styles.side} ${won ? styles.winner : ''}`}>
             {side?.seed != null && <span className={styles.mark}>[{side.seed}]</span>}

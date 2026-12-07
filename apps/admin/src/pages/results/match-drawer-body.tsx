@@ -169,7 +169,7 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
         )}
       </Flex>
       {!official && !foreign && (
-        <MatchActionBar detail={detail} actions={actions} canEnter={canEnter} blockReason={blockReason} canAbandon={!assignedOnly || detail.status === 'LIVE'} entered={analysis.entered} onSubmit={submit} onStarted={onStarted}
+        <MatchActionBar detail={detail} actions={actions} canEnter={canEnter} blockReason={blockReason} canAbandon={!assignedOnly || detail.status === 'LIVE'} entered={analysis.entered} finishedAt={latest.finishedAt} onSubmit={submit} onStarted={onStarted}
           onSaved={() => void onReload()} onUnStart={unStart} onAbandon={() => openDialog('abandon')} />
       )}
       {dialog === 'abandon' && (

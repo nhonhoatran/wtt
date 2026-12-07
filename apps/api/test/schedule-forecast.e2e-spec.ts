@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import { API } from './support/entries-fixtures.js';
 import { MIN, setupForecastWorld, type ForecastWorld } from './support/forecast-world.js';
@@ -29,6 +29,11 @@ describe('live forecast: display-only, behind schedule.liveForecast (real Postgr
     await w.patch(matchC, { scheduledAt: scheduledC });
     await w.patch(w.matchD, { scheduledAt: new Date(Date.now() + 25 * MIN) });
   }, 180_000);
+
+  // "Today" is re-evaluated before every test, so a run that crosses midnight in the event timezone cannot flake.
+  beforeEach(async () => {
+    await w.alignToday();
+  });
 
   afterAll(async () => {
     await w?.cleanupSwitch();

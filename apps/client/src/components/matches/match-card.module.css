@@ -34,6 +34,16 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Own line under the head so the title is never squeezed by the non-shrinking status area (390 px). */
+.forecastLine {
+  padding: 0 12px;
+  text-align: right;
+}
+
+.forecastLine:empty {
+  display: none;
+}
+
 .status {
   display: inline-flex;
   flex-shrink: 0;

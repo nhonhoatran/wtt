@@ -32,6 +32,7 @@ export class MatchFinishService {
       const m = await loadMatchLocked(tx, this.standings, matchId, null);
       await assertMayWrite(tx, m, actor);
       if (m.status !== 'LIVE') throw matchStateInvalid(finish ? 'Chỉ kết thúc được trận đang đấu' : 'Chỉ hủy kết thúc được trận đang đấu');
+      if (m.isVoided) throw matchStateInvalid('Trận đã bị hủy kết quả, không kết thúc được');
       if ((m.finishedAt !== null) !== finish) {
         const finishedAt = finish ? new Date() : null;
         await tx.match.update({ where: { id: m.id }, data: { finishedAt } });
@@ -40,7 +41,9 @@ export class MatchFinishService {
           tx,
         );
       }
-      return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [] };
+      // The matches queued after it on the table get a new forecast: refresh their pages too.
+      const later = m.sessionId && m.tableId ? await tx.match.findMany({ where: { sessionId: m.sessionId, tableId: m.tableId, isVoided: false, status: 'SCHEDULED', orderInSession: { gt: m.orderInSession ?? 0 } }, select: { matchNo: true } }) : [];
+      return { context: await loadMatchTagContext(tx, m, later.map((l) => l.matchNo)), rankingSubEventIds: [] };
     });
   }
 }

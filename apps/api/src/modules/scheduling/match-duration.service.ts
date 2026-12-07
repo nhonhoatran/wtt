@@ -55,12 +55,12 @@ export class MatchDurationService {
     await tx.$queryRaw`SELECT "id" FROM "Match" WHERE "id" = ${matchId} FOR UPDATE`;
     const match = await tx.match.findUnique({
       where: { id: matchId },
-      select: { matchNo: true, status: true, resultType: true, sessionId: true, scheduleVersion: true, estimatedMinutesOverride: true },
+      select: { matchNo: true, status: true, resultType: true, isVoided: true, draw: { select: { status: true } }, sessionId: true, scheduleVersion: true, estimatedMinutesOverride: true },
     });
     if (!match) throw scheduleMatchNotFound();
     if (match.scheduleVersion !== body.expectedScheduleVersion || match.sessionId !== probe.sessionId) throw scheduleVersionConflict(match.scheduleVersion);
     if (match.status !== 'SCHEDULED') throw matchNotSchedulable('Chỉ đổi được thời lượng của trận chưa đấu');
-    if (match.resultType === 'BYE' || match.resultType === 'WALKOVER') throw matchNotSchedulable('Trận này không có thời lượng');
+    if (match.draw.status !== 'PUBLISHED' || match.isVoided || match.resultType === 'BYE' || match.resultType === 'WALKOVER') throw matchNotSchedulable('Trận này không có thời lượng riêng');
     if (match.estimatedMinutesOverride === body.minutes) return { eventId: probe.eventId, matchNos: [] };
 
     await tx.match.update({ where: { id: matchId }, data: { estimatedMinutesOverride: body.minutes, scheduleVersion: { increment: 1 } } });

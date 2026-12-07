@@ -21,10 +21,11 @@ describe('MatchForecastText', () => {
     expect(render({ at: '2026-12-07T08:10:00.000Z', early: false }, 'en')).toContain('expected 15:10');
   });
 
-  it('says "may start early" even for a small difference', () => {
-    const html = render({ at: '2026-12-07T07:58:00.000Z', early: true });
+  it('says "may start early" from 5 minutes early on, not for a smaller gain', () => {
+    expect(render({ at: '2026-12-07T07:58:00.000Z', early: true })).toBe('');
+    const html = render({ at: '2026-12-07T07:55:00.000Z', early: true });
     expect(html).toContain('có thể vào sớm');
-    expect(html).toContain('14:58');
-    expect(render({ at: '2026-12-07T07:58:00.000Z', early: true }, 'en')).toContain('may start early');
+    expect(html).toContain('14:55');
+    expect(render({ at: '2026-12-07T07:55:00.000Z', early: true }, 'en')).toContain('may start early');
   });
 });

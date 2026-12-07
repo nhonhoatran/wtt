@@ -1,6 +1,6 @@
 import { App, DatePicker, Form, Input, Modal, Select, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
 import { SortableListField } from '../../components/sortable-list-field';
@@ -45,6 +45,8 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
   const tables = useVenueTables(venueId);
   const tableOptions = (tables.data ?? []).map((table) => ({ value: table.id, label: tableLabel(table) }));
   const savedVenueId = session ? (session.venueId ?? event.venueId ?? undefined) : undefined;
+  // Name a preset filled in; editing the name away from it drops the English preset name (it would describe another session).
+  const presetName = useRef<string | null>(null);
   const [seededVenue, setSeededVenue] = useState<string | undefined>(savedVenueId);
 
   useEffect(() => {
@@ -109,8 +111,13 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
       destroyOnHidden
       width={640}
     >
-      <Form form={form} layout="vertical" onFinish={submit}>
-        {!session && <SessionPresetButtons onPick={(preset) => form.setFieldsValue({ name: preset.name, nameEn: preset.nameEn, startTime: dayjs(preset.startTime, TIME_FORMAT) })} />}
+      <Form form={form} layout="vertical" onFinish={submit} onValuesChange={(changed: Partial<SessionFormValues>) => {
+        if (changed.name !== undefined && presetName.current !== null && changed.name.trim() !== presetName.current) {
+          presetName.current = null;
+          form.setFieldsValue({ nameEn: undefined });
+        }
+      }}>
+        {!session && <SessionPresetButtons onPick={(preset) => { presetName.current = preset.name; form.setFieldsValue({ name: preset.name, nameEn: preset.nameEn, startTime: dayjs(preset.startTime, TIME_FORMAT) }); }} />}
         <Form.Item name="nameEn" hidden>
           <Input />
         </Form.Item>
