@@ -1,6 +1,6 @@
 # Phase 04a — Per-match livestream link (Wave V4, group V4-A)
 
-**Status: done on v4/04a (see report fullstack-developer-261207-p04a.md for sha), awaiting review** · **Schema migration: YES** (small, additive: `Match.streamUrl`, `Match.streamLabel`)
+**Status: done and reviewed (code review 7.5; re-review 9 after fix round 1), merged into v34/int `db73348`; not in main; integration gate pending** · **Schema migration: YES** (small, additive: `Match.streamUrl`, `Match.streamLabel`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04a-match-livestream-link.md`
 Blocked by: V0 (W8 landed). Parallel with 04c-1. **Schema lane:** this phase edits `draws-and-matches.prisma` and adds its migration first; 04c-1 starts its schema step after this migration is committed.
 
@@ -66,7 +66,9 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_match_stream
 Loses stored links only; code rollback safe at any time (old code ignores the columns).
 
 ## Todo List
-- [x] finding-patterns · [x] F tests red · [x] schema/migration/rollback · [x] url wrapper + tests · [x] API route + tags + audit · [x] public serializer · [x] admin field + board icon · [x] client panel + card icon · [ ] verifying (separate checker + lead browser run)
+- [x] finding-patterns · [x] F tests red · [x] schema/migration/rollback · [x] url wrapper + tests · [x] API route + tags + audit · [x] public serializer · [x] admin field + board icon · [x] client panel + card icon · [x] code review and fix round 1 (`ed1ecf8`, round 2 `54abc42`) · [ ] verifying (browser at 390 px and 1440 px, keyboard focus on the facade, icon contrast; not run) · [ ] integration gate on v34/int
+
+Report: [fullstack-developer-261207-p04a.md](reports/fullstack-developer-261207-p04a.md) · [code-reviewer-261207-p04a.md](reports/code-reviewer-261207-p04a.md)
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `match-stream-url.test.ts`: youtube watch/live/youtu.be → embed; facebook video → embed; tiktok → link; `http://`, `javascript:`, unknown host, userinfo → null.
