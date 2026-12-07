@@ -1,5 +1,6 @@
 import { useCan } from '@refinedev/core';
 import { Empty, Flex, Grid, Skeleton, Typography, theme } from 'antd';
+import type { LiveScoringMode } from '@kamito/shared';
 import { useState } from 'react';
 import { clockInZone } from '../results/match-when-text';
 import { RESULTS_REFRESH_MS } from '../results/results-list-order';
@@ -15,7 +16,7 @@ import { useScheduleDaySession } from './use-schedule-day-session';
 import { useSessionGridMatches } from './use-session-grid-matches';
 import { LoadError } from '../../components/load-error';
 
-function BoardGrid({ eventId, timeZone, session }: { eventId: string; timeZone: string; session: SessionRecord }) {
+function BoardGrid({ eventId, timeZone, session, liveScoringMode }: { eventId: string; timeZone: string; session: SessionRecord; liveScoringMode?: LiveScoringMode }) {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const canAssign = useCan({ resource: 'officials', action: 'update' }).data?.can ?? false;
@@ -36,7 +37,7 @@ function BoardGrid({ eventId, timeZone, session }: { eventId: string; timeZone: 
     <Flex vertical gap="middle">
       {matches.data.truncated && <TruncatedNotice action="hiện" shown={matches.data.data.length} total={matches.data.total} />}
       <div style={{ display: 'grid', gap: token.margin, alignItems: 'start', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-        {lanes.map((lane) => <TableBoardCard key={lane.tableId} lane={lane} timeZone={timeZone} onAssign={canAssign ? () => setAssigningId(lane.tableId) : undefined} delayField={<TableDelayField eventId={eventId} session={session} table={session.tables.find((table) => table.tableId === lane.tableId)!} />} />)}
+        {lanes.map((lane) => <TableBoardCard key={lane.tableId} lane={lane} timeZone={timeZone} liveScoringMode={liveScoringMode} onAssign={canAssign ? () => setAssigningId(lane.tableId) : undefined} delayField={<TableDelayField eventId={eventId} session={session} table={session.tables.find((table) => table.tableId === lane.tableId)!} />} />)}
       </div>
       {assigning && <TableUmpireModal eventId={eventId} session={session} table={assigning} onClose={() => setAssigningId(null)} />}
     </Flex>
@@ -69,7 +70,7 @@ export function TableBoardTab({ event, canUpdate }: HubTabContext) {
   return (
     <Flex vertical gap="middle">
       <BoardHeader event={event} canUpdate={canUpdate} pick={pick} session={session} />
-      <BoardGrid eventId={event.id} timeZone={event.timezone} session={session} />
+      <BoardGrid eventId={event.id} timeZone={event.timezone} session={session} liveScoringMode={event.liveScoringMode} />
     </Flex>
   );
 }

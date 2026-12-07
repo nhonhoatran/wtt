@@ -111,6 +111,7 @@ export function ResultsWorkspace({ event }: { event: PickerEvent }) {
         matchId={openId}
         eventId={event.id}
         timeZone={event.timezone}
+        liveScoringMode={event.liveScoringMode}
         navigation={navigation && { ...navigation, scope: list.status === 'OPEN' ? 'chờ kết quả' : 'trong danh sách' }}
         onNavigate={(direction) => void goTo(direction === 'prev' ? navigation?.prev ?? null : navigation?.next ?? null)}
         onClose={() => setOpenId(null)}

@@ -1,13 +1,17 @@
 import { useCan } from '@refinedev/core';
 import { Button, Flex, theme, Typography } from 'antd';
 import type { GameScore } from '@kamito/competition-engine';
+import type { LiveScoringMode } from '@kamito/shared';
 import { MatchFinishButton } from './match-finish-button';
+import { MatchPointScoringLink } from './match-live-point-indicator';
 import { resultNoticeText } from './match-result-copy';
 import type { MatchDetail } from './match-types';
 import type { MatchActions } from './use-match-actions';
 
 interface MatchActionBarProps {
   detail: MatchDetail;
+  /** Point-by-point event: offers "Bấm điểm" next to the other tools. */
+  liveScoringMode?: LiveScoringMode;
   actions: MatchActions;
   canEnter: boolean;
   /** Why confirming is off, or null when it is on. */
@@ -25,7 +29,7 @@ interface MatchActionBarProps {
 const REASON_ID = 'match-confirm-reason';
 
 /** Sticky drawer footer: what confirming does, the secondary tools, and the primary action with its reason when off. */
-export function MatchActionBar({ detail, actions, canEnter, blockReason, canAbandon, entered, onSubmit, onStarted, onSaved, onUnStart, onAbandon }: MatchActionBarProps) {
+export function MatchActionBar({ detail, liveScoringMode, actions, canEnter, blockReason, canAbandon, entered, onSubmit, onStarted, onSaved, onUnStart, onAbandon }: MatchActionBarProps) {
   const { token } = theme.useToken();
   const canStart = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const canConfirm = useCan({ resource: 'matches', action: 'confirm' }).data?.can ?? false;
@@ -49,6 +53,7 @@ export function MatchActionBar({ detail, actions, canEnter, blockReason, canAban
             </Button>
           )}
           <MatchFinishButton row={detail} />
+          {canEnter && <MatchPointScoringLink mode={liveScoringMode} row={detail} />}
           {canConfirm && canEnter && canAbandon && (
             <Button type="text" onClick={onAbandon}>
               Trận không đấu đủ…

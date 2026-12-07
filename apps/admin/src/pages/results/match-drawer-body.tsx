@@ -6,9 +6,11 @@ import { useConfirmAction } from '../../components/confirm-action-button';
 import { AmendScoresModal } from './amend-scores-modal';
 import { MatchDrawerNotices } from './match-conflict-panel';
 import { GameScoreInputs } from './game-score-inputs';
+import type { LiveScoringMode } from '@kamito/shared';
 import { MatchAbandonModal } from './match-abandon-modal';
 import { MatchActionBar } from './match-action-bar';
 import { confirmResultText } from './match-result-copy';
+import { MatchLivePointIndicator } from './match-live-point-indicator';
 import { MatchDrawerHeader } from './match-drawer-header';
 import { MatchOfficialResult } from './match-official-result';
 import { ForeignMatchAlert, useAssignedOnly, useForeignMatch } from './match-viewer-scope';
@@ -26,6 +28,8 @@ export interface MatchDrawerBodyProps {
   /** The newest server copy; the body works on `base`, the copy the typed draft belongs to. */
   detail: MatchDetail;
   timeZone: string;
+  /** The event's point-by-point switch; GAME or missing leaves the drawer as it was. */
+  liveScoringMode?: LiveScoringMode;
   onDirtyChange: (dirty: boolean) => void;
   onStarted: () => void;
   onConfirmed: (finishedTableId: string | null) => void;
@@ -34,7 +38,7 @@ export interface MatchDrawerBodyProps {
 
 type Dialog = 'abandon' | 'amend' | 'reopen' | null;
 
-export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onStarted, onConfirmed, onReload }: MatchDrawerBodyProps) {
+export function MatchDrawerBody({ detail: latest, timeZone, liveScoringMode, onDirtyChange, onStarted, onConfirmed, onReload }: MatchDrawerBodyProps) {
   const { token } = theme.useToken();
   const { message } = App.useApp();
   const confirmAction = useConfirmAction();
@@ -150,6 +154,7 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
           remoteChange={newerElsewhere && dirty} onKeepSaved={() => void reloadFromProblem()} onAmendMine={amendMine} onTakeLatest={() => takeServerCopy(latest)} />
         {!official && !detail.ready && <Alert type="info" showIcon message="Trận chưa đủ hai bên nên chưa nhập được tỷ số" />}
         {!official && detail.ready && foreign && <ForeignMatchAlert umpireName={latest.umpire?.name ?? null} />}
+        <MatchLivePointIndicator matchId={detail.id} status={latest.status} mode={liveScoringMode} />
         <MatchVersusPanel side1={detail.side1} side2={detail.side2} games1={shown.games1} games2={shown.games2} scored={scored} />
         {official ? (
           <>
@@ -169,7 +174,7 @@ export function MatchDrawerBody({ detail: latest, timeZone, onDirtyChange, onSta
         )}
       </Flex>
       {!official && !foreign && (
-        <MatchActionBar detail={detail} actions={actions} canEnter={canEnter} blockReason={blockReason} canAbandon={!assignedOnly || detail.status === 'LIVE'} entered={analysis.entered} onSubmit={submit} onStarted={onStarted}
+        <MatchActionBar detail={detail} actions={actions} liveScoringMode={liveScoringMode} canEnter={canEnter} blockReason={blockReason} canAbandon={!assignedOnly || detail.status === 'LIVE'} entered={analysis.entered} onSubmit={submit} onStarted={onStarted}
           onSaved={() => void onReload()} onUnStart={unStart} onAbandon={() => openDialog('abandon')} />
       )}
       {dialog === 'abandon' && (

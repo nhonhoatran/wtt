@@ -1,5 +1,6 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { LiveScoringMode } from '@kamito/shared';
 import { Button, Drawer, Flex, Result, Skeleton, theme, Typography } from 'antd';
 import { useCallback, useEffect, useRef } from 'react';
 import { apiFetch } from '../../api/http-client';
@@ -18,6 +19,7 @@ interface MatchScoreDrawerProps {
   matchId: string | null;
   eventId: string;
   timeZone: string;
+  liveScoringMode?: LiveScoringMode;
   navigation: (MatchNavigation & { scope: string }) | null;
   onNavigate: (direction: 'prev' | 'next') => void;
   onClose: () => void;
@@ -27,7 +29,7 @@ interface MatchScoreDrawerProps {
   onReload: () => void;
 }
 
-export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNavigate, onClose, onForeignMatch, onStarted, onConfirmed, onReload }: MatchScoreDrawerProps) {
+export function MatchScoreDrawer({ matchId, eventId, timeZone, liveScoringMode, navigation, onNavigate, onClose, onForeignMatch, onStarted, onConfirmed, onReload }: MatchScoreDrawerProps) {
   const { token } = theme.useToken();
   const confirmAction = useConfirmAction();
   const queryClient = useQueryClient();
@@ -120,7 +122,7 @@ export function MatchScoreDrawer({ matchId, eventId, timeZone, navigation, onNav
       {detail.isError && <Result status="error" title="Không tải được trận" extra={<Button onClick={() => void reload()}>Tải lại</Button>} />}
       {detail.isLoading && <Skeleton active style={{ padding: token.paddingLG }} />}
       {match && !foreign && match.tie && <TieDrawerBody key={match.id} detail={match} tie={match.tie} timeZone={timeZone} onDirtyChange={setDirty} onConfirmed={onConfirmed} onReload={reload} />}
-      {match && !foreign && !match.tie && <MatchDrawerBody key={match.id} detail={match} timeZone={timeZone} onDirtyChange={setDirty} onStarted={onStarted} onConfirmed={onConfirmed} onReload={reload} />}
+      {match && !foreign && !match.tie && <MatchDrawerBody key={match.id} detail={match} timeZone={timeZone} liveScoringMode={liveScoringMode} onDirtyChange={setDirty} onStarted={onStarted} onConfirmed={onConfirmed} onReload={reload} />}
     </Drawer>
   );
 }

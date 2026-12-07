@@ -3,7 +3,9 @@ import { Button, Card, Flex, Tag, Tooltip, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { resultsLink } from '../dashboard/pending-match-status';
+import type { LiveScoringMode } from '@kamito/shared';
 import { MatchFinishButton } from '../results/match-finish-button';
+import { MatchPointScoringLink } from '../results/match-live-point-indicator';
 import { MatchStartButton } from '../results/match-start-button';
 import { ForecastText } from './forecast-text';
 import { MatchBody } from './schedule-match-body';
@@ -32,7 +34,7 @@ function OpenLink({ match }: { match: ScheduleMatch }) {
   );
 }
 
-function Line({ title, match, timeZone, startable }: { title: string; match: ScheduleMatch; timeZone: string; startable: boolean }) {
+function Line({ title, match, timeZone, startable, mode }: { title: string; match: ScheduleMatch; timeZone: string; startable: boolean; mode?: LiveScoringMode }) {
   const { token } = theme.useToken();
   return (
     <Flex vertical gap={token.marginXS}>
@@ -49,6 +51,7 @@ function Line({ title, match, timeZone, startable }: { title: string; match: Sch
       <Flex gap="small" wrap>
         {startable && <MatchStartButton row={match} />}
         <MatchFinishButton row={match} />
+        <MatchPointScoringLink mode={mode} row={match} size="small" />
         <OpenLink match={match} />
       </Flex>
     </Flex>
@@ -58,7 +61,7 @@ function Line({ title, match, timeZone, startable }: { title: string; match: Sch
 const liveTitle = (match: ScheduleMatch, timeZone: string) => (match.startedAt ? `Đang đấu từ ${timeInZone(match.startedAt, timeZone)}` : 'Đang đấu');
 
 /** One table: what is live since when, the next match (one-tap start) and the one after, with the badges HQ acts on. */
-export function TableBoardCard({ lane, timeZone, onAssign, delayField }: { lane: TableLane; timeZone: string; onAssign?: () => void; delayField?: ReactNode }) {
+export function TableBoardCard({ lane, timeZone, liveScoringMode, onAssign, delayField }: { lane: TableLane; timeZone: string; liveScoringMode?: LiveScoringMode; onAssign?: () => void; delayField?: ReactNode }) {
   const { token } = theme.useToken();
   const { live, next, then } = lane;
   const assign = onAssign && <Button size="small" onClick={onAssign}>Phân trọng tài</Button>;
@@ -72,8 +75,8 @@ export function TableBoardCard({ lane, timeZone, onAssign, delayField }: { lane:
             {lane.badges.map((badge) => <Badge key={badge.kind} badge={badge} />)}
           </Flex>
         )}
-        {live.map((match) => <Line key={match.id} title={liveTitle(match, timeZone)} match={match} timeZone={timeZone} startable={false} />)}
-        {next && <Line title="Trận kế tiếp" match={next} timeZone={timeZone} startable />}
+        {live.map((match) => <Line key={match.id} title={liveTitle(match, timeZone)} match={match} timeZone={timeZone} startable={false} mode={liveScoringMode} />)}
+        {next && <Line title="Trận kế tiếp" match={next} timeZone={timeZone} startable mode={liveScoringMode} />}
         {then && <Line title="Sau đó" match={then} timeZone={timeZone} startable={false} />}
         {live.length === 0 && !next && <Typography.Text type="secondary">{lane.finished ? 'Không còn trận' : 'Chưa có trận'}</Typography.Text>}
       </Flex>
