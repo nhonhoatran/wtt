@@ -171,3 +171,63 @@ Branch v2/02c (F:/wtt-wt/v2-02c), commits 9807361..7ac40b8 on main 3ea1134. Read
 **Status:** DONE_WITH_CONCERNS
 **Summary:** The engine work is sound. Flags-off draws make the same rng calls as before, pins and BYEs cannot produce BYE vs BYE, the meet-round cost strictly favours avoiding first-round pairs, the exchange keeps the group layout rules, and there are no new locks. The main defect is H1: a redraw carrying draft pins (and now seedCount) that are no longer valid leaves the wizard stuck, the same pattern as P27c and P01d.
 **Concerns:** H1 should be fixed before merge. M1–M3 are small follow-ups. The worktree was being edited during the review (item 8).
+
+## Follow-up review (6226bc4..1a319e8) — score 8.5/10
+
+Read-only. Bash was still blocked, so nothing was run; everything below comes from reading the worktree head. Commits: 4b7dd17 (engine `unitSwapDelta` and its test), fe46e27 (dropped-pins notice), a7a5bc7 (browser assertions).
+
+### Verified
+- **M3 delta equals the full cost** (`group-place-unit-exchange.ts:31-34`).
+  - `unitA === unitB` returns 0, which also covers both null.
+  - When one side is null, `cost(null, …)` is 0, so only the moving unit is counted, and each term skips the other slot.
+  - The exchange loop now uses only `unitSwapDelta`. After an accepted swap it updates the ledger and `unitAt` for both slots.
+  - The new test (`.test.ts:93-122`) compares the delta with the full `knockoutUnitCost` before and after. It runs sizes 4 to 128, about 20% empty slots and 1 to 4 units, for roughly 1,100 deterministic checks. This closes R4 for the delta function itself.
+- **Notice on every drop.** All three drop paths call `setDropped`, so `pinsNotice` is the only notice and there is no duplicate Alert. The paths are:
+  - draft fallback: `pinsDropped` and the effect at `use-draw-wizard-body.ts:46-50`
+  - pre-check: `onParamsChange:68-71`
+  - safety net: `:54-62`
+- **Text and names.**
+  - `pinsDroppedText` gives the lead's wording, and adds the generic sentence when any name is unknown.
+  - `seedCountReset` is true only when the stale-pins fallback removed a carried `seedCount`.
+  - Names resolve: draft pins through `draftPinEntries` (the draft positions still list a withdrawn entry), and pins set in the wizard through `note()` on the seeds-step rows.
+  - `entryIds` is never empty on any path.
+- **No infinite retry.** This is unchanged from the re-review: each body the safety net sends has strictly fewer pins, `handled` guards the same body, and the draft fallback strips keys.
+- **Hook dependencies** are fine. `replacePins` is a stable setState. `schedule` changes on every render, which costs nothing because of the `handled` guard.
+- **Tests assert the behaviour.**
+  - The unit test covers all four text forms.
+  - The browser specs check that no notice shows before the drop (`:192`), and that the notice shows after a seed-count drop, a group-count drop, a draft seed-count drop, a stale draft with the reset sentence, and a qualifier safety-net drop.
+  - The qualifier spec also proves the refused body was sent once with the pin.
+
+### Medium
+- **F-M1. The notice goes stale; `dropped` is never cleared.**
+  - Example: seed count 4→2 drops Dũng's pin and the notice appears. The user sets the count back to 4, re-pins Dũng on the seeds step and returns. The params step still says "Đã bỏ ghim của Dũng…" although Dũng is pinned.
+  - Fix (1 line): call `setDropped(null)` in `onPin`. The user has now seen the pins and edited them by hand.
+  - Optional: also clear it at the start of `onParamsChange` when nothing drops, so the notice always describes the last change.
+  - Add a browser step: re-pin, go back, and expect the notice count to be 0.
+- **F-M2. The safety net's reschedule cancels a pending user edit.** This was already there at 6226bc4 and I missed it in the re-review.
+  - At `use-draw-wizard-body.ts:61` the safety net calls `schedule(withPins(body, …))` from the refused body B1. If the user changed a field after B1 was sent (B2 is still debouncing), `schedule` calls `clearTimeout` on B2.
+  - The body then goes back to B1's params, while the form shows the newer values. The summary and the commit follow B1, not what is on screen.
+  - The window is the debounce plus the request time after a refused body, so it is realistic during the qualifier or "Quay lại" flows.
+  - Fix: keep the last scheduled body in a ref in `useDrawPreview` (`pending.current = next` in `schedule`, cleared when the timer fires). The safety net then filters the refused pins out of `pending.current ?? body`.
+  - Alternative: when `debouncing`, only drop the pins from the state and let B2 (which still carries the pin) be refused and handled on its own turn.
+
+### Low
+- **F-L1. A drop on the "Bốc thăm" step is silent.**
+  - `pinsNotice` is rendered only inside the `current === 'params'` block (`draw-wizard.tsx:151`), but the safety net and the draft fallback also run on the draw step.
+  - This happens when `refetch()` after `DRAW_VERSION_CONFLICT` re-runs the preview and an entry changed in the meantime. The pins are dropped and rescheduled, and the user presses Bốc thăm again without seeing whose pin went.
+  - It is rare: Refine's QueryClient does not refetch on window focus, and the dashboard opts in explicitly.
+  - Fix: render the notice outside the params block, for example next to the error Alert.
+- **F-L2. A second drop replaces the first one's names.**
+  - Example: the pre-check drops X, then within about a second the safety net drops Y from the same change. The notice then names only Y.
+  - Consider `setDropped((prev) => merge)` until the next user edit. This is rare, because the pre-check and the API usually catch different pins.
+- **F-L3. In the GROUP chain, the seed-count reset is not reported.**
+  - The chain is GROUP_TOO_LARGE (pins dropped, `seedCountReset: false`) followed by INVALID_SEED (`seedCount` dropped). At the second step the seed has no `pins`, so `setPinsDropped` does not run again and " Số hạt giống trở về mặc định." is missing.
+  - This is unlikely, because GROUP_TOO_LARGE means entries were added.
+  - Fix: also set it when `seed.seedCount != null && fallback.seedCount == null`, merging with any earlier drop.
+- **F-L4. The notice can name inactive pins.** A group-count change while the mode is POT_ORDER (pins kept in state but not sent) drops them and shows the notice. This is harmless, because they would not fit once the user switches back to SNAKE.
+- **F-L5. `unitSwapDelta` is now public.** `index.ts:12` re-exports it through `export *`, so it becomes part of the engine package API. This is acceptable. Optionally mark it `@internal` or import it in the test only.
+- **F-L6. The ledger updates are still not asserted.** Nothing checks the ledger and `unitAt` updates over a sequence of accepted swaps. The sweep test checks only that the final cost is below the starting cost.
+  - Optional: return or accumulate the accepted deltas and assert `Σ delta === cost(after) − cost(before)` in the sweep test.
+
+**Status:** DONE_WITH_CONCERNS
+**Summary:** M3's delta is proven equal to the full cost change, and the notice now appears on every drop path in the params step, with names and the seed-count suffix. Two medium issues remain: the notice is never cleared (stale after re-pinning), and the safety net's reschedule can cancel a pending user edit, which was already present at 6226bc4.

@@ -14,7 +14,7 @@ Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`.
 
 | Model | Vai trò | Ràng buộc chính |
 |---|---|---|
-| `Draw` | Nhánh của một nội dung | unique `(subEventId, kind)`; `status` DRAFT/PUBLISHED; `version` cho khóa lạc quan; `randomSeed` để tái lập; `groupSeedingMode`, `separateByUnit` cho vòng bảng (02b, [chi tiết](./draws-and-groups.md#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)) |
+| `Draw` | Nhánh của một nội dung | unique `(subEventId, kind)`; `status` DRAFT/PUBLISHED; `version` cho khóa lạc quan; `randomSeed` để tái lập; `groupSeedingMode`, `separateByUnit` cho vòng bảng (02b, [chi tiết](./draws-and-groups.md#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)); `pins` (JSONB, null = không ghim) và `balanceByesByHalf` (02c, [chi tiết](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c)) |
 | `BracketPosition` | Ô trong nhánh | unique `(drawId, section, position)`; `source` ENTRY/BYE/QUALIFIER/GROUP_PLACE |
 | `Round` | Vòng | unique `(drawId, scopeKey, number)`; `scopeKey` là `S1..Sk` hoặc `G-<mã bảng>` |
 | `Match` | Trận | unique `(eventId, matchNo)`; nguồn hai phía lưu JSON; cột lịch để trống tới phase 07 |
