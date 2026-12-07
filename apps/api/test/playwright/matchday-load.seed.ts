@@ -20,6 +20,8 @@ export interface MatchdayLoadWorld {
   live: { id: string; matchNo: number; version: number }[];
   ready: { id: string; matchNo: number; version: number }[];
   matchNos: number[];
+  /** Slugs of the public fixture players, for the /players/{slug} k6 page. */
+  playerSlugs: string[];
   rateLimitOverridden: boolean;
   /** public.rateLimit.maxRequests before the run, restored by cleanup (null = no row existed). */
   previousRateLimit: { value: unknown } | null;
@@ -73,6 +75,7 @@ it('builds an ongoing event with published draws, one session on six tables, ~12
       await kit.prisma.entry.create({ data: { subEventId: fx.subEvents[code]!, competitorId: competitor.id, stage: 'MAIN' } });
     }
   }
+  const publicPlayers = await kit.prisma.player.findMany({ where: { id: { in: fx.playerIds }, isPublicProfile: true }, select: { slug: true }, orderBy: { slug: 'asc' } });
   const event = await kit.prisma.event.findUniqueOrThrow({ where: { id: fx.eventId } });
   const today = new Date(todayIn(event.timezone));
   await kit.prisma.event.update({ where: { id: fx.eventId }, data: { startDate: today, endDate: today } });
@@ -119,10 +122,11 @@ it('builds an ongoing event with published draws, one session on six tables, ~12
     slug: event.slug, fx, venueId: venue.id, userId: user.id, cookie, origin: kit.origin, subEventCodes: CODES, sessionCode: session.code,
     format: { bestOf: detail.format.bestOf, pointsPerGame: detail.format.pointsPerGame },
     live: fresh.filter((m) => m.status === 'LIVE').map(brief), ready: fresh.filter((m) => m.status === 'SCHEDULED').map(brief),
-    matchNos: matches.map((m) => m.matchNo), rateLimitOverridden: true, previousRateLimit: state.previousRateLimit ?? null,
+    matchNos: matches.map((m) => m.matchNo), playerSlugs: publicPlayers.map((p) => p.slug), rateLimitOverridden: true, previousRateLimit: state.previousRateLimit ?? null,
   };
   Object.assign(state, world);
   await persist();
   expect(world.live).toHaveLength(LIVE_COUNT);
+  expect(world.playerSlugs.length, 'fixture players must be public for the profile page').toBeGreaterThan(0);
   expect(matches.length).toBeGreaterThanOrEqual(120);
 }, 300_000);

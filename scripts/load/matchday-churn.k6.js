@@ -12,7 +12,8 @@ const VUS = Number(__ENV.READER_VUS || 200);
 const RAMP = __ENV.RAMP || '1m';
 const HOLD = __ENV.HOLD || '4m';
 const DURATION = __ENV.CHURN_DURATION || '5m';
-const PAGES = ['overview', 'matches_live', 'info_session', 'bracket', 'match_detail'];
+// Account pages are not covered: the harness has no public-session login (recorded boundary, phase 40e).
+const PAGES = ['overview', 'matches_live', 'info_session', 'bracket', 'match_detail', 'board', 'player_profile'];
 const ENDPOINTS = [...PAGES.map((p) => `site_${p}`), 'api_schedule', 'api_matches', 'api_bracket', 'churn_save', 'churn_confirm'];
 const trends = Object.fromEntries(ENDPOINTS.map((name) => [name, new Trend(`ep_${name}`, true)]));
 const status429 = new Counter('status_429');
@@ -51,6 +52,8 @@ export function reader() {
     info_session: `${base}/info?session=${world.sessionCode}`,
     bracket: `${base}/draws/${pick(world.subEventCodes)}`,
     match_detail: `${base}/matches/${pick(world.matchNos)}`,
+    board: `${base}/board`,
+    player_profile: `${SITE}/vi/players/${pick(world.playerSlugs)}`,
   }[page];
   record(`site_${page}`, http.get(url, { tags: { name: `site_${page}` } }));
   sleep(1 + Math.random() * 2);
