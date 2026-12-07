@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@kamito/db';
 import { QueueName, REVALIDATE_ENQUEUE_TIMEOUT_MS, revalidateTagsJobs, safeErrorSummary, withTimeout } from '@kamito/shared';
 import { createObjectStorage } from '@kamito/shared/object-storage';
+import { keyFingerprint, parseIdentityKeys } from '@kamito/shared/player-identity-crypto';
 import { Queue, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
@@ -21,8 +22,12 @@ const CLEANUP_SCHEDULER_ID = 'import-file-cleanup';
 export async function startImportWorker(env: WorkerEnv, redis: Redis, prisma: PrismaClient, logger: Logger, activity: WorkerActivity): Promise<() => Promise<void>> {
   const queueOptions = { connection: redis, prefix: env.QUEUE_PREFIX };
   const revalidateQueue = new Queue(QueueName.Revalidate, queueOptions);
+  const identityKeys = parseIdentityKeys(env);
+  // Fingerprints only (first 8 hex of a hash of the key), so an operator can confirm which key a worker runs with.
+  if (identityKeys) logger.info({ hmacKeyFingerprint: keyFingerprint(identityKeys.hmacKey), encKeyVersion: identityKeys.currentVersion }, 'player identity keys configured');
   const deps: ImportDeps = {
     prisma,
+    identityKeys,
     storage: createObjectStorage(env),
     env,
     logger,

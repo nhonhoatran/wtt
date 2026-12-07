@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ImportFailure } from './import-row-types.js';
 
-export interface SheetRow {
+export interface SheetRowOf<Cells> {
   rowNo: number;
-  cells: EntryImportRawRow;
+  cells: Cells;
 }
+export type SheetRow = SheetRowOf<EntryImportRawRow>;
 
 /** Plain text of a cell: formulas give their result, rich text its runs, dates ISO date. */
 export function cellText(value: ExcelJS.CellValue): string {
@@ -26,15 +27,13 @@ export function cellText(value: ExcelJS.CellValue): string {
 
 const headerKey = (text: string) => normalizePersonName(text);
 
-const COLUMNS: readonly EntryImportColumn[] = ENTRY_IMPORT_COLUMNS;
-
 /** Header text of the status column an entries export carries after the template columns. */
 const EXPORT_STATUS_HEADER = 'Trạng thái';
 
 /** Checks the header row; returns the indexes of optional columns the file does not have (their cells are then read as empty). */
-function assertHeader(header: ExcelJS.Row | undefined): Set<number> {
+function assertHeader(header: ExcelJS.Row | undefined, columns: readonly EntryImportColumn[]): Set<number> {
   const absent = new Set<number>();
-  COLUMNS.forEach((column, i) => {
+  columns.forEach((column, i) => {
     const actual = header ? cellText(header.getCell(i + 1).value) : '';
     // Files written before an optional column existed leave its header cell empty, and an older entries export has the
     // status column there; both mean the column is absent. Any other text still fails.
@@ -69,7 +68,7 @@ function worksheetsLast(bytes: Buffer, maxUnzippedBytes: number): Buffer {
   return Buffer.from(zipSync(ordered, { level: 0 }));
 }
 
-async function collectRows(file: string, maxRows: number): Promise<SheetRow[]> {
+async function collectRows<K extends string>(file: string, columns: readonly (EntryImportColumn & { key: K })[], maxRows: number): Promise<SheetRowOf<Partial<Record<K, string>>>[]> {
   // Streaming keeps memory flat: the in-memory loader needed ~330 MB of heap for a 50 MB unzipped sheet.
   const reader = new ExcelJS.stream.xlsx.WorkbookReader(file, {
     worksheets: 'emit',
@@ -82,7 +81,7 @@ async function collectRows(file: string, maxRows: number): Promise<SheetRow[]> {
   // is not fully parsed (seen with some writers); the sheet names it supplies are not needed here.
   let model: object = {};
   Object.defineProperty(reader, 'model', { get: () => model, set: (value?: object) => void (model = value ?? model) });
-  const rows: SheetRow[] = [];
+  const rows: SheetRowOf<Partial<Record<K, string>>>[] = [];
   let first = true;
   // Later sheets are drained, not skipped: breaking early would leave exceljs' temp copy of a sheet behind.
   for await (const sheet of reader) {
@@ -96,12 +95,12 @@ async function collectRows(file: string, maxRows: number): Promise<SheetRow[]> {
     for await (const row of sheet) {
       if (!headerChecked) {
         headerChecked = true;
-        absent = assertHeader(row.number === 1 ? row : undefined);
+        absent = assertHeader(row.number === 1 ? row : undefined, columns);
         if (row.number === 1) continue;
       }
-      const cells: EntryImportRawRow = {};
+      const cells: Partial<Record<K, string>> = {};
       let filled = false;
-      ENTRY_IMPORT_COLUMNS.forEach((column, i) => {
+      columns.forEach((column, i) => {
         const text = absent.has(i) ? '' : cellText(row.getCell(i + 1).value);
         if (text) filled = true;
         cells[column.key] = text;
@@ -110,22 +109,22 @@ async function collectRows(file: string, maxRows: number): Promise<SheetRow[]> {
       rows.push({ rowNo: row.number, cells });
       if (rows.length > maxRows) throw new ImportFailure(`File có hơn ${maxRows} dòng dữ liệu`);
     }
-    if (!headerChecked) assertHeader(undefined);
+    if (!headerChecked) assertHeader(undefined, columns);
   }
   if (first) throw new ImportFailure('File Excel không có trang tính nào');
   return rows;
 }
 
 /**
- * Reads the first worksheet of a verified xlsx buffer: header row must match the template and
- * fully empty rows are skipped. Stops with ImportFailure once more than `maxRows` data rows exist.
+ * Reads the first worksheet of a verified xlsx buffer: header row must match the given columns and
+ * fully empty rows are skipped. Stops with ImportFailure once more than maxRows data rows exist.
  */
-export async function readEntryRows(bytes: Buffer, maxRows: number, maxUnzippedBytes: number): Promise<SheetRow[]> {
+export async function readSheetRows<K extends string>(bytes: Buffer, columns: readonly (EntryImportColumn & { key: K })[], maxRows: number, maxUnzippedBytes: number): Promise<SheetRowOf<Partial<Record<K, string>>>[]> {
   const dir = await mkdtemp(path.join(tmpdir(), 'kamito-import-'));
   try {
     const file = path.join(dir, 'upload.xlsx');
     await writeFile(file, worksheetsLast(bytes, maxUnzippedBytes));
-    return await collectRows(file, maxRows);
+    return await collectRows(file, columns, maxRows);
   } catch (error) {
     if (error instanceof ImportFailure) throw error;
     throw new ImportFailure('File Excel bị hỏng hoặc không đọc được');
@@ -133,3 +132,6 @@ export async function readEntryRows(bytes: Buffer, maxRows: number, maxUnzippedB
     await rm(dir, { recursive: true, force: true });
   }
 }
+
+/** Entries sheet (kind ENTRIES). */
+export const readEntryRows = (bytes: Buffer, maxRows: number, maxUnzippedBytes: number): Promise<SheetRow[]> => readSheetRows(bytes, ENTRY_IMPORT_COLUMNS, maxRows, maxUnzippedBytes);

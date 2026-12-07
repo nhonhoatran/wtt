@@ -70,6 +70,17 @@ export class PlayerIdentityService {
     }
   }
 
+  /** Merge: the source's national ID follows the target, re-encrypted with the target id as AAD. The caller has refused the both-have-one case. */
+  async moveIdentity(tx: Prisma.TransactionClient, sourceId: string, targetId: string): Promise<boolean> {
+    const row = await tx.playerIdentity.findUnique({ where: { playerId: sourceId }, select: { cccdCiphertext: true, cccdKeyVersion: true } });
+    if (!row) return false;
+    const keys = this.requireKeys();
+    const digits = decryptCccd(row, sourceId, keys);
+    const enc = encryptCccd(digits, targetId, keys);
+    await tx.playerIdentity.update({ where: { playerId: sourceId }, data: { playerId: targetId, cccdCiphertext: new Uint8Array(enc.ciphertext), cccdKeyVersion: enc.keyVersion } });
+    return true;
+  }
+
   /** Full number for one profile; writes the audit row (no value) before returning it. */
   async reveal(playerId: string): Promise<{ data: { cccd: string } }> {
     const keys = this.requireKeys();
