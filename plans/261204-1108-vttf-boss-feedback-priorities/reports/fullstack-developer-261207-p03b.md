@@ -36,10 +36,10 @@ Branch `v3/03b` (from v3/03a b3eefea). Migration `20261207130100_add_memberships
 - Unchanged and green: `registration-payment.test.ts`, `registration-payment-code.test.ts`, `admin-registration-payments*.e2e-spec.ts`, `public-account-registration-payments.e2e-spec.ts`, `player-merge`, `cache-tags-coverage`.
 
 ## Gate
- with the p36a env ( DB): lint and typecheck green for all packages. Tests: shared, worker (24 files), client (76 files, 433 tests), admin green; API 274 files passed. Red items and why:
-- API  "never leaves zero active admins when two admins demote each other at once": the known pre-existing red on clean main, not touched.
--  expected 10 public/account handlers, now 12 (the two new membership routes, both behind SsrInternalGuard + PublicSessionGuard): expectation updated, rerun green.
-- competition-engine 2 timing tests ( 300 ms,  1000 ms): flaky under the parallel load (1008 ms vs 1000 ms), engine untouched by this phase; both pass alone (14 tests).
+`pnpm turbo run lint typecheck test --filter '...[main]' --continue` with the p36a env (`_test` DB): lint and typecheck green for all packages. Tests: shared, worker (24 files), client (76 files, 433 tests), admin green; API 274 files passed. Red items and why:
+- API `session-lifecycle` "never leaves zero active admins when two admins demote each other at once": the known pre-existing red on clean main, not touched.
+- `permission-coverage` expected 10 public/account handlers, now 12 (the two new membership routes, both behind SsrInternalGuard + PublicSessionGuard): expectation updated, rerun green.
+- competition-engine 2 timing tests (`group-place-unit-exchange` 300 ms, `group-placement-properties` 1000 ms): flaky under the parallel load (1008 ms vs 1000 ms), engine untouched by this phase; both pass alone (14 tests).
 
 ## Browser specs affected (NOT run; lead runs)
 - Admin: `registration-payment-settings.browser.mjs` (payments group gains a field), `registration-payment-inbox.browser.mjs`, `registration-payment-lookup.browser.mjs` (code search now reads the prefix from the list response), player merge modal specs (`player-consent`, `player-in-event-console` only if they open the merge modal), menu/sider specs.
