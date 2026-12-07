@@ -46,3 +46,6 @@ API, client, worker and the engine source did not change in fix round 3, so thos
 ## Notes
 - The new F-M2 browser case only tells fixed from broken code when the refusal lands inside the 400 ms debounce (review note). It does not flake.
 - Console warning `Received false for a non-boolean attribute replace` is older than this branch.
+
+## Post-merge on main (6c35f6b, 2026-12-07)
+Logs: `test-results/gate-v2c-261206/main-postmerge/`. install, lint, typecheck, build `--force`: green. Unit: shared 365, ui-tokens 15, ranking 43, competition 476, client 433, worker 142, admin 295/295. API 1622 pass / 2 fail / 2 skip (the known login-limit pair; 14/14 on clean p33a). `migrate status`: 37, up to date. **Green.**

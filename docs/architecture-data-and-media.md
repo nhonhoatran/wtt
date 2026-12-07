@@ -456,7 +456,7 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 
 ## Migration V2 nhóm C (2026-12-06)
 
-**Chưa merge vào `main`** (nhánh `v2/02c`, gated). Một migration, chỉ thêm, nên sau khi merge tổng là 37. Nghiệp vụ: [ghim hạt giống và tách đơn vị nhánh chính](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c).
+**Đã merge vào `main`** (`6c35f6b`, 2026-12-07). Một migration, chỉ thêm; tổng 37. Nghiệp vụ: [ghim hạt giống và tách đơn vị nhánh chính](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c).
 
 | Migration | Thay đổi | Khóa và thời điểm | Rollback |
 |---|---|---|---|
@@ -464,4 +464,4 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 
 - **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker.
 - **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này.
-- **Kiểm tra:** `migrate status` phải báo 37 migration sau khi merge, không còn chờ áp dụng.
+- **Kiểm tra:** `migrate status` phải báo 37 migration, không còn chờ áp dụng.

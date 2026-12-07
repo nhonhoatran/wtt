@@ -5,7 +5,7 @@
 
 ## 2026-12-06 — V2 nhóm C: ghim hạt giống, nút số hạt giống, tách đơn vị nhánh chính và chia đều BYE (02c)
 
-Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `97c48c8`, nằm trên `main` `3ea1134`. Trạng thái: **gated, chờ chủ dự án duyệt, chưa merge vào `main`.** Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy 2026-12-07: **xanh**. Một migration, chỉ thêm; tổng 37 migration sau khi merge.
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `97c48c8`, nằm trên `main` `3ea1134`. Trạng thái: **đã merge vào `main` `6c35f6b` ngày 2026-12-07** (test sau merge xanh, chỉ đỏ cặp login-limit đã biết). Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy 2026-12-07: **xanh**. Một migration, chỉ thêm; tổng 37 migration.
 
 ### Thêm
 - **Ghim hạt giống** (02c): `pins` trong body xem trước và bốc thăm, đặt hạt giống vào ô (MAIN) hoặc bảng (GROUP, cách xếp `SNAKE`). Lưu `Draw.pins`. Lỗi `INVALID_PIN`, `PINS_NOT_SUPPORTED`, `PINS_REQUIRE_SNAKE`. Chi tiết: [draws-and-groups](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c).

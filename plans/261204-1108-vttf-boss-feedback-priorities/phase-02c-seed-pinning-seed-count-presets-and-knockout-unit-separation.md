@@ -1,6 +1,6 @@
 # Phase 02c — Seed pinning, seed-count presets, knockout unit separation and balanced byes (Group V2-C)
 
-**Status: gated on v2/02c (97c48c8, 2026-12-07), awaiting owner review before merge into main** · **Priority P1** · **Effort ~3 d** · **Schema migration: YES** (additive: `Draw.pins JSONB NULL` + CHECK array, `Draw.balanceByesByHalf BOOLEAN NOT NULL DEFAULT false`)
+**Status: merged into main 6c35f6b (2026-12-07, owner approved; gated on v2/02c 97c48c8; post-merge gate green)** · **Priority P1** · **Effort ~3 d** · **Schema migration: YES** (additive: `Draw.pins JSONB NULL` + CHECK array, `Draw.balanceByesByHalf BOOLEAN NOT NULL DEFAULT false`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02c-seed-pinning-seed-count-presets-and-knockout-unit-separation.md`
 Blocked by: 02a, 02b (same draw files; runs alone in V2-C). Reuses `Draw.separateByUnit` from 02b.
 
