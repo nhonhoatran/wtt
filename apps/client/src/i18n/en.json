@@ -702,7 +702,7 @@
       "amount": "Fee: {amount}",
       "status": {
         "NONE": "Not paid",
-        "PENDING": "Awaiting confirmation",
+        "PENDING": "Awaiting transfer",
         "PAID": "Paid",
         "WAIVED": "Waived"
       },
@@ -711,6 +711,7 @@
       "getCode": "Get transfer code",
       "pendingHint": "Transfer the exact amount with the content below. The organisers confirm once the money arrives.",
       "noTransfer": "Transfer details are not available yet. Please contact the organisers.",
+      "paymentUnavailable": "The membership fee cannot be accepted right now (no amount or receiving account is set). Please try again later or contact the organisers.",
       "failed": "The membership section could not be loaded. Please try again later."
     },
     "newProfile": {

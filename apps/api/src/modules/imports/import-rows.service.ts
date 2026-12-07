@@ -7,6 +7,7 @@ import { fieldError } from '../../common/validation/parse-body.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import type { DecisionBody } from './import-dtos.js';
+import { findNewPlayerTwin, twinMessage } from './import-new-player-twin.js';
 import { revalidateDecidedRow } from './import-row-revalidation.js';
 
 const ROW_STATUSES = ['VALID', 'ERROR', 'NEEDS_CONFIRM', 'COMMITTED'] as const;
@@ -85,6 +86,10 @@ export class ImportRowsService {
       if (!undecided && job.kind === 'PLAYERS') {
         // Player-only rows have no entry rules to re-check; commit re-matches and refuses conflicts per row.
         outcome = { decisions: next, status: 'VALID', messages: [] };
+        // Two rows that would both create the same new person (no CCCD): the one decided second is the duplicate, at any batch size.
+        const newKey = slotData.newPlayerKey;
+        const twin = body.choice === 'NEW' && newKey && !(row.data as { cccdHash?: string | null }).cccdHash ? await findNewPlayerTwin(tx, importJobId, rowNo, newKey) : null;
+        if (twin !== null) outcome = { decisions: next, status: 'ERROR', messages: [twinMessage(twin)] };
       } else if (!undecided) {
         const check = await revalidateDecidedRow(tx, { row, decisions: next, ageMethod, membershipRequired });
         const data = { ...(row.data as object), overridable: check.messages.length > 0 && check.overridable } as Prisma.InputJsonValue;

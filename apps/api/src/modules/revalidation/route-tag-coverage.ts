@@ -69,6 +69,7 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/memberships/paid': none(MEMBERSHIP),
   'POST /admin/memberships/waive': none(MEMBERSHIP),
   'POST /admin/memberships/undo': none(MEMBERSHIP),
+  'POST /admin/memberships/cancel-code': none(MEMBERSHIP),
   'POST /admin/memberships/bulk': none(MEMBERSHIP),
   'PATCH /admin/ranking-lists/:id': tags('rankingList.write'),
   'PATCH /admin/rounds/:id': none(FORMAT),

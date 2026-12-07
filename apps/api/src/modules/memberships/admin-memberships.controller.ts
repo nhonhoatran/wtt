@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common';
-import { membershipBulkBody, membershipPaidBody, membershipUndoBody, membershipWaiveBody } from '@kamito/shared';
+import { membershipBulkBody, membershipCancelCodeBody, membershipPaidBody, membershipUndoBody, membershipWaiveBody } from '@kamito/shared';
 import type { Request } from 'express';
 import { PaginationLimitsService } from '../../common/pagination/pagination-limits.js';
 import { parsePaginationQuery } from '../../common/pagination/pagination-query.js';
@@ -7,7 +7,7 @@ import { parseBody } from '../../common/validation/parse-body.js';
 import { RequirePermission } from '../access-control/access-decorators.js';
 import { requireAuthContext } from '../auth/auth-context.js';
 import { MEMBERSHIP_FILTER_KEYS, MembershipsQueryService, parseMembershipFilter } from './memberships-query.service.js';
-import { MembershipsService, paidAtOf } from './memberships.service.js';
+import { MembershipsService, type ChangeInput } from './memberships.service.js';
 
 const adminId = (req: Request) => requireAuthContext(req).user.id;
 
@@ -37,7 +37,7 @@ export class AdminMembershipsController {
   @RequirePermission('tournaments', 'update')
   async paid(@Body() body: unknown, @Req() req: Request) {
     const { playerId, year, paidAt, note } = parseBody(membershipPaidBody, body);
-    const { data } = await this.memberships.mark(adminId(req), { playerId, year }, { status: 'PAID', paidAt: paidAtOf(paidAt), note });
+    const { data } = await this.memberships.mark(adminId(req), { playerId, year }, { status: 'PAID', day: paidAt, note });
     return { data };
   }
 
@@ -59,12 +59,22 @@ export class AdminMembershipsController {
     return { data };
   }
 
+  /** Clears the unconfirmed transfer code of a PENDING row (only when BTC is sure no money came with it). */
+  @Post('cancel-code')
+  @HttpCode(200)
+  @RequirePermission('tournaments', 'update')
+  async cancelCode(@Body() body: unknown, @Req() req: Request) {
+    const { playerId, year } = parseBody(membershipCancelCodeBody, body);
+    const { data } = await this.memberships.cancelCode(adminId(req), { playerId, year });
+    return { data };
+  }
+
   @Post('bulk')
   @HttpCode(200)
   @RequirePermission('tournaments', 'update')
   bulk(@Body() body: unknown, @Req() req: Request) {
     const input = parseBody(membershipBulkBody, body);
-    const change = input.action === 'PAID' ? ({ status: 'PAID', paidAt: new Date(), note: input.note } as const) : ({ status: 'WAIVED', note: input.note } as const);
+    const change: ChangeInput = input.action === 'PAID' ? { status: 'PAID', note: input.note } : { status: 'WAIVED', note: input.note };
     return this.memberships.bulk(adminId(req), input.year, input.playerIds, change);
   }
 }

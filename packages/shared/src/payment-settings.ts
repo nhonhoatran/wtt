@@ -36,7 +36,13 @@ export const paymentSettings = {
       .string()
       .trim()
       .transform((value) => value.toUpperCase())
-      .pipe(z.string().regex(MEMO_PREFIX_PATTERN, 'Gồm 2-6 chữ in hoa hoặc số, không có khoảng trắng')),
+      .pipe(
+        z
+          .string()
+          .regex(MEMO_PREFIX_PATTERN, 'Gồm 2-6 chữ in hoa hoặc số, không có khoảng trắng')
+          // Membership codes are `{prefix}HV{6}`: a prefix ending in HV would let a registration code look like a membership code.
+          .refine((value) => !value.endsWith('HV'), 'Tiền tố không được kết thúc bằng HV'),
+      ),
     defaultValue: 'KMT',
     editor: { kind: 'text', maxLength: 6 },
   }),

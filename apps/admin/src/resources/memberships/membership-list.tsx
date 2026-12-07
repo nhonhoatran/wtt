@@ -20,6 +20,7 @@ import {
   MEMBERSHIP_STATUS_OPTIONS,
   membershipYearOptions,
 } from './membership-labels';
+import { MembershipPaidModal, type PaidTarget } from './membership-paid-modal';
 import { MembershipWaiveModal, type WaiveTarget } from './membership-waive-modal';
 
 type Row = AdminMembershipRow;
@@ -30,6 +31,7 @@ export function MembershipList() {
   const pageSize = useListPageSize();
   const thisYear = useMemo(() => currentMembershipYear(new Date()), []);
   const [waive, setWaive] = useState<WaiveTarget | null>(null);
+  const [paid, setPaid] = useState<PaidTarget | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const { tableProps, searchFormProps, filters, setFilters, setCurrentPage, tableQuery } = useTable<Row>({
     resource: 'memberships',
@@ -73,24 +75,34 @@ export function MembershipList() {
             { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: MEMBERSHIP_STATUS_OPTIONS },
           ]}
         />
-        {code && empty && <Typography.Text type="secondary" role="status">{codeMissText(code, year)}</Typography.Text>}
-        <MembershipBulkBar year={year} playerIds={selected} onChanged={refresh} onClear={() => setSelected([])} onWaive={setWaive} />
+        {code && empty && <Typography.Text type="secondary" role="status">{codeMissText(code)}</Typography.Text>}
+        {/* A code search spans years: a bulk action is for one chosen year, so it is hidden there (row actions use the row's own year). */}
+        {!code && <MembershipBulkBar year={year} playerIds={selected} onChanged={refresh} onClear={() => setSelected([])} onWaive={setWaive} />}
         <Table
           {...tableProps}
           rowKey="playerId"
           scroll={tableScroll}
-          rowSelection={{ selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]), preserveSelectedRowKeys: true }}
+          rowSelection={code ? undefined : { selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]), preserveSelectedRowKeys: true }}
         >
           <Table.Column<Row> dataIndex="playerCode" title="Mã VĐV" />
           <Table.Column<Row> dataIndex="fullName" title="Họ tên" render={(name: string, row) => <Link to={`/players/${row.playerId}/edit`}>{name}</Link>} />
+          <Table.Column<Row> dataIndex="year" title="Năm" />
           <Table.Column<Row> dataIndex="status" title="Trạng thái" render={(status: Row['status']) => <StatusTag status={status} labels={MEMBERSHIP_STATUS_LABELS} colors={MEMBERSHIP_STATUS_COLORS} />} />
           <Table.Column<Row> dataIndex="amountVnd" title="Số tiền" render={(amount: number | null) => (amount === null ? '—' : formatVnd(amount, 'vi'))} />
           <Table.Column<Row> dataIndex="paidAt" title="Ngày đóng" render={(at: string | null) => (at ? dayjs(at).format('DD/MM/YYYY') : '—')} />
           <Table.Column<Row> dataIndex="note" title="Ghi chú" render={(note: string | null) => note ?? '—'} />
-          <Table.Column<Row> key="actions" title="Thao tác" render={(_, row) => <MembershipActions row={row} onChanged={refresh} onWaive={setWaive} />} />
+          <Table.Column<Row> key="actions" title="Thao tác" render={(_, row) => <MembershipActions row={row} onChanged={refresh} onWaive={setWaive} onPaid={setPaid} />} />
         </Table>
       </Flex>
-      <MembershipWaiveModal target={waive} onClose={() => setWaive(null)} onDone={refresh} />
+      <MembershipPaidModal target={paid} onClose={() => setPaid(null)} onDone={refresh} />
+      <MembershipWaiveModal
+        target={waive}
+        onClose={() => setWaive(null)}
+        onDone={() => {
+          refresh();
+          setSelected([]);
+        }}
+      />
     </List>
   );
 }

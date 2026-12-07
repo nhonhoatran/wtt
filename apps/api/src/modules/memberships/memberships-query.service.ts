@@ -6,6 +6,7 @@ import {
   MEMBERSHIP_YEAR_MAX,
   MEMBERSHIP_YEAR_MIN,
   membershipCodeInText,
+  membershipSettings,
   normalizeMembershipCode,
   normalizePersonName,
   normalizeStoredMembershipCode,
@@ -51,31 +52,38 @@ export class MembershipsQueryService {
     private readonly settings: AppSettingsService,
   ) {}
 
-  /** Active, not-merged players with the year's row (LEFT JOIN: status NONE when absent). */
+  /**
+   * Active, not-merged players with the year's row (LEFT JOIN: status NONE when absent). A bank-line code is unique across years, so a
+   * code search ignores the year and answers with the row of the year that code belongs to.
+   */
   async list(filter: Filter, page: PaginationQueryShape) {
-    const [prefix, zone] = await Promise.all([this.settings.get(paymentSettings.paymentMemoPrefix), this.settings.get(tournamentSettings.defaultTimezone)]);
+    const [prefix, zone, fee] = await this.settings.getMany([paymentSettings.paymentMemoPrefix, tournamentSettings.defaultTimezone, membershipSettings.membershipFeeVnd]);
     const year = filter.year ?? currentMembershipYear(new Date(), zone);
     const code = filter.code ? codeOf(filter.code, prefix) : undefined;
-    const inYear = { year, ...(filter.status && filter.status !== 'NONE' && { status: filter.status }), ...(code && { paymentCode: code }) };
+    const byCode = Boolean(filter.code);
+    const rowFilter = byCode ? { paymentCode: code ?? '' } : { year };
+    // A typed code that cannot be a code, or a NONE filter next to a code (a code always has a row), matches nothing.
+    const nothing = byCode && (!code || filter.status === 'NONE');
+    const status = filter.status && filter.status !== 'NONE' ? { status: filter.status } : {};
     const q = page.q ? normalizePersonName(page.q) : '';
     const where: Prisma.PlayerWhereInput = {
       isActive: true,
       mergedIntoId: null,
-      // A typed code that cannot be a code matches nothing (an empty page, not a 400).
-      ...(filter.code && !code && { id: { in: [] } }),
-      ...(filter.status === 'NONE' ? { memberships: { none: { year } } } : (filter.status || code) && { memberships: { some: inYear } }),
+      ...(nothing && { id: { in: [] } }),
+      ...(filter.status === 'NONE' && !byCode ? { memberships: { none: { year } } } : (filter.status || byCode) && { memberships: { some: { ...rowFilter, ...status } } }),
       ...(page.q && { OR: [{ code: { contains: page.q, mode: 'insensitive' as const } }, ...(q ? [{ normalizedName: { contains: q } }] : [])] }),
     };
     const [players, total] = await this.prisma.$transaction([
       this.prisma.player.findMany({
         where,
-        select: { id: true, code: true, fullName: true, memberships: { where: { year } } },
+        select: { id: true, code: true, fullName: true, memberships: { where: rowFilter } },
         orderBy: [{ code: 'asc' }, { id: 'asc' }],
         skip: (page.page - 1) * page.pageSize,
         take: page.pageSize,
       }),
       this.prisma.player.count({ where }),
     ]);
-    return { ...toPaginatedResult(players.map((player) => toMembershipRow(player, year, player.memberships[0])), total, page), year };
+    const rows = players.map((player) => toMembershipRow(player, year, player.memberships[0], fee));
+    return { ...toPaginatedResult(rows, total, page), year: byCode ? (rows[0]?.year ?? year) : year };
   }
 }

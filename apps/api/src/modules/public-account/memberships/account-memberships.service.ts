@@ -21,12 +21,11 @@ export class AccountMembershipsService {
   ) {}
 
   private async inputs() {
-    const [fee, zone, payment] = await Promise.all([
-      this.settings.get(membershipSettings.membershipFeeVnd),
-      this.settings.get(tournamentSettings.defaultTimezone),
+    const [[fee, zone, prefix], payment] = await Promise.all([
+      this.settings.getMany([membershipSettings.membershipFeeVnd, tournamentSettings.defaultTimezone, paymentSettings.paymentMemoPrefix]),
       this.paymentContext.load(),
     ]);
-    return { fee, year: currentMembershipYear(new Date(), zone), bank: payment.bank };
+    return { fee, prefix, year: currentMembershipYear(new Date(), zone), bank: payment.bank };
   }
 
   /** The caller's owned players for the current year. With no fee set, only players that already hold a row show (nothing to pay or ask). */
@@ -52,16 +51,15 @@ export class AccountMembershipsService {
    */
   async requestCode(userId: string, playerId: string): Promise<{ data: PublicMembershipView }> {
     const inputs = await this.inputs();
-    const prefix = await this.settings.get(paymentSettings.paymentMemoPrefix);
     try {
-      return await this.issue(userId, playerId, inputs, prefix);
+      return await this.issue(userId, playerId, inputs);
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      return this.issue(userId, playerId, inputs, prefix);
+      return this.issue(userId, playerId, inputs);
     }
   }
 
-  private issue(userId: string, playerId: string, { fee, year, bank }: Awaited<ReturnType<AccountMembershipsService['inputs']>>, prefix: string) {
+  private issue(userId: string, playerId: string, { fee, year, bank, prefix }: Awaited<ReturnType<AccountMembershipsService['inputs']>>) {
     return this.prisma.$transaction(async (tx) => {
       const [locked] = await lockPlayersForShare(tx, [playerId]);
       await lockApprovedClaimsForShare(tx, userId);

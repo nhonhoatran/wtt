@@ -3,7 +3,7 @@
 import { PUBLIC_ACCOUNT_ROUTES } from '@kamito/shared';
 import { getDictionary } from '../../i18n/get-dictionary';
 import { runAuthAction } from '../public-auth/auth-action-runner';
-import { formText, type FormSchema } from '../public-auth/auth-form-fields';
+import { formText, readLocale, type FormSchema } from '../public-auth/auth-form-fields';
 import type { MembershipCodeAction } from './account-action-types';
 import { accountTransport } from './account-action-transport';
 
@@ -20,8 +20,11 @@ const membershipCodeSchema: FormSchema<Record<string, never>> = {
 /** Asks for the membership memo code of an owned player; the API checks ownership, so a forged id only gets a 404. */
 export const requestMembershipCodeAction: MembershipCodeAction = async (_previous, formData) => {
   const playerId = formText(formData, 'playerId');
+  const locale = readLocale(formData);
+  const transport = accountTransport(formData, PUBLIC_ACCOUNT_ROUTES.membershipPaymentCode(encodeURIComponent(playerId)));
   return runAuthAction(formData, {
-    ...accountTransport(formData, PUBLIC_ACCOUNT_ROUTES.membershipPaymentCode(encodeURIComponent(playerId))),
+    ...transport,
+    errorCopy: (code: string) => (code === 'PAYMENT_UNAVAILABLE' ? getDictionary(locale).account.membership.paymentUnavailable : transport.errorCopy(code)),
     schema: membershipCodeSchema,
     raw: (data) => ({ playerId: formText(data, 'playerId') }),
     onSuccess: (_response, { locale }) => ({ status: 'success', message: getDictionary(locale).account.membership.pendingHint }),

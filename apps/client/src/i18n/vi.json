@@ -702,15 +702,16 @@
       "amount": "Hội phí: {amount}",
       "status": {
         "NONE": "Chưa đóng",
-        "PENDING": "Chờ xác nhận",
+        "PENDING": "Chờ chuyển khoản",
         "PAID": "Đã đóng",
         "WAIVED": "Được miễn"
       },
-      "paidAt": "Đã đóng hội phí lúc {time}",
+      "paidAt": "Đã đóng hội phí ngày {time}",
       "waived": "BTC đã miễn hội phí cho năm này.",
       "getCode": "Lấy mã chuyển khoản",
       "pendingHint": "Chuyển khoản đúng số tiền và nội dung bên dưới. BTC sẽ xác nhận sau khi nhận được tiền.",
       "noTransfer": "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức.",
+      "paymentUnavailable": "Chưa thể nhận hội phí lúc này (chưa có số tiền hoặc tài khoản nhận). Vui lòng thử lại sau hoặc liên hệ ban tổ chức.",
       "failed": "Không tải được phần hội viên. Vui lòng thử lại sau."
     },
     "newProfile": {

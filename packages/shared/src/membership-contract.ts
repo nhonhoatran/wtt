@@ -17,6 +17,7 @@ export const membershipPaidBody = z.object({
 });
 export const membershipWaiveBody = z.object({ playerId: z.uuid(), year, note });
 export const membershipUndoBody = z.object({ playerId: z.uuid(), year });
+export const membershipCancelCodeBody = z.object({ playerId: z.uuid(), year });
 export const membershipBulkBody = z.discriminatedUnion('action', [
   z.object({ action: z.literal('PAID'), year, playerIds: z.array(z.uuid()).min(1).max(MEMBERSHIP_BULK_MAX), note: note.optional() }),
   z.object({ action: z.literal('WAIVED'), year, playerIds: z.array(z.uuid()).min(1).max(MEMBERSHIP_BULK_MAX), note }),
@@ -30,6 +31,8 @@ export interface AdminMembershipRow {
   year: number;
   status: MembershipDisplayStatus;
   amountVnd: number | null;
+  /** The current fee setting: what a row without an amount would be snapshotted at. */
+  feeVnd: number;
   paidAt: string | null;
   paymentCode: string | null;
   note: string | null;
@@ -38,4 +41,6 @@ export interface AdminMembershipRow {
 export interface AdminMembershipBulkResult {
   changed: number;
   unchanged: number;
+  /** Rows already decided the other way (PAID vs WAIVED): left alone, "Hoàn tác" first. */
+  skipped: number;
 }

@@ -55,6 +55,16 @@ export function normalizeStoredMembershipCode(input: string): string | null {
 
 /** First membership code inside free text (a pasted bank-statement line), or null. */
 export function membershipCodeInText(text: string, prefix: string = PAYMENT_CODE_PREFIX): string | null {
-  const match = new RegExp(`${prefix}${MEMBERSHIP_CODE_TAG}${RANDOM}`, 'i').exec(text);
+  const match = new RegExp(`${prefix}${MEMBERSHIP_CODE_TAG}${RANDOM}(?![A-Za-z0-9])`, 'i').exec(text);
   return match ? match[0].toUpperCase() : null;
+}
+
+/** The calendar day (YYYY-MM-DD) of an instant in a zone; an unknown zone falls back to Vietnam time. */
+export function membershipDayOf(instant: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
+  const day = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
+  try {
+    return day(timeZone);
+  } catch {
+    return day(DEFAULT_TIME_ZONE);
+  }
 }

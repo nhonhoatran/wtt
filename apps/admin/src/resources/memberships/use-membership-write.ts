@@ -1,17 +1,19 @@
 import { apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
-import { MEMBERSHIP_ERROR_MESSAGES } from './membership-labels';
+import { bulkResultText, MEMBERSHIP_ERROR_MESSAGES } from './membership-labels';
 
 export type MembershipWrite =
-  | { path: 'paid'; body: { playerId: string; year: number } }
+  | { path: 'paid'; body: { playerId: string; year: number; paidAt?: string } }
   | { path: 'waive'; body: { playerId: string; year: number; note: string } }
   | { path: 'undo'; body: { playerId: string; year: number } }
+  | { path: 'cancel-code'; body: { playerId: string; year: number } }
   | { path: 'bulk'; body: { year: number; action: 'PAID' | 'WAIVED'; playerIds: string[]; note?: string } };
 
 const SUCCESS_TEXT: Record<MembershipWrite['path'], string> = {
   paid: 'Đã ghi nhận đã đóng hội phí',
   waive: 'Đã miễn hội phí',
   undo: 'Đã hoàn tác',
+  'cancel-code': 'Đã hủy mã chuyển khoản',
   bulk: 'Đã cập nhật các VĐV đã chọn',
 };
 
@@ -21,7 +23,7 @@ export function useMembershipWrite(onDone: () => unknown, toastErrors = true) {
     toastErrors,
     messages: MEMBERSHIP_ERROR_MESSAGES,
     call: ({ path, body }) => apiFetch(`/admin/memberships/${path}`, { method: 'POST', body }),
-    successText: (_data, { path }) => SUCCESS_TEXT[path],
+    successText: (data, { path }) => (path === 'bulk' ? bulkResultText((data as { data: { changed: number; unchanged: number; skipped: number } }).data) : SUCCESS_TEXT[path]),
     invalidate: [['data']],
     onSuccess: onDone,
   });

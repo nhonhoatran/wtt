@@ -81,6 +81,14 @@ describe('PlayerRowEvaluator', () => {
     }
   });
 
+  it('counts a new person created by an earlier batch of the same job as already seen', () => {
+    const first = new PlayerRowEvaluator(context()).evaluate(2, row());
+    const key = first.row.data.players[0]!.newPlayerKey!;
+    const second = new PlayerRowEvaluator(context(), new Map([[key, 2]])).evaluate(3, row());
+    expect(second.row.status).toBe('ERROR');
+    expect(second.row.messages[0]).toContain('Trùng dòng 2 trong file');
+  });
+
   it('links by code and enforces the fill-blanks policy', () => {
     const evaluator = new PlayerRowEvaluator(context({ openStints: new Map([['pb', { unitId: 'u9', unitName: 'CLB X' }]]) }));
     expect(evaluator.evaluate(2, row({ playerCode: 'VTTF001', fullName: 'Nguyen Van A', gender: 'Nam', birthDate: '09/09/2005' })).row.status).toBe('VALID');

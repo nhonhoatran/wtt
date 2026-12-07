@@ -35,13 +35,21 @@ export async function commitPlayerBatch(tx: Tx, batch: ImportRow[], raw: Map<num
 
   const cells = rows.map((row) => raw.get(row.rowNo) ?? {});
   // Profiles created by earlier batches of this job are not match candidates, so commit equals the preview (which never saw them).
-  const createdBefore = await tx.importRow.findMany({ where: { importJobId: settings.jobId, status: 'COMMITTED' }, select: { createdEntityIds: true } });
+  const createdBefore = await tx.importRow.findMany({ where: { importJobId: settings.jobId, status: 'COMMITTED' }, orderBy: { rowNo: 'asc' }, select: { rowNo: true, data: true, createdEntityIds: true } });
   const excludeIds = createdBefore.flatMap((row) => {
     const made = row.createdEntityIds as { playerId?: string; created?: boolean } | null;
     return made?.created && made.playerId ? [made.playerId] : [];
   });
   const context = await loadPlayerImportContext(tx, cells, settings.keys, settings.now, excludeIds);
-  const evaluator = new PlayerRowEvaluator(context);
+  // A new person without CCCD created by an earlier batch still counts for the same-person check, so any batch size gives one result.
+  const seedNewKeys = new Map<string, number>();
+  for (const earlier of createdBefore) {
+    const made = earlier.createdEntityIds as { created?: boolean } | null;
+    const data = earlier.data as { cccdHash?: string | null; players?: Array<{ newPlayerKey?: string | null }> };
+    const key = data.players?.[0]?.newPlayerKey;
+    if (made?.created && key && !data.cccdHash && !seedNewKeys.has(key)) seedNewKeys.set(key, earlier.rowNo);
+  }
+  const evaluator = new PlayerRowEvaluator(context, seedNewKeys);
   const evaluations = rows.map((row) => evaluator.evaluate(row.rowNo, raw.get(row.rowNo) ?? {}, ((row.decisions ?? {}) as Record<string, string>)['1']));
   await lockPlayersForUpdate(tx, evaluations.flatMap((item) => item.plan?.playerId ?? []));
 

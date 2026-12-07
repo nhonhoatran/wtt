@@ -3,13 +3,14 @@ import {
   currentMembershipYear,
   isMembershipValid,
   membershipCodeInText,
+  membershipDayOf,
   membershipYearOf,
   normalizeMembershipCode,
   normalizeStoredMembershipCode,
 } from './membership.js';
 import { membershipBulkBody, membershipPaidBody, membershipWaiveBody } from './membership-contract.js';
 import { membershipSettings } from './membership-settings.js';
-import { normalizePaymentCode, normalizeStoredPaymentCode } from './registration-payment.js';
+import { normalizePaymentCode, normalizeStoredPaymentCode, paymentCodeInText } from './registration-payment.js';
 import { paymentSettings } from './payment-settings.js';
 
 const PLAYER = '5b0a3b0e-2d1f-4e0a-9d52-0c1f0a7a1111';
@@ -97,5 +98,24 @@ describe('membership.feeVnd and bodies', () => {
     expect(membershipBulkBody.safeParse({ action: 'PAID', year: 2026, playerIds: ids(200) }).success).toBe(true);
     expect(membershipBulkBody.safeParse({ action: 'PAID', year: 2026, playerIds: ids(201) }).success).toBe(false);
     expect(membershipBulkBody.safeParse({ action: 'WAIVED', year: 2026, playerIds: ids(1) }).success).toBe(false);
+  });
+});
+
+describe('boundaries and the HV guard (review L1)', () => {
+  it('does not cut a code out of a longer run of letters or digits', () => {
+    expect(membershipCodeInText('MBVCB.1 KMTHV2345NGUYENVANA')).toBeNull();
+    expect(paymentCodeInText('MBVCB.1 KMTHV7F3K9Q NGUYEN')).toBeNull();
+    expect(paymentCodeInText('MBVCB.1 kmt7f3k9q chuyen')).toBe('KMT7F3K9Q');
+    expect(membershipCodeInText('x KMTHV7F3K9Q.')).toBe('KMTHV7F3K9Q');
+  });
+
+  it('refuses a memo prefix ending in HV and finds the day in the zone', () => {
+    const { schema } = paymentSettings.paymentMemoPrefix;
+    expect(schema.safeParse('KMTHV').success).toBe(false);
+    expect(schema.safeParse('hv').success).toBe(false);
+    expect(schema.safeParse('VTTF').success).toBe(true);
+    const at = new Date('2026-12-07T17:30:00Z');
+    expect(membershipDayOf(at, 'Asia/Ho_Chi_Minh')).toBe('2026-12-08');
+    expect(membershipDayOf(at, 'UTC')).toBe('2026-12-07');
   });
 });

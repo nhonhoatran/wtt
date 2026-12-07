@@ -84,4 +84,51 @@ describe('player-only import: commit = preview, role access, data minimisation (
     expect(left).not.toContain('cccdHash');
     expect(left).not.toContain('cccdLast4');
   });
+
+  for (const batchSize of [undefined, 1]) {
+    it(`treats two rows that both mean the same new person as one (batch size ${batchSize ?? 'default'})`, async () => {
+      const label = w.name(`Song sinh ${batchSize ?? 'mac dinh'}`);
+      await w.kit.write('post', `${API}/players`, w.admin, { fullName: label, gender: 'MALE', birthDate: '1990-01-01' }).expect(201);
+      const twin = { fullName: label, gender: 'Nam', birthDate: '05/05/2005' } as const;
+      const id = await w.stage([twin, twin]);
+      await w.worker.validateImport(w.deps(), id);
+      expect((await w.rowsOf(id)).map((row) => row.status)).toEqual(['NEEDS_CONFIRM', 'NEEDS_CONFIRM']);
+      await w.kit.write('patch', `${API}/imports/${id}/rows/2`, w.admin, { slot: 1, choice: 'NEW' }).expect(200);
+      const second = await w.kit.write('patch', `${API}/imports/${id}/rows/3`, w.admin, { slot: 1, choice: 'NEW' }).expect(200);
+      expect(second.body.data).toMatchObject({ status: 'ERROR', messages: ['Trùng dòng 2 trong file (cùng họ tên, giới tính, năm sinh)'] });
+      expect((await w.rowsOf(id)).map((row) => row.status)).toEqual(['VALID', 'ERROR']);
+      w.tuning.commitBatchSize = batchSize;
+      expect(await w.commit(id)).toBe('done');
+      w.tuning.commitBatchSize = undefined;
+      expect((await w.rowsOf(id)).map((row) => row.status)).toEqual(['COMMITTED', 'ERROR']);
+      expect(await w.prisma().player.count({ where: { fullName: label } })).toBe(2);
+    });
+  }
+
+  it('seeds the same-person check at commit from rows an earlier batch created', async () => {
+    // Force the duplicate back to VALID, as a job validated before the decide-time check existed would have left it.
+    const label = w.name('Song sinh cũ');
+    const twin = { fullName: label, gender: 'Nam', birthDate: '06/06/2006' } as const;
+    const id = await w.stage([twin, twin]);
+    await w.worker.validateImport(w.deps(), id);
+    expect((await w.rowsOf(id)).map((row) => row.status)).toEqual(['VALID', 'ERROR']);
+    await w.prisma().importRow.update({ where: { importJobId_rowNo: { importJobId: id, rowNo: 3 } }, data: { status: 'VALID', messages: [] } });
+    w.tuning.commitBatchSize = 1;
+    expect(await w.commit(id)).toBe('done');
+    w.tuning.commitBatchSize = undefined;
+    expect((await w.rowsOf(id)).map((row) => row.status)).toEqual(['COMMITTED', 'ERROR']);
+    expect(await w.prisma().player.count({ where: { fullName: label } })).toBe(1);
+  });
+
+  it('strips the CCCD markers from VALIDATED jobs whose file the retention sweep deletes', async () => {
+    const id = await w.stage([{ fullName: w.name('Quá hạn'), gender: 'Nam', birthDate: '04/04/2004', cccd: randomCccd() }]);
+    await w.worker.validateImport(w.deps(), id);
+    expect(JSON.stringify((await w.rowsOf(id)).map((row) => row.data))).toContain('cccdHash');
+    await w.prisma().importJob.update({ where: { id }, data: { createdAt: new Date(Date.now() - 4000 * 24 * 3600 * 1000) } });
+    await w.worker.cleanupImportFiles(w.deps());
+    expect((await w.prisma().importJob.findUniqueOrThrow({ where: { id } })).fileDeletedAt).not.toBeNull();
+    const left = JSON.stringify((await w.rowsOf(id)).map((row) => row.data));
+    expect(left).not.toContain('cccdHash');
+    expect(left).not.toContain('cccdLast4');
+  });
 });
