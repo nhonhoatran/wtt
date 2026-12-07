@@ -1,6 +1,6 @@
 import type { ScheduleMatch, SessionRecord } from './schedule-types';
 
-export type BoardBadge = { kind: 'busy'; playerName: string; tableLabel: string } | { kind: 'free' } | { kind: 'late'; minutes: number };
+export type BoardBadge = { kind: 'busy'; playerName: string; tableLabel: string } | { kind: 'free' } | { kind: 'late'; minutes: number } | { kind: 'delay'; minutes: number };
 
 export interface TableLane {
   tableId: string;
@@ -50,6 +50,7 @@ export function tableLanes(session: Pick<SessionRecord, 'tables'>, matches: Sche
     if (busy) badges.push(busy);
     const minutes = late && next?.scheduledAt ? Math.floor((now.getTime() - new Date(next.scheduledAt).getTime()) / MS_PER_MINUTE) : 0;
     if (minutes >= 1) badges.push({ kind: 'late', minutes });
+    if ((table.delayMinutes ?? 0) > 0) badges.push({ kind: 'delay', minutes: table.delayMinutes! });
     if (live.length === 0) badges.push({ kind: 'free' });
     return { tableId: table.tableId, label: labelOf(table), live, next, then, finished: own.length > 0 && live.length === 0 && !next, badges, umpireName: table.umpire?.name ?? null };
   });

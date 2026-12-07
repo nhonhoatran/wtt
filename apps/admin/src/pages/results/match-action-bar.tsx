@@ -1,6 +1,7 @@
 import { useCan } from '@refinedev/core';
 import { Button, Flex, theme, Typography } from 'antd';
 import type { GameScore } from '@kamito/competition-engine';
+import { MatchFinishButton } from './match-finish-button';
 import { resultNoticeText } from './match-result-copy';
 import type { MatchDetail } from './match-types';
 import type { MatchActions } from './use-match-actions';
@@ -47,6 +48,7 @@ export function MatchActionBar({ detail, actions, canEnter, blockReason, canAban
               Hủy bắt đầu
             </Button>
           )}
+          <MatchFinishButton row={detail} />
           {canConfirm && canEnter && canAbandon && (
             <Button type="text" onClick={onAbandon}>
               Trận không đấu đủ…

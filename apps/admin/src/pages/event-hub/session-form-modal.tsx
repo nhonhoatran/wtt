@@ -7,6 +7,7 @@ import { SortableListField } from '../../components/sortable-list-field';
 import { DISPLAY_DATE_FORMAT, TIME_FORMAT, type EventRecord } from '../../resources/events/event-labels';
 import { useCatalogSelect } from '../../resources/events/use-catalog-options';
 import { tableLabel, type SessionRecord } from './schedule-types';
+import { SessionPresetButtons } from './session-preset-buttons';
 import { useVenueTables } from './use-venue-tables';
 
 const API_DATE_FORMAT = 'YYYY-MM-DD';
@@ -16,6 +17,7 @@ interface SessionFormValues {
   date: Dayjs;
   code: string;
   name?: string;
+  nameEn?: string;
   startTime: Dayjs;
   endTime?: Dayjs | null;
   venueId?: string;
@@ -50,6 +52,7 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
       date: dayjs(session?.date ?? defaultDate ?? event.startDate),
       code: session?.code,
       name: session?.name ?? undefined,
+      nameEn: session?.nameEn ?? undefined,
       startTime: toTime(session?.startTime ?? null) ?? undefined,
       endTime: toTime(session?.endTime ?? null),
       venueId: savedVenueId ?? event.venueId ?? undefined,
@@ -84,6 +87,7 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
         date: values.date.format(API_DATE_FORMAT),
         code: values.code.trim(),
         name: values.name?.trim() || null,
+        ...(values.nameEn !== undefined && { nameEn: values.nameEn.trim() || null }),
         startTime: values.startTime.format(TIME_FORMAT),
         endTime: values.endTime ? values.endTime.format(TIME_FORMAT) : null,
         venueId: values.venueId,
@@ -106,6 +110,10 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
       width={640}
     >
       <Form form={form} layout="vertical" onFinish={submit}>
+        {!session && <SessionPresetButtons onPick={(preset) => form.setFieldsValue({ name: preset.name, nameEn: preset.nameEn, startTime: dayjs(preset.startTime, TIME_FORMAT) })} />}
+        <Form.Item name="nameEn" hidden>
+          <Input />
+        </Form.Item>
         <Form.Item name="date" label="Ngày" rules={[{ required: true, message: 'Chọn ngày thi đấu' }]}>
           <DatePicker format={DISPLAY_DATE_FORMAT} disabledDate={(day) => day.isBefore(dayjs(event.startDate), 'day') || day.isAfter(dayjs(event.endDate), 'day')} />
         </Form.Item>

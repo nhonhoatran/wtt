@@ -33,6 +33,7 @@
 .when { align-self: center; text-align: right; font-size: var(--board-meta-size); font-variant-numeric: tabular-nums; }
 .when strong { font-size: var(--board-player-size); }
 .ahead { display: block; margin-top: 2px; font-weight: 600; }
+.forecast { display: block; margin-top: 2px; font-size: var(--board-meta-size); font-weight: 600; }
 .pending { margin: 0; font-size: var(--board-meta-size); }
 
 @media (min-width: 768px) {

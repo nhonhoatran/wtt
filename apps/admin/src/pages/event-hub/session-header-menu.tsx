@@ -6,12 +6,13 @@ import type { SessionRecord } from './schedule-types';
 interface SessionHeaderMenuProps {
   session: SessionRecord;
   onAdd: () => void;
+  onQuickCreate: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }
 
 /** "..." menu next to the session pills: add, edit and delete a session. */
-export function SessionHeaderMenu({ session, onAdd, onEdit, onDelete }: SessionHeaderMenuProps) {
+export function SessionHeaderMenu({ session, onAdd, onQuickCreate, onEdit, onDelete }: SessionHeaderMenuProps) {
   const confirm = useConfirmAction();
   return (
     <Dropdown
@@ -19,6 +20,7 @@ export function SessionHeaderMenu({ session, onAdd, onEdit, onDelete }: SessionH
       menu={{
         items: [
           { key: 'add', label: 'Thêm buổi thi đấu', onClick: onAdd },
+          { key: 'quick', label: 'Tạo nhanh 3 buổi…', onClick: onQuickCreate },
           { key: 'edit', label: 'Sửa buổi này', onClick: onEdit },
           {
             key: 'delete',

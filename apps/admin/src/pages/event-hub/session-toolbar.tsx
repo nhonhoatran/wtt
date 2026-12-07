@@ -18,7 +18,7 @@ interface SessionToolbarBase {
 }
 
 /** Editing handlers and the right-hand actions are for the schedule tab; the table board passes `readOnly` and only picks. */
-type SessionToolbarEditing = { readOnly?: false; onAdd: () => void; onEdit: () => void; onDelete: () => Promise<void> } | { readOnly: true };
+type SessionToolbarEditing = { readOnly?: false; onAdd: () => void; onQuickCreate: () => void; onEdit: () => void; onDelete: () => Promise<void> } | { readOnly: true };
 
 /** Day and session pills with the session menu, and the print / refresh / export actions on the right. */
 export function SessionToolbar(props: SessionToolbarBase & SessionToolbarEditing) {
@@ -32,7 +32,7 @@ export function SessionToolbar(props: SessionToolbarBase & SessionToolbarEditing
         <div style={SCROLL_X}>
           <Segmented aria-label="Buổi thi đấu" value={session.id} onChange={(value) => onPick(day, String(value))} options={sessionsOfDay.map((item) => ({ value: item.id, label: sessionRangeLabel(item) }))} />
         </div>
-        {canUpdate && !props.readOnly && <SessionHeaderMenu session={session} onAdd={props.onAdd} onEdit={props.onEdit} onDelete={props.onDelete} />}
+        {canUpdate && !props.readOnly && <SessionHeaderMenu session={session} onAdd={props.onAdd} onQuickCreate={props.onQuickCreate} onEdit={props.onEdit} onDelete={props.onDelete} />}
       </Flex>
       {!props.readOnly && (
         <Flex gap="small" wrap>

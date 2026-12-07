@@ -8,6 +8,7 @@ import { tableName } from '../../lib/match-display';
 import { AutoRefresh } from '../common/auto-refresh';
 import { LiveBadge } from '../common/live-badge';
 import { matchStageLabel } from '../matches/match-card';
+import { MatchForecastText } from '../matches/match-forecast-text';
 import { sideName } from '../matches/side-name';
 import { boardLanes, type BoardRow } from './venue-board-model';
 import styles from './venue-board.module.css';
@@ -49,6 +50,7 @@ function Row({ row, label, schedule, locale, t, ongoing }: RowProps) {
         ) : (
           <>
             {match.scheduledAt ? <time dateTime={match.scheduledAt}>{formatMatchTime(match.scheduledAt, locale, schedule.event.timezone)}</time> : t.schedule.timePending}
+            <MatchForecastText forecast={match.forecast} scheduledAt={match.scheduledAt} locale={locale} timeZone={schedule.event.timezone} t={t} className={styles.forecast} />
             {ongoing && row.matchesAhead > 0 && <span className={styles.ahead}>{format(row.matchesAhead === 1 ? t.board.afterMatch : t.board.afterMatches, { n: row.matchesAhead })}</span>}
           </>
         )}

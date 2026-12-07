@@ -7,6 +7,7 @@ import type { HubTabContext } from './hub-tab-context';
 import { todayInZone, type SessionRecord } from './schedule-types';
 import { SessionToolbar } from './session-toolbar';
 import { TableBoardCard } from './table-board-card';
+import { TableDelayField } from './table-delay-field';
 import { tableLanes } from './table-board-model';
 import { TableUmpireModal } from './table-umpire-modal';
 import { TruncatedNotice } from './truncated-notice';
@@ -35,7 +36,7 @@ function BoardGrid({ eventId, timeZone, session }: { eventId: string; timeZone: 
     <Flex vertical gap="middle">
       {matches.data.truncated && <TruncatedNotice action="hiện" shown={matches.data.data.length} total={matches.data.total} />}
       <div style={{ display: 'grid', gap: token.margin, alignItems: 'start', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-        {lanes.map((lane) => <TableBoardCard key={lane.tableId} lane={lane} timeZone={timeZone} onAssign={canAssign ? () => setAssigningId(lane.tableId) : undefined} />)}
+        {lanes.map((lane) => <TableBoardCard key={lane.tableId} lane={lane} timeZone={timeZone} onAssign={canAssign ? () => setAssigningId(lane.tableId) : undefined} delayField={<TableDelayField eventId={eventId} session={session} table={session.tables.find((table) => table.tableId === lane.tableId)!} />} />)}
       </div>
       {assigning && <TableUmpireModal eventId={eventId} session={session} table={assigning} onClose={() => setAssigningId(null)} />}
     </Flex>

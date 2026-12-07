@@ -1,6 +1,8 @@
-import { CloseOutlined, HolderOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, CloseOutlined, HolderOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { Button, Flex, Tooltip, Typography, theme } from 'antd';
+import { useState } from 'react';
+import { MatchDurationModal } from './match-duration-modal';
 import { CONFLICT_NOTE_ATTRIBUTE } from './schedule-status-bar';
 import { MatchBody } from './schedule-match-body';
 import { conflictText, type ScheduleMatch, type SessionTable } from './schedule-types';
@@ -54,6 +56,7 @@ function PlacedSlot({ board, canUpdate, timeZone, sessionId, table, order, match
   const drag = useDraggable({ id: matchDragId(match.id), disabled: !movable, data: { match } });
   const selected = board.picked?.id === match.id;
   const conflicts = match.conflicts ?? [];
+  const [durationOpen, setDurationOpen] = useState(false);
 
   const onClick = () => {
     if (board.picked?.tableId && board.picked.id !== match.id) board.moveTo(board.picked, target);
@@ -92,11 +95,14 @@ function PlacedSlot({ board, canUpdate, timeZone, sessionId, table, order, match
                 <HolderOutlined aria-hidden style={{ color: token.colorTextTertiary }} />
               </Flex>
             </Button>
+            <Button type="text" size="small" icon={<ClockCircleOutlined />} disabled={board.busy} aria-label={`Thời lượng riêng trận #${match.matchNo}`} onClick={() => setDurationOpen(true)} />
             <Button type="text" size="small" icon={<CloseOutlined />} disabled={board.busy} aria-label={`Bỏ xếp trận #${match.matchNo}`} onClick={() => board.unschedule(match)} />
           </Flex>
         ) : (
           <div style={{ padding: token.paddingXXS }}>{body}</div>
         )}
+        {match.estimatedMinutesOverride != null && <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>Thời lượng riêng {match.estimatedMinutesOverride} phút</Typography.Text>}
+        {durationOpen && <MatchDurationModal match={match} onClose={() => setDurationOpen(false)} />}
         {conflicts.length > 0 && (
           <Tooltip trigger={['hover', 'focus']} title={conflicts.map((conflict) => <div key={`${conflict.kind}-${conflict.withMatchId}`}>{conflictText(conflict)}</div>)}>
             <Typography.Text

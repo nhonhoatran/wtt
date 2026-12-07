@@ -1,8 +1,11 @@
 import { EditOutlined, EyeOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Card, Flex, Tag, Tooltip, Typography, theme } from 'antd';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { resultsLink } from '../dashboard/pending-match-status';
+import { MatchFinishButton } from '../results/match-finish-button';
 import { MatchStartButton } from '../results/match-start-button';
+import { ForecastText } from './forecast-text';
 import { MatchBody } from './schedule-match-body';
 import { timeInZone, type ScheduleMatch } from './schedule-types';
 import type { BoardBadge, TableLane } from './table-board-model';
@@ -16,6 +19,7 @@ function Badge({ badge }: { badge: BoardBadge }) {
     );
   }
   if (badge.kind === 'late') return <Tag color="gold">Chậm ~{badge.minutes} phút</Tag>;
+  if (badge.kind === 'delay') return <Tag color="gold">Trễ +{badge.minutes} phút</Tag>;
   return <Tag>Bàn trống</Tag>;
 }
 
@@ -41,8 +45,10 @@ function Line({ title, match, timeZone, startable }: { title: string; match: Sch
         )}
       </Flex>
       <MatchBody match={match} timeZone={timeZone} />
+      <ForecastText match={match} timeZone={timeZone} />
       <Flex gap="small" wrap>
         {startable && <MatchStartButton row={match} />}
+        <MatchFinishButton row={match} />
         <OpenLink match={match} />
       </Flex>
     </Flex>
@@ -52,7 +58,7 @@ function Line({ title, match, timeZone, startable }: { title: string; match: Sch
 const liveTitle = (match: ScheduleMatch, timeZone: string) => (match.startedAt ? `Đang đấu từ ${timeInZone(match.startedAt, timeZone)}` : 'Đang đấu');
 
 /** One table: what is live since when, the next match (one-tap start) and the one after, with the badges HQ acts on. */
-export function TableBoardCard({ lane, timeZone, onAssign }: { lane: TableLane; timeZone: string; onAssign?: () => void }) {
+export function TableBoardCard({ lane, timeZone, onAssign, delayField }: { lane: TableLane; timeZone: string; onAssign?: () => void; delayField?: ReactNode }) {
   const { token } = theme.useToken();
   const { live, next, then } = lane;
   const assign = onAssign && <Button size="small" onClick={onAssign}>Phân trọng tài</Button>;
@@ -60,6 +66,7 @@ export function TableBoardCard({ lane, timeZone, onAssign }: { lane: TableLane; 
     <Card size="small" title={lane.label} extra={assign} role="region" aria-label={lane.label}>
       <Flex vertical gap={token.margin}>
         <Typography.Text type="secondary">{lane.umpireName ? `Trọng tài: ${lane.umpireName}` : 'Chưa phân trọng tài'}</Typography.Text>
+        {delayField}
         {lane.badges.length > 0 && (
           <Flex gap="small" wrap>
             {lane.badges.map((badge) => <Badge key={badge.kind} badge={badge} />)}

@@ -323,6 +323,10 @@
     "duration": "Thời lượng",
     "durationMinutes": "{n} phút",
     "metaLabel": "Thông tin nhanh của trận",
+    "forecast": {
+      "expected": "dự kiến {time}",
+      "early": "có thể vào sớm"
+    },
     "stream": {
       "watchLive": "Xem trực tiếp",
       "watchVideo": "Xem video trận đấu",
