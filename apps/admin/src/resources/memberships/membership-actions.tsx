@@ -35,6 +35,17 @@ export function MembershipActions({ row, onChanged, onWaive, onPaid }: Props) {
       },
     });
 
+  const cancelCode = () =>
+    confirm({
+      title: `Hủy mã ${row.paymentCode} của ${who} (năm ${row.year}, ${formatVnd(amountVnd, 'vi')})?`,
+      content: `Chỉ hủy khi chắc chắn chưa nhận tiền với mã ${row.paymentCode}.`,
+      okText: 'Hủy mã',
+      danger: true,
+      onConfirm: async () => {
+        if ((await mutation.run({ path: 'cancel-code', body })) === null) onChanged();
+      },
+    });
+
   return (
     <Space size="small" wrap>
       {!decided && (
@@ -45,6 +56,11 @@ export function MembershipActions({ row, onChanged, onWaive, onPaid }: Props) {
       {!decided && (
         <Button size="small" onClick={() => onWaive({ title: `Miễn hội phí năm ${row.year}`, subject: who, build: (note) => ({ path: 'waive', body: { ...body, note } }) })}>
           Miễn phí
+        </Button>
+      )}
+      {row.status === 'PENDING' && row.paymentCode && (
+        <Button size="small" danger onClick={cancelCode}>
+          Hủy mã
         </Button>
       )}
       {decided && (

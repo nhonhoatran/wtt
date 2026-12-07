@@ -51,7 +51,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
       console.error('account matches failed', error);
       return 'failed' as const;
     })),
-    // Same rule for membership: a failed read empties only its own section.
+    // Same rule for membership: a failed read hides only its own section (the error is logged here).
     getMyMemberships().catch((error: unknown) => {
       if (error instanceof PublicAccountsClosedError) return 'closed' as const;
       console.error('account memberships failed', error);

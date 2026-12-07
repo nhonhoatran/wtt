@@ -89,7 +89,7 @@ describe('memo prefix setting and membership merge (real Postgres)', () => {
     await mark('paid', { playerId: target.id, year: YEAR + 1 }).expect(200);
     const blocked = await preview(target.id, source.id).expect(200);
     expect(blocked.body.data.canMerge).toBe(false);
-    expect(blocked.body.data.conflicts).toEqual([{ code: 'MEMBERSHIP_CONFLICT', message: `Hai hồ sơ cùng có hội viên năm ${YEAR + 1}; xử lý trước khi gộp` }]);
+    expect(blocked.body.data.conflicts).toEqual([{ code: 'MEMBERSHIP_CONFLICT', message: `Hai hồ sơ cùng có hội viên năm ${YEAR + 1}; bấm "Hoàn tác" ở một bên rồi gộp lại` }]);
     expect(blocked.body.data.membershipYears).toEqual([YEAR]);
     const refused = await merge(target.id, source.id).expect(409);
     expect(refused.body.error.issues[0].code).toBe('MEMBERSHIP_CONFLICT');
@@ -121,6 +121,7 @@ describe('memo prefix setting and membership merge (real Postgres)', () => {
     expect(blocked.body.error.issues[0]).toMatchObject({ code: 'MEMBERSHIP_CONFLICT' });
     expect(blocked.body.error.issues[0].message).toContain(`năm ${YEAR}`);
     expect(blocked.body.error.issues[0].message).toContain('hồ sơ bị gộp');
+    expect(blocked.body.error.issues[0].message).toContain('Hủy mã');
     expect(await rowsOf(source.id)).toEqual([[YEAR, 'PENDING']]);
     expect(await kit.prisma.membership.count({ where: { paymentCode: 'KMTHV23456AA' } })).toBe(1);
 
@@ -131,6 +132,41 @@ describe('memo prefix setting and membership merge (real Postgres)', () => {
     expect(other.body.data.conflicts[0].message).toContain('hồ sơ được giữ');
     // Resolved: the payment is confirmed on the profile that holds the code, then the PENDING row without it is dropped.
     await mark('paid', { playerId: target2.id, year: YEAR }).expect(200);
-    expect((await preview(target2.id, source2.id).expect(200)).body.data.conflicts[0].message).toContain('xử lý trước khi gộp');
+    expect((await preview(target2.id, source2.id).expect(200)).body.data.conflicts[0].message).toContain('Hoàn tác');
+  });
+
+  it('"Hủy mã" resolves a coded unpaid source: cash-paid target merges, and both audits hold the code', async () => {
+    const [target, source] = [await world.player('C1'), await world.player('C2')];
+    await mark('paid', { playerId: target.id, year: YEAR }).expect(200);
+    await coded(source.id, YEAR, 'KMTHV23456CC');
+    await merge(target.id, source.id).expect(409);
+    const cancelled = await mark('cancel-code', { playerId: source.id, year: YEAR }).expect(200);
+    expect(cancelled.body.data.paymentCode).toBeNull();
+    await mark('cancel-code', { playerId: source.id, year: YEAR }).expect(200); // idempotent: no second audit row
+    expect(await kit.prisma.auditLog.count({ where: { action: 'membership.codeCancel', reason: { contains: 'KMTHV23456CC' } } })).toBe(1);
+    await merge(target.id, source.id).expect(200);
+    expect(await rowsOf(target.id)).toEqual([[YEAR, 'PAID']]);
+    const merged = await kit.prisma.auditLog.findFirstOrThrow({ where: { action: 'player.merge', entityId: target.id } });
+    const { memberships } = merged.after as { memberships: { dropped: { paymentCode: string | null }[] } };
+    expect(memberships.dropped).toHaveLength(1);
+    const cancel = await kit.prisma.auditLog.findFirstOrThrow({ where: { action: 'membership.codeCancel', reason: { contains: 'KMTHV23456CC' } } });
+    expect((cancel.before as { paymentCode: string }).paymentCode).toBe('KMTHV23456CC');
+    expect((cancel.before as { amountVnd: number }).amountVnd).toBeGreaterThan(-1);
+  });
+
+  it('cancelling a decided row is refused, and PENDING-without-code vs PENDING-with-code keeps the code', async () => {
+    const target = await world.player('C3');
+    await mark('paid', { playerId: target.id, year: YEAR }).expect(200);
+    await mark('cancel-code', { playerId: target.id, year: YEAR }).expect(200); // PAID has no code: nothing to cancel
+    await kit.prisma.membership.update({ where: { playerId_year: { playerId: target.id, year: YEAR } }, data: { paymentCode: 'KMTHV23456DD' } });
+    await mark('cancel-code', { playerId: target.id, year: YEAR }).expect(409);
+    await mark('undo', { playerId: target.id, year: YEAR }).expect(200);
+    await mark('cancel-code', { playerId: target.id, year: YEAR }).expect(200);
+    const [t2, s2] = [await world.player('C5'), await world.player('C6')];
+    await kit.prisma.membership.create({ data: { playerId: t2.id, year: YEAR, amountVnd: 100_000, status: 'PENDING' } });
+    await coded(s2.id, YEAR, 'KMTHV23456EE');
+    expect((await preview(t2.id, s2.id).expect(200)).body.data.canMerge).toBe(true);
+    await merge(t2.id, s2.id).expect(200);
+    expect((await kit.prisma.membership.findUniqueOrThrow({ where: { playerId_year: { playerId: t2.id, year: YEAR } } })).paymentCode).toBe('KMTHV23456EE');
   });
 });

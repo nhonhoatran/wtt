@@ -18,13 +18,13 @@ export interface MembershipMergePlan {
 
 /** The message of one conflict, shown by the merge preview and the 409. */
 export function membershipConflictMessage({ year, side }: MembershipMergeConflict): string {
-  if (side === 'both') return `Hai hồ sơ cùng có hội viên năm ${year}; xử lý trước khi gộp`;
+  if (side === 'both') return `Hai hồ sơ cùng có hội viên năm ${year}; bấm "Hoàn tác" ở một bên rồi gộp lại`;
   const who = side === 'source' ? 'hồ sơ bị gộp' : 'hồ sơ được giữ';
-  return `Hội viên năm ${year} của ${who} có mã chuyển khoản chưa xác nhận; xác nhận hoặc hoàn tác trước khi gộp`;
+  return `Hội viên năm ${year} của ${who} có mã chuyển khoản chưa xác nhận; nếu chưa nhận tiền với mã đó, bấm "Hủy mã" ở hồ sơ ấy rồi gộp lại`;
 }
 
 /**
- * Same year on both profiles: a PAID/WAIVED row wins over a PENDING one, two PENDING rows keep the target's, and two decided rows are a
+ * Same year on both profiles: a PAID/WAIVED row wins over a PENDING one, two PENDING rows keep the one holding a code (the target's when both or neither do), and two decided rows are a
  * conflict ("Hoàn tác" on one clears it). A row that would be dropped while it holds an issued transfer code is also a conflict: money
  * may still arrive for that code, so BTC confirms or undoes it first.
  */
@@ -41,7 +41,11 @@ export async function planMembershipMerge(db: Db, targetId: string, sourceId: st
       // The target's PENDING row is dropped.
       if (target.paymentCode) plan.conflicts.push({ year: source.year, side: 'target' });
       else plan.moveYears.push(source.year);
-    } else if (source.paymentCode) plan.conflicts.push({ year: source.year, side: 'source' });
+    } else if (source.paymentCode) {
+      // Source PENDING with a code: only a PENDING target without a code can lose its row safely.
+      if (target.status === 'PENDING' && !target.paymentCode) plan.moveYears.push(source.year);
+      else plan.conflicts.push({ year: source.year, side: 'source' });
+    }
   }
   plan.moveYears.sort();
   plan.conflicts.sort((a, b) => a.year - b.year);

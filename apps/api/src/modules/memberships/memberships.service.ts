@@ -73,6 +73,30 @@ export class MembershipsService {
     });
   }
 
+  /** Removes the code of a PENDING row; no code (or no row) answers 200 with no audit. The visitor can then ask for a new code. */
+  async cancelCode(adminId: string, target: Target): Promise<{ data: AdminMembershipRow }> {
+    const ctx = await this.context();
+    return this.prisma.$transaction(async (tx) => {
+      const [player] = await this.lockPlayers(tx, [target.playerId]);
+      const existing = await tx.membership.findUnique({ where: { playerId_year: target } });
+      if (!existing?.paymentCode) return { data: toMembershipRow(player!, target.year, existing, ctx.fee) };
+      if (existing.status !== 'PENDING') throw decided('Hồ sơ này đã được ghi nhận; bấm "Hoàn tác" trước');
+      const row = await tx.membership.update({ where: { id: existing.id }, data: { paymentCode: null } });
+      await this.audit.record(
+        {
+          action: 'membership.codeCancel',
+          entity: 'Membership',
+          entityId: row.id,
+          before: { playerId: row.playerId, year: row.year, ...membershipSnapshot(existing) },
+          after: { playerId: row.playerId, year: row.year, ...membershipSnapshot(row) },
+          reason: `Hủy mã ${existing.paymentCode} (${existing.amountVnd} đ)`,
+        },
+        tx,
+      );
+      return { data: toMembershipRow(player!, target.year, row, ctx.fee) };
+    });
+  }
+
   /** All-or-nothing in one transaction (players locked in id order, duplicates counted once); rows decided the other way are skipped and counted. */
   async bulk(adminId: string, year: number, playerIds: string[], input: ChangeInput): Promise<{ data: AdminMembershipBulkResult }> {
     const ids = [...new Set(playerIds)];

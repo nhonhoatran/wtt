@@ -6,12 +6,14 @@ export type MembershipWrite =
   | { path: 'paid'; body: { playerId: string; year: number; paidAt?: string } }
   | { path: 'waive'; body: { playerId: string; year: number; note: string } }
   | { path: 'undo'; body: { playerId: string; year: number } }
+  | { path: 'cancel-code'; body: { playerId: string; year: number } }
   | { path: 'bulk'; body: { year: number; action: 'PAID' | 'WAIVED'; playerIds: string[]; note?: string } };
 
 const SUCCESS_TEXT: Record<MembershipWrite['path'], string> = {
   paid: 'Đã ghi nhận đã đóng hội phí',
   waive: 'Đã miễn hội phí',
   undo: 'Đã hoàn tác',
+  'cancel-code': 'Đã hủy mã chuyển khoản',
   bulk: 'Đã cập nhật các VĐV đã chọn',
 };
 

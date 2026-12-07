@@ -35,6 +35,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'membership.paid': 'Xác nhận phí hội viên',
   'membership.waive': 'Miễn phí hội viên',
   'membership.undo': 'Hoàn tác phí hội viên',
+  'membership.codeCancel': 'Hủy mã chuyển khoản hội viên',
   'membership.code.create': 'Tạo mã chuyển khoản hội viên',
   'player.unit.add': 'Chuyển đơn vị của VĐV',
   'player.unit.update': 'Sửa dòng lịch sử đơn vị của VĐV',

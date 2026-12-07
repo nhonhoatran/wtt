@@ -30,7 +30,7 @@ export const WAIVE_NOTE_HELP = `Bắt buộc, từ ${MEMBERSHIP_NOTE_MIN} đến
 export const BULK_LIMIT_TEXT = `Tối đa ${MEMBERSHIP_BULK_MAX} VĐV mỗi lần`;
 export const CODE_SEARCH_PLACEHOLDER = 'Tìm theo mã chuyển khoản hội phí';
 
-export const codeMissText = (code: string, year: number) => `Không có hội viên nào có mã ${code} trong năm ${year}.`;
+export const codeMissText = (code: string) => `Không có hội viên nào có mã ${code}.`;
 
 /** Five years around the current one; the year of a row outside it is still shown by the table. */
 export function membershipYearOptions(current: number): { value: string; label: string }[] {
@@ -38,7 +38,7 @@ export function membershipYearOptions(current: number): { value: string; label: 
 }
 
 export const PAID_DATE_LABEL = 'Ngày nhận tiền';
-export const PAID_DATE_HELP = 'Mặc định là hôm nay; chọn ngày sao kê nếu BTC đối chiếu muộn.';
+export const PAID_DATE_HELP = 'Mặc định là hôm nay; chọn ngày sao kê nếu BTC đối chiếu muộn (không sớm hơn 1/10 năm trước).';
 
 /** "Đã đóng 3 · bỏ qua 2 (đã ghi nhận khác, cần Hoàn tác)" for a bulk answer. */
 export function bulkResultText({ changed, unchanged, skipped }: { changed: number; unchanged: number; skipped: number }): string {

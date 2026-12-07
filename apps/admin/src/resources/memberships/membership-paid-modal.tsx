@@ -1,7 +1,7 @@
 import { formatVnd } from '@kamito/shared';
 import { Alert, DatePicker, Flex, Form, Modal, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PAID_DATE_HELP, PAID_DATE_LABEL } from './membership-labels';
 import { useMembershipWrite } from './use-membership-write';
 
@@ -23,9 +23,16 @@ interface Props {
 
 const MODAL_WIDTH = 520;
 
+/** The earliest day offered: 1 Oct of the year before the membership year (an early renewal), so a mistyped year is caught. */
+const paidDateFloor = (year: number | undefined) => dayjs(`${(year ?? dayjs().year()) - 1}-10-01`);
+
 /** "Đã nhận tiền" of one row: the day defaults to today and cannot be later; the server checks it against the app time zone. */
 export function MembershipPaidModal({ target, onClose, onDone }: Props) {
   const [day, setDay] = useState<Dayjs>(() => dayjs());
+  // "Today" is read when the dialog opens, not when the page loaded (a tab left open overnight).
+  useEffect(() => {
+    if (target) setDay(dayjs());
+  }, [target]);
   const { run, busy, problem, clearProblem } = useMembershipWrite(() => {
     onDone();
     onClose();
@@ -62,7 +69,7 @@ export function MembershipPaidModal({ target, onClose, onDone }: Props) {
         )}
         <Form layout="vertical">
           <Form.Item label={PAID_DATE_LABEL} help={PAID_DATE_HELP}>
-            <DatePicker value={day} format="DD/MM/YYYY" allowClear={false} disabledDate={(d) => d.isAfter(dayjs(), 'day')} onChange={(d) => d && setDay(d)} />
+            <DatePicker value={day} format="DD/MM/YYYY" allowClear={false} disabledDate={(d) => d.isAfter(dayjs(), 'day') || d.isBefore(paidDateFloor(target?.year), 'day')} onChange={(d) => d && setDay(d)} />
           </Form.Item>
         </Form>
       </Flex>

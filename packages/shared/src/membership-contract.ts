@@ -17,6 +17,7 @@ export const membershipPaidBody = z.object({
 });
 export const membershipWaiveBody = z.object({ playerId: z.uuid(), year, note });
 export const membershipUndoBody = z.object({ playerId: z.uuid(), year });
+export const membershipCancelCodeBody = z.object({ playerId: z.uuid(), year });
 export const membershipBulkBody = z.discriminatedUnion('action', [
   z.object({ action: z.literal('PAID'), year, playerIds: z.array(z.uuid()).min(1).max(MEMBERSHIP_BULK_MAX), note: note.optional() }),
   z.object({ action: z.literal('WAIVED'), year, playerIds: z.array(z.uuid()).min(1).max(MEMBERSHIP_BULK_MAX), note }),

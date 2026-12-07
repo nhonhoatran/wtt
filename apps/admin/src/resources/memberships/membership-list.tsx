@@ -75,13 +75,14 @@ export function MembershipList() {
             { kind: 'select', field: 'status', placeholder: 'Trạng thái', options: MEMBERSHIP_STATUS_OPTIONS },
           ]}
         />
-        {code && empty && <Typography.Text type="secondary" role="status">{codeMissText(code, year)}</Typography.Text>}
-        <MembershipBulkBar year={year} playerIds={selected} onChanged={refresh} onClear={() => setSelected([])} onWaive={setWaive} />
+        {code && empty && <Typography.Text type="secondary" role="status">{codeMissText(code)}</Typography.Text>}
+        {/* A code search spans years: a bulk action is for one chosen year, so it is hidden there (row actions use the row's own year). */}
+        {!code && <MembershipBulkBar year={year} playerIds={selected} onChanged={refresh} onClear={() => setSelected([])} onWaive={setWaive} />}
         <Table
           {...tableProps}
           rowKey="playerId"
           scroll={tableScroll}
-          rowSelection={{ selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]), preserveSelectedRowKeys: true }}
+          rowSelection={code ? undefined : { selectedRowKeys: selected, onChange: (keys) => setSelected(keys as string[]), preserveSelectedRowKeys: true }}
         >
           <Table.Column<Row> dataIndex="playerCode" title="Mã VĐV" />
           <Table.Column<Row> dataIndex="fullName" title="Họ tên" render={(name: string, row) => <Link to={`/players/${row.playerId}/edit`}>{name}</Link>} />

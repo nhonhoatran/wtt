@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common';
-import { membershipBulkBody, membershipPaidBody, membershipUndoBody, membershipWaiveBody } from '@kamito/shared';
+import { membershipBulkBody, membershipCancelCodeBody, membershipPaidBody, membershipUndoBody, membershipWaiveBody } from '@kamito/shared';
 import type { Request } from 'express';
 import { PaginationLimitsService } from '../../common/pagination/pagination-limits.js';
 import { parsePaginationQuery } from '../../common/pagination/pagination-query.js';
@@ -56,6 +56,16 @@ export class AdminMembershipsController {
   async undo(@Body() body: unknown, @Req() req: Request) {
     const { playerId, year } = parseBody(membershipUndoBody, body);
     const { data } = await this.memberships.mark(adminId(req), { playerId, year }, { status: 'PENDING' });
+    return { data };
+  }
+
+  /** Clears the unconfirmed transfer code of a PENDING row (only when BTC is sure no money came with it). */
+  @Post('cancel-code')
+  @HttpCode(200)
+  @RequirePermission('tournaments', 'update')
+  async cancelCode(@Body() body: unknown, @Req() req: Request) {
+    const { playerId, year } = parseBody(membershipCancelCodeBody, body);
+    const { data } = await this.memberships.cancelCode(adminId(req), { playerId, year });
     return { data };
   }
 

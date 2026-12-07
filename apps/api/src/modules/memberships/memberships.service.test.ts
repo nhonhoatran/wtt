@@ -47,7 +47,18 @@ describe('planMembershipMerge', () => {
       't',
       's',
     );
-    expect(plan.conflicts).toEqual([{ year: 2028, side: 'source' }, { year: 2029, side: 'target' }, { year: 2030, side: 'source' }]);
+    expect(plan.conflicts).toEqual([{ year: 2028, side: 'source' }, { year: 2029, side: 'target' }]);
+    // PENDING without a code on the target loses to a coded PENDING source row.
+    expect(plan.moveYears).toEqual([2030]);
+  });
+
+  it('two coded PENDING rows conflict, and a coded target beats an uncoded source', async () => {
+    const plan = await planMembershipMerge(
+      db([row('t', 2031, 'PENDING', 'KMTHVAAAAAA'), row('s', 2031, 'PENDING', 'KMTHVBBBBBB'), row('t', 2032, 'PENDING', 'KMTHVCCCCCC'), row('s', 2032, 'PENDING')]),
+      't',
+      's',
+    );
+    expect(plan.conflicts).toEqual([{ year: 2031, side: 'source' }]);
     expect(plan.moveYears).toEqual([]);
   });
 });
