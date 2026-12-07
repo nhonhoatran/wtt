@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { lockPublicUserForUpdate, lockSubEvent, ownedPlayerIds, subEventsWithLockedDraw, type Prisma } from '@kamito/db';
-import { PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView, type RegistrationQuestion } from '@kamito/shared';
+import { paymentSettings, PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView, type RegistrationQuestion } from '@kamito/shared';
 import { AuditService } from '../../../common/audit/audit.service.js';
 import { EntryEligibilityService, type EligiblePlayer, type EntryIssue, type SubEventRules } from '../../entries/entry-eligibility.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AppSettingsService } from '../../settings/app-settings.service.js';
 import { lookupVisiblePlayerWhere } from '../common/player-lookup-visibility.js';
 import { rethrowEligibilityForVisitor, visitorError } from '../common/visitor-errors.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
@@ -36,6 +37,7 @@ export class RegistrationSubmitService {
     private readonly audit: AuditService,
     private readonly eligibility: EntryEligibilityService,
     private readonly paymentContext: RegistrationPaymentContextService,
+    private readonly settings: AppSettingsService,
   ) {}
 
   /**
@@ -44,7 +46,7 @@ export class RegistrationSubmitService {
    */
   async submit(userId: string, body: CreateRegistrationBody): Promise<{ data: PublicRegistrationView }> {
     const ids = [...new Set(body.playerIds)];
-    const payment = await this.paymentContext.load();
+    const [payment, memoPrefix] = await Promise.all([this.paymentContext.load(), this.settings.get(paymentSettings.paymentMemoPrefix)]);
     return this.prisma.$transaction(async (tx) => {
       if (!(await lockPublicUserForUpdate(tx, userId))) throw visitorError('UNAUTHORIZED');
       await lockSubEvent(tx, body.subEventId);
@@ -73,7 +75,7 @@ export class RegistrationSubmitService {
       const [playerAId, playerBId] = [...ids].sort();
       // Snapshot: a later fee edit never changes what this row owes.
       const owing =
-        feeVnd > 0 ? { feeVnd, paymentCode: await allocatePaymentCode(tx), paymentDueAt: new Date(Date.now() + paymentDeadlineHours * HOUR_MS) } : {};
+        feeVnd > 0 ? { feeVnd, paymentCode: await allocatePaymentCode(tx, memoPrefix), paymentDueAt: new Date(Date.now() + paymentDeadlineHours * HOUR_MS) } : {};
       const row = await tx.registration.create({
         data: { registrantId: userId, subEventId: subEvent.id, playerAId: playerAId!, playerBId: playerBId ?? null, locale: body.locale, flags, ...owing, ...partnerColumns(body.partner), ...(answers.length ? { answers: answers.map((answer) => ({ ...answer })) } : {}) },
         select: REGISTRATION_VIEW_SELECT,

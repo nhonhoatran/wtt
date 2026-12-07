@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { findOrCreateCompetitor, lockPlayersForUpdate, lockSubEventsInOrder, orderPairIds, refreshCompetitorNames, type Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
+import { moveMemberships } from '../memberships/membership-merge.js';
 import { MERGE_UNIT_STINTS_KEPT_WARNING, moveUnitStints } from '../units/player-unit-history-merge.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RANKING_SNAPSHOT_REBUILD_SUGGESTED } from '../ranking-jobs/ranking-enqueue.service.js';
@@ -61,6 +62,7 @@ export class PlayerMergeService {
       const teamMoves = await this.moveTeamRows(tx, targetId, sourceId);
       const unitStints = await moveUnitStints(tx, targetId, sourceId);
       const identityMoved = await this.identity.moveIdentity(tx, sourceId, targetId);
+      const memberships = await moveMemberships(tx, targetId, sourceId);
       const { claimMoves, registrationMoves } = await moveAccountLinks(tx, targetId, sourceId);
       await refreshCompetitorNames(tx, targetId);
       const rebuildSuggested = await this.moveRankingRows(tx, targetId, sourceId);
@@ -73,7 +75,7 @@ export class PlayerMergeService {
           entityId: targetId,
           reason,
           before: { sourceId, sourceCode: analysis.source.code, sourceName: analysis.source.fullName, entryIds: movedEntryIds, pairIds: pairMoves.map((move) => move.fromPairId) },
-          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, teams: teamMoves, unitStints, identityMoved, claimMoves, registrationMoves },
+          after: { targetId, targetCode: analysis.target.code, entryIds: movedEntryIds, pairs: pairMoves, teams: teamMoves, unitStints, identityMoved, memberships, claimMoves, registrationMoves },
         },
         tx,
       );

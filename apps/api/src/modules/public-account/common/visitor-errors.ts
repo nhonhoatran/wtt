@@ -19,6 +19,7 @@ const ERRORS: Record<PublicAccountErrorCode, { status: number; message: string }
   REGISTRATION_LIMIT: { status: 409, message: 'Too many pending registrations' },
   REGISTRATION_NOT_PENDING: { status: 409, message: 'Registration is not pending' },
   PAYMENT_UNAVAILABLE: { status: 409, message: 'Payment is not available' },
+  PAYMENT_NOT_REQUIRED: { status: 409, message: 'No payment is required' },
   PAYMENT_NOT_AWAITING: { status: 409, message: 'Registration is not awaiting payment' },
   RECEIPT_INVALID: { status: 415, message: 'Receipt must be a JPEG, PNG or WebP image' },
   RECEIPT_TOO_LARGE: { status: 413, message: 'Receipt is too large' },

@@ -13,6 +13,7 @@ export type RouteTagRule = { tags: CacheTagMutation[] } | { none: string };
 const tags = (...mutations: CacheTagMutation[]): RouteTagRule => ({ tags: mutations });
 const none = (reason: string): RouteTagRule => ({ none: reason });
 
+const MEMBERSHIP = 'annual membership is never shown on a public page';
 const IN_USE_GUARD = 'deletion is refused while an event or sub-event still uses it, so no public page can show it';
 const SCORING_RULE = 'public standings change only when a group is recomputed (group.standings)';
 const FORMAT = 'match formats are not exposed by the public API or rendered by the client';
@@ -65,6 +66,10 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'PATCH /admin/players/:id': tags('player.update'),
   'PUT /admin/players/:id/identity': none('national ID is never shown on a public page'),
   'POST /admin/players/:id/identity/reveal': none('read-only reveal; changes nothing public'),
+  'POST /admin/memberships/paid': none(MEMBERSHIP),
+  'POST /admin/memberships/waive': none(MEMBERSHIP),
+  'POST /admin/memberships/undo': none(MEMBERSHIP),
+  'POST /admin/memberships/bulk': none(MEMBERSHIP),
   'PATCH /admin/ranking-lists/:id': tags('rankingList.write'),
   'PATCH /admin/rounds/:id': none(FORMAT),
   'PATCH /admin/tiers/:id': tags('tier.write'),

@@ -9,10 +9,10 @@ describe('payment settings', () => {
     for (const bank of VIETQR_BANKS) expect(bank.bin).toMatch(/^\d{6}$/);
   });
 
-  it('registers 3 settings in the last group "payments"', () => {
+  it('registers 4 settings in the last group "payments"', () => {
     expect(APP_SETTING_GROUPS[APP_SETTING_GROUPS.length - 1]).toEqual({ key: 'payments', label: 'Thanh toán' });
     const keys = listEditableAppSettings().filter((def) => def.group === 'payments').map((def) => def.key);
-    expect(keys.sort()).toEqual(['payment.bank.accountName', 'payment.bank.accountNumber', 'payment.bank.bin']);
+    expect(keys.sort()).toEqual(['payment.bank.accountName', 'payment.bank.accountNumber', 'payment.bank.bin', 'payment.memoPrefix']);
     expect(appSettingRegistry.paymentBankBin.key).toBe('payment.bank.bin');
   });
 

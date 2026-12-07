@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { subEventsWithLockedDraw, type Prisma } from '@kamito/db';
-import { normalizePaymentCode, PAYMENT_FILTER_VALUES, type AdminRegistrationCount, type PaginationQueryShape } from '@kamito/shared';
+import { normalizePaymentCode, normalizeStoredPaymentCode, paymentCodeInText, paymentSettings, PAYMENT_FILTER_VALUES, type AdminRegistrationCount, type PaginationQueryShape } from '@kamito/shared';
 import { z } from 'zod';
 import { toPaginatedResult } from '../../../common/pagination/pagination-query.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AppSettingsService } from '../../settings/app-settings.service.js';
 import { ADMIN_REGISTRATION_INCLUDE, toAdminRegistrationRow } from './admin-registration-view.js';
 
 const listFilter = z.object({
@@ -33,22 +34,29 @@ const PAYMENT_WHERE: Record<(typeof PAYMENT_FILTER_VALUES)[number], Prisma.Regis
   REFUND_NEEDED: { paidAt: { not: null }, refundedAt: null, status: { in: ['REJECTED', 'CANCELLED'] } },
 };
 
-/** Exact match on the unique index; an input that cannot be a code matches nothing (an empty page, not a 400). */
-function codeWhere(input: string): Prisma.RegistrationWhereInput {
-  const code = normalizePaymentCode(input);
+/**
+ * Exact match on the unique index; an input that cannot be a code matches nothing (an empty page, not a 400).
+ * A code typed in full keeps matching after the prefix setting changed (the column holds the full code).
+ */
+function codeWhere(input: string, prefix: string): Prisma.RegistrationWhereInput {
+  const code = normalizePaymentCode(input, prefix) ?? normalizeStoredPaymentCode(input) ?? paymentCodeInText(input, prefix);
   return code ? { paymentCode: code } : { id: { in: [] } };
 }
 
 @Injectable()
 export class RegistrationsQueryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: AppSettingsService,
+  ) {}
 
   async list(filter: ReturnType<typeof parseRegistrationFilter>, page: PaginationQueryShape) {
+    const paymentCodePrefix = await this.settings.get(paymentSettings.paymentMemoPrefix);
     const where: Prisma.RegistrationWhereInput = {
       ...(filter.status && { status: filter.status }),
       ...(filter.subEventId && { subEventId: filter.subEventId }),
       ...(filter.eventId && { subEvent: { eventId: filter.eventId } }),
-      AND: [filter.payment ? PAYMENT_WHERE[filter.payment] : {}, filter.code ? codeWhere(filter.code) : {}],
+      AND: [filter.payment ? PAYMENT_WHERE[filter.payment] : {}, filter.code ? codeWhere(filter.code, paymentCodePrefix) : {}],
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.registration.findMany({
@@ -69,11 +77,15 @@ export class RegistrationsQueryService {
     const admins = await this.prisma.user.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true } });
     const names = new Map(admins.map((admin) => [admin.id, admin.name]));
     const owns = (userId: string) => claims.flatMap((claim) => (claim.publicUserId === userId && claim.playerId ? [claim.playerId] : []));
-    return toPaginatedResult(
-      rows.map((row) => toAdminRegistrationRow(row, locked.has(row.subEventId), owns(row.registrantId), names)),
-      total,
-      page,
-    );
+    // The prefix lets the admin box pull a code out of a pasted bank line.
+    return {
+      ...toPaginatedResult(
+        rows.map((row) => toAdminRegistrationRow(row, locked.has(row.subEventId), owns(row.registrantId), names)),
+        total,
+        page,
+      ),
+      paymentCodePrefix,
+    };
   }
 
   async countsByEvent(eventId: string): Promise<AdminRegistrationCount[]> {

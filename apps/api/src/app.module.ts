@@ -27,6 +27,8 @@ import { EntriesModule } from './modules/entries/entries.module.js';
 import { EventPlayersModule } from './modules/event-players/event-players.module.js';
 import { TeamsModule } from './modules/teams/teams.module.js';
 import { PairsModule } from './modules/pairs/pairs.module.js';
+import { MembershipsModule } from './modules/memberships/memberships.module.js';
+import { PublicMembershipsModule } from './modules/public-account/memberships/public-memberships.module.js';
 import { PlayersModule } from './modules/players/players.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
 import { ExportsModule } from './modules/exports/exports.module.js';
@@ -85,6 +87,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     GroupScoringRulesModule,
     VenuesModule,
     PlayersModule,
+    MembershipsModule,
     PairsModule,
     EntriesModule,
     TeamsModule,
@@ -107,6 +110,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     PublicAuthModule,
     PublicClaimsModule,
     PublicRegistrationsModule,
+    PublicMembershipsModule,
     PublicAccountMatchesModule,
     AdminPlayerClaimsModule,
     AdminRegistrationsModule,
