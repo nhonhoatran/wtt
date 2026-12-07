@@ -15,6 +15,8 @@ interface MergePreview {
   canMerge: boolean;
   /** The duplicate holds a national ID that moves to the kept profile. */
   identityMoves?: boolean;
+  /** Calendar years of the source's annual membership that move to the kept profile. */
+  membershipYears?: number[];
 }
 
 interface PlayerMergeModalProps {
@@ -109,6 +111,7 @@ export function PlayerMergeModal({ target, onClose, onMerged }: PlayerMergeModal
               <Descriptions.Item label="Đăng ký">{data.counts.entries}</Descriptions.Item>
               <Descriptions.Item label="Cặp đôi">{data.counts.pairs}</Descriptions.Item>
               <Descriptions.Item label="Trận đấu">{data.counts.matches}</Descriptions.Item>
+              {data.membershipYears && data.membershipYears.length > 0 && <Descriptions.Item label="Hội viên năm">{data.membershipYears.join(', ')}</Descriptions.Item>}
               {data.identityMoves && <Descriptions.Item label="Số CCCD">Chuyển sang hồ sơ được giữ</Descriptions.Item>}
             </Descriptions>
             {data.conflicts.length > 0 && (

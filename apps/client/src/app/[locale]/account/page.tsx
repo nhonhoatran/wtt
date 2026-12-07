@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { MyMembershipSection } from '../../../components/account/my-membership-section';
 import { MyMatchesSection } from '../../../components/account/my-matches-section';
 import { MyPlayersSection } from '../../../components/account/my-players-section';
 import { MyRegistrationsSection } from '../../../components/account/my-registrations-section';
@@ -8,8 +9,9 @@ import { accountsClosedNotice, closedAccountsNotice } from '../../../components/
 import { getDictionary } from '../../../i18n/get-dictionary';
 import { isLocale } from '../../../i18n/locales';
 import { noindexPageMetadata } from '../../../lib/page-metadata';
-import { getMyClaims, getMyMatches, getMyRegistrations } from '../../../lib/public-account/account-loaders';
+import { getMyClaims, getMyMatches, getMyMemberships, getMyRegistrations } from '../../../lib/public-account/account-loaders';
 import { claimPlayerAction, requestNewProfileAction } from '../../../lib/public-account/claim-actions';
+import { requestMembershipCodeAction } from '../../../lib/public-account/membership-actions';
 import { lookupPlayersAction } from '../../../lib/public-account/player-lookup-action';
 import { uploadReceiptAction } from '../../../lib/public-account/receipt-actions';
 import { cancelRegistrationAction } from '../../../lib/public-account/registration-actions';
@@ -42,17 +44,23 @@ export default async function AccountPage({ params, searchParams }: Props) {
     redirect(`/${locale}/sign-in`);
   }
   // A failed matches read only empties that section; claims and registrations (and cancelling) must keep working.
-  const [{ registered, review, pay }, claims, registrations, matches] = await Promise.all([
+  const [{ registered, review, pay }, claims, registrations, matches, memberships] = await Promise.all([
     searchParams, closedOr(getMyClaims()), closedOr(getMyRegistrations()),
     closedOr(getMyMatches().catch((error: unknown) => {
       if (error instanceof PublicAccountsClosedError) throw error;
       console.error('account matches failed', error);
       return 'failed' as const;
     })),
+    // Same rule for membership: a failed read empties only its own section.
+    getMyMemberships().catch((error: unknown) => {
+      if (error instanceof PublicAccountsClosedError) return 'closed' as const;
+      console.error('account memberships failed', error);
+      return 'failed' as const;
+    }),
   ]);
-  if (claims === 'closed' || registrations === 'closed' || matches === 'closed') return accountsClosedNotice(locale);
+  if (claims === 'closed' || registrations === 'closed' || matches === 'closed' || memberships === 'closed') return accountsClosedNotice(locale);
   // A 401 between the session check and the loaders means the session just ended.
-  if (!claims || !registrations || !matches) redirect(`/${locale}/sign-in`);
+  if (!claims || !registrations || !matches || !memberships) redirect(`/${locale}/sign-in`);
   const dictionary = getDictionary(locale);
   // A payment to make wins over the review note; the card still shows its own needs-review line.
   const flash = registered === '1' ? (pay === '1' ? 'pay' : review === '1' ? 'review' : 'registered') : undefined;
@@ -63,6 +71,10 @@ export default async function AccountPage({ params, searchParams }: Props) {
       <MyPlayersSection
         locale={locale} copy={dictionary.account} authCopy={dictionary.auth} claims={claims}
         lookupAction={lookupPlayersAction} claimAction={claimPlayerAction} newProfileAction={requestNewProfileAction}
+      />
+      <MyMembershipSection
+        locale={locale} copy={dictionary.account} authCopy={dictionary.auth}
+        memberships={memberships === 'failed' ? null : memberships} requestCodeAction={requestMembershipCodeAction}
       />
       <MyMatchesSection locale={locale} t={dictionary} matches={matches} />
       <MyRegistrationsSection

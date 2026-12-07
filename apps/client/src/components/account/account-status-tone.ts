@@ -22,3 +22,13 @@ export function paymentStatusTone(state: RegistrationPaymentState): StatusPillVa
     case 'UNPAID': return null;
   }
 }
+
+/** Membership pill tone: decided years read as official, an open code as pending, nothing yet as quiet. */
+export function membershipStatusTone(status: 'NONE' | 'PENDING' | 'PAID' | 'WAIVED'): StatusPillVariant {
+  switch (status) {
+    case 'PAID':
+    case 'WAIVED': return 'official';
+    case 'PENDING': return 'pending';
+    case 'NONE': return 'scheduled';
+  }
+}
