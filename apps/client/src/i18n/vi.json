@@ -323,6 +323,12 @@
     "duration": "Thời lượng",
     "durationMinutes": "{n} phút",
     "metaLabel": "Thông tin nhanh của trận",
+    "stream": {
+      "watchLive": "Xem trực tiếp",
+      "watchVideo": "Xem video trận đấu",
+      "available": "Có link xem trực tiếp",
+      "openExternal": "Mở trên trang gốc"
+    },
     "info": "Thông tin trận",
     "infoEvent": "Giải",
     "infoSubEvent": "Nội dung",
