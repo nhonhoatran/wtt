@@ -465,3 +465,30 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 - **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker.
 - **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này.
 - **Kiểm tra:** `migrate status` phải báo 37 migration, không còn chờ áp dụng.
+
+## Migration V3 (2026-12-07)
+
+**Trên nhánh tích hợp `v34/int`, chưa gộp `main`.** Hai migration, chỉ thêm; tổng 39. Nghiệp vụ: [CCCD và import hồ sơ VĐV](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a) và [hội viên](./membership-fees.md).
+
+| Migration | Thay đổi | Khóa và thời điểm | Rollback |
+|---|---|---|---|
+| `20261207130000_add_player_identity_and_player_imports` | Enum `ImportKind` (`ENTRIES`, `PLAYERS`). `ImportJob.kind` (mặc định `ENTRIES`, không cần backfill). `ImportJob.eventId` cho phép NULL. Bảng `PlayerIdentity` (1:1 với `Player`, xóa theo CASCADE, `cccdHash` unique). CHECK `PlayerIdentity_last4_check`, `PlayerIdentity_key_version_check`, `ImportJob_kind_event_check` | Ngoài giờ thi đấu. Bảng mới và cột có mặc định | SQL trong comment cuối file. Mất mọi CCCD đã lưu, nên sao lưu DB trước |
+| `20261207130100_add_memberships` | Enum `MembershipStatus` (`PENDING`, `PAID`, `WAIVED`). Bảng `Membership` (unique `(playerId, year)`, `paymentCode` unique, index `(year, status)`, khóa ngoại `RESTRICT` tới `Player`). 5 CHECK: năm, số tiền, `PAID` khi và chỉ khi có `paidAt`, dòng không `PENDING` phải có `confirmedById`, `WAIVED` phải có ghi chú từ 3 ký tự | Ngoài giờ thi đấu. Bảng mới | SQL trong comment cuối file. Mất mọi dòng hội viên và mã đã cấp, nên sao lưu DB trước |
+
+- **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker, rồi client và admin. Chi tiết: [runbook V3](./deployment-migration-runbooks.md#migration-v3-2026-12-07).
+- **Thứ tự lùi:** rollback code trước, rồi SQL theo thứ tự ngược. Mỗi migration có khối `ROLLBACK` trong comment cuối file, và khối đó đã được tập dượt trên DB `_test` bằng `scripts/rehearse-v3a-rollback.mjs` và `scripts/rehearse-v3b-rollback.mjs`: làm trong một transaction có dữ liệu mẫu, kiểm các CHECK từ chối đúng, rồi lùi.
+- **Kiểm tra:** `migrate status` phải báo 39 migration, không còn chờ áp dụng.
+- **Lưu ý lùi `20261207130100`:** sau khi lùi, code cũ chỉ tìm được mã `KMT`. Mã cấp theo tiền tố khác không còn tìm được bằng mã, nên ghi vào runbook trước khi lùi.
+
+### Tối thiểu hóa dữ liệu CCCD trong import
+
+| Thời điểm | Việc xảy ra |
+|---|---|
+| Lượt PLAYERS chạy xong (`DONE`) | `cccdHash` và `cccdLast4` bị xóa khỏi mọi `ImportRow` của lượt, trong cùng transaction |
+| Lượt `FAILED` | Như trên. Thử lại sau đó không còn số cuối để xem trước |
+| Quét lưu giữ file (`fileDeletedAt`) | Xóa hai trường trên cho lượt đó. Lượt đã `VALIDATED` mà file bị xóa thì không nhập được (`FILE_DELETED`) |
+| Xóa CCCD của VĐV (`cccd: null`) | Không xóa dòng import cũ. Lượt nhập cũ giữ đến khi hết lượt, hoặc đến khi quét lưu giữ |
+
+- Ghi chú: `ImportRow.data` không chứa số đầy đủ, ngày sinh, SĐT hay email. Các dòng khác của lượt chỉ có trạng thái, thông báo (không có chữ số CCCD) và quyết định.
+- **Giới hạn đã biết:** nhập lại (resume) sau khi máy chủ dừng giữa chừng không làm mới cache công khai của các lô đã ghi trước đó. Hồ sơ không công khai, nên tác động thấp.
+- Chưa có tìm hồ sơ theo CCCD trong admin, và chưa có công cụ xoay khóa.

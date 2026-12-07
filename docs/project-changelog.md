@@ -3,9 +3,41 @@
 > Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-07 — V3: CCCD mã hóa và import hồ sơ VĐV (03a), hội viên năm và QR phí (03b), điều kiện hội viên khi đăng ký (03c)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 03a, 03b, 03c). Nhánh `v3/03c` (HEAD `83d1013`, đã gộp `v3/03a` `bb40795` và `v3/03b` `37e7c74`) được gộp vào nhánh tích hợp `v34/int` (`7c12fec`), nằm trên `main` `f8b13d7`. Có 40e (`w8/p40e` `4a903ba`) trên cùng nhánh. **Chưa gộp vào `main`. Cổng hồi quy trên `v34/int` chưa chạy.** Hai migration: 38 và 39.
+
+### Thêm
+- **CCCD mã hóa** (03a): bảng `PlayerIdentity`, AES-256-GCM với AAD là mã VĐV, HMAC để kiểm trùng. Trên màn hình chỉ hiện `••••••••1234`. Xem đầy đủ cần `players.viewIdentity`, step-up, và ghi audit không kèm số. Hai khóa `PLAYER_IDENTITY_ENC_KEYS`, `PLAYER_IDENTITY_HMAC_KEY`: tùy chọn, thiếu cả hai thì tính năng tắt. Chi tiết: [CCCD](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a).
+- **Import hồ sơ VĐV** (03a): lượt `kind = PLAYERS` không cần giải, mẫu `?kind=PLAYERS`. Khớp theo CCCD trước, rồi mã VĐV, rồi họ tên. Chi tiết: [import hồ sơ VĐV](./architecture-players-and-imports.md#nhập-hồ-sơ-vđv-kind-players-v3-03a).
+- **Hội viên năm** (03b): bảng `Membership` theo (VĐV, năm), trang `/memberships` có lọc, tìm theo mã, hàng loạt tối đa 200 VĐV, hủy mã chưa nhận tiền, chọn ngày đóng. Chi tiết: [membership-fees](./membership-fees.md).
+- **Mục "Hội viên" trong tài khoản** (03b): mã `{tiền tố}HV{6 ký tự}` và QR dựng trên máy chủ, chỉ cho VĐV đã liên kết.
+- **Cài đặt mới:** `payment.memoPrefix` (mặc định `KMT`), `membership.feeVnd` (mặc định 0), `membership.requiredForEntry` (mặc định tắt).
+- **Điều kiện hội viên khi đăng ký** (03c): mã `MEMBERSHIP_REQUIRED`, không ghi đè được. Áp cho nhập tay, đội (kể cả xác nhận lại đội đã rút), import, đăng ký trực tuyến và duyệt.
+- **Gộp VĐV** chuyển CCCD và dòng hội viên. Xung đột trả 409 `MERGE_CONFLICT`, với `issues[0].code` là `IDENTITY_CONFLICT` hoặc `MEMBERSHIP_CONFLICT`.
+- **Audit mới:** `player.identity.set`, `player.identity.reveal`, `membership.paid`, `membership.waive`, `membership.undo`, `membership.codeCancel`, `membership.code.create`.
+
+### Sửa
+- Dòng import PLAYERS không giữ số CCCD đầy đủ. `cccdHash` và `cccdLast4` bị xóa khi lượt xong hoặc hỏng, và khi file bị dọn.
+- Gộp VĐV không còn bỏ im lặng dòng hội viên có mã chưa đóng. Gộp bị chặn và chỉ mở lại sau khi hủy mã.
+- Đánh dấu "Đã nhận tiền" và "Miễn" không ghi đè dòng đã đóng. Hàng loạt báo `skipped`. Đổi trạng thái giữa đã đóng và miễn phải hoàn tác trước.
+- Tìm mã chuyển khoản hội viên bỏ qua lọc năm, và trả về năm của dòng tìm được.
+
+### Migration
+- `20261207130000_add_player_identity_and_player_imports`: `ImportKind`, `ImportJob.kind`, `ImportJob.eventId` cho phép NULL, `PlayerIdentity`.
+- `20261207130100_add_memberships`: `MembershipStatus`, `Membership`, 5 CHECK.
+- Cả hai chỉ thêm. Rollback nằm trong comment cuối file, và đã tập dượt trên DB `_test`. Hướng dẫn: [runbook V3](./deployment-migration-runbooks.md#migration-v3-2026-12-07).
+
+### Ghi nhận, chưa làm
+- Cổng hồi quy, gồm API e2e và trình duyệt admin và client, chưa chạy trên `v34/int`. Cần chạy trước khi gộp vào `main`.
+- `docker-compose.yml` và `.env.example` chưa có hai biến khóa CCCD. Phải thêm trước khi bật CCCD trên prod.
+- Chưa có: công cụ xoay khóa, tìm hồ sơ theo CCCD, báo cáo "VĐV trong giải chưa có hội viên", xuất Excel hội viên, phí trẻ em, đối soát sao kê tự động.
+- Lượt nhập bị dừng giữa chừng và nhập lại không làm mới cache công khai của các lô trước đó. Hồ sơ import không công khai, nên tác động thấp.
+- Chi tiết vòng review và các quyết định của lead: [journal V3](./journals/261207-1841-v3-identity-membership-gate-and-40e-wave.md).
+
 ## 2026-12-07 — Phase 40e: chặn ký tự ẩn, phủ tải bảng và hồ sơ VĐV, khởi động standalone, rà tài liệu
 
-Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40e). Nhánh `w8/p40e` từ `main` `f8b13d7`. Không có migration, không có env hay switch mới.
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40e). Nhánh `w8/p40e` từ `main` `f8b13d7` (HEAD `4a903ba`), đã gộp vào nhánh tích hợp `v34/int` cùng V3. Không có migration, không có env hay switch mới.
 
 ### Thêm
 - **Chặn ký tự ẩn** (40e): `pnpm check:invisible` và bước CI sau `pnpm install`. Có test cho từng nhóm ký tự, allowlist, bỏ qua `plans/` và file nhị phân.

@@ -17,6 +17,8 @@ Quy tắc:
 | `DATABASE_URL` | api, worker | có | Role runtime. Trong `migrate` được gán từ `DATABASE_MIGRATE_URL` |
 | `DATABASE_MIGRATE_URL` | migrate | có | Role migrate. Không có role riêng thì bằng `DATABASE_URL` |
 | `MIGRATE_CONFIRM_TARGET` | migrate | có | Phải đúng `host:port/database` in ra. Khác nhau giữa staging và prod |
+| `PLAYER_IDENTITY_ENC_KEYS` | api, worker | không (xem [khóa CCCD](#khóa-mã-hóa-cccd-v3-03a)) | `1:<base64 32 byte>[,2:…]`. Khóa mã hóa CCCD. Bản cao nhất mã hóa, mọi bản giải mã được |
+| `PLAYER_IDENTITY_HMAC_KEY` | api, worker | không (xem [khóa CCCD](#khóa-mã-hóa-cccd-v3-03a)) | Base64 32 byte. Khóa HMAC kiểm trùng CCCD, khác khóa mã hóa |
 | `REDIS_URL` | api, worker | có | Redis riêng cho BullMQ, `noeviction` |
 | `QUEUE_PREFIX` | api, worker | có | Dạng `kamito-tt:<APP_ENV>` |
 | `REDIS_EVICTION_CHECK_OVERRIDE` | api, worker | không | Mặc định trống. Chỉ đặt khi policy không đọc được và đã xác nhận thủ công |
@@ -69,6 +71,36 @@ Quy tắc:
 | `API_BASE_PATH` | admin | không | Mặc định `/api/v1`. Ghi vào `/config.json` |
 
 `MEDIA_INTENT_TTL_MINUTES` đã bỏ (2026-11-12): thời gian chờ tải ảnh là setting `media.intentTtlMinutes`, thời gian tối đa xử lý ảnh là `media.processingTimeoutMinutes`, số ngày kết thúc mặc định của giải là `event.defaultDurationDays`, đều sửa ở `/settings`.
+
+### Khóa mã hóa CCCD (V3 03a)
+
+Hai khóa nằm trong biến môi trường (hoặc secret store). Không lưu trong `AppSetting`, không ghi log, không đưa vào file trong repo.
+
+**Trạng thái khi thiếu khóa:**
+
+| Có | Hành vi |
+|---|---|
+| Cả hai khóa | Tính năng CCCD bật |
+| Không có khóa nào | Tính năng tắt: xem và ghi CCCD trả 503 `IDENTITY_NOT_CONFIGURED`, import có ô CCCD thành ERROR. Xóa CCCD vẫn được. Các chức năng khác không đổi |
+| Chỉ một trong hai | Máy chủ không khởi động, để không lưu một nửa cấu hình. Giá trị sai định dạng cũng không khởi động |
+
+Lúc khởi động, máy chủ chỉ ghi dấu vân tay của khóa (8 ký tự hex đầu của SHA-256 khóa), không ghi giá trị.
+
+**Tạo khóa** bằng bộ sinh số ngẫu nhiên an toàn (CSPRNG) của Node, mỗi lệnh cho một khóa 32 byte:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Đặt `PLAYER_IDENTITY_ENC_KEYS=1:<khóa>` và `PLAYER_IDENTITY_HMAC_KEY=<khóa khác>`. Nên dùng hai khóa khác nhau.
+
+**Quy tắc vận hành:**
+
+- **Trước khi lưu CCCD đầu tiên:** cất hai bản sao khóa mã hóa ở hai nơi ngoài máy chủ (ví dụ hai két hoặc hai trình quản lý mật khẩu khác nhau). Mất khóa mã hóa thì CCCD đã lưu không đọc được nữa.
+- **Đổi khóa mã hóa:** thêm phiên bản mới (`2:<khóa>`). Bản cao nhất mã hóa, các bản cũ vẫn giải mã. Không xóa bản cũ khi còn CCCD mã hóa bằng bản đó. Chưa có công cụ tự động chuyển CCCD sang bản mới.
+- **Không đổi khóa HMAC** nếu chưa tính lại `cccdHash` cho mọi VĐV. Đổi khóa làm kiểm trùng CCCD bỏ sót các trường hợp trùng. Chưa có công cụ tính lại.
+- **Gộp VĐV** có CCCD cần đủ khóa: thiếu khóa thì gộp bị chặn với 409 `IDENTITY_KEYS_MISSING`.
+- **Chưa có trong compose:** trên nhánh `v34/int`, `docker-compose.yml` và `.env.example` chưa liệt kê hai biến này. Trước khi triển khai, thêm vào service `api` và `worker` theo mẫu `${VAR:-}` (tùy chọn), để Dokploy truyền khóa vào container.
 
 ### Kết nối database (API và worker)
 

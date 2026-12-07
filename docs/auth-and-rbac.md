@@ -149,6 +149,7 @@ Nguồn duy nhất: `packages/shared/src/permissions.ts` (`PERMISSION_MATRIX`). 
 - `reopen` có ở ADMIN và CHIEF_REFEREE. `publish` chỉ có ở ADMIN. Cưỡng chế mở lại (`force`) không nằm trong ma trận: `canForceReopen` chỉ trả true cho ADMIN.
 - Phase 05: VĐV, cặp đôi và gộp VĐV dùng `players` (gộp cần `manage` và step-up). Đăng ký, import và export dùng `tournaments`. `RESULTS_OPERATOR` xem được đăng ký và lịch sử import, nhưng không tạo lượt import, không đăng ký, không gộp.
 - `players.update` quyết định có thấy SĐT, email và ngày sinh của VĐV không (xem [system-architecture](./architecture-players-and-imports.md#quyền-xem-dữ-liệu-cá-nhân)).
+- `players.viewIdentity` (V3): chỉ ADMIN, qua quyền `'all'`. Xem số CCCD đầy đủ cần step-up. Các vai trò khác không thấy cả dạng che. Xem [mục quyền V3](#quyền-hồ-sơ-vđv-cccd-hội-viên-và-import-hồ-sơ-v3).
 - Đơn vị thi đấu (V2 nhóm A): danh mục đơn vị dùng `tournaments`. Lịch sử đơn vị của VĐV đọc cần `players.read`, ghi cần `players.update`. Điền đơn vị cho đăng ký cần `tournaments.update`. Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#đơn-vị-thi-đấu-v2-nhóm-a-02a).
 - Phase 07, nhập và sửa tỷ số: `matches.list`, `read`, `update`, `confirm`, `amend`. `RESULTS_OPERATOR` có đủ, trừ `reopen`. `UMPIRE` và `CHIEF_REFEREE`: xem [Trọng tài và tổng trọng tài](#trọng-tài-và-tổng-trọng-tài-w6).
 - Phase 07, lịch: session và xếp lịch dùng `tournaments.*`. `RESULTS_OPERATOR` không xếp được lịch (`PATCH /admin/matches/:id/schedule` yêu cầu `tournaments.update`). Xuất lịch và kết quả cần `tournaments.list`. Phiếu trận cần `matches.list`.
@@ -367,6 +368,9 @@ Hai API:
 | `payment.bank.bin` | payments | `NONE` (Chưa chọn) | một trong 12 BIN của `VIETQR_BANKS`, hoặc `NONE` | ngân hàng nhận lệ phí. Chưa chọn thì không hiện thông tin chuyển khoản và không gửi được đăng ký có phí (xem [registration-payments](./registration-payments.md#cài-đặt-lệ-phí-hạn-và-tài-khoản-nhận)) |
 | `payment.bank.accountNumber` | payments | trống | 6–19 chữ số hoặc chữ in hoa, không khoảng trắng | số tài khoản nhận tiền. Tự chuyển thành chữ in hoa |
 | `payment.bank.accountName` | payments | trống | tối đa 50 ký tự, không ký tự điều khiển hay bidi | tên chủ tài khoản hiển thị cho người đăng ký |
+| `payment.memoPrefix` | payments | `KMT` | 2 đến 6 chữ in hoa hoặc số, không kết thúc bằng `HV` | tiền tố nội dung chuyển khoản của lệ phí và hội phí. Mã đã cấp giữ nguyên, vẫn tra được |
+| `membership.feeVnd` | membership | `0` | 0 đến 50.000.000 | đồng. Bằng 0 thì người xem không thấy mã và QR hội phí |
+| `membership.requiredForEntry` | membership | tắt | bật/tắt | Bật thì đăng ký cần hội viên PAID hoặc WAIVED của năm giải. Xem [membership-fees](./membership-fees.md#điều-kiện-hội-viên-khi-đăng-ký-03c) |
 
 **Kiểu editor trên trang `/settings`.** Trường `editor` của mỗi key quyết định ô nhập. Zod của key vẫn là nguồn sự thật, editor chỉ chặn sớm ở giao diện:
 
@@ -642,6 +646,29 @@ Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm t
 - Quyền `tournaments.update` là quyền của cả ba route; `RESULTS_OPERATOR` nhận 403 (chỉ có `tournaments.list` và `tournaments.read`).
 - Giao diện admin (P25b, P26b) gọi ba route này. Nút "Tạo hồ sơ & duyệt" tắt khi không có `players.create`. Nút "Xuất Excel" dùng `tournaments.update`.
 - Chi tiết: [online-registration](./online-registration.md#đối-tác-đôi-tự-nhập-p25a) và [câu hỏi đăng ký](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a).
+
+## Quyền: hồ sơ VĐV (CCCD), hội viên và import hồ sơ (V3)
+
+| Method | Path | Quyền | Ghi chú |
+|---|---|---|---|
+| PUT | `/api/v1/admin/players/:id/identity` | `players.update` | Ghi hoặc xóa CCCD (`{ cccd: string \| null }`) |
+| POST | `/api/v1/admin/players/:id/identity/reveal` | `players.viewIdentity` + step-up | Chỉ ADMIN. `no-store`. Audit không kèm số |
+| GET | `/api/v1/admin/memberships` | `tournaments.update` | Danh sách hội viên theo năm |
+| POST | `/api/v1/admin/memberships/{paid,waive,undo,cancel-code,bulk}` | `tournaments.update` | RESULTS_OPERATOR nhận 403 |
+| GET, POST | `/api/v1/public/account/memberships`, `…/:playerId/payment-code` | Phiên người xem, VĐV đã liên kết | `no-store`, giới hạn theo tài khoản. Không sở hữu: 404 |
+| POST | `/api/v1/admin/imports` (`kind: PLAYERS`) và các route import | `players.create` để tạo, tải, kiểm, nhập, chọn dòng, tải mẫu; `players.read` để xem | Thiếu quyền ghi: 403. Thiếu quyền đọc: 404 và danh sách rỗng |
+
+- **Step-up khi xem CCCD:** `reveal` có `@RequireStepUp()`. Thiếu bước xác nhận mật khẩu trong `auth.stepUp.ttlMinutes` (mặc định 5 phút) thì trả 403 `STEP_UP_REQUIRED`. Thiếu `players.viewIdentity` thì trả 403 trước.
+- **Import PLAYERS** không cần giải. Người có `players.create` nhưng không có `players.read` tạo được lượt nhưng không xem được dòng. Vai trò không có `players` (UMPIRE) không thấy lượt nào.
+- **Audit:**
+
+| Action | Ghi gì (không có số CCCD hay giá trị khóa) |
+|---|---|
+| `player.identity.set` | `identity: 'set' \| 'cleared'` |
+| `player.identity.reveal` | Không có giá trị |
+| `membership.paid`, `membership.waive`, `membership.undo`, `membership.codeCancel` | Ảnh chụp trước và sau: trạng thái, ngày đóng, mã, số tiền, ghi chú, người xác nhận |
+| `membership.code.create` | `actorType` `PUBLIC_USER`, mã và số tiền |
+| `player.merge` | Có thêm phần hội viên và CCCD chuyển, bỏ hoặc xung đột (năm, trạng thái, mã, bên nào). Không có số CCCD |
 
 ## Giới hạn đã biết
 

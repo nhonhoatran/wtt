@@ -100,6 +100,7 @@ Response cũng có `cancelReason`, để người xem biết dòng bị hủy v�
 - Payload được dựng ngay trong server (`buildVietQrPayload`, `packages/shared/src/vietqr-payload.ts`). Không gọi dịch vụ bên thứ ba, không gửi số tài khoản hay mã ra ngoài.
 - Cấu trúc EMVCo: `00` phiên bản `01`; `01` loại khởi tạo `12` (động, số tiền cố định); `38` tài khoản thụ hưởng (GUID NAPAS `A000000727`, BIN và số tài khoản, dịch vụ `QRIBFTTA`); `53` tiền tệ `704`; `54` số tiền = `feeVnd`; `58` `VN`; `62/08` nội dung = `paymentCode`; `63` CRC-16/CCITT-FALSE.
 - Nội dung chuyển khoản tối đa 25 ký tự ASCII chữ, số và khoảng trắng. Mã `KMT…` đáp ứng.
+- **Tiền tố** lấy từ `payment.memoPrefix` (mặc định `KMT`; xem [Tiền tố mã](#tiền-tố-mã-paymentmemoprefix-v3-03b)). Mã đăng ký có dạng `{tiền tố}` + 6 ký tự. Mã hội viên dùng cùng tiền tố với chữ `HV` ở giữa, xem [membership-fees](./membership-fees.md#mã-chuyển-khoản-và-tiền-tố).
 - Hằng `VIETQR_POINT_OF_INITIATION` (`12`) là một chỗ duy nhất. Nguồn tham khảo không thống nhất về hành vi của app ngân hàng. Nếu bài kiểm quét của chủ tài khoản thất bại, đổi hằng này trong code rồi build và deploy lại.
 - Client vẽ QR từ `qrPayload` bằng `lean-qr` trên server, thành SVG nội tuyến (P24a). Chi tiết ở [giao diện người xem](#giao-diện-người-xem-p24a).
 
@@ -178,6 +179,16 @@ Mỗi dòng có khối `payment` gồm `state`, `code`, `dueAt`, `paidAt`, và `
 | `payment.bank.accountName` | trống | Tối đa 50 ký tự, không có ký tự điều khiển hay ký tự bidi |
 
 Tài khoản được coi là **đủ** (`bankAccountFrom`) khi cả ba trường hợp lệ và không rỗng. Thiếu một trong ba thì không hiện thông tin chuyển khoản và không gửi được đăng ký có phí.
+
+### Tiền tố mã (`payment.memoPrefix`, V3 03b)
+
+| Key | Nhóm | Mặc định | Quy tắc |
+|---|---|---|---|
+| `payment.memoPrefix` | payments | `KMT` | 2 đến 6 chữ in hoa hoặc số, không có khoảng trắng, không kết thúc bằng `HV`. Tự chuyển thành chữ in hoa khi lưu |
+
+- Đổi tiền tố chỉ áp cho mã cấp sau đó. Mã đã cấp giữ tiền tố cũ và vẫn tra được theo mã đầy đủ (trong ô tìm mã của admin và trong dòng sao kê).
+- Lúc gửi đăng ký, tiền tố được đọc một lần cho mỗi yêu cầu. Danh sách đăng ký của admin trả thêm `paymentCodePrefix`.
+- Đổi tiền tố trước khi thu khoản đầu tiên (xem [vận hành hội viên](./membership-fees.md#vận-hành)). Sau khi rollback code cũ, chỉ mã `KMT` còn tra được theo ô tìm kiếm; mã cấp theo tiền tố khác không còn tìm được bằng mã. Ghi chú này cũng có trong [migration V3](./architecture-data-and-media.md#migration-v3-2026-12-07).
 
 ### Lệ phí nội dung (`SubEvent.entryFeeVnd`)
 
@@ -380,6 +391,7 @@ DROP TYPE "RegistrationCancelReason";
 ## Liên quan
 
 - [online-registration.md](./online-registration.md): luồng đăng ký, duyệt, API và lỗi chung
+- [membership-fees.md](./membership-fees.md): hội viên năm, mã và QR hội phí, điều kiện đăng ký (V3)
 - [public-site.md](./public-site-account-viewer.md#thanh-toán-đăng-ký-w4-p24a): thẻ thanh toán và form biên lai trên `/account`
 - [auth-and-rbac.md](./auth-and-rbac.md#liên-kết-vđv-của-người-xem-phase-16): route, bucket, quyền và audit
 - [architecture-data-and-media.md](./architecture-data-and-media.md#biên-lai-thanh-toán-w4): prefix biên lai, fail closed, lưu giữ
