@@ -88,3 +88,46 @@ Same loop. The LIVE branch overwrites `prevEnd` without regard for the SCHEDULED
 - M1 and M2 extend D6's formula (clamp to now for not-started matches; queue after out-of-order LIVE). Does the lead/owner accept that as a "stated extension" like the LIVE clamp?
 - M3: should "Kết thúc trận" ask for confirmation, given it immediately shows "có thể vào sớm" publicly?
 - L6: do any events have evening sessions past midnight?
+
+## Re-review (fix round 1)
+
+Range `2db93cb..1f625b2` (code `97553fa`). Test DB `kamito_tt_w1p39_test` (verified with `db:print-target`).
+
+### Score: 9/10
+Every High and Medium finding is fixed or closed by a lead decision. No regression found. What is left is Low.
+
+### Earlier findings
+- **H1 fixed.** `replaceSessionTables` keys the old rows by `tableId` and carries `umpireUserId` and `delayMinutes`. A reorder keeps both, because the order comes from the new `tableIds` index. A removed table loses its row, and a re-added table starts at 0. The delay write now takes `lockSessionsInOrder` first. Session update takes SubEvent→Session and the umpire write takes `lockScheduleScope`, so no lock cycle is possible. The delay tx locks only the session and then updates the EST row without an FK change, so it needs no KEY SHARE. After the wait, the delay's `findFirst` sees the recreated row, so the lost update is gone. The new e2e `session-table-delay-kept` covers rename, remove and re-add.
+- **H2 / UI-1 / L8 fixed.** `.board .forecast` (0,2,0) beats the text component's `.forecast` (0,1,0) whatever the bundle order. It uses `color: inherit` (white on navy) and `white-space: normal`. `max-width: 9em` caps the `auto` `.when` column's max-content, so at 1920 with 4 tables the player names keep their width. On the board, "early" no longer has its own colour. That is acceptable.
+- **M1 / M2 fixed (accepted D6 extension).** A property-style scratch run over 200k random queues checked these: 1 to 8 matches; OFFICIAL, LIVE and manually finished matches; walkovers and BYEs with and without a start; delays 0 to 60; rest 0 to 15; now up to 6 h in. Not one violation was found for any of the following:
+  - No forecast for a non-SCHEDULED match.
+  - Every SCHEDULED match with a time gets a forecast.
+  - No forecast before now.
+  - Forecasts follow the queue order.
+  - No overlap on one table.
+  - No forecast before any LIVE end (overrun pushes the queue).
+  - No match earlier than `scheduledAt + delay` unless it is `early`.
+  - `early` only when nothing is LIVE and the time is before `scheduledAt`.
+  Examples: 09:40 → B 09:40, C 10:10. Out-of-order at 09:30 → B 10:05, D 10:35 (the same with +15 delay). Early at 08:50 → B 08:50 early, C 09:30. Overrun → B 09:20. A manual finish frees the table (B 08:55 early).
+- **M3 closed by decision.** Popconfirm on "Kết thúc trận". `onPopupClick` and `onConfirm` stop propagation, so clicks in the portal do not bubble to a parent row. Today the button is only used in the board card and the drawer. "Hủy kết thúc" has no confirm. The stamp is kept, as decided.
+- **UI-2 fixed.** The drawer passes `latest.finishedAt`. `finishedAt !== undefined` wins over `row.finishedAt`. `disabled={actions.busy}`.
+- **UI-3 fixed.** The forecast now sits on its own `.forecastLine` row. `:empty` hides the line when the text component returns null. The 4 snapshot updates only add that empty div to SCHEDULED cards, so they are legit.
+- **L1 fixed (partly).** A single `settings` tag on `getSchedule` and `getMatch` is one tag, not an enqueue per event. It matches the other public fetches. `content.write` also emits `settings`, so an article save now marks schedule and match pages stale too. That is cheap and on-demand. Finish/unfinish adds the later SCHEDULED matchNos of the table: one indexed query, bounded by the table queue.
+- **L2 / L3 fixed**, with e2e coverage. Legit cases still pass (a published, non-voided SCHEDULED match; a LIVE non-voided finish).
+- **L4 fixed.** `taken` compares `YYYY-MM-DD` with the view's `date`, and `HH:mm` with `instantToHhmm`, so the formats match. Close is blocked while busy (mask, Esc, X, Cancel), and an error shows when the venue has 0 tables. **L5 fixed.** `onValuesChange` does not fire for the preset's own `setFieldsValue`. **L7 / L9 fixed. L6** is a documented limitation.
+- **UI-5 decision.** `isForecastWorthShowing` now applies the 5-minute threshold to early forecasts too. Late forecasts under 5 minutes were already hidden before this round, so the only change is that "có thể vào sớm" under 5 minutes is hidden. Acceptable: a 1 to 4 minute gain is noise.
+
+### Remaining (Low)
+- R1. The finish tag refresh covers only matches with `orderInSession >` the finished match. With M2, an earlier SCHEDULED match that was skipped also gets a new forecast, but its detail page waits for the TTL. These paths also leave later-match detail pages on the TTL: the auto-stamp of the deciding game (save-progress, point log), start, and confirm. The schedule pages are fine (`t.schedule`). Fix if wanted: the same `later` lookup (no `gt` filter) in progress and confirm.
+- R2. M1 side effect: a SCHEDULED match of an earlier session today that is never played (postponed, left on the table) now shows "dự kiến <now>" all day. Before, it showed nothing. On cached public pages, that "now" freezes until the matchday TTL. Consider limiting the clamp to sessions that have started and not ended, or hiding forecasts for sessions that are past `endTime`.
+- R3. Merge with `v4/04c-2` (`f728ee2`): `git merge-tree` shows textual conflicts in `match-action-bar.tsx` (the destructure line and the `MatchFinishButton` line) and in `match-drawer-body.tsx` (the `MatchActionBar` call). The resolution is mechanical: keep both `liveScoringMode` and `finishedAt` / `disabled`. The API is compatible: 04c-2's `<MatchFinishButton row={match} />` and `<MatchActionBar ...>` still type-check, because the new props are optional. `SessionQuickCreateModal.existing` is required, but 04c-2 does not touch `schedule-tab.tsx`, so the merged tree gets 04b's version.
+- Carried: UI-4 checklist deviations (left as built).
+
+### Tests (HEAD 1f625b2)
+- Targeted API (vitest, real Postgres): 28 files / 178 tests passed. Specs: schedule-forecast*, match-finish-and-duration, session-table-delay-kept, match-reopen*, cache-tags-coverage, public-schedule, public-matches, settings-replica, app-settings-get-many, scheduling*, officials-assignment, matchday-tag-narrowing, permission-coverage, plus the scheduling, sessions and match-results unit tests.
+- Lint and typecheck: api, admin, client, shared all green.
+- Unit tests:
+  - admin, shared and competition-engine: green.
+  - client: 78 files / 439 tests passed with test.env. Run without the env, 4 Redis-integration files fail with "REDIS_URL required"; that is an environment issue, not the code.
+- Scratch: a forecast property probe (`node --experimental-strip-types` on a copy of `schedule-forecast.ts`).
+- Not run: browser specs (per instructions). The UI at 390 and 1920 was checked by reading the CSS only.
