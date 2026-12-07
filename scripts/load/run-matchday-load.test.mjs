@@ -54,7 +54,9 @@ test('markdown report lists percentiles per endpoint and the error counters', ()
 test('k6 script reads board and player profile pages from the world file', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('./matchday-churn.k6.js', import.meta.url), 'utf8');
-  assert.match(source, /PAGES = \[[^\]]*'board'[^\]]*'player_profile'[^\]]*\]/);
+  assert.ok(source.includes("ALL_PAGES = [...BASELINE_PAGES, 'board', 'player_profile']"));
+  assert.ok(source.includes("BASELINE_PAGES = ['overview', 'matches_live', 'info_session', 'bracket', 'match_detail']"));
+  assert.ok(source.includes('__ENV.READER_PAGES'));
   assert.match(source, /\/vi\/players\/\$\{pick\(world\.playerSlugs\)\}/);
   assert.match(source, /board: `\$\{base\}\/board`/);
 });

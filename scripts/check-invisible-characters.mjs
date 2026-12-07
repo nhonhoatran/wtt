@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 export const ALLOWLIST = [];
 
 const BINARY = /\.(png|jpe?g|webp|gif|ico|pdf|xlsx|zip|woff2?|ttf)$/i;
-const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u00AD]/gu;
+// Zero-width and bidi controls, U+2028/2029 (JS/TS line terminators: they end a // comment unseen), U+061C ALM,
+// tag characters and the variation selectors supplement (invisible payload carriers). Columns are UTF-16 indexes.
+const INVISIBLE = /[\u200B-\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u2069\u061C\uFEFF\u00AD\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 
 export const isSkipped = (path) => path.startsWith('plans/') || BINARY.test(path);
 
@@ -28,8 +30,13 @@ export function findHits(path, text, allowlist = ALLOWLIST) {
 
 export const formatHit = (h) => `${h.path}:${h.line}:${h.col} U+${h.codePoint.toString(16).toUpperCase().padStart(4, '0')}`;
 
+/** A tracked file deleted in the working tree is skipped (ENOENT); any other read error still fails the run. */
+function safeRead(read, f) {
+  try { return read(f); } catch (error) { if (error && error.code === 'ENOENT') return null; throw error; }
+}
+
 export function scan(files, read, allowlist = ALLOWLIST) {
-  return files.filter((f) => !isSkipped(f)).flatMap((f) => findHits(f, read(f), allowlist));
+  return files.filter((f) => !isSkipped(f)).flatMap((f) => { const text = safeRead(read, f); return text === null ? [] : findHits(f, text, allowlist); });
 }
 
 export function run({ list, read, allowlist = ALLOWLIST, log = console.error } = {}) {

@@ -13,8 +13,13 @@ const RAMP = __ENV.RAMP || '1m';
 const HOLD = __ENV.HOLD || '4m';
 const DURATION = __ENV.CHURN_DURATION || '5m';
 // Account pages are not covered: the harness has no public-session login (recorded boundary, phase 40e).
-const PAGES = ['overview', 'matches_live', 'info_session', 'bracket', 'match_detail', 'board', 'player_profile'];
-const ENDPOINTS = [...PAGES.map((p) => `site_${p}`), 'api_schedule', 'api_matches', 'api_bracket', 'churn_save', 'churn_confirm'];
+const BASELINE_PAGES = ['overview', 'matches_live', 'info_session', 'bracket', 'match_detail'];
+const ALL_PAGES = [...BASELINE_PAGES, 'board', 'player_profile'];
+// READER_PAGES: unset = the p16 baseline mix (comparable with p16 reports); `all` adds board and player_profile; or a comma list.
+const requested = __ENV.READER_PAGES;
+const PAGES = !requested ? BASELINE_PAGES : requested === 'all' ? ALL_PAGES : requested.split(',').filter((p) => ALL_PAGES.includes(p));
+if (!PAGES.length) throw new Error(`READER_PAGES has no known page: ${requested}`);
+const ENDPOINTS = [...ALL_PAGES.map((p) => `site_${p}`), 'api_schedule', 'api_matches', 'api_bracket', 'churn_save', 'churn_confirm'];
 const trends = Object.fromEntries(ENDPOINTS.map((name) => [name, new Trend(`ep_${name}`, true)]));
 const status429 = new Counter('status_429');
 const status5xx = new Counter('status_5xx');

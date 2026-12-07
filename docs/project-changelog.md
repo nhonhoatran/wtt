@@ -9,13 +9,15 @@ Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40e). 
 
 ### Thêm
 - **Chặn ký tự ẩn** (40e): `pnpm check:invisible` và bước CI sau `pnpm install`. Có test cho từng nhóm ký tự, allowlist, bỏ qua `plans/` và file nhị phân.
-- **k6 phủ trang bảng và hồ sơ VĐV** (40e): seed ghi `playerSlugs` vào `world.json`; kịch bản thêm `site_board` và `site_player_profile`. Trang tài khoản chưa phủ (không có đăng nhập công khai trong harness).
+- **k6 phủ trang bảng và hồ sơ VĐV** (40e): seed ghi `playerSlugs` (dạng `p-<uuid>`) vào `world.json`; kịch bản có thêm `site_board` và `site_player_profile`, bật bằng `READER_PAGES=all`; mặc định giữ năm trang cũ. Trang tài khoản chưa phủ (không có đăng nhập công khai trong harness).
 
 ### Sửa
-- Bỏ dấu BOM đầu `apps/admin/src/resources/content/content-labels.ts`; không đổi nội dung hiển thị.
-- Tài liệu: bỏ số migration cố định ở mục triển khai staging, thay bằng trỏ tới danh sách; 5 link tới báo cáo C11 không còn trong repo đã bỏ link; tên tab hub giải khớp `event-hub-page.tsx` ("Lịch thi đấu"); đánh dấu 40a, 40b, 40d đã merge; ghi nhận `suppressed` mang số đếm từ đợt trước, dòng log teardown bull-board, và chưa đo bundle từng trang.
+- Bộ ký tự của guard gồm cả U+2028/2029, U+061C, thẻ E0000–E007F và bộ chọn biến thể E0100–E01EF. Bỏ dấu BOM đầu `apps/admin/src/resources/content/content-labels.ts`; không đổi nội dung hiển thị.
+- Tài liệu: bỏ số migration cố định ở mục triển khai staging, thay bằng trỏ tới danh sách; 5 link tới báo cáo C11 (chưa từng được commit) đã đổi thành chữ, trỏ tới nhật ký 261125; tên tab hub giải khớp `event-hub-page.tsx` ("Lịch thi đấu"); đánh dấu 40a, 40b, 40d đã merge; ghi nhận `suppressed` mang số đếm từ đợt trước, dòng log teardown bull-board, và chưa đo bundle từng trang.
 
 ### Ghi nhận, chưa làm
+- Chưa chạy k6 (máy không có Docker và k6), nên chưa có số đo mới và chưa so với baseline p16. Chưa dựng image Docker của client; khởi động `server.js` standalone chỉ kiểm bằng tay.
+- Tự làm mới của trang bảng và các trang tài khoản chưa nằm trong kịch bản tải (ranh giới đã ghi).
 - `prismaListQuery` vẫn đọc trang và tổng ở READ COMMITTED; chuyển sang REPEATABLE READ cần sửa `apps/api/src`, ngoài phạm vi 40e.
 - Đường báo lỗi trình duyệt chưa chạy với DSN thật; kiểm DB AppSetting cuối cổng (không có `psql`) chưa làm; ma trận riêng tư 40c chưa có ảnh L3 và HTTP cho claim/roster.
 
@@ -145,7 +147,7 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02a, 02d). Nhán
 
 ## 2026-12-05 — Phase 38 đồng đội và trọng tài: đội hình, khóa đổi loại môn, hộp thành viên, phạm vi trọng tài, ba switch mới (38a–38d)
 
-Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, chưa merge vào `main`, chờ duyệt. Không có migration, không đổi env.
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, đã merge vào `main` (`ef9ff45`). Không có migration, không đổi env.
 
 ### Thêm
 - **Switch `teams.accentInsensitiveNames`** (38d, mặc định tắt): bật thì tên đội công khai xếp và tìm không phân biệt dấu; trong admin gõ "ha noi" ra "Hà Nội". Chi tiết: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings), [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b).
@@ -469,7 +471,7 @@ Chưa commit. Đổi helper test, tài liệu và một chỗ trong API (E1 bên
 - Lighthouse r01: bốn route bắt buộc đạt (home/BXH Performance 98, giải/nhánh 100; Accessibility/SEO 100). Danh sách giải tham khảo 99/100/100; trang trận 100/100/92 thiếu `meta-description`, runner sáu route chưa đạt. Giữ nguyên ngưỡng và bằng chứng lỗi.
 - Đã bổ sung description/OG/Twitter trang trận từ dictionary vi/en và dữ liệu công khai, TBD khi chưa biết người đấu; regression trước sửa 3 lỗi/12 đạt, sau sửa + parity 16/16 đạt. Client typecheck/lint/build exit 0. Focused hai spec trên build cuối 56/12 đạt, 0 lỗi/flaky; full 119/15 và unit 188 là trước sửa metadata.
 - Lighthouse cuối bốn route bắt buộc đều 100/100/100; danh sách giải và trang trận tham khảo 99/100/100, cả sáu `runtimeError=null`. Log focused vẫn có assertion native Windows `UV_HANDLE_CLOSING` dù Playwright exit 0; giữ T2 mở, không gọi log sạch.
-- A8 L1/L2 đạt trên Chromium/Firefox/WebKit và sáu bàn thật ở 1280 px; các lượt harness thất bại được giữ trong [báo cáo](../plans/reports/tester-261125-a8-browser-gates.md). Đã lưu 28 ảnh client; mới đối chiếu 7 ảnh chính với 10 frame Figma. Chưa chạy admin-full-flow sau redesign, chưa mở đủ ảnh/PDF. Báo cáo C11 (file không còn trong repo); [nhật ký](./journals/261125-client-final-gates.md).
+- A8 L1/L2 đạt trên Chromium/Firefox/WebKit và sáu bàn thật ở 1280 px; các lượt harness thất bại được giữ trong [báo cáo](../plans/reports/tester-261125-a8-browser-gates.md). Đã lưu 28 ảnh client; mới đối chiếu 7 ảnh chính với 10 frame Figma. Chưa chạy admin-full-flow sau redesign, chưa mở đủ ảnh/PDF. Báo cáo C11 (báo cáo chưa từng được commit; số liệu ở [nhật ký 261125](./journals/261125-client-final-gates.md)); [nhật ký](./journals/261125-client-final-gates.md).
 
 ## 2026-11-25 — Redesign theo Figma, đợt 2: admin A2, A7–A9, bảng nháp đổi chỗ; site công khai C6–C10; C11 rà mobile và cổng kiểm
 

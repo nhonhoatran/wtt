@@ -124,7 +124,7 @@ async function main(args) {
     const k6Env = { WORLD_FILE: '/w/' + path.relative(root, path.join(directory, 'world.json')).replaceAll('\\', '/'),
       SITE_URL: `http://${host}:${LOAD_PORTS.client}`, API_URL: `http://${host}:${LOAD_PORTS.api}`, SSR_SECRET: env.SSR_INTERNAL_SECRET,
       SUMMARY_FILE: '/w/' + path.relative(root, path.join(directory, 'k6-summary.json')).replaceAll('\\', '/'),
-      ...(quick ? { READER_VUS: '20', RAMP: '10s', HOLD: '20s', CHURN_DURATION: '30s' } : {}), ...(flag(args, 'vus') ? { READER_VUS: flag(args, 'vus') } : {}) };
+      ...(quick ? { READER_VUS: '20', RAMP: '10s', HOLD: '20s', CHURN_DURATION: '30s' } : {}), ...(flag(args, 'vus') ? { READER_VUS: flag(args, 'vus') } : {}), ...(flag(args, 'reader-pages') ? { READER_PAGES: flag(args, 'reader-pages') } : {}) };
     const mount = '/mnt/' + root[0].toLowerCase() + root.slice(2).replaceAll('\\', '/');
     const k6 = await runK6(`k6-${runId}`, ['--network', 'host', '-v', `${mount}:/w`, ...Object.entries(k6Env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), 'grafana/k6', 'run', '/w/scripts/load/matchday-churn.k6.js'], interruption.signal);
     await writeFile(path.join(directory, 'k6-output.txt'), k6.out.replaceAll(env.SSR_INTERNAL_SECRET, '***'));
