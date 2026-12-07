@@ -1,0 +1,40 @@
+// Point-by-point live scoring (V4 04c-1). GAME = the umpire enters finished games (today); POINT = the umpire taps every point.
+enum LiveScoringMode {
+  GAME
+  POINT
+}
+
+enum MatchPointKind {
+  POINT
+  UNDO
+  SET
+}
+
+// Append-only log of the umpire's taps; only undoneAt is ever updated. Finished games live in Game rows.
+// CHECKs (migration only): MatchPoint_shape_check, MatchPoint_seq_check.
+model MatchPoint {
+  id          String         @id @default(uuid())
+  matchId     String
+  match       Match          @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  // 1.. per match, gap-free
+  seq         Int
+  gameNo      Int
+  kind        MatchPointKind
+  // POINT: the side that scored (1 or 2)
+  side        Int?
+  // SET baseline
+  score1      Int?
+  score2      Int?
+  // UNDO: the seq it cancels
+  targetSeq   Int?
+  // Device idempotency key; desk SET rows use 'desk:<uuid>'
+  clientKey   String
+  // Admin user id, plain like Match.officialById
+  createdById String?
+  createdAt   DateTime       @default(now())
+  undoneAt    DateTime?
+
+  @@unique([matchId, seq])
+  @@unique([matchId, clientKey])
+  @@index([matchId, gameNo])
+}
