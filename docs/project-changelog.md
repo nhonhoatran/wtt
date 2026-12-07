@@ -1,11 +1,11 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-06. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
 ## 2026-12-06 — V2 nhóm C: ghim hạt giống, nút số hạt giống, tách đơn vị nhánh chính và chia đều BYE (02c)
 
-Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `020254e`, nằm trên `main` `3ea1134`. Trạng thái: **gated, chờ chủ dự án duyệt, chưa merge vào `main`.** Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy: đang chạy (sẽ ghi khi có). Một migration, chỉ thêm; tổng 37 migration sau khi merge.
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `97c48c8`, nằm trên `main` `3ea1134`. Trạng thái: **gated, chờ chủ dự án duyệt, chưa merge vào `main`.** Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy 2026-12-07: **xanh**. Một migration, chỉ thêm; tổng 37 migration sau khi merge.
 
 ### Thêm
 - **Ghim hạt giống** (02c): `pins` trong body xem trước và bốc thăm, đặt hạt giống vào ô (MAIN) hoặc bảng (GROUP, cách xếp `SNAKE`). Lưu `Draw.pins`. Lỗi `INVALID_PIN`, `PINS_NOT_SUPPORTED`, `PINS_REQUIRE_SNAKE`. Chi tiết: [draws-and-groups](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c).
@@ -30,10 +30,10 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2
 - Mở lại làm trống mọi ô `GROUP_PLACE` rồi điền lại sẽ chạy đổi chỗ đơn vị lần nữa (chấp nhận).
 
 ### Kiểm chứng
-- Review code: 9/10 (bản review lại trên `6226bc4`). Sau đó chỉ có `fe46e27` (thông báo pin bị bỏ, phần admin) chưa được review code; phần này được UI check bản 2 đọc. `4b7dd17` chỉ thêm test engine.
+- Review code: 9/10 (bản review lại trên `6226bc4`); follow-up 8.5/10 (F-M1 thông báo không tự xóa, F-M2 lượt thử lại làm mất sửa đổi đang chờ). Vòng sửa 3 (`97c48c8`) sửa cả hai và thêm test ledger, review lại 9/10.
 - Kiểm UI: 14 hạng mục khớp checklist sau hai lần kiểm lại. Trình duyệt không chạy lại trong phiên viết tài liệu.
 - Số liệu của developer: engine 476 test, admin unit 294, browser `draw-pins-and-presets` 11/11, API e2e `draw-pins-and-knockout-units` 7 (chưa chạy lại trong phiên viết tài liệu).
-- Cổng hồi quy: **chưa có kết quả** (đang chạy).
+- Cổng hồi quy (2026-12-07, `97c48c8`): **xanh**. Lint, typecheck, build xanh; engine 476 đạt; API 1622 đạt, 2 đỏ là cặp login-limit đã biết trên DB gate (14/14 trên DB sạch); admin browser 341/341; client Playwright 264/0/30 bỏ qua; migration 37 khớp.
 
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02b, 02e); phase 40c thuộc `plans/261130-0948-match-day-hardening-and-feature-program/`. Nhánh tích hợp `v2/b-int` (worktree `F:/wtt-wt/v2-b-int`), nằm trên `main` `23d631c`. Trạng thái: đã merge vào `main` (`9be245e`). Hai migration, chỉ thêm; tổng 36 migration.
