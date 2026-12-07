@@ -19,6 +19,7 @@ Quy tắc:
 | `MIGRATE_CONFIRM_TARGET` | migrate | có | Phải đúng `host:port/database` in ra. Khác nhau giữa staging và prod |
 | `PLAYER_IDENTITY_ENC_KEYS` | api, worker | không (xem [khóa CCCD](#khóa-mã-hóa-cccd-v3-03a)) | `1:<base64 32 byte>[,2:…]`. Khóa mã hóa CCCD. Bản cao nhất mã hóa, mọi bản giải mã được |
 | `PLAYER_IDENTITY_HMAC_KEY` | api, worker | không (xem [khóa CCCD](#khóa-mã-hóa-cccd-v3-03a)) | Base64 32 byte. Khóa HMAC kiểm trùng CCCD, khác khóa mã hóa |
+| `VIDEO_EMBED_HOSTS` | api, client | không | Mặc định `youtube.com,m.youtube.com,youtu.be,facebook.com,fb.watch`. Host được nhúng video và link trực tiếp của trận. Client dùng để đặt `frame-src` của CSP; api dùng để nhận link trận. Gỡ host thì link đã lưu thành link mở ngoài, không nhúng |
 | `REDIS_URL` | api, worker | có | Redis riêng cho BullMQ, `noeviction` |
 | `QUEUE_PREFIX` | api, worker | có | Dạng `kamito-tt:<APP_ENV>` |
 | `REDIS_EVICTION_CHECK_OVERRIDE` | api, worker | không | Mặc định trống. Chỉ đặt khi policy không đọc được và đã xác nhận thủ công |
@@ -100,7 +101,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 - **Đổi khóa mã hóa:** thêm phiên bản mới (`2:<khóa>`). Bản cao nhất mã hóa, các bản cũ vẫn giải mã. Không xóa bản cũ khi còn CCCD mã hóa bằng bản đó. Chưa có công cụ tự động chuyển CCCD sang bản mới.
 - **Không đổi khóa HMAC** nếu chưa tính lại `cccdHash` cho mọi VĐV. Đổi khóa làm kiểm trùng CCCD bỏ sót các trường hợp trùng. Chưa có công cụ tính lại.
 - **Gộp VĐV** có CCCD cần đủ khóa: thiếu khóa thì gộp bị chặn với 409 `IDENTITY_KEYS_MISSING`.
-- **Chưa có trong compose:** trên nhánh `v34/int`, `docker-compose.yml` và `.env.example` chưa liệt kê hai biến này. Trước khi triển khai, thêm vào service `api` và `worker` theo mẫu `${VAR:-}` (tùy chọn), để Dokploy truyền khóa vào container.
+- **Compose:** `docker-compose.yml` truyền hai biến cho service `api` và `worker` theo mẫu `${VAR:-}` (tùy chọn, commit `48365d9`), và `.env.example` có sẵn hai dòng trống. Để trống thì tính năng CCCD tắt. Đặt giá trị trong Dokploy rồi redeploy `api` và `worker`, vì container chỉ nhận biến khi khởi động.
 
 ### Kết nối database (API và worker)
 

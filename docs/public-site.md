@@ -1,5 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
+> Bổ sung 2026-12-07 (V4, 04a, 04b, 04c-1, 04c-2): link livestream trên trang trận, tỷ số trực tiếp từng quả (route `/api/live`, poll 3 giây, chỉ giải chế độ POINT), giờ dự kiến trên thẻ khi bật `schedule.liveForecast`. Trên nhánh `v34/int`, chưa gộp `main`. Xem [Trực tiếp trên trang trận](#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2).
 > Bổ sung 2026-12-03 (W7, P34a `a26b465`, P34b `14ca4e9`): tên đội trên mọi trang, trang trận đồng đội có trận con và đội hình (chỉ khi đã bắt đầu), trang đội `/events/:slug/teams/:teamSlug`. Xem [mục W7](#đội-và-trận-đồng-đội-w7-p34b).
 > Bổ sung 2026-12-02 (W5, P27e): bảng suất tốt nhất ở cuối trang bảng đấu, trận tranh hạng Ba dưới chung kết trên nhánh (điện thoại: chip riêng; khi in: cùng tờ chung kết), nhãn đường đi của trận và copy vi/en. Xem [mục Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
 > Bổ sung 2026-12-01 (W3, P19–P20): trận kế tiếp và theo dõi VĐV trên hồ sơ và `/players`; lịch thi đấu của tôi và báo đổi giờ/bàn trên `/account`; giờ tiếng Việt in `dd/MM HH:mm`. Xem [mục Trận kế tiếp và theo dõi](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) và [mục Tài khoản: trận của tôi](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
@@ -28,6 +29,7 @@
 - [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
 - [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
 - [Thương hiệu VTTF (V1, P01b)](#thương-hiệu-vttf-v1-p01b)
+- [Trực tiếp trên trang trận (V4, 04a, 04b, 04c-2)](#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2)
 - [Dữ liệu, cache, proxy, SEO, in ấn và CSP](#dữ-liệu-cache-proxy-seo-in-ấn-và-csp) → [public-site-cache-seo-security.md](./public-site-cache-seo-security.md)
 - [Việc còn mở](#việc-còn-mở)
 
@@ -164,7 +166,8 @@ Tiền tố `/api/v1/public`. Các API đọc nội dung dùng `GET`, `@Public()
 | `events/:slug/info` | `infoBody` đã sanitize lại khi trả |
 | `events/:slug/schedule` | `session`, `table`; session → bàn → trận. Chỉ trả ô đủ session + bàn + giờ, trận công khai, không BYE; mã lạ hợp lệ cho danh sách rỗng |
 | `events/:slug/matches` | Lọc `state`, `sub`, `date`, `q`. Không trả trận BYE |
-| `events/:slug/matches/:matchNo` | Chi tiết trận |
+| `events/:slug/matches/:matchNo` | Chi tiết trận. V4: thêm `stream` (link trực tiếp) và `forecast` khi bật |
+| `events/:slug/matches/:matchNo/live` | Tỷ số trực tiếp (V4, 04c-1). `{data: PublicLiveScore \| null}`; `null` khi không có trận hoặc là trận đồng đội. Không có tag cache |
 | `events/:slug/draws/:subEventCode` | `kind=main` (mặc định) hoặc `qualifying` |
 | `events/:slug/groups/:subEventCode` | Bảng, BXH, trận bảng |
 | `events/:slug/entries/:subEventCode` | `stage`, `page`. Không trả SĐT, email, ngày sinh |
@@ -193,6 +196,8 @@ Tiền tố `/api/v1/public`. Các API đọc nội dung dùng `GET`, `@Public()
 - Nhánh đấu `events/:slug/draws/:subEventCode` (W5, P27a/P29c): `sections[].thirdPlace` là vòng 3P hoặc `null` khi không có trận tranh hạng Ba. Vòng này không nằm trong `sections[].rounds`, nên chung kết vẫn là phần tử cuối của `rounds`. Cấu trúc: [draws-and-groups](./draws-and-groups.md#trận-tranh-hạng-ba).
 - Bảng đấu `events/:slug/groups/:subEventCode` (W5): trường `bestPlaced` là `null` khi không có suất tốt nhất. Khi có, `rows` chỉ hiện khi mọi bảng đã có ứng viên (không có mã VĐV, chỉ có `side`); `qualified` và `byLot` chỉ bật khi đã chốt. Giao diện đọc trường này từ P27e, xem [mục W5](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e). Quy tắc: [draws-and-groups](./draws-and-groups.md#xếp-hạng-suất-tốt-nhất-q4-q5).
 - Cả hai trường luôn có mặt trong payload. Client đọc bằng `?? null` (`groups/[subEventCode]/page.tsx`, `bracket-board.tsx`) vì bản cache cũ có thể chưa có trường.
+
+- V4 (04a, 04b): thẻ trận có `hasStream` (chỉ có khi trận có link), chi tiết trận có `stream: {url, label, embed}` (`embed` là `{provider, embedId}` hoặc `null`), và `forecast: {at, early}` chỉ khi `schedule.liveForecast` bật. Khi tắt, các key này không xuất hiện trong payload.
 
 Setting hiển thị (nhóm `display` trên `/settings`, trả qua `site.display`): `site.nav.items` (key menu không trùng, nhãn tuỳ chọn), `site.socialLinks` (nền tảng trong danh sách cố định, URL https), `site.tagline` (hai ngôn ngữ, `null` thì ẩn), `site.registrationUrl` (https, rỗng thì ẩn nút). Ngưỡng nhãn "sắp hết hạn" là `ranking.expiringSoonDays` (nhóm `ranking`, 0 đến 365, 0 là tắt). `site.display` còn trả `rankingPointsGuideSlug` (từ `ranking.pointsGuidePageSlug`; `null` thì ẩn link "Cách tính điểm" ở trang xếp hạng, có slug nhưng trang chưa công bố thì cũng ẩn), `matchRelatedLimit` (từ `public.matchRelatedLimit`, 1 đến 12, số trận liên quan ở cột bên trang trận) và `timezone` (dùng lại `event.defaultTimezone`; site công khai tính "hôm nay" theo múi giờ này, ví dụ nhãn "sắp hết hạn"). Hai công tắc ở trang trận (nhóm `display`): `public.match.showSummary` (mặc định tắt, dòng "Tóm tắt" dưới bảng điểm bị ẩn) và `public.match.showPath` (mặc định bật, mục "Đường đến trận này"); `site.display` trả `showMatchSummary` và `showMatchPath`, trang trận đọc qua `loadMatchContext`, mất kết nối API thì dùng mặc định; thành phần vẫn giữ, chỉ ẩn khi hiển thị. Mọi giá trị mặc định chỉ là ví dụ; các setting này đi qua `settings.update` nên có audit và làm mới tag `settings`.
 
@@ -472,6 +477,29 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 **Tên nội bộ `kamito` giữ nguyên** (`@kamito/*`, tên app và tiền tố cookie Better Auth `__Secure-kamito-public.session_token`, khóa localStorage `kamito.*`, `QUEUE_PREFIX` `kamito-tt:<env>`, tên DB, tiền tố mã `KMT`). Người dùng không thấy các tên này; đổi sẽ đăng xuất mọi khách, bỏ rơi job đang chờ và trạng thái trình duyệt đã lưu, và sửa hàng nghìn dòng import mà không có giá trị gì với người dùng.
 
 **Đổi tên site (vận hành, không cần deploy).** `/settings` → nhóm "Hiển thị site công khai" → đặt tên site tiếng Việt và tiếng Anh là "VTTF" (setting `site.name`). Logo thật: tải ảnh ở "Logo site". Về header cũ: đặt "Kiểu logo đầu trang" = "Tên site (chữ)" và xóa ảnh logo. Hoàn tác: xóa ảnh, khôi phục mặc định; các file icon là file tĩnh.
+
+## Trực tiếp trên trang trận (V4, 04a, 04b, 04c-2)
+
+### Link livestream
+
+- Trận có link (xem [link trực tiếp](./match-results.md#link-trực-tiếp-của-trận-v4-04a)) hiện khối "Xem trực tiếp" (trận chưa kết thúc) hoặc "Xem video trận đấu" (đã chốt), dưới dòng thông tin trận.
+- YouTube và Facebook: khung nhúng chỉ tải khi người xem bấm, nên không có yêu cầu tới bên thứ ba trước đó. Có thêm link "Mở trên trang gốc". TikTok: nút mở tab mới.
+- CSP không đổi. `frame-src` vẫn chỉ có YouTube và Facebook, theo `VIDEO_EMBED_HOSTS`.
+- Thẻ trận có biểu tượng camera cạnh nhãn LIVE (hoặc giờ), chú thích "Có link trực tiếp".
+
+### Tỷ số trực tiếp (chế độ POINT)
+
+- Khối chỉ hiện khi trận đang `LIVE`, giải ở `liveScoringMode = POINT` và có ván đang đấu. Khối là "Ván n" với tỷ số lớn của ván đang đấu, đặt trên bảng tỷ số. Các ván đã lưu vẫn nằm trong bảng như cũ.
+- Giải ở `GAME`: không có khối và không có yêu cầu nào tới route live.
+- Cập nhật mỗi 3 giây, dao động ±20 %, khi tab đang hiện. Dừng khi trận không còn `LIVE`. Khi ván kết thúc hoặc trạng thái đổi, trang làm mới một lần để bảng ván khớp.
+- Luồng đọc: trình duyệt gọi `/api/live/[slug]/[matchNo]` (route của client, `Cache-Control: no-store`). Route gọi API qua `publicGet` với policy `live` (TTL 2 giây, không tag). N người xem tốn tối đa một lượt đọc API mỗi 2 giây cho mỗi trận.
+- Route trả 404 khi slug hoặc số trận sai, không có trận, hoặc là trận đồng đội. Trả 429 kèm `Retry-After` khi vượt giới hạn. Trả 503 khi API lỗi.
+- Giới hạn của route: 6000 lượt mỗi phút mỗi IP (`LIVE_POLL_MAX_PER_WINDOW`), lưu trong bộ nhớ của từng instance client. Nhiều replica thì trần nhân lên theo số replica. Xem [matchday-runbook](./matchday-runbook.md#điểm-trực-tiếp-v4).
+- Bảng TV (`/events/:slug/board`) chưa hiện tỷ số trực tiếp (v1 chủ đích).
+
+### Giờ dự kiến
+
+- Khi `schedule.liveForecast` bật và lệch ít nhất 5 phút so với giờ công bố, thẻ hiện "dự kiến 14:35" hoặc "có thể vào sớm": trên lịch, bảng TV, danh sách, chi tiết trận và "Lịch thi đấu của tôi". Chi tiết: [scheduling](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b).
 
 ## Dữ liệu, cache, proxy, SEO, in ấn và CSP
 

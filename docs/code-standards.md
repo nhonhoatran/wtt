@@ -557,6 +557,7 @@ return this.committed.run(
 - `none` phải nêu lý do cụ thể, và lý do phải đúng với code. Test chỉ kiểm có lý do, không kiểm lý do đúng hay sai. Người review phải đối chiếu code. Đã có một lý do sai (xem [cache-revalidation](./cache-revalidation.md#khe-hở-đã-biết)).
 - Lỗi enqueue không rollback thao tác đã commit. Không gửi tag bên trong transaction.
 - Route mới trả `warnings` thì admin hiện qua helper ở mục dưới.
+- Hàm dựng tag dùng chung tách ra file riêng cạnh `cache-tags.ts` (`match-tag-builders.ts`, `match-stream-tags.ts`), để `cache-tags.ts` giữ dưới 200 dòng. `cache-tags.ts` chỉ import và ánh xạ mutation.
 
 ### Cảnh báo ghi (warnings)
 
@@ -592,6 +593,14 @@ return this.committed.run(
 - Phân trang và `sort=name|rank` chạy ở DB trước LIMIT/OFFSET; lọc tên qua `normalizedPublicName`. `q` tối đa `PUBLIC_SEARCH_MAX_LENGTH`; CLB dùng chung `PLAYER_CLUB_MAX_LENGTH` (200) ở DTO và API, tránh cắt khác nhau giữa nơi ghi và nơi lọc.
 - Loader revalidate VĐV phải chứa cả slug cũ và định danh `p-<UUID>` cho entry, trận, nhánh, import, kỳ công bố; giữ tag chung theo `lib/public-data.ts`. Lưu ma trận quy tắc gửi `rankingRules.write` vì tab điểm theo vòng đọc quy tắc trực tiếp.
 - `sendPublicJson` dùng gzip gốc của Node cho rankings; SSR yêu cầu gzip. Ngân sách 80 KiB áp cho body HTTP sau nén, kiểm cả bytes và đủ breakdown bằng HTTP thật; không coi fixture một khoản điểm là bằng chứng cho hồ sơ nhiều giải.
+
+## Chấm điểm từng quả và khóa (V4)
+
+- **Công tắc chế độ đọc bằng `FOR KEY SHARE`, không `FOR SHARE`.** `FOR SHARE` xung đột với `FOR NO KEY UPDATE` mà mọi `tx.event.update` lấy. PATCH giải khóa SubEvent sau khi đã update Event, nên hai luồng có thể chờ nhau theo vòng và deadlock (đã tái hiện ở 04c-1, N1). `FOR KEY SHARE` vẫn xung đột với `FOR UPDATE` của lệnh đổi mode, nên giữ được ràng buộc "không đổi mode khi có trận LIVE".
+- **Kiểm đổi mode là bước cuối của PATCH giải**, sau mọi bước khóa SubEvent (`assertModeSwitchable`). Đặt sớm hơn là tạo lại vòng khóa đó.
+- **Hàng đợi phía client khử theo khóa, không theo số lượng.** Sau một lô được nhận, bỏ đúng các `clientKey` đã gửi. Bỏ theo số lượng sai khi hàng đợi đã đổi lúc lô đang bay (điểm bị mất khi tải lại trang, 04c-2 N1, sửa ở `f819d63`).
+- **Cắt hàng đợi theo lỗi phải khớp đúng thao tác.** Khi 422 `SCORE_INVALID` đến, cắt từ thao tác bị từ chối trở đi và giữ các điểm trước đó. Bản sửa hiện chọn SET đầu tiên trong lô, nên có thể cắt nhầm khi lỗi đến từ một điểm kết thúc ván. Đây là mức thấp, còn mở (N3 của 04c-2).
+- **Mã lỗi 409 mang `state`** khi phía điện thoại cần đồng bộ lại. Không thêm vòng tự đồng bộ không có điểm dừng: `POINT_SEQ_CONFLICT` do lệch nhật ký cần SET để sửa, đồng bộ lại không đủ.
 
 ## Frontend
 

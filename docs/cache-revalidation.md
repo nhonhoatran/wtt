@@ -86,11 +86,16 @@ Phase 10: mọi loader ngữ cảnh VĐV gửi cả `Player.slug` cũ và `publi
 |---|---|---|
 | Trận | `match.start`, `match.unStart`, `match.saveProgress` | Lịch (`schedule-*`), nhánh (`draw-*`), bảng (`groups-*`, nếu là trận bảng), `match-*`, `results-strip`, `player-*` của VĐV hai phía. Không gửi `event-*`: header giải chỉ đếm trận OFFICIAL, nên bắt đầu hoặc lưu tạm không đổi header |
 | Trận | `match.confirm`, `match.amend`, `match.reopen` | Như trên, cộng `results-strip` và `player-*` của mọi VĐV hai phía |
+| Trận (V4) | `match.finish` | Vòng đời trận: `event-*`, `schedule-*`, `draw-*`, `groups-*`, `match-*`. `POST` và `DELETE /admin/matches/:id/finish` |
+| Trận (V4) | `match.stream` | Event, schedule, draw, groups (trận bảng), match, `player-*` của VĐV hai bên (`match-stream-tags.ts`). `PUT /admin/matches/:id/stream` |
+| Trận (V4) | `POST /admin/matches/:id/points` | `match.saveProgress`, chỉ khi lượt ghi bắt đầu trận hoặc lưu xong một ván. Điểm thường không gửi tag. Tỷ số trực tiếp đọc qua route có TTL 2 giây, không tag |
+| Trận (V4) | `match.duration` | Như lịch: `scheduleTags` của các trận bị tính lại giờ (`PUT /admin/matches/:id/duration`) |
 | Nhánh | `draw.publish` | `events` (thẻ giải có cờ `hasPublicMatches`), `event`, `schedule`, `draw-*`, `groups-*` nếu nhánh có bảng, `match-*` của các trận trong nhánh |
 | Nhánh | `draw.unpublish`, `draw.postPublishEdit` | Như trên (`events` chỉ ở `draw.unpublish`), `match-*` của cả nội dung (cả nhánh vòng loại và nhánh chính, vì rút có thể lan sang nhánh kia). `draw.postPublishEdit` thêm `player-*` của VĐV cũ và mới (khi thay) hoặc của VĐV bị rút |
 | Nhánh | `draw.placeQualifiers` | Như `draw.publish`, nhưng chỉ cho các trận và VĐV vừa được xếp vào ô của nhánh MAIN đã công bố. Nhánh nháp không gửi tag |
 | Bảng | `group.standings` | Như nhánh (bảng và nhánh). Dùng cho nhập hạng tay và tính lại BXH |
 | Lịch | `schedule.update`, `session.create`, `session.update`, `session.delete` | Giải, lịch, `draw-*`, `groups-*`, `match-*` của các trận có giờ hoặc ô đổi, `player-*` của VĐV trong các trận đó. `session.update` đổi mã, tên hoặc tên tiếng Anh của buổi thì gửi `match-*` của mọi trận trong buổi, vì trang trận hiển thị nhãn buổi |
+| Bàn (V4) | `session.tableDelay` | Như lịch (`scheduleTags`). `PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/delay`. Giờ dự kiến trôi theo `now` nên TTL vẫn là lưới an toàn |
 | Giải | `event.create`, `event.update`, `event.delete` | `events`, `event-*`, `schedule-*`, `draw-*`, `groups-*`, `match-*` |
 | Giải | `event.publish`, `event.unpublish`, `event.cancel`, `event.uncancel` | Như `event.update`, cộng `results-strip` và các `match-*` của giải |
 | `event.refresh` | Mọi tag của giải, gồm `player-*` của VĐV trong giải (nút "Làm mới trang công khai") |

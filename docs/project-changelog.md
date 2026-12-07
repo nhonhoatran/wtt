@@ -3,6 +3,47 @@
 > Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-07 — V4: link trực tiếp của trận (04a), giờ dự kiến và buổi nhanh (04b), chấm điểm từng quả và màn hình trọng tài (04c-1, 04c-2)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 04a, 04b, 04c-1, 04c-2). Nhánh tích hợp `v34/int` (HEAD `ce97d7e`, nằm trên `main` `f8b13d7`) gộp `v4/04a` (`db73348`), rồi `v4/04b`, `v4/04c-1`, `v4/04c-2` (`ce97d7e`). **Chưa gộp vào `main`. Cổng hồi quy V4 và browser spec chưa chạy.**
+
+### Thêm
+- **Link trực tiếp của trận** (04a): `PUT /admin/matches/:id/stream`, quyền `matches.amend` (trọng tài không có). YouTube và Facebook nhúng khi người xem bấm; TikTok mở tab mới. Không có link thì không hiện gì. Chi tiết: [match-results](./match-results.md#link-trực-tiếp-của-trận-v4-04a).
+- **Buổi nhanh Sáng, Chiều, Tối** (04b): nút trong form buổi và "Tạo nhanh 3 buổi". Giờ điền sẵn 07:30, 13:30, 18:00 (`schedule.sessionPreset.*`).
+- **Thời lượng riêng từng trận** (04b): `PUT /admin/matches/:id/duration`, 1 đến 600 phút, chỉ trận `SCHEDULED`. Giờ các trận sau trên bàn được tính lại.
+- **Bàn trễ** (04b): `PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/delay`, 0 đến 240 phút. Chỉ dùng cho dự kiến, không đổi giờ công bố.
+- **Kết thúc trận** (04b): `POST` và `DELETE /admin/matches/:id/finish`. Giải phóng bàn trong dự kiến, không tăng `version`.
+- **Giờ dự kiến** (04b): trường `forecast`, bật bằng `schedule.liveForecast` (tắt mặc định). Chỉ hiện khi lệch ít nhất 5 phút. `scheduledAt` không đổi.
+- **Chấm điểm từng quả** (04c-1): `Event.liveScoringMode` (`GAME` mặc định, `POINT`), `POST /admin/matches/:id/points`, `GET /admin/matches/:id/live`, nhật ký `MatchPoint`, và `GET /public/events/:slug/matches/:matchNo/live`. Chi tiết: [match-results](./match-results.md#chấm-điểm-từng-quả-v4-04c-1-và-04c-2).
+- **Màn hình trọng tài trên điện thoại** (04c-2): `/umpire/matches/:id` với hàng đợi offline, hoàn tác, sửa ván và đổi bên. BĐH thấy "Trọng tài đang bấm điểm" trong drawer. Trang trận công khai có khối tỷ số ván đang đấu, cập nhật mỗi 3 giây.
+- **Nhãn audit mới:** `match.stream.set`, `match.finish`, `match.unfinish`, `match.duration.set`, `session.table.delay.set`. `match.point.set` (sửa tỷ số ván khi bấm điểm) có nhãn riêng.
+
+### Sửa (vòng review)
+- Đổi chế độ chấm điểm khi đang có trận LIVE làm lệch nhật ký và các ván đã lưu. Nay bị chặn (409 `LIVE_SCORING_MODE_LOCKED`).
+- BĐH sửa ván trước đó làm mất điểm đang đấu trên điện thoại. Nay giữ điểm đang đấu trong nhật ký khi BĐH không sửa ván đó.
+- Ván không thể đạt bằng từng điểm (ví dụ 11–11 khi cách biệt 1 điểm) không còn được ghi làm mốc. Bị chặn với 422 `SCORE_INVALID`.
+- Deadlock khi đổi giải: đọc chế độ bằng `FOR SHARE` xung đột với PATCH giải. Đổi sang `FOR KEY SHARE` và đưa kiểm tra đổi chế độ xuống cuối PATCH.
+- Sửa buổi (đổi tên, đổi bàn) làm mất bàn trễ của các bàn còn lại. Nay giữ bàn trễ, và khóa dòng buổi khi đặt bàn trễ.
+- Dự kiến không còn đẩy trận về quá khứ. Buổi đã kết thúc giữ đúng giờ công bố.
+- Link quá 2048 ký tự sau chuẩn hóa gây lỗi 500. Nay trả 422.
+- Hoàn tác một điểm đã gửi nhưng chưa có phản hồi: gửi `UNDO` thay vì chỉ xóa trên máy.
+- Điểm bấm trong lần gửi đầu sau khi tải lại trang bị mất. Nay xóa hàng đợi theo `clientKey` (`f819d63`).
+- Giới hạn poll của route tỷ số trực tiếp đổi từ 1200 lên 6000 lượt mỗi phút mỗi IP. Lỗi 403 hoặc 404 dừng hàng đợi thay vì gửi tiếp.
+- Hai tab cùng mở một trận: chỉ một tab nhận điểm.
+
+### Migration
+- `20261207130200_add_match_stream_link`, `20261207130300_add_live_point_scoring`, `20261207130400_add_schedule_forecast_columns`. Chỉ thêm, không đổi dữ liệu cũ. Rollback nằm trong comment cuối mỗi file. Tổng sau V4: 42. Hướng dẫn: [runbook V4](./deployment-migration-runbooks.md#migration-v4-2026-12-07).
+- `docker-compose.yml` truyền `PLAYER_IDENTITY_ENC_KEYS` và `PLAYER_IDENTITY_HMAC_KEY` cho `api` và `worker` (`48365d9`). Biến để trống thì tính năng CCCD tắt. `VIDEO_EMBED_HOSTS` có trong compose của `api` và `client`.
+
+### Ghi nhận, chưa làm
+- Cổng hồi quy V4 chưa chạy trên `v34/int`. Browser spec của admin (`umpire-point-scoring`, bảng và lịch) và client (`match-live-point-score`) chưa chạy. Cần `ui-consistency:verifying` ở 360×640, 390×844 và 1440 px.
+- Vòng review lại 04c-2 báo N1 (mức cao) trước khi có `f819d63`. Lỗi đã sửa và có test node, nhưng chưa có vòng review lại riêng.
+- Còn mở, mức thấp: 04c-2 N3 (cắt hàng đợi theo SET đầu tiên của lô); 04a L2 (PUT thay thế, bỏ nhãn khi không gửi lại); 04c-2 N2 (heartbeat tab ở trình duyệt không có Web Locks, chấp nhận).
+- Chưa có: dự kiến theo VĐV (một VĐV ở hai bàn), SMS hoặc Zalo "sắp tới lượt", tỷ số trực tiếp trên bảng TV, điểm trực tiếp cho trận đồng đội, link theo bàn, công cụ xoay khóa CCCD.
+- Trần poll của route tỷ số trực tiếp nằm trong bộ nhớ từng instance. N replica thì trần thành N lần.
+- Chưa có hướng dẫn tiếng Việt cho trọng tài và BTC về chấm điểm và lịch. Cần viết trước khi phát cho trọng tài.
+- Chi tiết vòng review và quyết định: [journal V4](./journals/261207-1923-v4-live-scoring-forecast-and-stream-wave.md).
+
 ## 2026-12-07 — V3: CCCD mã hóa và import hồ sơ VĐV (03a), hội viên năm và QR phí (03b), điều kiện hội viên khi đăng ký (03c)
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 03a, 03b, 03c). Nhánh `v3/03c` (HEAD `83d1013`, đã gộp `v3/03a` `bb40795` và `v3/03b` `37e7c74`) được gộp vào nhánh tích hợp `v34/int` (`7c12fec`), nằm trên `main` `f8b13d7`. Có 40e (`w8/p40e` `4a903ba`) trên cùng nhánh. **Chưa gộp vào `main`. Cổng hồi quy trên `v34/int` chưa chạy.** Hai migration: 38 và 39.

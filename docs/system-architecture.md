@@ -1,5 +1,6 @@
 # System Architecture — Kamito
 
+> Bổ sung 2026-12-07 (V4, 04a–04c-2, nhánh `v34/int`, chưa gộp `main`): chấm điểm từng quả qua nhật ký `MatchPoint`, giờ dự kiến, link trực tiếp của trận. Mục [V4](#chấm-điểm-từng-quả-lịch-và-link-trực-tiếp-v4) và [CCCD (V3)](#cccd-của-vđv-v3).
 > Cập nhật: 2026-11-28 (bổ sung tài khoản người xem, phase 09). Trước đó 2026-11-19 · Trạng thái: có mã nguồn CMS phase 11 và tiếng Anh/SEO/hardening phase 12 trong working tree; kiểm API và public Playwright trên PostgreSQL/Redis local thật đã đạt trong phạm vi báo cáo. Chưa deploy staging. Trạng thái từng phase: xem [roadmap](./development-roadmap.md).
 > Nguồn đối chiếu: `apps/*/src`, `packages/*/src`, `packages/db/prisma`, `docker/*`, `docker-compose*.yml`.
 > Chi tiết: [bốc thăm](./draws-and-groups.md), [tiêu chuẩn code](./code-standards.md), [triển khai](./deployment-guide.md), [đăng nhập và phân quyền](./auth-and-rbac.md).
@@ -28,6 +29,8 @@
 - [Dịch vụ dùng chung trong api](#dịch-vụ-dùng-chung-trong-api)
 - [Packages dùng chung](#packages-dùng-chung)
 - [Admin: menu và module](#admin-menu-và-module)
+- [Chấm điểm từng quả, lịch và link trực tiếp (V4)](#chấm-điểm-từng-quả-lịch-và-link-trực-tiếp-v4)
+- [CCCD của VĐV (V3)](#cccd-của-vđv-v3)
 - [Chưa xây dựng](#chưa-xây-dựng)
 - [Quyết định kiến trúc](#quyết-định-kiến-trúc)
 
@@ -366,6 +369,55 @@ Sitemap chạy runtime qua `/sitemap.xml` và `/sitemap/[id]`, helpers ở `src/
 `/:locale/search` là SSR tìm giải và VĐV qua hai hàm public hiện có, chạy song song và giữ kết quả bên còn hoạt động nếu một bên lỗi. Form GET chỉ nhận `q` đã chuẩn hóa/giới hạn; bỏ trống không gọi danh sách. Kết quả tìm không cache, dùng hạn mức search hiện có và metadata `noindex`; không bổ sung API tìm tin hoặc full-text. Chi tiết: [public-site](./public-site.md#tìm-kiếm).
 
 Helmet được đăng ký trước raw auth và bull-board. HTTP log chỉ giữ request id/method/route template/status; Better Auth và worker bỏ message/stack thô. `safeErrorSummary` chỉ xuất loại/mã được phép; Prisma mặc định không log (`log: []`). Client CSP vẫn report-only, chưa nonce, chưa nghiệm thu enforce; collector chỉ log origin/scheme marker/directive cho phép. Media public có CORP `cross-origin`, phần API còn lại giữ `same-origin`.
+
+## Chấm điểm từng quả, lịch và link trực tiếp (V4)
+
+Tổng quan kỹ thuật. Chi tiết API, lỗi và thao tác: [match-results](./match-results.md#chấm-điểm-từng-quả-v4-04c-1-và-04c-2), [scheduling](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b), [public-site](./public-site.md#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2). Bảng và migration: [architecture-data-and-media](./architecture-data-and-media.md#migration-v4-2026-12-07).
+
+```
+Điện thoại trọng tài (/umpire/matches/:id)
+  │  hàng đợi localStorage: clientKey, expectedSeq, gameNo, action; lô tối đa 50
+  ▼
+POST /api/v1/admin/matches/:id/points ── LivePointService (một transaction, khóa Draw → Group → Match)
+  │  idempotent theo (matchId, clientKey); kiểm expectedSeq và gameNo; kiểm trọng tài được phân
+  ├─ thêm dòng MatchPoint (seq + 1)
+  └─ ván kết thúc ─▶ applyProgressGames (lõi save-progress) ─▶ Game, version + 1, audit, tag match.saveProgress
+GET /api/v1/admin/matches/:id/live ─▶ AdminLiveState (games, current, lastSeq, recentKeys)
+
+BĐH: save-progress, un-start, mở lại ─ khi giải là POINT ─▶ thêm dòng SET (clientKey "desk:…") ─▶ seq tăng
+  └─ điện thoại gửi lần sau nhận 409 POINT_SEQ_CONFLICT và hiện số của BĐH
+
+Trang công khai ─ poll 3 s ─▶ /api/live/[slug]/[matchNo] (client) ─▶ publicGet policy "live" (TTL 2 s, không tag)
+  └─▶ GET /api/v1/public/events/:slug/matches/:matchNo/live
+```
+
+### Hợp đồng `recentKeys`
+
+`AdminLiveState.recentKeys` là tối đa `LIVE_RECENT_KEYS_MAX` (200) `clientKey` mới nhất của dòng điện thoại ghi, theo `seq`, không gồm dòng BĐH. Có trong GET, trong phản hồi POST và trong `state` của mọi 409. Điện thoại dùng để bỏ qua tap đã được server nhận trước khi tải lại, nên không cộng hai lần. Server vẫn chống trùng trên toàn nhật ký theo `(matchId, clientKey)`. Điện thoại so `isOlder` (lastSeq, rồi version) trước khi nhận một trạng thái mới, để trạng thái cũ không ghi đè mới.
+
+### Công tắc và cột
+
+| Khóa | Nơi lưu | Mặc định | Đọc ở đâu |
+|---|---|---|---|
+| `liveScoringMode` | Cột `Event` (không phải `AppSetting`) | `GAME` | Service điểm, các hook của BĐH, route công khai (`mode`), form giải |
+| `schedule.liveForecast` | `AppSetting`, nhóm `event`, định nghĩa trong `schedule-settings.ts` | tắt | Bộ tải dự kiến (mọi đường đọc) |
+| `schedule.sessionPreset.morning` / `.afternoon` / `.evening` | `AppSetting` | `07:30` / `13:30` / `18:00` | Nút "Sáng / Chiều / Tối" |
+
+Cột của trận và bàn (V4): `Match.streamUrl`, `Match.streamLabel` (link trực tiếp, nhúng hay mở ngoài do `VIDEO_EMBED_HOSTS` quyết định khi đọc), `Match.finishedAt` (kết thúc trận, nguồn cho dự kiến), `Match.estimatedMinutesOverride` (thời lượng riêng, 1–600), `EventSessionTable.delayMinutes` (bàn trễ, 0–240). Dự kiến không được lưu, chỉ tính khi đọc.
+
+### Khóa và thứ tự
+
+- Đổi `liveScoringMode` không được khi có trận LIVE không voided của giải (409 `LIVE_SCORING_MODE_LOCKED`). Mọi đường ghi điểm và hook BĐH đọc mode bằng `SELECT … FOR KEY SHARE` sau khi khóa trận. Đổi mode dùng `FOR UPDATE` và chạy cuối cùng trong PATCH giải. Lý do và cách tránh deadlock: [code-standards](./code-standards.md#chấm-điểm-từng-quả-và-khóa-v4).
+- Điểm không tăng `Match.version` và không gửi tag. Trận bắt đầu hoặc ván kết thúc thì gửi tag, như save-progress.
+
+### Ghi chú vận hành
+
+- Trần poll của route `/api/live` (6000 mỗi phút mỗi IP) lưu trong bộ nhớ của từng instance client. N replica thì trần thực tế là N lần. Xem [matchday-runbook](./matchday-runbook.md#điểm-trực-tiếp-v4).
+- Link trực tiếp dùng `VIDEO_EMBED_HOSTS`; trong CSP chỉ YouTube và Facebook được nhúng.
+
+## CCCD của VĐV (V3)
+
+`PlayerIdentity` là bảng riêng 1:1 với `Player`, để không lọt vào truy vấn `include: player`. CCCD được mã hóa AES-256-GCM với AAD là mã VĐV. Trùng được kiểm bằng HMAC-SHA256 của số đã chuẩn hóa. Hai khóa `PLAYER_IDENTITY_ENC_KEYS` và `PLAYER_IDENTITY_HMAC_KEY` là tùy chọn: thiếu thì tính năng tắt. Chi tiết: [CCCD của VĐV](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a), khóa: [deployment-env-reference](./deployment-env-reference.md#khóa-mã-hóa-cccd-v3-03a).
 
 ## Chưa xây dựng
 

@@ -1,5 +1,6 @@
 # Kiến trúc: dữ liệu và media
 
+> Bổ sung 2026-12-07 (V4, 04a, 04b, 04c-1): ba migration `20261207130200`–`20261207130400` (link trực tiếp, nhật ký điểm `MatchPoint`, giờ kết thúc và bàn trễ). Xem [Migration V4](#migration-v4-2026-12-07).
 > Bổ sung 2026-12-03 (W7): bảng đội và trận đồng đội, [Migration W7](#migration-w7-2026-12-03) kèm rollback và thứ tự khóa.
 > Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
 > Mục đích: mô hình dữ liệu và migration, danh mục cấu hình, giải và nội dung thi đấu, mô hình ảnh, upload ảnh (phase 04).
@@ -42,6 +43,14 @@ Migration theo thứ tự:
 32. `packages/db/prisma/migrations/20261203100000_add_team_events` (W7, P31a: giá trị enum `TEAM`, bảng `Team`, `TeamMember`, `TeamTieLineup`, `TeamRubber`, cột `Competitor.teamId`, `SubEvent.teamFormat`, `GroupStanding.rubbersFor/rubbersAgainst`; chi tiết và rollback ở [Migration W7](#migration-w7-2026-12-03))
 33. `packages/db/prisma/migrations/20261205130000_add_units` (V2 nhóm A, 02a: enum `UnitKind`, bảng `Unit`, `PlayerUnitHistory`, cột `Entry.unitId` và `Team.unitId`, index unique từng phần và CHECK ngày; chỉ thêm. Chi tiết và rollback ở [Migration V2 nhóm A](#migration-v2-nhóm-a-2026-12-05))
 34. `packages/db/prisma/migrations/20261205130100_add_group_rule_dq_points_and_lots` (V2 nhóm A, 02d: `GroupScoringRule.pointsDisqualifiedLoss`, `GroupScoringRule.autoDrawLots`, `GroupStanding.byLot`, CHECK điểm 0–100; chỉ thêm. Chi tiết và rollback ở [Migration V2 nhóm A](#migration-v2-nhóm-a-2026-12-05))
+35. `packages/db/prisma/migrations/20261206100000_add_draw_group_seeding` (V2 nhóm B, 02b)
+36. `packages/db/prisma/migrations/20261206100100_add_team_side_lot_and_roster_max` (V2 nhóm B, 02e)
+37. `packages/db/prisma/migrations/20261206110000_add_draw_pins_and_bye_balance` (V2 nhóm C, 02c)
+38. `packages/db/prisma/migrations/20261207130000_add_player_identity_and_player_imports` (V3, 03a: CCCD mã hóa, lượt import hồ sơ)
+39. `packages/db/prisma/migrations/20261207130100_add_memberships` (V3, 03b: hội viên năm)
+40. `packages/db/prisma/migrations/20261207130200_add_match_stream_link` (V4, 04a: link trực tiếp của trận)
+41. `packages/db/prisma/migrations/20261207130300_add_live_point_scoring` (V4, 04c-1: nhật ký điểm `MatchPoint`, `Event.liveScoringMode`)
+42. `packages/db/prisma/migrations/20261207130400_add_schedule_forecast_columns` (V4, 04b: thời lượng riêng, giờ kết thúc, bàn trễ)
 
 Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `teams.prisma` (W7: đội, thành viên, đội hình và trận con), `online-registration.prisma` (`Registration`, `PlayerClaim`, cột thanh toán, cột đối tác tự nhập và `answers`; `Event.registrationQuestions` nằm trong `tournament-event.prisma`).
 
@@ -492,3 +501,23 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 - Ghi chú: `ImportRow.data` không chứa số đầy đủ, ngày sinh, SĐT hay email. Các dòng khác của lượt chỉ có trạng thái, thông báo (không có chữ số CCCD) và quyết định.
 - **Giới hạn đã biết:** nhập lại (resume) sau khi máy chủ dừng giữa chừng không làm mới cache công khai của các lô đã ghi trước đó. Hồ sơ không công khai, nên tác động thấp.
 - Chưa có tìm hồ sơ theo CCCD trong admin, và chưa có công cụ xoay khóa.
+
+## Migration V4 (2026-12-07)
+
+**Trên nhánh tích hợp `v34/int`, chưa gộp `main`.** Ba migration, chỉ thêm, không đổi dữ liệu cũ. Tổng sau V4: 42. Runbook: [V4](./deployment-migration-runbooks.md#migration-v4-2026-12-07).
+
+| Migration | Thay đổi | Rollback |
+|---|---|---|
+| `20261207130200_add_match_stream_link` | `Match.streamUrl`, `Match.streamLabel` (TEXT, null). CHECK `Match_streamUrl_length_check` (≤ 2048), `Match_streamLabel_length_check` (≤ 60) | Mất link đã lưu. Không ảnh hưởng gì khác |
+| `20261207130300_add_live_point_scoring` | Enum `LiveScoringMode` (`GAME`, `POINT`), `MatchPointKind` (`POINT`, `UNDO`, `SET`). `Event.liveScoringMode` (mặc định `GAME`). Bảng `MatchPoint`: `seq`, `gameNo`, `kind`, `side`, `score1`, `score2`, `targetSeq`, `clientKey`, `createdById`, `createdAt`, `undoneAt`. Unique `(matchId, seq)`, `(matchId, clientKey)`; index `(matchId, gameNo)`; FK tới `Match` `ON DELETE CASCADE`. CHECK `MatchPoint_shape_check` (hình dạng theo `kind`), `MatchPoint_seq_check` (`seq ≥ 1`, `gameNo` 1–15) | Mất nhật ký điểm và ván đang đấu của trận LIVE. Ván đã lưu vẫn còn trong `Game` |
+| `20261207130400_add_schedule_forecast_columns` | `Match.finishedAt`, `Match.estimatedMinutesOverride` (CHECK 1–600 hoặc null), `EventSessionTable.delayMinutes` (NOT NULL, mặc định 0, CHECK 0–240) | Mất giờ kết thúc, thời lượng riêng, bàn trễ. Chạy một lần sửa lịch trước khi lùi |
+
+Mô hình `MatchPoint`:
+- Chỉ thêm, không sửa dòng. Trường duy nhất được cập nhật là `undoneAt`, khi `UNDO` hủy dòng.
+- `clientKey` của điện thoại là uuid. Dòng do BĐH ghi có khóa `desk:<uuid>` và không nằm trong `recentKeys`.
+- Ván đã kết thúc được ghi ở `Game` qua lõi lưu tiến độ, không lưu ở đây. Nhật ký chỉ giữ ván đang đấu và lịch sử điểm.
+- Ước tính: khoảng 80 dòng mỗi trận. Xóa trận thì xóa cascade.
+
+Ghi chú vận hành:
+- Migration `20261207130300` được sửa trong nhánh trước khi gộp (CHECK `MatchPoint_shape_check` chặt hơn). DB nào đã áp dụng bản cũ phải lùi và áp lại. Hiện chỉ DB `_test` có trường hợp này.
+- Prisma không báo lệch checksum, nên `migrate status` không cho biết DB đã chạy bản cũ hay chưa. `migrate diff` cũng không thấy CHECK, vì CHECK không nằm trong schema Prisma.

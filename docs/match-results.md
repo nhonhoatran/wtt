@@ -3,6 +3,7 @@
 > Bổ sung 2026-12-03 (W7, P32b `de2fd32`): trận đồng đội nhập theo đội hình và trận con, tự chốt khi đủ đa số. Xem [Trận đồng đội (W7)](#trận-đồng-đội-w7). Drawer trận đồng đội của admin (P33b): [Drawer trận đồng đội](#drawer-trận-đồng-đội-admin-p33b).
 > Cập nhật: 2026-12-01 (W3: P17 cảnh báo bận khi bắt đầu trận, `startedAt` trong danh sách; P22 nhập trên điện thoại, panel xung đột 409, `officialBy`/`officialAt`) · 2026-11-30 (nhóm D: lưu ván tự bắt đầu trận, bản nháp, làm mới danh sách; nhóm C: ghi sau commit, tổng ván LIVE) · Trạng thái: đã commit (`7691364`, `1a538fb`, `4d64837`, `315d31a`, `d32ad96`, `3e068d8`, `a356255`, `4fb7505`, `07f2500`, `3853154`, `8173f28`, `d0b8e8a`), chưa deploy staging. Lịch và session: [scheduling](./scheduling.md).
 > Bổ sung 2026-12-06 (V2 nhóm B, phase 02e): trận đồng đội có thể bốc thăm bên A-B-C và đặt sức chứa đội. Xem [Bên A-B-C và sức chứa đội (V2, 02e)](#bên-a-b-c-và-sức-chứa-đội-v2-02e). Trạng thái: đã merge vào `main` (`9be245e`).
+> Bổ sung 2026-12-07 (V4, plan 261204-1108, phase 04a, 04b, 04c-1, 04c-2): link trực tiếp của từng trận, kết thúc trận, chấm điểm từng quả trên điện thoại trọng tài. Trên nhánh `v34/int` (HEAD `ce97d7e`), chưa gộp `main`. Xem [Link trực tiếp](#link-trực-tiếp-của-trận-v4-04a), [Kết thúc trận](#kết-thúc-trận-v4-04b), [Chấm điểm từng quả](#chấm-điểm-từng-quả-v4-04c-1-và-04c-2).
 > Nguồn đối chiếu: `apps/api/src/modules/match-results/`, `apps/api/src/modules/matches/`, `packages/competition-engine/src/{match-score-validator,reopen-impact}.ts`, `packages/shared/src/match-limits.ts`, `packages/shared/src/permissions.ts`, `apps/admin/src/pages/results/`.
 > Kiến trúc chung: [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07). Nhánh và walkover: [draws-and-groups](./draws-and-groups.md). Tag cache: [cache-revalidation](./cache-revalidation.md).
 > Hợp đồng API theo màn admin (tóm tắt): [phase-07-api-contract](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md).
@@ -20,6 +21,9 @@
 - [Trọng tài (W6)](#trọng-tài-w6)
 - [Trận đồng đội (W7)](#trận-đồng-đội-w7)
 - [Bên A-B-C và sức chứa đội (V2, 02e)](#bên-a-b-c-và-sức-chứa-đội-v2-02e)
+- [Link trực tiếp của trận (V4, 04a)](#link-trực-tiếp-của-trận-v4-04a)
+- [Kết thúc trận (V4, 04b)](#kết-thúc-trận-v4-04b)
+- [Chấm điểm từng quả (V4, 04c-1 và 04c-2)](#chấm-điểm-từng-quả-v4-04c-1-và-04c-2)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
 - [Revalidate cache công khai](#revalidate-cache-công-khai)
 - [Màn hình nhập tỷ số](#màn-hình-nhập-tỷ-số)
@@ -81,6 +85,13 @@ Base `/api/v1/admin/matches`. Thành công `{data: <chi tiết trận>, warnings
 | `POST /matches/:id/reopen` | `matches.reopen` + step-up | `{expectedVersion, reason, force?, expectedBlockingIds?}` | Mở lại trận `OFFICIAL` |
 | `PUT /matches/:id/lineup` | `matches.update` | `{expectedVersion, side, slots}` | Đội hình một bên của trận đồng đội (W7) |
 | `PUT /matches/:id/rubbers/:number` | `matches.update` (chốt cần thêm `matches.confirm`) | `{expectedVersion, games, resultType, winnerSide?, confirm}` | Lưu hoặc chốt trận con thứ `number` (W7) |
+| `POST /matches/:id/finish` | `matches.update` (trọng tài: trận của mình) | — | Đánh dấu bàn đã xong `LIVE` (V4). Không tăng `version` |
+| `DELETE /matches/:id/finish` | `matches.update` | — | Hủy đánh dấu xong (V4) |
+| `PUT /matches/:id/stream` | `matches.amend` | `{streamUrl: string \| null, streamLabel?: string \| null}` | Link trực tiếp của trận (V4). Không tăng `version` |
+| `POST /matches/:id/points` | `matches.update` (trọng tài: trận được phân) | `{items: [1..50]}` | Ghi từng điểm của trận ở chế độ `POINT` (V4). Trả `AdminLiveState` |
+| `GET /matches/:id/live` | `matches.read` (trọng tài: trận được phân) | — | Trạng thái điểm để điện thoại đồng bộ (V4) |
+
+Đường dẫn đầy đủ có tiền tố `/api/v1`, ví dụ `/api/v1/admin/matches/:id/points`. Route `stream` nằm ở `matches/match-stream.controller.ts`, các route còn lại ở `match-results/` và `live-scoring/`.
 
 Chi tiết body:
 - `resultType`: `NORMAL`, `WALKOVER`, `RETIRED`, `DISQUALIFIED`. `winnerSide`: `1` hoặc `2` (1 = `side1`), bắt buộc với các loại không `NORMAL`.
@@ -365,6 +376,113 @@ Nội dung đồng đội có thể bốc thăm bên A-B-C: `SubEvent.teamSideBy
 - **Sức chứa đội** (`SubEvent.teamRosterMax`). Để trống thì theo mức tối đa của thể thức (`effectiveRosterMax` trong `team-tie-formats.ts`, ví dụ 4 với thể thức 4 đơn 1 đôi); nhập từ 2 đến 8 (CHECK trong DB, `TEAM_ROSTER_MAX_LIMIT`). Thêm VĐV quá mức: 409 `TEAM_FULL`. Đặt mức thấp hơn số VĐV đang có: 409 `TEAM_ROSTER_MAX_TOO_LOW`.
 - **Giới hạn đã biết.** Trang công khai và phiếu in ghi chữ A-B-C theo thứ tự đăng ký cho đến khi có kết quả bốc thăm.
 
+## Link trực tiếp của trận (V4, 04a)
+
+Ban tổ chức dán link livestream vào từng trận. Trận chưa có link thì công khai không hiện gì (mặc định, như trước V4).
+
+- **Ai ghi:** `matches.amend` (ADMIN, RESULTS_OPERATOR, CHIEF_REFEREE). Trọng tài không ghi được (403).
+- **Body:** `{streamUrl, streamLabel?}`. `streamUrl` là `null` hoặc chuỗi rỗng thì xóa link. Ghi là thay thế: bỏ `streamLabel` thì nhãn cũ bị xóa. Xóa link thì nhãn cũng bỏ.
+- **Link hợp lệ:** https, không có userinfo, không có cổng. Chuẩn hóa xong không quá 2048 ký tự.
+
+| Loại | Host | Hiển thị |
+|---|---|---|
+| Nhúng được | `youtube.com`, `m.youtube.com`, `youtu.be`, `facebook.com`, `fb.watch` (theo `VIDEO_EMBED_HOSTS`) | Khung nhúng bấm mới tải, cộng nút "Mở trên trang gốc" |
+| Chỉ mở link | `tiktok.com`, `vt.tiktok.com`, `vm.tiktok.com`; YouTube `/@kênh/live`; Facebook `/share/v/…` hoặc `/share/r/…` | Liên kết mở tab mới, `rel="noopener noreferrer"`, không tạo iframe |
+
+- Dạng YouTube `/live/<id>` và Facebook `/watch/live/?v=<id>` được đổi sang dạng `watch` trước khi nhúng.
+- Nhãn (`streamLabel`) tối đa 60 ký tự và qua `isSafeText`, ví dụ "Kênh VTTF".
+- **Lỗi:** 422 `VALIDATION_FAILED` với `fields.streamUrl` (thông báo "Chỉ nhận link YouTube, Facebook hoặc TikTok (https://)") hoặc `fields.streamLabel`. Trận BYE: 409 `MATCH_STATE_INVALID`. Không có trận: 404 `MATCH_NOT_FOUND`.
+- **Không tăng `Match.version`**, nên không gây xung đột tỷ số. Lưu giá trị không đổi thì 200, không ghi audit, không enqueue.
+- **Audit:** `match.stream.set`, `before`/`after` gồm `streamUrl` và `streamLabel`.
+- **Tag:** `match.stream` (`revalidation/match-stream-tags.ts`) gồm event, schedule, draw, groups (trận bảng), match và `player-*` của VĐV hai bên.
+- **Công khai:** thẻ trận có `hasStream: true` khi có link. Chi tiết trận có `stream: {url, label, embed}`, với `embed` là `{provider, embedId}` hoặc `null`. `embed` tính lại mỗi lần đọc, không lưu. Nếu host bị gỡ khỏi `VIDEO_EMBED_HOSTS`, link tự thành link mở ngoài, không bao giờ thành iframe ngoài CSP.
+- **Giới hạn:** một link cho mỗi trận. Chưa có link theo bàn hay theo buổi.
+
+## Kết thúc trận (V4, 04b)
+
+"Kết thúc trận" là đánh dấu bàn đã xong trước khi có kết quả chốt. Lịch dùng mốc này để giải phóng bàn (xem [dự kiến giờ](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b)).
+
+- `POST /matches/:id/finish` đặt `Match.finishedAt`. `DELETE` xóa. Chỉ áp dụng cho trận `LIVE`, không voided. Gọi lại không đổi gì (idempotent).
+- Không tăng `version`. Audit `match.finish` và `match.unfinish`. Tag `match.finish` (vòng đời trận).
+- Trọng tài chỉ đánh dấu được trận của bàn mình (403 `MATCH_NOT_ASSIGNED` nếu không).
+- `finishedAt` cũng được đặt khi ván quyết định được lưu (save-progress hoặc chấm điểm). Nó bị xóa khi `un-start`, khi mở lại trận, và khi thao tác hoàn tác hay sửa khiến trận không còn quyết định.
+- Admin hỏi xác nhận trước khi đánh dấu, vì bàn sẽ hiện trống trên trang công khai. Trận vẫn chờ chốt kết quả.
+
+## Chấm điểm từng quả (V4, 04c-1 và 04c-2)
+
+Chế độ thay thế cho việc nhập tỷ số theo ván. Trọng tài bấm +1 trên điện thoại cho mỗi pha bóng, và BĐH vẫn sửa được tỷ số bất cứ lúc nào.
+
+### Công tắc
+
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `Event.liveScoringMode` | `GAME` | `GAME`: nhập theo ván như cũ, route điểm trả 409 `LIVE_SCORING_OFF`. `POINT`: trọng tài bấm điểm |
+
+- Đây là cột của giải (`Event`), không phải `AppSetting`. Chỉnh ở form giải, mục "Cập nhật tỷ số trực tiếp" (`PATCH /admin/events/:id`, `tournaments.update`, audit `event.update`).
+- **Không đổi được khi có trận `LIVE` không voided của giải**: 409 `LIVE_SCORING_MODE_LOCKED`. Lý do: đổi giữa trận làm nhật ký điểm và các ván đã lưu lệch nhau.
+
+### Luồng
+
+1. Trọng tài mở `/umpire/matches/:id` (quyền `matches.update`, trang toàn màn hình ngoài khung admin).
+2. Mỗi lần bấm +1 tạo một dòng `MatchPoint` (chỉ thêm, `seq` tăng dần). Điểm thường không tăng `version`, không audit, không gửi tag. Khán giả đọc điểm bằng polling.
+3. Khi kết thúc ván, lõi lưu tiến độ (`applyProgressGames`, cùng lõi với save-progress) ghi `Game`, tăng `version` một lần và ghi audit `match.saveProgress`.
+4. Điểm đầu tiên của trận `SCHEDULED` tự bắt đầu trận (audit `match.start` với `via: 'points'`), cùng kiểm tra bận như bắt đầu thường.
+
+### API
+
+**`POST /matches/:id/points`** body `{items}`, 1 đến 50 thao tác, toàn bộ hoặc không gì:
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `clientKey` | uuid | Khóa phía điện thoại. Trùng khóa đã ghi của trận thì bỏ qua (idempotent) |
+| `expectedSeq` | số nguyên ≥ 0 | `seq` cuối mà điện thoại đã thấy |
+| `gameNo` | 1–15 | Ván đang đấu |
+| `action` | `POINT`, `UNDO`, `SET` | `POINT` cần `side` (1 hoặc 2). `SET` cần `score1`, `score2` (0–99) |
+
+Một lần gửi có `clientKey` trùng nhau thì 422 `VALIDATION_FAILED`.
+
+**`GET /matches/:id/live`** trả `AdminLiveState`: `mode`, `status`, `version`, `format` (`bestOf`, `pointsPerGame`, `winBy`), `games` (ván đã lưu), `current` (`gameNo`, `score1`, `score2`; `null` khi trận đã quyết định hoặc không mở để chấm điểm), `lastSeq`, `decided`, `canEnter`, `recentKeys`.
+
+**`recentKeys`** là danh sách tối đa 200 `clientKey` mới nhất của dòng do điện thoại ghi (`POINT`, `UNDO`, `SET`), theo thứ tự `seq`. Dòng của BĐH (khóa `desk:…`) không nằm trong danh sách. Danh sách có trong mọi phản hồi của GET, POST và trong `state` của mọi 409. Điện thoại dùng nó để không cộng một điểm hai lần sau khi tải lại trang. Hằng số: `LIVE_RECENT_KEYS_MAX` (`packages/shared/src/live-scoring-contract.ts`).
+
+### Quy tắc và lỗi
+
+| Mã | HTTP | Khi nào |
+|---|---|---|
+| `LIVE_SCORING_MODE_LOCKED` | 409 | Đổi `liveScoringMode` khi có trận `LIVE` không voided |
+| `LIVE_SCORING_OFF` | 409 | Ghi điểm khi giải đang `GAME` |
+| `LIVE_SCORING_UNSUPPORTED` | 409 | Trận đồng đội (tie). Chưa chấm từng quả được, nhập theo trận con |
+| `MATCH_STATE_INVALID` | 409 | Trận đã `OFFICIAL`, BYE hoặc voided (có `state`) |
+| `POINT_SEQ_CONFLICT` | 409 | `expectedSeq` cũ, hoặc `gameNo` không khớp ván đang đấu, hoặc điểm sau khi ván đã kết thúc theo nhật ký. Kèm `state` |
+| `MATCH_ALREADY_DECIDED` | 409 | Điểm sau khi trận đã đủ ván thắng. Kèm `state` |
+| `NOTHING_TO_UNDO` | 409 | `UNDO` không còn dòng để hủy, hoặc dòng gần nhất là SET của BĐH. Kèm `state` |
+| `SCORE_INVALID` | 422 | `SET` sai, hoặc ván không thể đạt bằng từng điểm. `issues[0].code` là `GAME_SCORE_INVALID`, `GAME_OVERRUN` hoặc `GAME_SCORE_UNREACHABLE` |
+| `MATCH_NOT_ASSIGNED` | 403 | Trọng tài gọi điểm hoặc `GET live` cho trận không được phân |
+
+Không có mã `POINT_GAME_MISMATCH`. Ván không khớp dùng chung `POINT_SEQ_CONFLICT`.
+
+Quy tắc khác:
+- Không tự chốt khi trận đã quyết định. Trọng tài bấm "Chốt kết quả", đi qua `POST /matches/:id/confirm` như thường.
+- `UNDO` hủy dòng `POINT` hoặc `SET` gần nhất chưa hoàn tác của nhật ký. Hoàn tác điểm kết thúc ván thì xóa dòng `Game` và mở lại ván.
+- `SET` chỉ đặt điểm của ván đang đấu. Audit `match.point.set` (`before`, `after`).
+- Ván kết thúc theo nhật ký mà chưa có dòng `Game` (do drift) thì điện thoại phải gửi `SET` để sửa, không tự đồng bộ lặp lại.
+
+### Phía BĐH
+
+- Drawer trận hiện "Trọng tài đang bấm điểm · Ván n: a–b", cập nhật mỗi 5 giây khi mở, và nút "Bấm điểm" khi `canEnter`.
+- Save-progress, un-start và mở lại trận vẫn chạy trong chế độ `POINT` (BĐH ghi đè). Mỗi thao tác đó thêm một dòng `SET` (`desk:…`) để `seq` tăng. Điện thoại lần gửi sau nhận 409 `POINT_SEQ_CONFLICT` và hiện số của BĐH.
+- Khi BĐH không sửa ván đang đấu, `SET` giữ điểm đang đấu trong nhật ký. Nếu không, đặt 0–0.
+- Trong `POINT`, save-progress từ chối ván đang đấu mà điểm không thể đạt được (422 `SCORE_INVALID`, `GAME_SCORE_UNREACHABLE`). Chỉ áp dụng khi chế độ là `POINT`.
+
+### Điện thoại trọng tài
+
+- Mỗi điểm được lưu vào `localStorage` trước, rồi gửi theo lô (tối đa 50), một yêu cầu tại một thời điểm. Lỗi mạng thì thử lại sau 1, 2, 4, 8, 15 giây. Bấm điểm không bao giờ bị chặn bởi mạng.
+- Hàng đợi tự xóa điểm sau 24 giờ. Khi lô được nhận, điểm bị xóa theo `clientKey`, không theo số lượng, vì hàng đợi có thể đã đổi trong lúc gửi.
+- Một trận chỉ có một tab "chủ" (Web Locks; tab khác chỉ hiện thông báo).
+- Hoàn tác một điểm đã gửi nhưng chưa có phản hồi thì vẫn đúng: gửi `UNDO`, server bỏ qua hoặc áp dụng theo `clientKey`.
+- Sau 409 `POINT_SEQ_CONFLICT`, hàng đợi bị bỏ, hiện số của server và số điểm đã bỏ. Muốn sửa phải bấm "Sửa tỷ số ván".
+- 403 hoặc 404 khi đọc: màn hình dừng và hiện thông báo, không gửi tiếp.
+
 ## Khóa và đồng thời
 
 Thứ tự khóa của mọi thao tác trận (`match-lock.ts`), khớp với lịch và sửa nhánh:
@@ -395,6 +513,10 @@ Tag do `CACHE_TAGS` (`apps/api/src/modules/revalidation/cache-tags.ts`) dựng t
 |---|---|
 | `match.start`, `match.unStart`, `match.saveProgress` | `event-<slug>`, `schedule-<slug>`, `draw-<slug>-<code>`, `match-<slug>-<n>` của trận và các trận bị chạm tới, `groups-<slug>-<code>` nếu là trận bảng, `player-<slug>` của VĐV hai phía |
 | `match.confirm`, `match.amend`, `match.reopen` | Như trên, cộng `results-strip`. `match.reopen` gồm mọi trận bị chạm tới (trận kế được reset) |
+| `match.finish` (V4) | Vòng đời trận: `event-*`, `schedule-*`, `draw-*`, `groups-*`, `match-*` |
+| `match.stream` (V4) | Event, schedule, draw, groups (trận bảng), match và `player-*` của VĐV hai bên. Xem [Link trực tiếp](#link-trực-tiếp-của-trận-v4-04a) |
+
+Điểm từng quả (V4, `POST /matches/:id/points`) chỉ gửi `match.saveProgress` khi lượt ghi bắt đầu trận hoặc lưu xong một ván. Điểm thường không gửi tag: khán giả đọc tỷ số trực tiếp qua route có TTL 2 giây, không có tag.
 
 Trận đồng đội (W7): lưu đội hình, lưu trận con và chốt trận con chưa quyết định gửi tag `match.saveProgress`; trận con quyết định trận đồng đội gửi `match.confirm`. Bên là đội không góp slug VĐV (hồ sơ VĐV chưa liệt kê trận con).
 
@@ -473,8 +595,14 @@ Khi lưu bị 409 (`MATCH_VERSION_CONFLICT`), panel so hai bản:
 | `DRAW_NOT_PUBLISHED` | 409 | Nhánh chưa công bố |
 | `MATCH_VERSION_CONFLICT` | 409 | `expectedVersion` cũ, kèm `currentVersion` |
 | `MATCH_STATE_INVALID` | 409 | Sai trạng thái (xem [bảng ở đầu](#vòng-đời-trận)) |
+| `LIVE_SCORING_MODE_LOCKED` | 409 | Đổi `liveScoringMode` khi có trận LIVE (V4, 04c-1). [Chi tiết](#chấm-điểm-từng-quả-v4-04c-1-và-04c-2) |
+| `LIVE_SCORING_OFF` | 409 | Ghi điểm khi giải đang `GAME` (V4) |
+| `LIVE_SCORING_UNSUPPORTED` | 409 | Trận đồng đội chưa chấm từng quả (V4) |
+| `POINT_SEQ_CONFLICT` | 409 | Nhật ký điểm lệch so với điện thoại. Kèm `state` (V4) |
+| `MATCH_ALREADY_DECIDED` | 409 | Ghi điểm sau khi trận đã quyết định (V4) |
+| `NOTHING_TO_UNDO` | 409 | Không còn điểm để hoàn tác (V4) |
 | `MATCH_NOT_READY` | 409 | Thiếu một bên, hoặc walkover treo |
-| `SCORE_INVALID` | 422 | Tỷ số không hợp lệ, `issues` liệt kê từng lỗi |
+| `SCORE_INVALID` | 422 | Tỷ số không hợp lệ, `issues` liệt kê từng lỗi. Khi chấm từng quả, `issues[].code` có thể là `GAME_SCORE_UNREACHABLE` (ván không đạt được bằng điểm, V4) |
 | `MATCH_WINNER_CHANGED` | 400 | Sửa tỷ số làm đổi người thắng. Dùng "Mở lại" |
 | `AMEND_CHANGES_PLACED_RANKS` | 409 | Sửa tỷ số làm đổi thứ hạng đã đưa vào nhánh. Dùng "Mở lại" |
 | `REOPEN_BLOCKED` | 409 | Có trận phía sau đã đấu, không có `force`. Kèm `preview` |

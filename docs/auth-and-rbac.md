@@ -154,6 +154,7 @@ Nguồn duy nhất: `packages/shared/src/permissions.ts` (`PERMISSION_MATRIX`). 
 - Phase 07, nhập và sửa tỷ số: `matches.list`, `read`, `update`, `confirm`, `amend`. `RESULTS_OPERATOR` có đủ, trừ `reopen`. `UMPIRE` và `CHIEF_REFEREE`: xem [Trọng tài và tổng trọng tài](#trọng-tài-và-tổng-trọng-tài-w6).
 - Phase 07, lịch: session và xếp lịch dùng `tournaments.*`. `RESULTS_OPERATOR` không xếp được lịch (`PATCH /admin/matches/:id/schedule` yêu cầu `tournaments.update`). Xuất lịch và kết quả cần `tournaments.list`. Phiếu trận cần `matches.list`.
 - Phase 07, làm mới trang công khai (`POST /admin/events/:id/revalidate`): `tournaments.update`.
+- V4 (04a–04c-2): link trực tiếp (`PUT /admin/matches/:id/stream`) cần `matches.amend`, trọng tài không có. Đánh dấu xong, chấm điểm và `GET live` dùng `matches.update` / `matches.read`, kèm phạm vi trận của trọng tài. Thời lượng riêng (`PUT duration`) cần `tournaments.update`. Bàn trễ (`PUT delay`) cần `matches.amend`. Buổi nhanh (`GET /admin/session-presets`) cần `tournaments.list`. Chế độ `liveScoringMode` sửa ở form giải, cần `tournaments.update`.
 - Thêm resource: thêm vào `PERMISSION_RESOURCES`. Thêm vai trò chỉ khi quyền thật sự khác (W6 làm vậy với `UMPIRE` và `CHIEF_REFEREE`).
 
 **Ánh xạ action của Refine** (`apps/admin/src/providers/access-control-provider.ts`): `list`→`list`, `show`→`read`, `create`→`create`, `edit`→`update`, `delete`→`delete`.
@@ -188,11 +189,14 @@ Kiểm phạm vi chạy **trong khóa ghi** (`assertMayWrite`). Trận vừa đ�
 | Chốt `WALKOVER`, `DISQUALIFIED` | Không | `RESULT_TYPE_NOT_ALLOWED` |
 | Sửa tỷ số (`amend-scores`) | Không | Thiếu `matches.amend`: 403 `FORBIDDEN` từ guard |
 | Mở lại, xem trước mở lại | Không | Thiếu `matches.reopen`: 403 `FORBIDDEN` từ guard |
+| Đánh dấu xong bàn (`finish`, `DELETE finish`) (V4) | Có, trận của mình | Chỉ trận `LIVE`. Trận không phải của mình: 403 `MATCH_NOT_ASSIGNED` |
+| Chấm từng điểm (`POST points`) và xem trạng thái điểm (`GET live`) (V4) | Có, trận của mình | Chỉ khi giải ở `POINT`. Giải `GAME`: 409 `LIVE_SCORING_OFF` |
+| Link trực tiếp (`PUT stream`) (V4) | Không | Thiếu `matches.amend`: 403 `FORBIDDEN` |
 | Điểm danh (`check-in`) | Không | 403 `CHECK_IN_NOT_ALLOWED` |
 | Phân trọng tài (bàn, trận) | Không | Thiếu `officials.update` |
 | Xem danh sách người được chọn | Không | Thiếu `officials.list` |
 
-Trọng tài chỉ được `start`, `un-start` và `save-progress` trận của mình. Mọi thao tác ghi trên trận khác đều bị từ chối.
+Trọng tài chỉ được `start`, `un-start`, `save-progress`, chấm điểm từng quả (V4) và đánh dấu xong (V4) trận của mình. Mọi thao tác ghi trên trận khác đều bị từ chối.
 
 ### Quyền của tổng trọng tài
 

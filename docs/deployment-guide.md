@@ -82,6 +82,8 @@ Bảng biến theo service, pool database, bucket công khai, runbook chuyển f
 - [Kết nối database (API và worker)](./deployment-env-reference.md#kết-nối-database-api-và-worker)
 - [Bucket công khai](./deployment-env-reference.md#bucket-công-khai) và [Chuyển file import sang bucket riêng](./deployment-env-reference.md#chuyển-file-import-sang-bucket-riêng)
 - [Giới hạn upload ảnh](./deployment-env-reference.md#giới-hạn-upload-ảnh) và [Giới hạn import Excel](./deployment-env-reference.md#giới-hạn-import-excel)
+- [Khóa mã hóa CCCD](./deployment-env-reference.md#khóa-mã-hóa-cccd-v3-03a) (`api` và `worker`, tùy chọn) và `VIDEO_EMBED_HOSTS` (`api`, `client`)
+- [Điểm trực tiếp: giới hạn poll theo instance](./matchday-runbook.md#điểm-trực-tiếp-v4) (N replica thì trần nhân N)
 
 ## Dokploy: compose và domain
 
