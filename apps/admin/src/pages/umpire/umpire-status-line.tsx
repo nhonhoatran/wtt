@@ -10,7 +10,7 @@ export function UmpireStatusLine(props: StatusInput) {
   const warn = props.pending > 0 && (props.offline || props.serverError);
   return (
     <>
-      <p className={styles.status} aria-hidden="true" style={{ color: warn ? 'var(--u-warn)' : 'var(--u-muted)', fontWeight: warn ? 600 : 400 }}>
+      <p className={styles.status} style={{ color: warn ? 'var(--u-warn)' : 'var(--u-muted)', fontWeight: warn ? 600 : 400 }}>
         {text}
       </p>
       <span className={styles.srOnly} role="status" aria-live="polite">

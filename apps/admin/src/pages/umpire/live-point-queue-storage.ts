@@ -83,8 +83,11 @@ export function appendItem(items: readonly QueuedPoint[], item: QueuedPoint): Qu
   return [...items, item];
 }
 
-/** The first `count` items reached the server. */
-export const dropSent = (items: readonly QueuedPoint[], count: number): QueuedPoint[] => items.slice(Math.max(0, count));
+/** Removes the items the server accepted, by clientKey: the queue may have been pruned or grown while the batch was in flight. */
+export const dropSent = (items: readonly QueuedPoint[], sent: readonly QueuedPoint[]): QueuedPoint[] => {
+  const keys = new Set(sent.map((i) => i.clientKey));
+  return items.filter((i) => !keys.has(i.clientKey));
+};
 
 /** Side swap is only a display choice, remembered per match on this device. */
 export function readSwapped(storage: QueueStorage | null, matchId: string): boolean {

@@ -30,10 +30,12 @@ test('append keeps order, refuses a duplicate clientKey and caps the length', ()
   assert.equal(appendItem(full, item(999)), full);
 });
 
-test('dropSent removes the first n items only', () => {
-  assert.deepEqual(dropSent([item(1), item(2), item(3)], 2), [item(3)]);
-  assert.deepEqual(dropSent([item(1)], 5), []);
-  assert.deepEqual(dropSent([item(1)], 0), [item(1)]);
+test('dropSent removes the sent items by key only', () => {
+  assert.deepEqual(dropSent([item(1), item(2), item(3)], [item(1), item(2)]), [item(3)]);
+  assert.deepEqual(dropSent([item(1)], [item(1), item(9)]), []);
+  assert.deepEqual(dropSent([item(1)], []), [item(1)]);
+  // Queue pruned to [b] by a read while batch [a, b] was in flight, then tap c added: c must survive.
+  assert.deepEqual(dropSent([item(2), item(3)], [item(1), item(2)]), [item(3)]);
 });
 
 test('a queue older than 24 hours is dropped and removed', () => {

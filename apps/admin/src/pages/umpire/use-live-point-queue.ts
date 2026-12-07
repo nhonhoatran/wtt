@@ -85,7 +85,7 @@ export function useLivePointQueue(matchId: string) {
         inFlight.current = 0;
         failures.current = 0;
         setProblem(null);
-        setQueue(dropSent(queueRef.current, batch.length));
+        setQueue(dropSent(queueRef.current, batch));
         adopt(data);
       } catch (error) {
         inFlight.current = 0;
