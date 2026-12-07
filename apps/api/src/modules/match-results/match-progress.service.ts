@@ -3,7 +3,7 @@ import { validateProgressGames } from '@kamito/competition-engine';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { resolveMatchFormat } from '../matches/match-result-view.js';
-import { appendDeskReset, appendDeskSync } from '../live-scoring/live-desk-sync.js';
+import { appendDeskReset, appendDeskSync, assertDeskGamePlayable } from '../live-scoring/live-desk-sync.js';
 import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { SaveProgressBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
@@ -54,8 +54,9 @@ export class MatchProgressService {
       if (issues.length) throw scoreInvalid(issues);
       const warnings = autoStart ? await busyMatchWarnings(tx, m) : [];
 
+      await assertDeskGamePlayable(tx, matchId, body.games, resolveMatchFormat(m));
       await applyProgressGames(tx, this.audit, m, body.games, { autoStart, via: 'saveProgress' });
-      await appendDeskSync(tx, matchId, body.games, resolveMatchFormat(m), actor.id);
+      await appendDeskSync(tx, matchId, m.games, body.games, resolveMatchFormat(m), actor.id);
       return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [], warnings };
     });
   }

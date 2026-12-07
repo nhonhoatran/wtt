@@ -144,3 +144,7 @@ See [decisions](decisions.md).
 - Phone queue drops items once its local `decided()` is true (a point after match point rejects the whole batch).
 - After a reopen the deciding tap cannot be undone from the phone; the desk trims games first. Show the live game in the desk drawer.
 - GET live is 403 for an umpire on a match it may not write. Poll the public live endpoint with a ~2 s revalidate, no tags.
+
+## Fix round 2 notes
+- 04c-2: after the drift guard, `POINT_SEQ_CONFLICT` needs a SET (phone or desk), not an auto-resync loop. Keep the public live poll behind about 2 s revalidate.
+- Operational: the migration was edited in place before merge; Prisma does not notice a changed checksum. Any DB that applied the old file must be re-cycled (only test DBs: p37b new checksum, p39 cycled).
