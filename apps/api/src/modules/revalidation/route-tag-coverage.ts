@@ -109,6 +109,7 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/match-formats': none('a new format is unreferenced until a draw uses it'),
   'POST /admin/matches/:id/amend-scores': tags('match.amend'),
   'POST /admin/matches/:id/confirm': tags('match.confirm'),
+  'POST /admin/matches/:id/points': tags('match.saveProgress'),
   'POST /admin/matches/:id/reopen': tags('match.reopen'),
   'POST /admin/matches/:id/save-progress': tags('match.saveProgress'),
   'POST /admin/matches/:id/start': tags('match.start'),

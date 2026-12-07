@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SsrInternalGuard } from '../../common/guards/ssr-internal.guard.js';
+import { LiveScoringModule } from '../live-scoring/live-scoring.module.js';
 import { PublicBracketQuery } from './public-bracket.query.js';
 import { PublicCompetitionController } from './public-competition.controller.js';
 import { PublicEntriesQuery } from './public-entries.query.js';
@@ -10,6 +11,7 @@ import { PublicScheduleQuery } from './public-schedule.query.js';
 import { PublicTeamPageQuery } from './public-team-page.query.js';
 
 @Module({
+  imports: [LiveScoringModule],
   controllers: [PublicCompetitionController],
   providers: [PublicBracketQuery, PublicMatchesQuery, PublicGroupsQuery, PublicEntriesQuery, PublicResultsStripQuery, PublicScheduleQuery, PublicTeamPageQuery, SsrInternalGuard],
 })

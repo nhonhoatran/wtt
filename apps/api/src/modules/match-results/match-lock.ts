@@ -9,9 +9,9 @@ type Tx = Prisma.TransactionClient;
 
 /**
  * Opens every match write in the fixed lock order SubEvent, Draw, Group (group matches), Match,
- * then checks the optimistic version against the locked row.
+ * then checks the optimistic version against the locked row. `null` skips that check (the point log has its own sequence check).
  */
-export async function loadMatchLocked(tx: Tx, standings: GroupStandingsService, matchId: string, expectedVersion: number): Promise<MatchDetailRow> {
+export async function loadMatchLocked(tx: Tx, standings: GroupStandingsService, matchId: string, expectedVersion: number | null): Promise<MatchDetailRow> {
   const probe = await tx.match.findUnique({ where: { id: matchId }, select: { drawId: true, groupId: true } });
   if (!probe) throw matchNotFound();
   const draw = probe.groupId ? (await standings.lockForWrite(tx, probe.groupId)).draw : await loadDrawLocked(tx, probe.drawId);
@@ -19,7 +19,7 @@ export async function loadMatchLocked(tx: Tx, standings: GroupStandingsService, 
   await tx.$queryRaw`SELECT "id" FROM "Match" WHERE "id" = ${matchId} FOR UPDATE`;
   const match = await tx.match.findUnique({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
   if (!match) throw matchNotFound();
-  if (match.version !== expectedVersion) throw matchVersionConflict(match.version);
+  if (expectedVersion !== null && match.version !== expectedVersion) throw matchVersionConflict(match.version);
   return match;
 }
 

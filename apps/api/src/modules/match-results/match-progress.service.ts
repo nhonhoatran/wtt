@@ -3,10 +3,12 @@ import { validateProgressGames } from '@kamito/competition-engine';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { resolveMatchFormat } from '../matches/match-result-view.js';
+import { appendDeskReset, appendDeskSync } from '../live-scoring/live-desk-sync.js';
 import { busyMatchWarnings } from './busy-match-warnings.js';
 import type { SaveProgressBody } from './match-result-dtos.js';
 import { matchStateInvalid, scoreInvalid } from './match-result-errors.js';
 import { loadMatchLocked } from './match-lock.js';
+import { applyProgressGames } from './match-progress-apply.js';
 import { assertMayWrite, type MatchActor } from './match-write-scope.js';
 import { assertReady, matchSnapshot } from './match-snapshot.js';
 import { loadMatchTagContext } from './match-tag-context.js';
@@ -30,6 +32,7 @@ export class MatchProgressService {
       if (m.status !== 'LIVE') throw matchStateInvalid('Chỉ hủy bắt đầu được trận đang đấu');
       await tx.game.deleteMany({ where: { matchId } });
       await tx.match.update({ where: { id: m.id }, data: { status: 'SCHEDULED', startedAt: null, version: { increment: 1 } } });
+      await appendDeskReset(tx, matchId, actor.id);
       await this.audit.record(
         { action: 'match.unStart', entity: 'Match', entityId: m.id, before: matchSnapshot(m), after: { status: 'SCHEDULED', version: m.version + 1 } },
         tx,
@@ -51,21 +54,8 @@ export class MatchProgressService {
       if (issues.length) throw scoreInvalid(issues);
       const warnings = autoStart ? await busyMatchWarnings(tx, m) : [];
 
-      await tx.game.deleteMany({ where: { matchId } });
-      if (body.games.length) {
-        await tx.game.createMany({ data: body.games.map((g, i) => ({ matchId, number: i + 1, score1: g.score1, score2: g.score2 })) });
-      }
-      await tx.match.update({ where: { id: m.id }, data: autoStart ? { status: 'LIVE', startedAt: new Date(), version: { increment: 1 } } : { version: { increment: 1 } } });
-      if (autoStart) {
-        await this.audit.record(
-          { action: 'match.start', entity: 'Match', entityId: m.id, before: matchSnapshot(m), after: { status: 'LIVE', version: m.version + 1, via: 'saveProgress' } },
-          tx,
-        );
-      }
-      await this.audit.record(
-        { action: 'match.saveProgress', entity: 'Match', entityId: m.id, before: { games: m.games, version: m.version }, after: { games: body.games, version: m.version + 1 } },
-        tx,
-      );
+      await applyProgressGames(tx, this.audit, m, body.games, { autoStart, via: 'saveProgress' });
+      await appendDeskSync(tx, matchId, body.games, resolveMatchFormat(m), actor.id);
       return { context: await loadMatchTagContext(tx, m), rankingSubEventIds: [], warnings };
     });
   }
