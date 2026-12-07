@@ -8,9 +8,11 @@ const youtube: PublicMatchStream = { url: 'https://www.youtube.com/watch?v=Abcde
 const tiktok: PublicMatchStream = { url: 'https://www.tiktok.com/@vttf/live', label: null, embed: null };
 
 describe('streamActionLabel', () => {
-  it('invites to watch live only while the match is LIVE', () => {
+  it('invites to watch live until the match is finished', () => {
     expect(streamActionLabel('LIVE', vi.match.stream)).toBe('Xem trực tiếp');
-    expect(streamActionLabel('SCHEDULED', vi.match.stream)).toBe('Xem video trận đấu');
+    expect(streamActionLabel('SCHEDULED', vi.match.stream)).toBe('Xem trực tiếp');
+    expect(streamActionLabel('SCHEDULED', en.match.stream)).toBe('Watch live');
+    expect(streamActionLabel('OFFICIAL', vi.match.stream)).toBe('Xem video trận đấu');
     expect(streamActionLabel('OFFICIAL', en.match.stream)).toBe('Watch match video');
     expect(streamActionLabel('LIVE', en.match.stream)).toBe('Watch live');
   });

@@ -64,6 +64,9 @@ describe('per-match livestream link (real Postgres + Redis)', () => {
     const tags = await tagsSince(queue, since, world.slug);
     expect(tags.has(publicCacheTags.match(world.slug, match.matchNo))).toBe(true);
     expect(tags.has(publicCacheTags.schedule(world.slug))).toBe(true);
+    // Player pages render the card icon, so the match's players are purged too.
+    const side = await kit.prisma.match.findUniqueOrThrow({ where: { id: match.id }, select: { side1Entry: { select: { competitor: { select: { player: { select: { slug: true } } } } } } } });
+    expect(tags.has(publicCacheTags.player(side.side1Entry!.competitor.player!.slug!))).toBe(true);
   });
 
   it('exposes an embed for YouTube on the detail and hasStream on cards', async () => {
@@ -82,8 +85,11 @@ describe('per-match livestream link (real Postgres + Redis)', () => {
   it('does not write, audit or enqueue when nothing changed', async () => {
     const count = () => kit.prisma.auditLog.count({ where: { entityId: match.id, action: 'match.stream.set' } });
     const before = await count();
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const since = Date.now();
     await put(admin, match.id, { streamUrl: TIKTOK }).expect(200);
     expect(await count()).toBe(before);
+    expect((await tagsSince(queue, since, world.slug)).size).toBe(0);
   });
 
   it.each([
@@ -92,6 +98,8 @@ describe('per-match livestream link (real Postgres + Redis)', () => {
     ['script scheme', 'javascript:alert(1)'],
     ['userinfo', 'https://user:pw@www.tiktok.com/@a'],
     ['too long', `https://www.tiktok.com/${'a'.repeat(2100)}`],
+    ['non-ASCII TikTok that grows past 2048 once encoded', `https://www.tiktok.com/@${'ệ'.repeat(300)}`],
+    ['non-ASCII Facebook slug that grows past 2048 once encoded', `https://www.facebook.com/${'ệ'.repeat(300)}/videos/123456789012/`],
   ])('rejects %s with fields.streamUrl', async (_name, streamUrl) => {
     const res = await put(admin, match.id, { streamUrl }).expect(422);
     expect(res.body.code ?? res.body.error?.code).toBe('VALIDATION_FAILED');
@@ -100,8 +108,11 @@ describe('per-match livestream link (real Postgres + Redis)', () => {
   });
 
   it('rejects an unsafe or long label', async () => {
-    await put(admin, match.id, { streamUrl: TIKTOK, streamLabel: 'x'.repeat(61) }).expect(422);
-    await put(admin, match.id, { streamUrl: TIKTOK, streamLabel: 'a\u202eb' }).expect(422);
+    for (const streamLabel of ['x'.repeat(61), 'a\u202eb']) {
+      const res = await put(admin, match.id, { streamUrl: TIKTOK, streamLabel }).expect(422);
+      expect(JSON.stringify(res.body)).toContain('streamLabel');
+      expect(JSON.stringify(res.body)).not.toContain('streamUrl');
+    }
   });
 
   it('answers 404 for an unknown match and refuses a BYE', async () => {

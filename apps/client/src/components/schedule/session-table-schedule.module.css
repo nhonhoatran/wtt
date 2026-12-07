@@ -39,3 +39,8 @@
   .table th, .table td { padding: 6px; }
   .detail { font-size: 9px; }
 }
+
+.stream {
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
