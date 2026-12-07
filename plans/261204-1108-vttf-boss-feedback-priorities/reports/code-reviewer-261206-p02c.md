@@ -231,3 +231,60 @@ Read-only. Bash was still blocked, so nothing was run; everything below comes fr
 
 **Status:** DONE_WITH_CONCERNS
 **Summary:** M3's delta is proven equal to the full cost change, and the notice now appears on every drop path in the params step, with names and the seed-count suffix. Two medium issues remain: the notice is never cleared (stale after re-pinning), and the safety net's reschedule can cancel a pending user edit, which was already present at 6226bc4.
+
+## Re-review fix round 3 (9b1882a, 48d7ac5) — score 9/10
+
+Read-only (Bash blocked; nothing run). The "Follow-up review (6226bc4..1a319e8)" section that F-M1/F-M2/F-L6 come from lives only in the `v2-02c` worktree copy of this report, not here.
+
+### Verified
+- **F-M1 fixed.** `onPin` calls `setDropped(null)` (`use-draw-wizard-body.ts:81`). `onPin` only runs on the seeds step, where the safety net is off, so no refusal can set the notice again in the same turn. The `pinsDropped` effect only fires when `pinsDropped` changes, so the draft notice does not come back. Browser `:206-214` (set 4, re-pin Dũng, go back, expect count 0) fails on the old code: nothing else clears `dropped`, because `onParamsChange` with no pins never calls `setDropped`.
+- **F-M2 fixed.**
+  - `schedule` sets `pending.current = next` before it clears the timer, and the timer callback sets it to null before `setBody` (`use-draw-preview.ts:89-98`).
+  - The safety net strips the refused pins from `pendingBody() ?? body`. `refusedPinIds` still reads the indices against `refused.pins` (the body that was actually sent) and strips by entryId, so different pin order in the newest body is handled correctly.
+  - Pending ref lifecycle:
+    - It is cleared when the timer fires.
+    - On unmount the timer is cleared and the stale ref is unreachable.
+    - There is no other cancel path. Every `schedule` overwrites the ref.
+  - No stale closure: `pendingBody` reads the ref when it is called, and `schedule` only touches refs and setters. Both are recreated on every render, so the effect re-runs on every render, but the `handled` guard makes that harmless, as before.
+  - Ordering: if the timer fires before the refusal reaches React, `body` has already changed. `live.error` then belongs to the new key and is null, so the old refusal is ignored and the newest body is checked on its own. This is correct either way.
+- **Each refusal is handled once.** `handled.current = body` is set before `schedule`. The body only changes when the timer fires, so a pending body at refusal time is always a user edit, never the net's own retry.
+- **No loop.**
+  - With `newest = null`, the retry has strictly fewer pins: `refusedPinIds` returns a non-empty subset of the pins sent.
+  - With a newest body, the newest pins that were not refused may be refused next (for example, another pin that is invalid under the new params). The API names them by index into the retry body that was sent, they are stripped on the next turn, and the count goes down again.
+  - Bodies with more pins only come from user edits. The unit test loop (`:75-82`) proves termination at 3 rounds and that the `pins` key is removed.
+- **The new browser case (`:330-364`) tells fixed code from broken code.**
+  - `holdRefusals` is armed before `fill('0')`. The poll (`:346`) proves the refused body is in flight before the click. "Đặt 2 hạt giống" is enabled (placeholder size 16, so max 8) and keeps An's pin (seed 1 ≤ 2), so the pending body carries it.
+  - After `release()`, the 422 reaches React in tens of milliseconds, well inside the 400 ms debounce. The fixed code retries `{q0, s2}`. The old code rescheduled `{q0, s4}`, so the poll at `:351` and the commit `seedCount === 2` both fail on it.
+  - Timing caveat: if CI is slow enough that the refusal lands after the debounce, the s2 body is sent itself, refused, and retried as `{q0, s2}`. The test then passes on both old and new code. It does not flake, it just stops discriminating. That is acceptable.
+- **Unit test (`draw-pin-rules.test.mjs:62-84`)** covers: the newest body preferred over null, all pins refused (the key is dropped), a newest body without pins kept as it is, strictly fewer pins per round, and a failure that is not a pin refusal.
+- **F-L6 test (`group-place-unit-exchange.test.ts:53-73`)** is correct. It replays `result.exchanges` on a fresh `BracketUnits` built the same way as production (placeholder entry via `entryByPlace`), asserts each delta is `< 0`, and asserts `Σ delta === cost(after) − cost(before)`. It should pass: `cost` is an integer, and `toBe` on 0 works when nothing was exchanged.
+
+### Medium
+None.
+
+### Low
+- **R3-L1. The retry can strip a pin that is valid in the newest body.**
+  - Example: the user sets qualifiers 4→0 and stops; the {q0, pin 12} preview is in flight. The user types 4 again within the window. The pending {q4, pin 12} is valid, but the retry strips An's pin anyway and shows "Đã bỏ ghim của An vì không còn hợp lệ với thông số mới", which is wrong for the params on screen.
+  - It is rare (a reverse edit inside the debounce plus request time) and recoverable (the notice names the pin).
+  - KISS alternative, already the "Alternative" in F-M2: when `pendingBody()` is non-null, only set `handled.current = body` and return. The newest body is sent and checked on its own turn, and a second refusal is handled then. This needs no strip and no `newest` parameter.
+  - Accept as is or take the alternative. It is not blocking.
+- **R3-L2. The F-L6 sum check is close to a tautology.**
+  - The test copies production's ledger update and recomputes every delta itself. By telescoping, `Σ true deltas === true cost change` holds for any exchange list once `unitSwapDelta` is correct, and the other `describe` block already proves that.
+  - Only the per-swap `toBeLessThan(0)` can catch a production ledger or `unitAt` update bug: a stale ledger makes production accept a swap whose true delta is ≥ 0. That probably shows up across the 120 scenarios, but this is not proven.
+  - The stronger option from F-L6: production adds `delta` to each `exchanges[]` item (an additive field), and the test asserts that it equals the replayed delta.
+  - Optional.
+- **R3-L3. Unit test gap: index mapping when the pin order differs.** The test passes the same `pins` array to `refused` and `newest`. A mutant that resolves `pins.<i>` against `newest.pins` would still pass. Add a case: refused `[e1, e3]`, newest `[e3, e1]`, `pins.0` refused, expect `[e3]` to remain.
+- **Still open from the follow-up (not in this round's scope, noted for the lead):**
+  - F-L1: a drop on the draw step is silent.
+  - F-L2: a second drop replaces the first one's names. This can now also happen when `onParamsChange` drops X and the net drops Y from the same pending edit.
+  - F-L3: the GROUP chain does not report the seed-count reset.
+  - F-L4: the notice can name inactive pins.
+  - F-L5: `unitSwapDelta` is now public.
+  - New nit: `setDropped(null)` in `onPin` also clears the " Số hạt giống trở về mặc định." part of a stale-draft notice when the user edits an unrelated pin. This is acceptable: the user is editing pins by hand.
+
+### Could not verify
+- Nothing was run: admin unit tests, the browser spec, the engine vitest, typecheck and lint. Bash was blocked.
+- Whether the per-swap `< 0` assertion actually catches a ledger mutant in production. This was not mutation-tested.
+
+**Status:** DONE
+**Summary:** F-M1 and F-M2 are fixed correctly. The pending ref lifecycle, the guard that handles each refusal once and termination all hold, and the new browser case and unit test tell fixed code from broken code (the browser case only when the refusal lands inside the debounce, as intended). Three low items remain, none blocking.
