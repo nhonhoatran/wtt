@@ -25,6 +25,8 @@ describe('failureState for a 422', () => {
     const state = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED', year: 2027 }] }), copy, spec);
     expect(state).toEqual({ status: 'error', message: errors.MEMBERSHIP_REQUIRED.replaceAll('{year}', '2027') });
     expect((state as { message: string }).message).toContain('2027');
+    const noYear = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED' }] }), copy, spec);
+    expect((noYear as { message: string }).message).not.toContain('{year}');
     const other = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE', issues: [{ code: 'PLAYER_COUNT' }] }), copy, spec);
     expect(other).toEqual({ status: 'error', message: copy.common.error });
   });

@@ -84,12 +84,6 @@ export async function revalidateDecidedRow(tx: Tx, input: { row: ImportRow; deci
   }
   const issues = checkEntryEligibility(eligible, { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate }, ageMethod);
   const messages = issues.map((issue) => issue.message);
-  // Membership gate: a person who does not exist yet has no membership; any hit makes the row a plain (non-overridable) error.
-  if (membershipRequired) {
-    const year = membershipYearOf(subEvent.event.startDate);
-    const valid = await tx.membership.findMany({ where: { year, status: { in: ['PAID', 'WAIVED'] }, playerId: { in: realIds } }, select: { playerId: true } });
-    messages.push(...membershipIssues(eligible, new Set(valid.map((row) => row.playerId)), year).map((issue) => issue.message));
-  }
   const label = (id: string) => eligible.find((player) => player.id === id)?.fullName ?? id;
   const key = [...ids].sort().join(',');
 
@@ -107,6 +101,13 @@ export async function revalidateDecidedRow(tx: Tx, input: { row: ImportRow; deci
   }
 
   const existing = realIds.length === ids.length ? await existingEntry(tx, subEventId, realIds) : null;
+  // Membership gate (new entries and re-adds only; an update of a CONFIRMED entry is not re-checked, like preview and commit).
+  // A person who does not exist yet has no membership; any hit makes the row a plain (non-overridable) error.
+  if (membershipRequired && existing?.status !== 'CONFIRMED') {
+    const year = membershipYearOf(subEvent.event.startDate);
+    const valid = await tx.membership.findMany({ where: { year, status: { in: ['PAID', 'WAIVED'] }, playerId: { in: realIds } }, select: { playerId: true } });
+    messages.push(...membershipIssues(eligible, new Set(valid.map((row) => row.playerId)), year).map((issue) => issue.message));
+  }
   if (!existing || existing.status !== 'CONFIRMED') {
     for (const id of await playersAlreadyEntered(tx, subEventId, realIds, existing?.id)) messages.push(`${label(id)} đã đăng ký nội dung ${subEvent.code} (cặp/đơn khác)`);
   }

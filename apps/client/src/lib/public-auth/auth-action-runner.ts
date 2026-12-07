@@ -42,6 +42,9 @@ export interface AuthActionSpec<T> {
 
 interface ApiErrorBody { error?: { code?: unknown; fields?: unknown; issues?: unknown } }
 
+/** Fills `{year}`; without a year the placeholder and the space before it go, so the sentence still reads. */
+const withYear = (text: string, year: string): string => (year ? text.replaceAll('{year}', year) : text.replace(/ (?:năm |for the |for )?\{year\}/g, ''));
+
 const yearOf = (error: ApiErrorBody['error']): string => {
   const issues = Array.isArray(error?.issues) ? (error.issues as { code?: unknown; year?: unknown }[]) : [];
   const year = issues.find((issue) => issue?.code === 'MEMBERSHIP_REQUIRED')?.year;
@@ -70,7 +73,7 @@ export async function failureState(response: Response, copy: AuthCopy, spec: Pic
     const ownCode = ownCopyCode(body?.error);
     const own = keys.length === 0 && typeof ownCode === 'string' ? spec.ownErrorCopy?.(ownCode) : undefined;
     // Copy of the membership gate names the year the player needs.
-    return own ? { status: 'error', message: own.replaceAll('{year}', yearOf(body?.error)) } : validationState(keys, copy);
+    return own ? { status: 'error', message: withYear(own, yearOf(body?.error)) } : validationState(keys, copy);
   }
   const specific = typeof code === 'string' ? spec.errorCopy?.(code) : undefined;
   if (specific) return { status: 'error', message: specific };

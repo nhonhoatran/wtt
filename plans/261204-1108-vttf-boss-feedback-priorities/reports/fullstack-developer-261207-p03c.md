@@ -46,3 +46,11 @@ Step 0: merged `v3/03b` (37e7c74) into v3/03c with no conflicts; no new migratio
 - Gate: lint + typecheck 17/17 green; `turbo test --filter '...[main]' --concurrency=1` 12/12 green (shared 52 files, client 76, API 281 files + 1 skipped, worker 25).
 - Browser specs possibly affected (lead runs): admin online-registration approve modal with typed partner (switch off: unchanged), client `public-account.spec.ts` (membership cards now one per year when an event with open registration starts next year).
 - Docs note: account Membership section years rule; visitor issue `year`; partner-review `membershipRequired`; code request body `{year?}`.
+
+## Fix round 2 (re-review 8.5/10, Lows)
+- **N1** account `list()` shows the current year, the open-window years and every existing row of years >= current (an issued code/QR or a paid card never disappears). Years outside the open window show only existing rows with `canRequestCode:false`; only open-window years accept new code requests. Test `membership-account-years` updated (code stays visible after the event is cancelled, no new request, an unrelated far year not listed).
+- **N2** team re-confirm reuses the members of the existing team query (no extra members query); the one switch read remains inside `membershipIssues` (a membership query only when on).
+- **N3** approve modal `createBlocked = partnerMode && membershipRequired && !resendsLink`.
+- **N4** import decision revalidation runs the gate after the existing-entry lookup and only when there is no entry or it is not CONFIRMED (matches preview/commit); e2e added.
+- **Nits** open-window close bound is exclusive (`gt`, as `registrationWindowState`); client drops the `{year}` phrase gracefully when the issue has no year (unit test).
+- Checks: targeted API e2e (28 files, 202 tests: membership*, public-account-memberships, team*, imports*, admin-registration*, entries) green; client unit 433 green; lint + typecheck 17/17 green. Admin has no unit runner.

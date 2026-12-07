@@ -131,4 +131,16 @@ describe('membership entry gate: Excel import (real Postgres + local storage)', 
     const fresh = await seedPlayer(kit.prisma, tag, 'Moi Vao');
     expect(await row(await submit([{ subEventCode: 'MS', player1Code: fresh.code }]))).toMatchObject({ status: 'ERROR', messages: [expect.stringContaining('chưa có hội viên')] });
   });
+
+  it('operator decision on a row that updates a confirmed entry is not gated', async () => {
+    await gate.setSwitch(false);
+    const twin = await seedPlayer(kit.prisma, tag, 'Quyet Dinh Cu', { birthYear: 1970 });
+    const competitor = await kit.prisma.competitor.create({ data: { type: 'PLAYER', playerId: twin.id, displayName: twin.fullName } });
+    await kit.prisma.entry.create({ data: { subEventId: fixture.subEvents.MS!, competitorId: competitor.id } });
+    await gate.setSwitch(true);
+    const id = await submit([{ subEventCode: 'MS', player1Name: twin.fullName, player1Gender: 'Nam', player1BirthYear: 1999 }]);
+    expect(await row(id)).toMatchObject({ status: 'NEEDS_CONFIRM' });
+    const decided = await kit.write('patch', `/api/v1/admin/imports/${id}/rows/2`, adminCookie, { slot: 1, choice: twin.id }).expect(200);
+    expect(decided.body.data.status).toBe('VALID');
+  });
 });

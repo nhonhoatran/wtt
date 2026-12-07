@@ -36,7 +36,7 @@ export class AccountMembershipsService {
    */
   private async yearsOf(current: number, now: Date): Promise<number[]> {
     const events = await this.prisma.event.findMany({
-      where: { publishStatus: 'PUBLISHED', isCancelled: false, registrationOpensAt: { lte: now }, registrationClosesAt: { gte: now } },
+      where: { publishStatus: 'PUBLISHED', isCancelled: false, registrationOpensAt: { lte: now }, registrationClosesAt: { gt: now } },
       select: { startDate: true },
     });
     return [...new Set([current, ...events.map((event) => membershipYearOf(event.startDate))])].sort((a, b) => a - b);
@@ -44,17 +44,22 @@ export class AccountMembershipsService {
 
   /** The caller's owned players for the current year and the years of events open for registration (see yearsOf). With no fee set, only players that already hold a row show (nothing to pay or ask). */
   async list(userId: string): Promise<{ data: PublicMembershipView[] }> {
-    const { fee, years, bank } = await this.inputs();
+    const { fee, year: current, years, bank } = await this.inputs();
     const owned = await ownedPlayerIds(this.prisma, userId);
     const players = await this.prisma.player.findMany({
       where: { id: { in: owned }, mergedIntoId: null, isActive: true },
-      select: { ...PLAYER_BRIEF_SELECT, memberships: { where: { year: { in: years } }, select: { year: true, status: true, amountVnd: true, paidAt: true, paymentCode: true } } },
+      select: { ...PLAYER_BRIEF_SELECT, memberships: { where: { year: { gte: current } }, select: { year: true, status: true, amountVnd: true, paidAt: true, paymentCode: true } } },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
-    const views = years.flatMap((year) =>
+    // Open-window years may show an empty card (to ask for a code); any other year >= current shows only an existing row,
+    // so an issued code or a paid card never disappears when the window closes. Only listed years can ask for NEW codes.
+    const shown = [...new Set([...years, ...players.flatMap((player) => player.memberships.map((membership) => membership.year))])].filter((year) => year >= current).sort((a, b) => a - b);
+    const views = shown.flatMap((year) =>
       players.flatMap((player) => {
         const row = player.memberships.find((membership) => membership.year === year) ?? null;
-        return row || fee > 0 ? [buildMembershipView(toPlayerBrief(player), year, row, fee, bank)] : [];
+        const view = buildMembershipView(toPlayerBrief(player), year, row, fee, bank);
+        if (years.includes(year)) return row || fee > 0 ? [view] : [];
+        return view.status === 'NONE' ? [] : [{ ...view, canRequestCode: false }];
       }),
     );
     return { data: views };

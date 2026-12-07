@@ -115,7 +115,7 @@ export function OnlineRegistrationDecisionModal({ registration, decision, canOve
   };
   const resendsLink = asking && typeof lastPartner === 'object' && lastPartner !== null;
   // Switch membership.requiredForEntry: a profile created by the approval can never hold a membership, so only linking works.
-  const createBlocked = partnerMode && Boolean(partnerReview.data?.membershipRequired);
+  const createBlocked = partnerMode && Boolean(partnerReview.data?.membershipRequired) && !resendsLink;
 
   return (
     <Modal

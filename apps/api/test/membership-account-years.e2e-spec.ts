@@ -56,11 +56,17 @@ describe('visitor membership section lists the years the entry gate asks for (re
     expect(current.body.data).toMatchObject({ year: YEAR });
   });
 
-  it('refuses a year the section does not list, and drops the year once the event is cancelled', async () => {
+  it('refuses a year the section does not list; an issued code stays visible (no new request) when the window closes', async () => {
     const refused = await kit.post(R.membershipPaymentCode(playerId), { year: NEXT + 3 }, visitor.cookie).expect(422);
     expect(refused.body.error.code).toBe('VALIDATION_FAILED');
     await setEvent({ isCancelled: true });
-    expect((await mine()).filter((view) => view.year === NEXT)).toEqual([]);
+    // The code issued for NEXT earlier is still shown (never disappears), but no new request is offered or accepted.
+    const kept = (await mine()).filter((view) => view.year === NEXT);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ status: 'PENDING', canRequestCode: false });
+    expect(kept[0]!.code).toBeTruthy();
     await kit.post(R.membershipPaymentCode(playerId), { year: NEXT }, visitor.cookie).expect(422);
+    // A year with no row and no open window is not listed at all.
+    expect((await mine()).filter((view) => view.year === NEXT + 3)).toEqual([]);
   });
 });
