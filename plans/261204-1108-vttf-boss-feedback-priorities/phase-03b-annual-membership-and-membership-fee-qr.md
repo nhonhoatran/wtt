@@ -1,6 +1,6 @@
 # Phase 03b — Annual membership and membership-fee VietQR (Wave V3, group V3-A)
 
-**Status: done on v3/03b 891983d, awaiting review** · **Schema migration: YES** (additive: enum `MembershipStatus`, table `Membership`)
+**Status: done on v3/03c 83d1013, reviewed, gated on v34/int pending** (03b review 7.5 → 8 after fix round 1; fix round 2 on 37e7c74) · **Schema migration: YES** (additive: enum `MembershipStatus`, table `Membership`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03b-annual-membership-and-membership-fee-qr.md`
 Blocked by: 03a steps 1–2 committed (schema lane: `players-and-entries.prisma`, migrations) and 03a's edit of `player-merge.service.ts` / `audit-log-labels.ts` committed (hot files). Otherwise parallel with 03a.
 
