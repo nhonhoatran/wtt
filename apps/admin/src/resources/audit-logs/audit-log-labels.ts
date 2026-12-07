@@ -56,6 +56,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'match.reopen': 'Mở lại trận',
   'match.forceReopen': 'Mở lại trận (bắt buộc)',
   'match.umpire.set': 'Phân trọng tài trận',
+  'match.stream.set': 'Đặt link trực tiếp của trận',
   'match.resetByReopen': 'Trận bị đặt lại do mở lại',
   'match.tieSides.set': 'Nhập bốc thăm bên A-B-C',
   'match.lineup.save': 'Lưu thứ tự thi đấu',
