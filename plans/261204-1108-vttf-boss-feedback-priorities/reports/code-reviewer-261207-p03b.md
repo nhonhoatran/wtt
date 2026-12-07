@@ -1,0 +1,116 @@
+# Code review: phase 03b (annual membership + membership-fee QR)
+
+Branch `v3/03b`, range `b3eefea..d016bf2` (7 commits, 69 files, +2118/-52). 03a (`b3eefea` and earlier) is out of scope.
+Spec: `phase-03b-annual-membership-and-membership-fee-qr.md`, `decisions.md` D3, dev report `fullstack-developer-261207-p03b.md`, UI checklist `ui-consistency-checklist-p03b.md`.
+
+**Score: 7.5/10.** Clean, small modules, correct lock order, good idempotency and ownership handling, default output unchanged. One money-traceability hole in the merge rule, audit rows that lose the payment facts they replace, and a 200-row bulk that runs ~400 sequential queries inside a default 5 s interactive transaction.
+
+## Scope / what was checked
+- Schema + migration `20261207130100_add_memberships`, rollback block, `scripts/rehearse-v3b-rollback.mjs`.
+- Shared: `membership.ts`, `membership-settings.ts`, `membership-contract.ts`, `registration-payment.ts` (prefix), `payment-settings.ts`, setting group/registry, public-account contract/views.
+- API: `modules/memberships/*`, `public-account/memberships/*`, registrations query/submit/code, player merge + preview, route-tag coverage, visitor errors.
+- Admin: `resources/memberships/*`, menu, route, audit labels, merge modal line, registration code search.
+- Client: `/account` page, `my-membership-section.tsx`, `membership-code-form.tsx`, `membership-actions.ts`, loaders, tone, i18n.
+- Tests changed: `payment-settings.test.ts`, `registration-payment-foundation.e2e-spec.ts`, `permission-coverage.e2e-spec.ts`.
+
+## Lead-decision check (permission)
+`phase-03b` "Lead decisions (Session 2)": "Marking uses the existing registration-payment confirm permission; no treasurer role." The registration-payment confirm routes use `@RequirePermission('tournaments', 'update')` (`admin-registration-payments.controller.ts:16-36`). So `tournaments.update` is what the lead decided; the spec body's `players.update` is superseded. In `packages/shared/src/permissions.ts` only ADMIN holds either, so both are ADMIN-only today. API, route guard (`app.tsx`), menu and row buttons all use `tournaments.update` consistently. OK.
+
+## Critical
+None.
+
+## High
+
+### H1. Merge silently deletes a PENDING row that holds an issued transfer code (money can arrive for a code that no longer exists)
+`apps/api/src/modules/memberships/membership-merge.ts:37-43`. When the same year exists on both profiles:
+- source PENDING vs target PAID/WAIVED/PENDING: the source row is **deleted** (`deleteMany ... year in dropped`);
+- source PAID/WAIVED vs target PENDING: the target PENDING row is **deleted** (line 40).
+PENDING is exactly "visitor took a code, BTC has not seen the money yet". Failure scenario: a visitor owns the duplicate (source) profile, presses "Lấy mã chuyển khoản", transfers 100 000 đ with `KMTHVxxxxxx`. Before the money is matched, BTC merges the duplicate into the main profile, which already has a PENDING (or PAID) row for the year. The source row and its code are deleted. When BTC pastes the bank line into `/memberships`, the search returns nothing. The merge audit `after.memberships` stores only `{moved:[years], dropped:[years]}`, not the code, amount or status, so the code cannot be traced anywhere in the system. Probe result: see "Probes" below.
+The dev report says the dropped row and its code are "listed in the audit `memberships.dropped`"; only the year is listed.
+Fix (pick one, simplest first):
+1. Treat a to-be-dropped row with `paymentCode IS NOT NULL` as a conflict (`MEMBERSHIP_CONFLICT`, message "... có mã chuyển khoản chưa xác nhận năm {year}"). BTC resolves by confirming the payment first (mark PAID on that profile), then the normal "decided beats PENDING" rule applies.
+2. Or carry the code: if the surviving row has no code, copy `paymentCode`/`amountVnd` from the dropped one in the same transaction (delete first, then update; `paymentCode` is unique).
+3. In every case write the dropped rows in full (`{year, status, paymentCode, amountVnd}`) into the merge audit `before`.
+Add an e2e: source PENDING with code + target PAID, merge, then search the code.
+
+## Medium
+
+### M1. Status switches erase payment facts, and the audit never stored them
+`apps/api/src/modules/memberships/memberships.service.ts:81-96`; buttons `membership-actions.tsx:29-37`; bulk `memberships.service.ts:50-60`.
+- "Miễn phí" is offered on a PAID row (`row.status !== 'WAIVED'`), and bulk WAIVED applies to every selected row, so a PAID row becomes WAIVED with `paidAt = null`, `confirmedById` overwritten. Bulk PAID likewise turns WAIVED rows into PAID. A mixed selection (filter "all", select page, "Miễn phí (n)") silently rewrites rows that were already paid; the result only says `changed: n`.
+- The audit cannot restore it: `auditOf` writes `before: { status }` only and `after: { status, playerId, year, amountVnd }`. `paidAt` (which the admin may back-date), `note`, `paymentCode`, `confirmedById` are not in any audit row. The sibling `registration.payment.confirm` audit stores `after: { paidAt, feeVnd, code }` and `unconfirm` stores `before: { paidAt, status }` (`registration-payment.service.ts:45,61`).
+Fix: (a) audit `before`/`after` as full snapshots `{status, paidAt, note, paymentCode, amountVnd, confirmedById}`; (b) bulk only changes rows whose current state is NONE/PENDING and reports the rest as `skipped` (or 409 listing them); (c) row buttons: on PAID show only "Hoàn tác" (switch needs an explicit undo first, as the registration flow does with "Hủy xác nhận").
+
+### M2. Bulk of 200 runs ~400 sequential queries inside an interactive transaction with Prisma's default 5 s timeout
+`memberships.service.ts:50-60` + `apply()` (one `findUnique` and one `create`/`update` per player), no `timeout` option. Every other long write in the API passes an explicit timeout (`draw-generation.service.ts:113` 30 s, `match-write-runner.ts:45`, `events.service.ts:81`). On a remote DB (2-5 ms RTT) or while some player rows are locked by a merge/approval, 200 players can pass 5 s, and the whole bulk fails with a Prisma "Transaction already closed" 500 after the admin waited. Measured locally: 751 ms for 200 rows (see "Probes"), so the risk is latent and comes from latency plus lock waits, not from local speed.
+Fix: `{ timeout: 30_000 }` (cheap), and better: one `findMany({ where: { playerId: { in }, year } })`, one `createMany` for missing rows, one `updateMany` per target status, then `recordMany` (needs the created ids: `createManyAndReturn`).
+
+### M3. Bank-line code search is scoped to the selected year
+`memberships-query.service.ts:56` puts `paymentCode` inside `inYear = { year, ... }`. Codes are unique across years. Scenario: a visitor takes a 2026 code on 30/12 and transfers; the bank line arrives on 02/01; the admin page defaults to 2027 and says "Không có hội viên nào có mã KMTHV... trong năm 2027". This is the busiest renewal window. Probe confirms (see below).
+Fix: when `filter[code]` resolves to a code, search by `paymentCode` alone (any year) and return that row's year in the response so the UI switches its year select; or at least make the miss text suggest the other years.
+
+### M4. "Đã nhận tiền" always records "now"; a repeat with a different date is a silent no-op
+UI never sends `paidAt` (`use-membership-write.ts`, `membership-actions.tsx:26`), and `apply()` treats a repeat PAID as a no-op even when the body carries a different `paidAt`/`note` (200, nothing changes, no hint). Spec step 5/8: "mark paid (date default today)". Confirming last week's bank lines records today. The dev report calls the picker YAGNI; that is a spec deviation the lead should accept or reject. If kept: correcting a date needs Hoàn tác + Đã nhận tiền, so at least return `changed:false` and show "Không có thay đổi" instead of the success toast.
+
+## Low
+- **L1. Code extraction has no right boundary, and H, V are in the code alphabet.** `paymentCodeInText('MBVCB.1 KMTHV7F3K9Q NGUYEN')` returns `KMTHV7F3K`, a bogus registration code, so pasting a membership bank line into the registration inbox search searches for a code that does not exist. `membershipCodeInText('KMTHV2345NGUYENVANA')` (a registration code glued to a name, common in bank memos) returns `KMTHV2345NG`. Also the "lengths never collide" invariant breaks if ops ever sets `payment.memoPrefix` to `<old prefix>HV` (registration `KMTHV`+6 = membership `KMT`+`HV`+6). Fix: in `paymentCodeInText`, skip a match followed by more alphabet characters when it starts with `{prefix}HV` (or try the membership pattern first and drop it), and refuse memo prefixes ending in `HV` in `MEMO_PREFIX_PATTERN`.
+- **L2. `paidAtOf` accepts tomorrow after 12:00 Vietnam time.** `memberships.service.ts:17-23` compares noon of the typed day to `now + 24h`; the message says "không được ở tương lai". The unit test passes only because it fixes `now` at 10:00 VN. The `+07:00` is hard-coded while the visitor year uses `event.defaultTimezone`. Fix: compare the day string with today's date in the zone.
+- **L3. `filter[status]=NONE` + a valid `filter[code]` ignores the code** (`memberships-query.service.ts:63`): returns every NONE player. Should be empty (a NONE player holds no code).
+- **L4. Settings reads not folded.** `requestCode` does `inputs()` (2 `get` + payment context) and then a serial `get` for the prefix (`account-memberships.service.ts:58-59`); `MembershipsQueryService.list` 2 `get`; `RegistrationsQueryService.list` now adds one uncached `get` per list request. Use `settings.getMany([...])`.
+- **L5. Rollback note incomplete.** After rollback the old admin search only normalizes `KMT` codes, so registrations issued under another prefix (e.g. VTTF) are no longer found by code. Add that line to the rollback comment and the runbook.
+- **L6. Rehearsal coverage.** `rehearse-v3b-rollback.mjs` proves 4 rejections; not `Membership_amount_check`, `Membership_confirmed_check` (PAID/WAIVED without `confirmedById`), or PENDING with `paidAt`. All 5 CHECKs are NULL-safe as written (only `note` is nullable among the inputs, and that branch is wrapped in `coalesce`); `note` max 500 is app-only.
+- **L7. Test gaps.** The merge e2e never exercises "source decided beats target PENDING" (target `undo` on a missing row is a no-op, so YEAR+2 has no target row) or PENDING-vs-PENDING; no client test for the section; no admin label test for `membershipYearOptions`/`codeMissText`/`paymentCodeFromText` with a non-default prefix.
+
+## Edge cases checked and found OK
+- Code issuance: Player FOR SHARE then APPROVED claims FOR SHARE (same order as merge and registration approval, so no deadlock with claim approve/revoke); the concurrent first-request race loses on `(playerId, year)` and the single retry re-reads the winner's code. The e2e proves two parallel POSTs return the same code. Fee 0 gives 409 `PAYMENT_NOT_REQUIRED` with no row; no bank gives 409 `PAYMENT_UNAVAILABLE` with no row; decided row gives 409; an existing code is returned even after the fee changes (snapshot kept).
+- VietQR: `buildMembershipView` uses the row snapshot once a code exists and encodes `amountVnd` + code (`5406100000`, code asserted). A PENDING row without a code (admin undo) follows the current fee, and `requestCode` updates the snapshot. Correct.
+- Ownership: `ownedPlayerIds` (APPROVED only) inside the tx after the claim lock; revoked, merged and inactive all give 404 with the same body; ParseUUIDPipe gives 400; limiter runs before any DB work; GET and POST are `no-store`; the view holds only the player brief (name/club), amounts, code and bank data from settings.
+- Admin idempotency: repeat status gives 200 with no audit (concurrency 3x PAID gives 1 audit). Bulk is one tx, ids deduped, players locked by id order in one statement, an unknown id gives 404 with nothing written, 201 ids gives 422.
+- Prefix: default `KMT` output identical; `normalizePaymentCode` keeps its strict behaviour; stored-shape and in-text fallbacks are server-side, so old `KMT` codes are found after the switch to `VTTF` (e2e).
+- Merge lock order: sub-events, players FOR UPDATE, account links, then membership rows inside the same transaction as 03a's `moveIdentity`. Membership writers take the Player lock first, so they serialize with merges. `MEMBERSHIP_CONFLICT` is delivered as `409 MERGE_CONFLICT` with `issues[].code`, the same shape as `IDENTITY_CONFLICT`.
+- Migration: additive (new enum + table + FK RESTRICT; no player hard-delete path exists, so RESTRICT cannot 500). Rollback order (table, type, settings, migration row) is correct.
+- Changed expectations: the payments group really gains `payment.memoPrefix` (spec), and two new handlers sit behind SsrInternalGuard + PublicSessionGuard. These are real changes, not masked regressions. `payments` stays the last group.
+- Rules: every changed code file is under 200 lines (largest touched: `registration-payment-foundation.e2e-spec.ts` 193), kebab-case, no code deleted (helpers extended with defaulted params).
+
+## UI findings (checked by hand against the checklist and siblings: registration payment actions, player-claim list, account registration card)
+- **U1 (M).** Row confirm dialogs do not repeat the transfer code, and a NONE row's "Đã nhận tiền" dialog shows no amount although the row will snapshot the current fee (`membership-actions.tsx:26-27`). The sibling (`registration-payment-actions.tsx:39`) shows amount + code so a wrong row is caught. Add `(mã X)` when `paymentCode` is set and pass the current fee (the list could return `feeVnd`).
+- **U2 (L).** A bulk waive does not clear the selection: the modal's `onDone` is `refresh` only (`membership-list.tsx:95`). The checklist says the selection is cleared after success; bulk PAID does clear it.
+- **U3 (L).** A failed write does not refetch. The sibling refetches on failure because the row may be stale (`registration-payment-actions.tsx:31-32`).
+- **U4 (L).** Status words differ between the two apps: admin "Chờ đóng"/"Miễn" and client "Chờ xác nhận"/"Được miễn". The admin page hint says "Chờ đóng = người dùng đã lấy mã", but an admin undo also gives PENDING without a code, and then the visitor sees "Chờ xác nhận" although nothing was sent. Suggest: client PENDING without a code shows "Chưa đóng", and the hint mentions undo.
+- **U5 (L).** The client error `PAYMENT_UNAVAILABLE` reuses the registration copy "Chưa thể nhận lệ phí cho nội dung này", which is competition wording, in the membership card. Add a membership-specific message, or make the wording generic.
+- **U6 (L).** The client "Đã đóng hội phí lúc {time}" uses `formatMatchTime` (date + time). A day typed by an admin is stored as noon, so it reads "12:00". Show the date only.
+- **U7 (L).** Status NONE with a fee set but no bank account: the card shows the amount with no button and no explanation. `noTransfer` only appears when a code exists. Show `noTransfer` whenever `!canRequestCode && !transfer` and the year is unpaid.
+- **U8 (L).** When the fee is 0 (default, feature unused), a transient memberships API failure still renders the section with "Không tải được phần hội viên" for every visitor. Consider hiding the section on failure when no section would otherwise show (unknown), or accept it.
+- **OK.** Holder (`List`, `useTable` syncWithLocation, page size, scroll), year select (current -2..+2) resets to page 1, `ListFilterBar` q + status, code search via `SearchInput`, `StatusTag` colours (green/blue/gold/default), `formatVnd`, waive modal (required TextArea, maxLength 500, error inside as Alert, `toastErrors:false`), bulk bar (count, 200 cap disables buttons, limit text), menu item in the players group with the same gate as the route, 4 audit labels, merge modal "Hội viên năm" line. Client: section markup identical to the sibling sections, placed after "VĐV của tôi", shared `StatusPill`, `TransferDetails`/`PaymentQr` reused, form `btn-outline` + `styles.button`, errors stay in the card (`AuthFormMessages`), vi/en key sets identical (checked by script), and the layout relies only on existing grid/wrap classes, so it works at 390 and 1440 by CSS reading.
+- Not used: the `ui-consistency:verifying` skill is not callable from this agent, so the check was done by hand.
+
+## Probes
+A scratch e2e spec (in the scratchpad, not committed) ran against the worktree's API on the `_test` DB, then cleaned up: no probe players, membership rows or setting rows were left behind.
+- `paymentCodeInText('MBVCB.1 KMTHV7F3K9Q NGUYEN')` returned `KMTHV7F3K`, and `membershipCodeInText('KMTHV2345NGUYENVANA')` returned `KMTHV2345NG` (L1).
+- Bulk PAID of 200 new players: 200 OK in 751 ms. Bulk WAIVED of the same 200: 200 OK in 733 ms, with `{changed:200}`. These are local DB times, about 1.9 ms per query, so roughly 2.5 to 3 s at a 5 ms round trip before any lock wait (M2).
+- The bulk waive over PAID left `status=WAIVED paidAt=null`. Its audit row has `before={"status":"PAID"}` and `after={year,status,playerId,amountVnd}`, with no paidAt (M1).
+- Merge test: target PAID and source PENDING with code `KMTHVPRB234`. The merge returned 200. Afterwards 0 rows hold the code, the admin code search finds 0 rows, the merge audit holds `memberships={"moved":[],"dropped":[2041]}`, and the code appears nowhere in the audit (H1).
+- A code issued for year 2040 and searched with year 2041 returned `total=0` (M3).
+- `paidAt` = tomorrow in VN time (2026-12-08), sent at about 16:00 VN, returned 200 (L2).
+
+## Tests run
+- Env: p36a `test.env` (process-only), `db:print-target` = `kamito_tt_w1p36a_test`, `prisma migrate status` = up to date (39 migrations).
+- `pnpm turbo run lint typecheck test --filter '...[main]' --continue --env-mode=loose`: 23 of 24 tasks green. Lint and typecheck were green in every package. Test results:
+  - shared 399/399, competition-engine 476/476 (the timing tests passed this run), ranking-engine 43/43, client 76 files / 433 tests, worker 24 files / 152 tests, admin 296 pass / 0 fail.
+  - API: 275 files passed, 1 failed, 1 skipped (1661 tests passed). The one red is the known pre-existing `session-lifecycle` "never leaves zero active admins when two admins demote each other at once".
+  - The API task includes every e2e spec, so the targeted list is covered in it: `memberships`, `memberships-prefix-and-merge`, `public-account-memberships`, `registration-payment*`, `admin-registration-payments*`, `player-merge*`, `cache-tags-coverage`, `permission-coverage`. All were green.
+- The 4-test scratch probe above passed.
+- Not run: browser suites (out of scope by instruction).
+
+## Recommended actions (priority order)
+1. H1: block or carry PENDING rows with a code in a merge; audit dropped rows in full; add the e2e.
+2. M1: full before/after audit snapshots; bulk skips decided rows; no direct PAID to WAIVED switch from the row buttons.
+3. M2: explicit tx timeout and set-based bulk writes.
+4. M3: code search ignores year.
+5. M4 + U1: lead decides on the date picker; confirm dialogs show amount + code; tell the admin when a repeat changed nothing.
+6. Lows as convenient (L1 boundary/prefix guard, L2 day compare, L3, L4 getMany, L5 rollback note, U2-U8).
+
+## Unresolved questions
+- M4: does the lead accept "paid = now, no date picker" for v1 (dev deviation), given that bank statements are often reconciled days later?
+- H1: which merge rule does the lead want for a PENDING row with a code: conflict (BTC confirms first) or carry the code to the kept profile?
+- M1: should a PAID row be switchable to WAIVED directly (current) or only after "Hoàn tác"?
