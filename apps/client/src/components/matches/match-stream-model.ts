@@ -5,8 +5,8 @@ export interface StreamCopy {
   watchVideo: string;
 }
 
-/** LIVE matches invite to watch live; scheduled and finished ones point at the (pre- or post-match) video. */
-export const streamActionLabel = (status: PublicMatchDetail['status'], copy: StreamCopy): string => (status === 'LIVE' ? copy.watchLive : copy.watchVideo);
+/** An unfinished match (scheduled or live) invites to watch live; a finished one points at the recorded video. */
+export const streamActionLabel = (status: PublicMatchDetail['status'], copy: StreamCopy): string => (status === 'OFFICIAL' ? copy.watchVideo : copy.watchLive);
 
 /**
  * The shape `VideoEmbedFacade` renders. Null for link-only hosts (TikTok), which never get an iframe.
