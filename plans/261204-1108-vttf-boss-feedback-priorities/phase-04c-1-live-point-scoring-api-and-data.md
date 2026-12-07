@@ -138,3 +138,9 @@ pnpm --filter @kamito/api typecheck && pnpm --filter @kamito/api exec vitest run
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - No auto-confirm when decided. Team ties refused in v1. Put the pure point-state reducer in packages/ (competition-engine) so a future mobile app reuses it.
 See [decisions](decisions.md).
+
+## Fix round 1 notes for 04c-2
+- Switch is locked while a match is LIVE (409 `LIVE_SCORING_MODE_LOCKED`): the event form should show that message.
+- Phone queue drops items once its local `decided()` is true (a point after match point rejects the whole batch).
+- After a reopen the deciding tap cannot be undone from the phone; the desk trims games first. Show the live game in the desk drawer.
+- GET live is 403 for an umpire on a match it may not write. Poll the public live endpoint with a ~2 s revalidate, no tags.

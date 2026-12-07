@@ -85,3 +85,14 @@ export function currentGameOf(games: readonly GameScore[], format: ScoreFormat):
   const partial = games[done.length];
   return { gameNo: done.length + 1, score1: partial?.score1 ?? 0, score2: partial?.score2 ?? 0 };
 }
+
+/**
+ * A score the umpire may set as the game in play: legal so far and not stuck. Stuck = one more point would overrun
+ * the game end (possible with win-by-1, e.g. 11-11), so points could never finish the game. A finished game is accepted.
+ */
+export function isPlayableScore(game: GameScore, format: ScoreFormat, gameNo: number): boolean {
+  const issue = checkGame(game, format, gameNo);
+  if (issue === null) return true;
+  if (issue.code === 'GAME_SCORE_INVALID' || issue.code === 'GAME_OVERRUN') return false;
+  return [{ score1: game.score1 + 1, score2: game.score2 }, { score1: game.score1, score2: game.score2 + 1 }].every((next) => checkGame(next, format, gameNo)?.code !== 'GAME_OVERRUN');
+}

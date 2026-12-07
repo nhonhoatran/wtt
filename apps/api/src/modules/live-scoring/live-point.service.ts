@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { checkGame, decided, finishedGames, liveGameState, validateProgressGames, type GameScore } from '@kamito/competition-engine';
+import { checkGame, decided, finishedGames, isPlayableScore, liveGameState, validateProgressGames, type GameScore } from '@kamito/competition-engine';
 import type { Prisma } from '@kamito/db';
 import { canEnterMatch, matchScopeOf, type AdminLiveState, type LivePointItem, type LivePointsBody } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
@@ -7,7 +7,7 @@ import { CommittedWriteRunner } from '../../common/write/committed-write-runner.
 import { GroupStandingsService } from '../groups/group-standings.service.js';
 import { MATCH_DETAIL_INCLUDE, resolveMatchFormat, type MatchDetailRow } from '../matches/match-result-view.js';
 import { busyMatchWarnings } from '../match-results/busy-match-warnings.js';
-import { matchNotFound, matchStateInvalid, scoreInvalid } from '../match-results/match-result-errors.js';
+import { matchNotAssigned, matchNotFound, scoreInvalid } from '../match-results/match-result-errors.js';
 import { loadMatchLocked } from '../match-results/match-lock.js';
 import { applyProgressGames, startMatchByPoints } from '../match-results/match-progress-apply.js';
 import { assertReady } from '../match-results/match-snapshot.js';
@@ -17,9 +17,10 @@ import { tieFormatOf } from '../match-results/tie-guards.js';
 import { effectiveUmpireId } from '../officials/effective-umpire.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { liveScoringOff, liveScoringUnsupported, matchAlreadyDecided, nothingToUndo, pointSeqConflict } from './live-point-errors.js';
+import { liveMatchStateInvalid, liveScoringOff, liveScoringUnsupported, matchAlreadyDecided, nothingToUndo, pointSeqConflict } from './live-point-errors.js';
 import { insertPoint, loadPointLog, markUndone, undoTarget, type LoggedPoint } from './live-point-log.js';
 import { buildLiveState, openForPoints } from './live-point-view.js';
+import { readLiveScoringMode } from './live-scoring-mode.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -37,13 +38,17 @@ export class LivePointService {
 
   /** Read-only state for the phone (also its resync after a conflict). */
   async state(matchId: string, actor: MatchActor): Promise<{ data: AdminLiveState }> {
-    const data = await this.prisma.$transaction(async (tx) => {
-      const m = await tx.match.findUnique({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
-      if (!m) throw matchNotFound();
-      const mode = await this.modeOf(tx, m.eventId);
-      const mayWrite = matchScopeOf(actor.role) === 'all' || canEnterMatch(actor.role, actor.id, await effectiveUmpireId(tx, m));
-      return buildLiveState(m, mode, await loadPointLog(tx, matchId), mayWrite);
-    });
+    // One snapshot: the match rows and the log must come from the same commit point.
+    const data = await this.prisma.$transaction(
+      async (tx) => {
+        const m = await tx.match.findUnique({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
+        if (!m) throw matchNotFound();
+        // An umpire sees only the matches it may write; the other roles with matches.read are not scoped.
+        if (matchScopeOf(actor.role) !== 'all' && !canEnterMatch(actor.role, actor.id, await effectiveUmpireId(tx, m))) throw matchNotAssigned();
+        return buildLiveState(m, await this.modeOf(tx, m.eventId), await loadPointLog(tx, matchId), true);
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
     return { data };
   }
 
@@ -53,13 +58,14 @@ export class LivePointService {
       async (tx) => {
         let m = await loadMatchLocked(tx, this.standings, matchId, null);
         await assertMayWrite(tx, m, actor);
-        if ((await this.modeOf(tx, m.eventId)) !== 'POINT') throw liveScoringOff();
-        if (tieFormatOf(m)) throw liveScoringUnsupported();
+        const mode = await this.modeOf(tx, m.eventId);
         const format = resolveMatchFormat(m);
         const log = await loadPointLog(tx, matchId);
         const known = new Set(log.map((e) => e.clientKey));
         // What a 409 hands back: the state before this batch (the transaction rolls back).
-        const initial = buildLiveState(m, 'POINT', log, true);
+        const initial = buildLiveState(m, mode, log, true);
+        if (mode !== 'POINT') throw liveScoringOff(initial);
+        if (tieFormatOf(m)) throw liveScoringUnsupported(initial);
         const lastSeq = () => log[log.length - 1]?.seq ?? 0;
         let games: GameScore[] = finishedGames(m.games, format);
         let gamesChanged = false;
@@ -68,11 +74,13 @@ export class LivePointService {
 
         for (const item of body.items) {
           if (known.has(item.clientKey)) continue;
-          if (!openForPoints(m)) throw matchStateInvalid('Chỉ ghi điểm được cho trận chưa chốt kết quả');
+          if (!openForPoints(m)) throw liveMatchStateInvalid(initial);
           if (item.expectedSeq !== lastSeq()) throw pointSeqConflict(initial);
           if (item.action !== 'UNDO') {
             if (decided(games, format).decided) throw matchAlreadyDecided(initial);
             if (item.gameNo !== games.length + 1) throw pointSeqConflict(initial);
+            // The log says the game in play is over but no Game row holds it: log and rows disagree, a SET must repair it.
+            if (item.action === 'POINT' && liveGameState(log, item.gameNo, format).gameOver) throw pointSeqConflict(initial);
           }
           if (m.status === 'SCHEDULED' && item.action !== 'UNDO') {
             assertReady(m);
@@ -122,7 +130,9 @@ export class LivePointService {
     const before = liveGameState(log, item.gameNo, format);
     if (item.action === 'SET') {
       const issue = checkGame({ score1: item.score1!, score2: item.score2! }, format, item.gameNo);
-      if (issue && (issue.code === 'GAME_SCORE_INVALID' || issue.code === 'GAME_OVERRUN')) throw scoreInvalid([issue]);
+      if (!isPlayableScore({ score1: item.score1!, score2: item.score2! }, format, item.gameNo)) {
+        throw scoreInvalid([issue && (issue.code === 'GAME_SCORE_INVALID' || issue.code === 'GAME_OVERRUN') ? issue : { code: 'GAME_SCORE_UNREACHABLE', game: item.gameNo, message: `Ván ${item.gameNo}: tỷ số không thể đạt được bằng từng điểm` }]);
+      }
       log.push(await insertPoint(tx, m.id, seq, { ...base, gameNo: item.gameNo, kind: 'SET', score1: item.score1, score2: item.score2 }));
       await this.audit.record(
         { action: 'match.point.set', entity: 'Match', entityId: m.id, before: { gameNo: item.gameNo, score1: before.score1, score2: before.score2 }, after: { gameNo: item.gameNo, score1: item.score1, score2: item.score2 } },
@@ -136,6 +146,6 @@ export class LivePointService {
   }
 
   private async modeOf(tx: Tx, eventId: string) {
-    return (await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { liveScoringMode: true } })).liveScoringMode;
+    return readLiveScoringMode(tx, eventId);
   }
 }

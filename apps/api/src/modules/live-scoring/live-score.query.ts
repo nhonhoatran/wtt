@@ -13,23 +13,29 @@ export class LiveScoreQuery {
   async live(slug: string, matchNoParam: string): Promise<PublicLiveScore | null> {
     const matchNo = Number(matchNoParam);
     if (!/^\d{1,9}$/.test(matchNoParam) || !Number.isSafeInteger(matchNo)) return null;
-    const m = await this.prisma.match.findFirst({
-      where: { ...publicScope.match(slug), matchNo },
-      select: {
-        matchNo: true,
-        status: true,
-        games1: true,
-        games2: true,
-        updatedAt: true,
-        event: { select: { liveScoringMode: true } },
-        games: { orderBy: { number: 'asc' }, select: { number: true, score1: true, score2: true } },
-        points: { orderBy: { seq: 'asc' }, select: { seq: true, gameNo: true, kind: true, side: true, score1: true, score2: true, undoneAt: true, createdAt: true } },
-        round: { select: { matchFormat: PUBLIC_FORMAT_SELECT } },
-        draw: { select: { matchFormat: PUBLIC_FORMAT_SELECT } },
-        subEvent: { select: { matchFormat: PUBLIC_FORMAT_SELECT } },
-      },
-    });
-    if (!m) return null;
+    // One snapshot: the nested reads (games, log) must come from the same commit point.
+    const m = await this.prisma.$transaction(
+      (tx) =>
+        tx.match.findFirst({
+          where: { ...publicScope.match(slug), matchNo },
+          select: {
+            matchNo: true,
+            status: true,
+            games1: true,
+            games2: true,
+            updatedAt: true,
+            event: { select: { liveScoringMode: true } },
+            games: { orderBy: { number: 'asc' }, select: { number: true, score1: true, score2: true } },
+            points: { orderBy: { seq: 'asc' }, select: { seq: true, gameNo: true, kind: true, side: true, score1: true, score2: true, undoneAt: true, createdAt: true } },
+            round: { select: { matchFormat: PUBLIC_FORMAT_SELECT } },
+            draw: { select: { matchFormat: PUBLIC_FORMAT_SELECT } },
+            subEvent: { select: { teamFormat: true, matchFormat: PUBLIC_FORMAT_SELECT } },
+          },
+        }),
+      { isolationLevel: 'RepeatableRead' },
+    );
+    // A team tie has no point log and no Game rows: nothing to show live.
+    if (!m || m.subEvent.teamFormat !== null) return null;
     const format = publicMatchFormat(m);
     const mode = m.event.liveScoringMode;
     const log = m.points.map(({ undoneAt, createdAt: _createdAt, ...row }) => ({ ...row, undone: undoneAt !== null }));

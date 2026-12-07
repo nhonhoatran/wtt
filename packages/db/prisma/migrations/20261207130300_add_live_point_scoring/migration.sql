@@ -41,8 +41,8 @@ ALTER TABLE "MatchPoint" ADD CONSTRAINT "MatchPoint_matchId_fkey" FOREIGN KEY ("
 
 -- Row shape per kind: POINT carries a side, SET carries a baseline score, UNDO names the row it cancels.
 ALTER TABLE "MatchPoint" ADD CONSTRAINT "MatchPoint_shape_check" CHECK (
-  ("kind" = 'POINT' AND "side" IN (1, 2) AND "score1" IS NULL AND "score2" IS NULL AND "targetSeq" IS NULL)
-  OR ("kind" = 'SET' AND "side" IS NULL AND "score1" >= 0 AND "score2" >= 0 AND "targetSeq" IS NULL)
+  ("kind" = 'POINT' AND "side" IS NOT NULL AND "side" IN (1, 2) AND "score1" IS NULL AND "score2" IS NULL AND "targetSeq" IS NULL)
+  OR ("kind" = 'SET' AND "side" IS NULL AND "score1" IS NOT NULL AND "score2" IS NOT NULL AND "score1" >= 0 AND "score2" >= 0 AND "targetSeq" IS NULL)
   OR ("kind" = 'UNDO' AND "targetSeq" IS NOT NULL AND "side" IS NULL AND "score1" IS NULL AND "score2" IS NULL)
 );
 ALTER TABLE "MatchPoint" ADD CONSTRAINT "MatchPoint_seq_check" CHECK ("seq" >= 1 AND "gameNo" BETWEEN 1 AND 15);

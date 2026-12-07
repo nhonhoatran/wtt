@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyItem, currentGameOf, decided, finishedGames, liveGameState, type PointLogEntry } from './live-point-state.js';
+import { applyItem, currentGameOf, decided, finishedGames, isPlayableScore, liveGameState, type PointLogEntry } from './live-point-state.js';
 
 const F = { bestOf: 5, pointsPerGame: 11, winBy: 2 };
 const points = (gameNo: number, sides: number[], from = 1): PointLogEntry[] => sides.map((side, i) => ({ seq: from + i, gameNo, kind: 'POINT', side }));
@@ -69,5 +69,22 @@ describe('saved games helpers', () => {
     expect(currentGameOf([], F)).toEqual({ gameNo: 1, score1: 0, score2: 0 });
     expect(currentGameOf([g(11, 5), g(6, 8)], F)).toEqual({ gameNo: 2, score1: 6, score2: 8 });
     expect(currentGameOf([g(11, 5), g(11, 5), g(11, 5)], F)).toBeNull();
+  });
+});
+
+describe('isPlayableScore', () => {
+  const g = (score1: number, score2: number) => ({ score1, score2 });
+  it('accepts scores points can reach, finished games, and win-by-2 deuce', () => {
+    expect(isPlayableScore(g(6, 8), F, 1)).toBe(true);
+    expect(isPlayableScore(g(11, 3), F, 1)).toBe(true);
+    expect(isPlayableScore(g(10, 10), F, 1)).toBe(true);
+    expect(isPlayableScore(g(13, 12), F, 1)).toBe(true);
+  });
+  it('refuses overruns and, with win-by-1, scores where one more point would overrun', () => {
+    const one = { bestOf: 5, pointsPerGame: 11, winBy: 1 };
+    expect(isPlayableScore(g(15, 3), F, 1)).toBe(false);
+    expect(isPlayableScore(g(11, 11), one, 1)).toBe(false);
+    expect(isPlayableScore(g(12, 12), one, 1)).toBe(false);
+    expect(isPlayableScore(g(10, 10), one, 1)).toBe(true);
   });
 });

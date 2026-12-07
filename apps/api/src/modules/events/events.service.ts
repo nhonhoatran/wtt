@@ -16,6 +16,7 @@ import type { CreateEventBody, UpdateEventBody } from './event-dtos.js';
 import { assertEventReferences } from './event-reference-checks.js';
 import { isSlugTaken, suggestSlug } from './event-slug.js';
 import { EVENT_RELATIONS, toEventView } from './event-view.js';
+import { assertModeSwitchable } from '../live-scoring/live-scoring-mode.js';
 import { diffEventFields, toEventFields } from './event-write-data.js';
 import { issuedQuestionIds } from './registration-question-ids.js';
 
@@ -69,6 +70,7 @@ export class EventsService {
     const data = Object.fromEntries(Object.entries(fields).filter(([key]) => key in diff.after));
     try {
       return await this.committed.run(async (tx) => {
+        if ('liveScoringMode' in diff.after) await assertModeSwitchable(tx, id);
         const row = await tx.event.update({ where: { id }, data, include: EVENT_RELATIONS });
         await this.audit.record({ action: 'event.update', entity: 'Event', entityId: id, ...diff }, tx);
         const dirty = 'endDate' in diff.after || 'eventTypeId' in diff.after ? await markEventRankingDirty(tx, id) : [];
