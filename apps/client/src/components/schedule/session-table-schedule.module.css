@@ -26,7 +26,7 @@
 @media print {
   :global(main):has(.schedule) > section { display: none; }
   .schedule { margin: 0; }
-  .toolbar, .hint { display: none; }
+  .toolbar, .hint, .stream { display: none; }
   .sheet { page: schedule; margin: 0; }
   .sheet + .sheet { break-before: page; }
   .sheetHead { break-inside: avoid; break-after: avoid; }
