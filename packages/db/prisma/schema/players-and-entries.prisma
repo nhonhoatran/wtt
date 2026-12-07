@@ -62,6 +62,7 @@ model Player {
   tieLineupSlots      TeamTieLineup[]
   unitHistory         PlayerUnitHistory[]
   identity            PlayerIdentity?
+  memberships         Membership[]
 
   @@index([normalizedName])
   @@index([normalizedPublicName])
