@@ -1,6 +1,6 @@
 # Phase 03b — Annual membership and membership-fee VietQR (Wave V3, group V3-A)
 
-**Status: pending** · **Schema migration: YES** (additive: enum `MembershipStatus`, table `Membership`)
+**Status: done on v3/03b 891983d, awaiting review** · **Schema migration: YES** (additive: enum `MembershipStatus`, table `Membership`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03b-annual-membership-and-membership-fee-qr.md`
 Blocked by: 03a steps 1–2 committed (schema lane: `players-and-entries.prisma`, migrations) and 03a's edit of `player-merge.service.ts` / `audit-log-labels.ts` committed (hot files). Otherwise parallel with 03a.
 
@@ -84,7 +84,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_memberships'
 (`AppSetting.key` is the primary key column, `app-setting.prisma:3`.)
 
 ## Todo List
-- [ ] finding-patterns · [ ] F tests red · [ ] schema/migration/rollback rehearsed · [ ] shared + settings · [ ] prefix setting (default identical) · [ ] admin API · [ ] visitor API · [ ] merge · [ ] admin UI · [ ] client section · [ ] verifying
+- [x] finding-patterns (by hand) · [x] F tests (written with the code; modules absent on HEAD) · [x] schema/migration/rollback rehearsed · [x] shared + settings · [x] prefix setting (default identical) · [x] admin API · [x] visitor API · [x] merge · [x] admin UI · [x] client section · [ ] verifying (separate checker)
 
 ## Success Criteria (F = must fail on HEAD)
 - Unchanged: `registration-payment.test.ts`, `registration-payment-code.test.ts`, `admin-registration-payment*.e2e-spec.ts`, `public-account-registration-payments.e2e-spec.ts` green with no edits to their expectations.

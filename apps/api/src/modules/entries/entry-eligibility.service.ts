@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { confirmedEntryCount, lockPlayersForShare, playersAlreadyEntered, type Prisma } from '@kamito/db';
-import { checkEntryEligibility, checkTeamMemberEligibility, playerSettings, type EligibilityIssue, type UserRoleName } from '@kamito/shared';
+import { checkEntryEligibility, checkTeamMemberEligibility, membershipIssues, membershipSettings, membershipYearOf, playerSettings, type EligibilityIssue, type UserRoleName } from '@kamito/shared';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 
@@ -15,6 +15,12 @@ export const SUB_EVENT_RULES_INCLUDE = {
 export type SubEventRules = Prisma.SubEventGetPayload<{ include: typeof SUB_EVENT_RULES_INCLUDE }>;
 
 export type EntryIssue = Omit<EligibilityIssue, 'code'> & { code: EligibilityIssue['code'] | 'CAPACITY' };
+
+/** Membership gate inputs; see membershipIssues. */
+export interface GateOptions {
+  membershipSkipIds?: string[];
+  membershipNewIds?: string[];
+}
 
 export interface EligiblePlayer {
   id: string;
@@ -64,13 +70,13 @@ export class EntryEligibilityService {
    * Rule + database checks for one entry. Structural problems and duplicates throw at once;
    * the returned issues are the ones an ADMIN may override.
    */
-  async assess(tx: Tx, subEvent: SubEventRules, players: EligiblePlayer[], excludeEntryId?: string): Promise<EntryIssue[]> {
-    const method = await this.settings.get(playerSettings.ageCalculation);
-    const issues: EntryIssue[] = checkEntryEligibility(
-      players,
-      { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate },
-      method,
-    );
+  async assess(tx: Tx, subEvent: SubEventRules, players: EligiblePlayer[], excludeEntryId?: string, opts?: GateOptions): Promise<EntryIssue[]> {
+    // One query for both settings: with the switch off this costs what it did before the gate.
+    const [method, required] = await this.settings.getMany([playerSettings.ageCalculation, membershipSettings.membershipRequiredForEntry]);
+    const issues: EntryIssue[] = [
+      ...checkEntryEligibility(players, { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate }, method),
+      ...(await this.membershipIssues(tx, subEvent, players, { ...opts, required })),
+    ];
     if (issues.some((issue) => !issue.overridable)) throw ineligible(issues);
 
     const taken = await playersAlreadyEntered(tx, subEvent.id, players.map((player) => player.id), excludeEntryId);
@@ -86,6 +92,34 @@ export class EntryEligibilityService {
   async capacityIssues(tx: Tx, subEvent: SubEventRules, excludeEntryId?: string): Promise<EntryIssue[]> {
     if (subEvent.maxEntries === null || (await confirmedEntryCount(tx, subEvent.id, excludeEntryId)) < subEvent.maxEntries) return [];
     return [{ code: 'CAPACITY', message: `Nội dung đã đủ ${subEvent.maxEntries} đăng ký`, overridable: true }];
+  }
+
+  /**
+   * Switch `membership.requiredForEntry` (default off: no membership query). On: every player without a PAID/WAIVED
+   * membership for the year of the event's start date gets a non-overridable MEMBERSHIP_REQUIRED issue.
+   * `skipIds`: people checked later (a typed online partner, a partner the visitor does not own); `newIds`: profiles
+   * created inside this transaction (no membership possible, own message); `required`: the switch when the caller already read it.
+   */
+  async membershipIssues(tx: Tx, subEvent: SubEventRules, players: EligiblePlayer[], opts: GateOptions & { required?: boolean } = {}): Promise<EntryIssue[]> {
+    const required = opts.required ?? (await this.settings.get(membershipSettings.membershipRequiredForEntry));
+    if (!required) return [];
+    const year = membershipYearOf(subEvent.event.startDate);
+    const checked = players.filter((player) => !opts.membershipSkipIds?.includes(player.id));
+    if (!checked.length) return [];
+    const unprofiled = new Set(opts.membershipNewIds ?? []);
+    const valid = await tx.membership.findMany({
+      where: { year, status: { in: ['PAID', 'WAIVED'] }, playerId: { in: checked.filter((player) => !unprofiled.has(player.id)).map((player) => player.id) } },
+      select: { playerId: true },
+    });
+    return membershipIssues(checked, new Set(valid.map((row) => row.playerId)), year, unprofiled);
+  }
+
+  /** Team roster add: the gate (non-overridable) and the gender/age issues (overridable) with a single settings read. */
+  async assessTeamMemberWithGate(tx: Tx, subEvent: SubEventRules, player: EligiblePlayer): Promise<{ gate: EntryIssue[]; issues: EntryIssue[] }> {
+    const [method, required] = await this.settings.getMany([playerSettings.ageCalculation, membershipSettings.membershipRequiredForEntry]);
+    const gate = await this.membershipIssues(tx, subEvent, [player], { required });
+    const issues = checkTeamMemberEligibility(player, { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate }, method);
+    return { gate, issues };
   }
 
   /** One team member against the discipline (gender) and category (age) rules; every issue is overridable. */

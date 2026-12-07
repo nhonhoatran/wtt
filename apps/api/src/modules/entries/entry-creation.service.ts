@@ -39,7 +39,7 @@ export class EntryCreationService {
   ) {}
 
   /** Transaction body: locks the sub-event first (re-entrant when the caller already holds it). */
-  async createInTx(tx: Tx, subEventId: string, body: CreateEntryBody, role: UserRoleName): Promise<EntryCreationResult> {
+  async createInTx(tx: Tx, subEventId: string, body: CreateEntryBody, role: UserRoleName, opts: { newPlayerIds?: string[] } = {}): Promise<EntryCreationResult> {
     await lockSubEvent(tx, subEventId);
     const subEvent = await this.eligibility.loadSubEvent(tx, subEventId);
     if (subEvent.discipline.competitorKind === 'TEAM') {
@@ -49,7 +49,7 @@ export class EntryCreationService {
     if (stage === 'QUALIFYING' && !subEvent.hasQualifying) throw fieldError('stage', 'Nội dung này không có vòng loại');
 
     const players = await this.eligibility.loadPlayers(tx, body.playerIds);
-    const issues = await this.eligibility.assess(tx, subEvent, players);
+    const issues = await this.eligibility.assess(tx, subEvent, players, undefined, { membershipNewIds: opts.newPlayerIds });
     const override = this.eligibility.resolveOverride(issues, body.overrideReason, role);
 
     const competitor = await findOrCreateCompetitor(tx, body.playerIds);

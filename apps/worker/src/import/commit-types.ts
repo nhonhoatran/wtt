@@ -11,6 +11,8 @@ export interface CommitSettings {
   codeFormat: PlayerCodeFormat;
   countryCode: string;
   eventStartDate: Date;
+  /** Entry gate (switch `membership.requiredForEntry`), read once per job; the rows are looked up in each batch transaction. */
+  membership: { required: boolean; year: number };
   subEventsById: Map<string, SubEventInfo>;
 }
 

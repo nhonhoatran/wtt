@@ -32,7 +32,7 @@ function Value({ label, value, labels }: { label: string; value: string; /** Set
   );
 }
 
-function TransferDetails({ transfer, code, t }: { transfer: NonNullable<PublicRegistrationPayment['transfer']>; code: string; t: PaymentCopy }) {
+export function TransferDetails({ transfer, code, t }: { transfer: NonNullable<PublicRegistrationPayment['transfer']>; code: string; t: PaymentCopy }) {
   return (
     <div className={styles.transfer}>
       <dl className={styles.values}>

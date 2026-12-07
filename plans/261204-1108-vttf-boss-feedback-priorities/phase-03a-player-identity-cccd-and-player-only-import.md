@@ -1,6 +1,6 @@
 # Phase 03a — Player identity (CCCD, D4) and player-only import (Wave V3, group V3-A)
 
-**Status: pending** · **Schema migration: YES** (additive: table `PlayerIdentity`, enum `ImportKind`, `ImportJob.kind`; `ImportJob.eventId` relaxed to nullable + CHECK)
+**Status: done on v3/03a ed15d09, awaiting review** · **Schema migration: YES** (additive: table `PlayerIdentity`, enum `ImportKind`, `ImportJob.kind`; `ImportJob.eventId` relaxed to nullable + CHECK)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03a-player-identity-cccd-and-player-only-import.md`
 Blocked by: V2 migrations landed (schema lane), 02a for the unit column (optional, see step 8). Parallel with 03b after this phase's steps 1–2 are committed (hot files: see report `reports/planner-261204-v3-v4-files-touched.md`).
 
@@ -89,7 +89,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_player_ident
 ```
 
 ## Todo List
-- [ ] finding-patterns · [ ] F tests red on HEAD · [ ] schema+migration+rollback rehearsed · [ ] shared helpers/crypto · [ ] env · [ ] identity API + merge · [ ] imports API kind · [ ] worker player import · [ ] admin UI · [ ] verifying · [ ] docs note for docs-manager
+- [x] finding-patterns · [x] F tests (new files cannot run on HEAD; see report) · [x] schema+migration+rollback rehearsed · [x] shared helpers/crypto · [x] env · [x] identity API + merge · [x] imports API kind · [x] worker player import · [x] admin UI · [ ] verifying (separate checker) · [x] docs note for docs-manager (report)
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `cccd-format.test.ts`, crypto test: round-trip; wrong AAD/tampered tag throws; v1-encrypted row decrypts after adding v2; hash stable.

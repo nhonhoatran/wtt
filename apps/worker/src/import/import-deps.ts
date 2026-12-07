@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@kamito/db';
 import { importSettings, effectiveLimit, BYTES_PER_MEGABYTE } from '@kamito/shared';
 import type { ObjectStorage } from '@kamito/shared/object-storage';
+import type { IdentityKeys } from '@kamito/shared/player-identity-crypto';
 import { readSetting } from '../read-setting.js';
 
 export interface ImportEnvCeilings {
@@ -14,6 +15,8 @@ export interface ImportDeps {
   storage: ObjectStorage;
   env: ImportEnvCeilings;
   now?: () => Date;
+  /** National-ID keys; null/absent = CCCD cells are refused (feature inert). */
+  identityKeys?: IdentityKeys | null;
   /** Rows per commit transaction; the plan fixes 200. */
   commitBatchSize?: number;
   /** Queues public cache tags for refresh after a successful commit; absent in tests that do not need it. */

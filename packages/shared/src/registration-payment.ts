@@ -41,13 +41,19 @@ export function registrationPaymentState(row: {
 
 const CODE_BODY = new RegExp(`^[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}$`);
 
-/** ' kmt 7f3k-9q ' and '7F3K9Q' both give 'KMT7F3K9Q'; anything that cannot be a code gives null. */
-export function normalizePaymentCode(input: string): string | null {
+const STORED_CODE = new RegExp(`^[A-Z0-9]{2,6}[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}$`);
+
+/** ' kmt 7f3k-9q ' and '7F3K9Q' both give 'KMT7F3K9Q' (current prefix, default KMT); anything that cannot be a code gives null. */
+export function normalizePaymentCode(input: string, prefix: string = PAYMENT_CODE_PREFIX): string | null {
   const compact = input.replace(/[\s-]+/g, '').toUpperCase();
-  const body = compact.startsWith(PAYMENT_CODE_PREFIX) && compact.length === PAYMENT_CODE_PREFIX.length + PAYMENT_CODE_RANDOM_LENGTH
-    ? compact.slice(PAYMENT_CODE_PREFIX.length)
-    : compact;
-  return CODE_BODY.test(body) ? `${PAYMENT_CODE_PREFIX}${body}` : null;
+  const body = compact.startsWith(prefix) && compact.length === prefix.length + PAYMENT_CODE_RANDOM_LENGTH ? compact.slice(prefix.length) : compact;
+  return CODE_BODY.test(body) ? `${prefix}${body}` : null;
+}
+
+/** A full code of any earlier prefix, as typed: search keeps finding codes issued before the prefix setting changed. */
+export function normalizeStoredPaymentCode(input: string): string | null {
+  const compact = input.replace(/[\s-]+/g, '').toUpperCase();
+  return STORED_CODE.test(compact) ? compact : null;
 }
 
 /** '150.000 đ' (vi) or '150,000 VND' (en). Grouping is manual so server and browser ICU data never disagree. */
@@ -57,4 +63,10 @@ export function formatVnd(amount: number, locale: 'vi' | 'en'): string {
   const grouped = String(amount).replace(/\B(?=(\d{3})+$)/g, separator);
   // No-break space: the unit never wraps away from the amount.
   return locale === 'vi' ? `${grouped}\u00a0đ` : `${grouped}\u00a0VND`;
+}
+
+/** First transfer code of the given prefix inside free text (a pasted bank-statement line), or null. A code glued to more letters or digits is not a code (it may be a longer membership code). */
+export function paymentCodeInText(text: string, prefix: string = PAYMENT_CODE_PREFIX): string | null {
+  const match = new RegExp(`${prefix}[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}(?![A-Za-z0-9])`, 'i').exec(text);
+  return match ? match[0].toUpperCase() : null;
 }

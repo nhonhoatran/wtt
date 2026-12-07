@@ -43,6 +43,16 @@ export interface EvaluatedRow {
   candidates: Record<string, string[]>;
 }
 
+/** What the validate processor stores per row, for either import kind. */
+export interface PersistableRow {
+  rowNo: number;
+  status: RowStatus;
+  plannedAction: string;
+  data: object;
+  messages: string[];
+  candidates: Record<string, string[]>;
+}
+
 export type Decisions = Partial<Record<'1' | '2', string>>;
 
 /** Failure the operator must fix by uploading a corrected file; never retried. */

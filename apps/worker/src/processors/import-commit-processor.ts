@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
-import { playerSettings } from '@kamito/shared';
+import { membershipSettings, membershipYearOf, playerSettings } from '@kamito/shared';
 import { assertNoLockedDraw, commitBatch, committableWhere } from '../import/commit-batch.js';
 import type { BatchState, CommitSettings, CreatedEntities } from '../import/commit-types.js';
 import type { ImportDeps } from '../import/import-deps.js';
 import { refreshPublicAfterImport } from '../import/import-revalidate-tags.js';
-import { readSetting } from '../read-setting.js';
+import { readSettings } from '../read-setting.js';
 import { failImportJob } from '../import/import-job-state.js';
 import { ImportFailure, type RowData } from '../import/import-row-types.js';
+import { commitPlayerImport } from '../import/player-import-commit.js';
 import { loadSubEventInfos } from '../import/validation-context.js';
 
 const BATCH_SIZE = 200;
@@ -48,22 +49,26 @@ export async function commitImport(deps: ImportDeps, jobId: string, attemptNo?: 
   const job = await deps.prisma.importJob.findUnique({ where: { id: jobId } });
   if (!job || job.status !== 'COMMITTING') return 'skipped';
   if (attemptNo !== undefined && attemptNo !== job.attemptNo) return 'skipped';
+  if (job.kind === 'PLAYERS') return commitPlayerImport(deps, job);
+  // Entry imports always carry an event (SQL CHECK ImportJob_kind_event_check).
+  const eventId = job.eventId;
+  if (!eventId) {
+    await failImportJob(deps, jobId, 'Lượt import đăng ký thiếu giải đấu', ['COMMITTING']);
+    return 'failed';
+  }
   const override = !!job.overrideReason;
 
   try {
     await assertFileUnchanged(deps, job);
-    const [event, subEvents, codePrefix, codeDigits, countryCode, ageMethod] = await Promise.all([
-      deps.prisma.event.findUniqueOrThrow({ where: { id: job.eventId }, select: { startDate: true } }),
-      loadSubEventInfos(deps.prisma, job.eventId),
-      readSetting(deps.prisma, playerSettings.codePrefix),
-      readSetting(deps.prisma, playerSettings.codeDigits),
-      readSetting(deps.prisma, playerSettings.defaultCountryCode),
-      readSetting(deps.prisma, playerSettings.ageCalculation),
+    const [event, subEvents, [codePrefix, codeDigits, countryCode, ageMethod, membershipRequired]] = await Promise.all([
+      deps.prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { startDate: true } }),
+      loadSubEventInfos(deps.prisma, eventId),
+      readSettings(deps.prisma, [playerSettings.codePrefix, playerSettings.codeDigits, playerSettings.defaultCountryCode, playerSettings.ageCalculation, membershipSettings.membershipRequiredForEntry]),
     ]);
     const subEventsById = new Map([...subEvents.values()].map((subEvent) => [subEvent.id, subEvent]));
     if (!override) await assertNoLockedDrawUpFront(deps, jobId, new Map([...subEventsById].map(([id, subEvent]) => [id, subEvent.code])));
 
-    const settings: CommitSettings = { jobId, actorId: job.createdById, overrideReason: job.overrideReason, ageMethod, codeFormat: { prefix: codePrefix, digits: codeDigits }, countryCode, eventStartDate: event.startDate, subEventsById };
+    const settings: CommitSettings = { jobId, actorId: job.createdById, overrideReason: job.overrideReason, ageMethod, codeFormat: { prefix: codePrefix, digits: codeDigits }, countryCode, eventStartDate: event.startDate, membership: { required: membershipRequired, year: membershipYearOf(event.startDate) }, subEventsById };
     const earlier = await deps.prisma.importRow.findMany({ where: { importJobId: jobId, status: 'COMMITTED' }, select: { createdEntityIds: true } });
     const createdByKey = new Map<string, string>();
     const touchedEntries = new Set<string>();
@@ -81,13 +86,13 @@ export async function commitImport(deps: ImportDeps, jobId: string, attemptNo?: 
       lastRowNo = rows[rows.length - 1]!.rowNo;
 
       const state: BatchState = { createdByKey: new Map(createdByKey), touchedEntries: new Set(touchedEntries), known: new Map(), audits: [] };
-      await deps.prisma.$transaction((tx) => commitBatch(tx, rows, settings, job.eventId, state), { timeout: TX_TIMEOUT_MS, maxWait: TX_TIMEOUT_MS });
+      await deps.prisma.$transaction((tx) => commitBatch(tx, rows, settings, eventId, state), { timeout: TX_TIMEOUT_MS, maxWait: TX_TIMEOUT_MS });
       state.createdByKey.forEach((id, key) => createdByKey.set(key, id));
       state.touchedEntries.forEach((id) => touchedEntries.add(id));
       await deps.onBatchCommitted?.(batchNo);
     }
     const committed = await finish(deps, jobId, job.createdById, job.overrideReason);
-    await refreshPublicAfterImport(deps, jobId, job.eventId, committed);
+    await refreshPublicAfterImport(deps, jobId, eventId, committed);
     return 'done';
   } catch (error) {
     if (error instanceof ImportFailure) {

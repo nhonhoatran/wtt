@@ -40,7 +40,22 @@ export interface AuthActionSpec<T> {
   onSuccess(response: Response, context: AuthActionContext): Promise<AuthActionState> | AuthActionState;
 }
 
-interface ApiErrorBody { error?: { code?: unknown; fields?: unknown } }
+interface ApiErrorBody { error?: { code?: unknown; fields?: unknown; issues?: unknown } }
+
+/** Fills `{year}`; without a year the placeholder and the space before it go, so the sentence still reads. */
+const withYear = (text: string, year: string): string => (year ? text.replaceAll('{year}', year) : text.replace(/ (?:năm |for the |for )?\{year\}/g, ''));
+
+const yearOf = (error: ApiErrorBody['error']): string => {
+  const issues = Array.isArray(error?.issues) ? (error.issues as { code?: unknown; year?: unknown }[]) : [];
+  const year = issues.find((issue) => issue?.code === 'MEMBERSHIP_REQUIRED')?.year;
+  return typeof year === 'number' ? String(year) : '';
+};
+
+/** The membership gate answers ENTRY_INELIGIBLE with issue codes only; that issue has its own visitor copy. */
+function ownCopyCode(error: ApiErrorBody['error']): unknown {
+  const issues = Array.isArray(error?.issues) ? (error.issues as { code?: unknown }[]) : [];
+  return error?.code === 'ENTRY_INELIGIBLE' && issues.some((issue) => issue?.code === 'MEMBERSHIP_REQUIRED') ? 'MEMBERSHIP_REQUIRED' : error?.code;
+}
 
 /** Maps a failed API answer to the form state; exported for its unit test. */
 export async function failureState(response: Response, copy: AuthCopy, spec: Pick<AuthActionSpec<unknown>, 'invalidToken' | 'unauthorized' | 'errorCopy' | 'ownErrorCopy'>): Promise<AuthActionState> {
@@ -55,8 +70,10 @@ export async function failureState(response: Response, copy: AuthCopy, spec: Pic
   if (response.status === 422) {
     const fields = body?.error?.fields;
     const keys = Array.isArray(fields) ? fields.map(String) : fields && typeof fields === 'object' ? Object.keys(fields) : [];
-    const own = keys.length === 0 && typeof code === 'string' ? spec.ownErrorCopy?.(code) : undefined;
-    return own ? { status: 'error', message: own } : validationState(keys, copy);
+    const ownCode = ownCopyCode(body?.error);
+    const own = keys.length === 0 && typeof ownCode === 'string' ? spec.ownErrorCopy?.(ownCode) : undefined;
+    // Copy of the membership gate names the year the player needs.
+    return own ? { status: 'error', message: withYear(own, yearOf(body?.error)) } : validationState(keys, copy);
   }
   const specific = typeof code === 'string' ? spec.errorCopy?.(code) : undefined;
   if (specific) return { status: 'error', message: specific };

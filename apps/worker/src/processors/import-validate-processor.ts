@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import type { Prisma } from '@kamito/db';
 import { effectiveImportLimits, type ImportDeps } from '../import/import-deps.js';
 import { failImportJob } from '../import/import-job-state.js';
-import { ImportFailure, type EvaluatedRow } from '../import/import-row-types.js';
+import { ImportFailure, type PersistableRow } from '../import/import-row-types.js';
+import { evaluatePlayerImport } from '../import/player-import-validate.js';
 import { RowEvaluator } from '../import/row-evaluator.js';
 import { loadEvaluationContext } from '../import/validation-context.js';
 import { assertSafeXlsx } from '../import/xlsx-zip-guard.js';
@@ -22,7 +23,7 @@ async function loadFile(deps: ImportDeps, fileKey: string, maxFileBytes: number,
   return bytes;
 }
 
-function toRowRecords(jobId: string, rows: EvaluatedRow[]): Prisma.ImportRowCreateManyInput[] {
+function toRowRecords(jobId: string, rows: PersistableRow[]): Prisma.ImportRowCreateManyInput[] {
   return rows.map((row) => ({
     importJobId: jobId,
     rowNo: row.rowNo,
@@ -34,6 +35,14 @@ function toRowRecords(jobId: string, rows: EvaluatedRow[]): Prisma.ImportRowCrea
   }));
 }
 
+async function evaluateEntryRows(deps: ImportDeps, eventId: string | null, bytes: Buffer, limits: { maxRows: number; maxUnzippedBytes: number }, now: Date): Promise<PersistableRow[]> {
+  if (!eventId) throw new ImportFailure('Lượt import đăng ký thiếu giải đấu');
+  const sheetRows = await readEntryRows(bytes, limits.maxRows, limits.maxUnzippedBytes);
+  const context = await loadEvaluationContext(deps.prisma, eventId, sheetRows.map((row) => row.cells), now.getFullYear());
+  const evaluator = new RowEvaluator(context);
+  return sheetRows.map((row) => evaluator.evaluate(row.rowNo, row.cells));
+}
+
 /** Reads the uploaded workbook, classifies every row and stores the preview; the database is only read until the final write. */
 export async function validateImport(deps: ImportDeps, jobId: string): Promise<ValidateOutcome> {
   const job = await deps.prisma.importJob.findUnique({ where: { id: jobId } });
@@ -43,12 +52,10 @@ export async function validateImport(deps: ImportDeps, jobId: string): Promise<V
   try {
     const limits = await effectiveImportLimits(deps);
     const bytes = await loadFile(deps, job.fileKey, limits.maxFileBytes, limits.maxUnzippedBytes);
-    const sheetRows = await readEntryRows(bytes, limits.maxRows, limits.maxUnzippedBytes);
-    const context = await loadEvaluationContext(deps.prisma, job.eventId, sheetRows.map((row) => row.cells), (deps.now ?? (() => new Date()))().getFullYear());
-    const evaluator = new RowEvaluator(context);
-    const rows = sheetRows.map((row) => evaluator.evaluate(row.rowNo, row.cells));
+    const now = (deps.now ?? (() => new Date()))();
+    const rows = job.kind === 'PLAYERS' ? await evaluatePlayerImport(deps, bytes, limits, now) : await evaluateEntryRows(deps, job.eventId, bytes, limits, now);
 
-    const count = (status: EvaluatedRow['status']) => rows.filter((row) => row.status === status).length;
+    const count = (status: PersistableRow['status']) => rows.filter((row) => row.status === status).length;
     await deps.prisma.$transaction(
       async (tx) => {
         await tx.importRow.deleteMany({ where: { importJobId: jobId } });

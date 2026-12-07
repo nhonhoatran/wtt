@@ -21,6 +21,16 @@ describe('failureState for a 422', () => {
     expect(state).toEqual({ status: 'error', message: copy.common.error });
   });
 
+  it('shows the membership copy when ENTRY_INELIGIBLE carries a MEMBERSHIP_REQUIRED issue', async () => {
+    const state = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED', year: 2027 }] }), copy, spec);
+    expect(state).toEqual({ status: 'error', message: errors.MEMBERSHIP_REQUIRED.replaceAll('{year}', '2027') });
+    expect((state as { message: string }).message).toContain('2027');
+    const noYear = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED' }] }), copy, spec);
+    expect((noYear as { message: string }).message).not.toContain('{year}');
+    const other = await failureState(answer(422, { code: 'ENTRY_INELIGIBLE', issues: [{ code: 'PLAYER_COUNT' }] }), copy, spec);
+    expect(other).toEqual({ status: 'error', message: copy.common.error });
+  });
+
   it('keeps the field errors when fields are present', async () => {
     const state = await failureState(answer(422, { code: 'TEAM_REGISTRATION_UNSUPPORTED', fields: { email: 'invalid' } }), copy, spec);
     expect(state).not.toEqual({ status: 'error', message: errors.TEAM_REGISTRATION_UNSUPPORTED });

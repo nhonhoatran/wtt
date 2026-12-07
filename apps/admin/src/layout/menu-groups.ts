@@ -8,6 +8,7 @@ import {
   FileTextOutlined,
   GoldOutlined,
   HeartOutlined,
+  IdcardOutlined,
   InboxOutlined,
   LineChartOutlined,
   NumberOutlined,
@@ -79,6 +80,7 @@ export const MENU_GROUPS: MenuGroupDef[] = [
     items: [
       { key: 'players', label: 'Vận động viên', path: '/players', resource: 'players', icon: UsergroupAddOutlined },
       { key: 'player-claims', label: 'Yêu cầu liên kết VĐV', path: '/player-claims', resource: 'players', action: 'update', icon: SafetyCertificateOutlined },
+      { key: 'memberships', label: 'Hội viên', path: '/memberships', resource: 'tournaments', action: 'update', icon: IdcardOutlined },
       { key: 'pairs', label: 'Cặp đôi', path: '/pairs', resource: 'players', icon: TeamOutlined },
       { key: 'imports', label: 'Lịch sử import', path: '/imports', resource: 'tournaments', icon: InboxOutlined },
     ],

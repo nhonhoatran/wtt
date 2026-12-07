@@ -20,7 +20,7 @@ const SLUG_ATTEMPTS = 3;
  * of the sub-event, and the capacity issue applies as for any entry. Runs under the caller's sub-event lock.
  */
 export async function teamReconfirmIssues(tx: Tx, eligibility: EntryEligibilityService, subEvent: SubEventRules, entryId: string): Promise<EntryIssue[]> {
-  const team = await tx.team.findFirstOrThrow({ where: { competitor: { entries: { some: { id: entryId } } } }, select: { id: true, members: { select: { playerId: true } } } });
+  const team = await tx.team.findFirstOrThrow({ where: { competitor: { entries: { some: { id: entryId } } } }, select: { id: true, members: { select: { playerId: true, player: { select: { id: true, fullName: true, gender: true, birthDate: true, birthYear: true } } } } } });
   const taken = await tx.teamMember.findFirst({
     where: { playerId: { in: team.members.map((m) => m.playerId) }, teamId: { not: team.id }, team: { competitor: { entries: { some: { subEventId: subEvent.id } } } } },
     select: { player: { select: { fullName: true } }, team: { select: { name: true } } },
@@ -28,6 +28,9 @@ export async function teamReconfirmIssues(tx: Tx, eligibility: EntryEligibilityS
   if (taken) {
     throw new ConflictException({ code: 'TEAM_MEMBER_TAKEN', message: `${taken.player.fullName} đã có trong đội ${taken.team.name} của nội dung này` });
   }
+  // Membership gate (D3 covers the whole roster): not overridable, so it refuses before capacity like `assess` does.
+  const gate = await eligibility.membershipIssues(tx, subEvent, team.members.map((member) => member.player));
+  if (gate.length > 0) throw ineligible(gate);
   return eligibility.capacityIssues(tx, subEvent, entryId);
 }
 

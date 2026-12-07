@@ -19,6 +19,7 @@ const ERRORS: Record<PublicAccountErrorCode, { status: number; message: string }
   REGISTRATION_LIMIT: { status: 409, message: 'Too many pending registrations' },
   REGISTRATION_NOT_PENDING: { status: 409, message: 'Registration is not pending' },
   PAYMENT_UNAVAILABLE: { status: 409, message: 'Payment is not available' },
+  PAYMENT_NOT_REQUIRED: { status: 409, message: 'No payment is required' },
   PAYMENT_NOT_AWAITING: { status: 409, message: 'Registration is not awaiting payment' },
   RECEIPT_INVALID: { status: 415, message: 'Receipt must be a JPEG, PNG or WebP image' },
   RECEIPT_TOO_LARGE: { status: 413, message: 'Receipt is too large' },
@@ -57,8 +58,11 @@ export function rethrowEligibilityForVisitor(error: unknown): never {
   const body = bodyOf(error);
   switch (body?.code) {
     case 'ENTRY_INELIGIBLE': {
-      const issues = Array.isArray(body.issues) ? (body.issues as { code?: unknown }[]) : [];
-      throw visitorError('ENTRY_INELIGIBLE', { issues: issues.filter((issue) => typeof issue.code === 'string').map((issue) => ({ code: issue.code })) });
+      const issues = Array.isArray(body.issues) ? (body.issues as { code?: unknown; year?: unknown }[]) : [];
+      // The membership year is the event start year (public), so the visitor can be told which year to pay for.
+      throw visitorError('ENTRY_INELIGIBLE', {
+        issues: issues.filter((issue) => typeof issue.code === 'string').map((issue) => ({ code: issue.code, ...(issue.code === 'MEMBERSHIP_REQUIRED' && typeof issue.year === 'number' ? { year: issue.year } : {}) })),
+      });
     }
     case 'ALREADY_ENTERED':
       throw visitorError('ALREADY_ENTERED');

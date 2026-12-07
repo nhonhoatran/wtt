@@ -1,0 +1,17 @@
+// National ID (CCCD), encrypted at rest (AES-256-GCM, AAD = playerId). 1:1 with Player, kept in its own
+// table so no player query or serializer can drag ciphertext along.
+// SQL: CHECK "PlayerIdentity_last4_check", CHECK "PlayerIdentity_key_version_check".
+model PlayerIdentity {
+  playerId       String   @id
+  player         Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  // iv(12) | tag(16) | ciphertext. Never selected outside identity services.
+  cccdCiphertext Bytes
+  cccdKeyVersion Int
+  // HMAC-SHA256 hex of the 12 digits: duplicate detection without decrypting.
+  cccdHash       String   @unique
+  cccdLast4      String
+  // Admin user id, plain like Match.officialById.
+  updatedById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

@@ -1,11 +1,19 @@
 import { confirmedEntryCount, orderPairIds, playersAlreadyEntered, type Prisma } from '@kamito/db';
-import { checkEntryEligibility, type EligibilityPlayer } from '@kamito/shared';
+import { checkEntryEligibility, membershipIssues, type EligibilityIssue, type EligibilityPlayer } from '@kamito/shared';
 import { writeEntry, type ExistingEntry, type Resolved } from './commit-entry-write.js';
 import type { BatchState, CommitSettings, RowOutcome } from './commit-types.js';
 import type { Decisions, RowData, RowPlayer } from './import-row-types.js';
+import { loadValidMemberIds } from './membership-lookup.js';
 import { matchPlayer, type KnownPlayer, type PlayerIndex } from './player-matcher.js';
 
 type Tx = Prisma.TransactionClient;
+
+async function membershipGate(tx: Tx, players: EligibilityPlayer[], settings: CommitSettings): Promise<EligibilityIssue[]> {
+  const { required, year } = settings.membership;
+  if (!required) return [];
+  const valid = await loadValidMemberIds(tx, players.filter((player) => !player.id.startsWith('new:')).map((player) => player.id), year);
+  return membershipIssues(players, valid, year);
+}
 
 const fail = (...messages: string[]): RowOutcome => ({ ok: false, messages });
 
@@ -92,11 +100,14 @@ export async function commitRow(
     return { id: player.id, fullName: player.fullName, gender: player.gender, birthDate: player.birthDate, birthYear: player.birthYear };
   });
   const issues = checkEntryEligibility(eligible, { ...subEvent, eventStartDate: settings.eventStartDate }, settings.ageMethod);
-  const blocking = issues.filter((issue) => !issue.overridable || !settings.overrideReason);
-  if (blocking.length) return fail(...blocking.map((issue) => issue.message));
-
   const realIds = resolved.flatMap((item) => ('playerId' in item ? [item.playerId] : []));
   const entry = realIds.length === resolved.length ? await existingEntry(tx, subEvent.id, realIds) : null;
+  // Same rule as the preview, re-read inside the batch transaction (a membership may have changed since).
+  // An update of an already CONFIRMED entry is not re-checked, like the API edit of such an entry.
+  const gate = entry?.status === 'CONFIRMED' ? [] : await membershipGate(tx, eligible, settings);
+  const blocking = [...issues, ...gate].filter((issue) => !issue.overridable || !settings.overrideReason);
+  if (blocking.length) return fail(...blocking.map((issue) => issue.message));
+
   if (entry?.status === 'CONFIRMED' && state.touchedEntries.has(entry.id)) return fail('Trùng với một dòng khác trong file (cùng nội dung, cùng VĐV)');
   if (entry?.status !== 'CONFIRMED') {
     if ((await playersAlreadyEntered(tx, subEvent.id, realIds, entry?.id)).length) return fail(`VĐV đã đăng ký nội dung ${subEvent.code} (cặp/đơn khác)`);

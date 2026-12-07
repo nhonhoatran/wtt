@@ -17,6 +17,8 @@ export const PUBLIC_ACCOUNT_ROUTES = {
   registrationContext: (slug: string) => `events/${slug}/registration`,
   cancel: (id: string) => `registrations/${id}/cancel`,
   receipt: (id: string) => `registrations/${id}/receipt`,
+  memberships: 'memberships',
+  membershipPaymentCode: (playerId: string) => `memberships/${playerId}/payment-code`,
 } as const;
 
 export const PUBLIC_LOOKUP_LIMIT = 10;
@@ -51,6 +53,7 @@ export type PublicAccountErrorCode =
   | 'REGISTRATION_NOT_FOUND'
   | 'REGISTRATION_NOT_PENDING'
   | 'PAYMENT_UNAVAILABLE'
+  | 'PAYMENT_NOT_REQUIRED'
   | 'PAYMENT_NOT_AWAITING'
   | 'RECEIPT_INVALID'
   | 'RECEIPT_TOO_LARGE'

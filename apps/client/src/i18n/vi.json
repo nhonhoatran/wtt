@@ -695,6 +695,25 @@
         "CANCELLED": "Đã hủy"
       }
     },
+    "membership": {
+      "title": "Hội viên",
+      "intro": "Hội phí hằng năm của các VĐV bạn đã liên kết.",
+      "yearLabel": "Hội viên năm {year}",
+      "amount": "Hội phí: {amount}",
+      "status": {
+        "NONE": "Chưa đóng",
+        "PENDING": "Chờ chuyển khoản",
+        "PAID": "Đã đóng",
+        "WAIVED": "Được miễn"
+      },
+      "paidAt": "Đã đóng hội phí ngày {time}",
+      "waived": "BTC đã miễn hội phí cho năm này.",
+      "getCode": "Lấy mã chuyển khoản",
+      "pendingHint": "Chuyển khoản đúng số tiền và nội dung bên dưới. BTC sẽ xác nhận sau khi nhận được tiền.",
+      "noTransfer": "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức.",
+      "paymentUnavailable": "Chưa thể nhận hội phí lúc này (chưa có số tiền hoặc tài khoản nhận). Vui lòng thử lại sau hoặc liên hệ ban tổ chức.",
+      "failed": "Không tải được phần hội viên. Vui lòng thử lại sau."
+    },
     "newProfile": {
       "toggle": "Không tìm thấy hồ sơ? Gửi thông tin VĐV mới",
       "title": "Thông tin VĐV mới",
@@ -830,6 +849,7 @@
       "REGISTRATION_LIMIT": "Bạn đã đạt số đăng ký tối đa.",
       "REGISTRATION_NOT_FOUND": "Không tìm thấy đăng ký.",
       "REGISTRATION_NOT_PENDING": "Đăng ký này đã được xử lý.",
+      "MEMBERSHIP_REQUIRED": "VĐV chưa có hội viên năm {year}. Đóng phí hội viên năm {year} ở mục Hội viên trong tài khoản, hoặc liên hệ BTC.",
       "TEAM_REGISTRATION_UNSUPPORTED": "Nội dung đồng đội không nhận đăng ký trực tuyến. Hãy liên hệ ban tổ chức.",
       "SUB_EVENT_NOT_FOUND": "Không tìm thấy nội dung thi đấu.",
       "EVENT_NOT_FOUND": "Không tìm thấy giải đấu.",
@@ -839,7 +859,8 @@
       "PAYMENT_UNAVAILABLE": "Chưa thể nhận lệ phí cho nội dung này lúc này. Vui lòng thử lại sau.",
       "SERVICE_UNAVAILABLE": "Hệ thống đang bận. Vui lòng thử lại sau ít phút.",
       "generic": "Có lỗi xảy ra. Vui lòng thử lại.",
-      "PUBLIC_ACCOUNTS_CLOSED": "Tài khoản người xem đang tạm đóng. Vui lòng thử lại sau."
+      "PUBLIC_ACCOUNTS_CLOSED": "Tài khoản người xem đang tạm đóng. Vui lòng thử lại sau.",
+      "PAYMENT_NOT_REQUIRED": "Năm nay không cần đóng hội phí."
     }
   }
 }
