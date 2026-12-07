@@ -119,3 +119,66 @@ The browser specs were not run (the lead runs them).
 1. H1/M1: should the fix be client-only (`sentKeys` + no fold until the first answer), or should 04c-1 add `appliedKeys` / recent clientKeys to `AdminLiveState` (contract change)?
 2. M4: raise the live budget (6000/min, or per IP + match), or move it to the shared Redis limiter now?
 3. M3: is `navigator.locks` acceptable (Safari 15.4+), or should a BroadcastChannel / `storage` event fallback be used for older iOS?
+
+## Re-review round 1
+
+Range `4efe04f..d7bed99` (fix 902560c, merge a4ff107 of v4/04b, plan notes d7bed99). Findings only, no code edits.
+
+### Verdict: NOT READY, one High left (one-line fix)
+
+### Findings from the first review
+
+| ID | Result |
+|---|---|
+| H1 | Fixed. `undoMode(queue, sentKeys)`: a tap ever put in a batch (or restored from storage) gets an UNDO row. The server skips the known key and then applies the UNDO at the right seq, so timeout-then-undo is correct whether or not the first POST committed. |
+| M1 | Fixed for the fold. `recentKeys` (last 200 phone rows, desk rows left out) is built in `buildLiveState`, so GET live, the POST answer and every 409 `state` carry it (e2e checks GET + 409). `foldView` skips held keys and `adopt` prunes them. The 200-row window cannot age out a still-queued key in practice: at most one batch (50) is ever unacknowledged, and the server dedupe (`known`) covers the whole log. **But see N1: the new mount order brings a new loss path.** |
+| M2 | Fixed. `stopped` is sticky (stop outcome, 403/404 on any GET): taps and undo are blocked, the idle refresh stops, and the block text shows once the notice is dismissed. Queued taps left after a GET 403 are dropped by the next POST 403 (expected). |
+| M3 | Fixed. Web Locks `ifAvailable`: released on unmount (`release()` resolves the held promise), released by the browser on crash or close. A grant that arrives after unmount returns at once (`!alive`), so there is no orphan lock. The 'other' tab retries every 3 s; the queue hook is not mounted there and reads storage only when it becomes owner. Heartbeat fallback: 2 s beat, stale after 6 s, the owner removes its record on unmount, and garbage reads as free. No deadlock path. |
+| M4 / L1 | Fixed. 6000/min, the sweep of a full table runs at most once per window, and the multi-replica note is in the doc comment. |
+| L2 | Fixed. Taps only append while `retryPending`; the delay is `max(backoff, Retry-After)`; `wake()` (online/visible) clears it. |
+| L3 | Fixed. `isOlder` (lastSeq, then version) guards every adopt except the forced 409 state. lastSeq never goes down (no MatchPoint deletes), so the guard cannot lock the phone out. |
+| L4–L6, L8 | Fixed (detail error retry screen, indicator stops on error, `key={id}`, queue-full block). |
+| L7 | Fixed for the common case (422 from a SET: keep the taps before it). See N3. |
+| U1–U6 | Fixed. See N4 for one a11y side effect of U2. |
+
+Merge a4ff107: both conflicts resolved correctly. `MatchActionBar` keeps `liveScoringMode` + `MatchPointScoringLink`, and 04b's `finishedAt` + `disabled={actions.busy}`. The drawer body passes both and is 192 lines.
+
+### New findings
+
+**N1 (High). A tap made during the first POST after a reload is lost silently**
+`use-live-point-queue.ts` mount effect (`void refresh(false); if (queue) void flush();`) and the success branch `setQueue(dropSent(queueRef.current, batch.length))`.
+- On mount, the GET and the POST of the restored queue now run in parallel. `refresh(false)` is not a background read, so `adopt` prunes the queue while the batch is still in flight.
+- `dropSent` then removes items **by count** from a queue that is already shorter.
+- Scenario: before the reload, POST [a] committed but its answer was lost. The umpire taps b, which waits behind the retry timer. Reload. Mount sends GET and POST [a, b]. The GET answers first with `recentKeys` containing a, so the queue becomes [b]. The umpire taps c, so the queue is [b, c]; `flush` returns early because a request is in flight. The POST answers 200, and `dropSent([b, c], 2)` returns []. c is gone: no request, no notice. The phone and the public page are one point short.
+- `reload()` from the retry screen can do the same, but there is no view there, so no taps. The mount path is the real one, and it is the exact "reload on bad Wi-Fi" case M1 was about.
+- Fix (one line): drop by key, not by count:
+  `const sent = new Set(batch.map((i) => i.clientKey)); setQueue(queueRef.current.filter((i) => !sent.has(i.clientKey)));`
+  Or make `dropSent(items, batch)` key-based, and add a node test: queue pruned during the flight plus a new tap, then the new tap survives.
+- Option to also consider: run the mount GET as background (`refresh(true)`) when the queue is not empty. But the key-based drop is the root fix.
+
+**N2 (Low). Heartbeat fallback under background timer throttling**
+Only for browsers without Web Locks (iOS < 15.4). A background tab's 2 s interval can be throttled to about 1/min, so a second tab takes over after 6 s while the first one may still flush once when it wakes up. It flips to 'other' on its next beat. Both use clientKey + expectedSeq, so the server stays consistent, and the worst case is a conflict notice. Accept and document.
+
+**N3 (Low). L7 trim picks the first SET in the batch even when the 422 came from somewhere else**
+`scoreInvalid` is also thrown by `validateProgressGames` after a POINT ends a game. In a batch with an earlier valid SET, that SET and everything after it are dropped, and the message names the SET. Rare (it needs format drift). Matching on `issues[0].game === item.gameNo` would be more exact.
+
+**N4 (Low, a11y). The visible status line is now `aria-hidden`**
+"Đã lưu" / "Đang gửi n điểm" can no longer be read with the screen-reader cursor; only the warning text reaches the polite region. Drop `aria-hidden` on the `<p>` (the separate live region already keeps the taps quiet), or keep the sr-only span always filled and set `aria-live` only on warnings.
+
+**N5 (Info).** A GET 404 makes `stopped` sticky. A proxy 404 during a deploy would stop the page until reload. Acceptable, because the reload recovers.
+
+### Contract and rules
+- `AdminLiveState.recentKeys` is required in shared and present in all three paths (GET, POST answer via `buildLiveState`, and every 409 via `initial`). The 409 body still goes through DETAIL_KEYS `state`. No new route, so route-tag coverage is unchanged (`cache-tags-coverage` green).
+- Other consumers of `AdminLiveState`: the admin client only, which treats `recentKeys` as optional (`?? []`), so an older API still works.
+- Files under 200 lines (max `match-drawer-body.tsx` 192, `use-live-point-queue.ts` 190, which is close: the N1 fix must not push it over). kebab-case is followed. No AI references in the commit messages.
+
+### Tests run (test DB `kamito_tt_w1p39_test`, `migrate status` up to date)
+- Admin `node --test test/live-point-*.test.mjs`: 37/37.
+- API `vitest run live-point cache-tags-coverage`: 6 files / 38 tests green (includes the recentKeys e2e).
+- Client `tests/unit/live-point-score.test.ts`: 11/11 (the dev report says 12; check the count).
+- Admin `tsc --noEmit`: clean.
+- Browser specs not run (the lead runs them).
+
+### Remaining before merge
+1. N1 (High): key-based drop after a successful batch, plus a node test.
+2. N2–N4 optional; N4 is a one-attribute change.
