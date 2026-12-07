@@ -78,6 +78,9 @@ describe('memo prefix setting and membership merge (real Postgres)', () => {
     expect(asList.body.data.map((r: { playerId: string }) => r.playerId)).toEqual([old.playerId]);
   });
 
+  const coded = (playerId: string, year: number, code: string) =>
+    kit.prisma.membership.create({ data: { playerId, year, amountVnd: 100_000, status: 'PENDING', paymentCode: code } });
+
   it('merge moves memberships, keeps the stronger row, and refuses two decided rows of one year', async () => {
     await world.setFee(100_000);
     const [target, source] = [await world.player('M1'), await world.player('M2')];
@@ -92,17 +95,42 @@ describe('memo prefix setting and membership merge (real Postgres)', () => {
     expect(refused.body.error.issues[0].code).toBe('MEMBERSHIP_CONFLICT');
     expect(await rowsOf(source.id)).toEqual([[YEAR, 'PAID'], [YEAR + 1, 'WAIVED']]);
 
-    await mark('undo', { playerId: source.id, year: YEAR + 1 }).expect(200);
-    await mark('paid', { playerId: source.id, year: YEAR + 2 }).expect(200);
+    await mark('undo', { playerId: source.id, year: YEAR + 1 }).expect(200); // PENDING without code: dropped by PAID
+    await mark('paid', { playerId: source.id, year: YEAR + 2 }).expect(200); // decided beats target PENDING (no code)
+    await mark('paid', { playerId: target.id, year: YEAR + 2 }).expect(200);
     await mark('undo', { playerId: target.id, year: YEAR + 2 }).expect(200);
-    await mark('paid', { playerId: target.id, year: YEAR + 3 }).expect(200);
-    await mark('undo', { playerId: source.id, year: YEAR + 3 }).expect(200);
-    const ok = await merge(target.id, source.id).expect(200);
-    expect(ok.body.data.targetId).toBe(target.id);
-    // YEAR moved; YEAR+1 target's PAID beats source's PENDING; YEAR+2 has no target row (undo of a missing row), source PAID moves; YEAR+3 target PAID stays.
-    expect(await rowsOf(target.id)).toEqual([[YEAR, 'PAID'], [YEAR + 1, 'PAID'], [YEAR + 2, 'PAID'], [YEAR + 3, 'PAID']]);
+    await mark('paid', { playerId: target.id, year: YEAR + 3 }).expect(200); // PENDING vs PENDING keeps the target's
+    await kit.prisma.membership.create({ data: { playerId: source.id, year: YEAR + 4, amountVnd: 100_000, status: 'PENDING' } });
+    await kit.prisma.membership.create({ data: { playerId: target.id, year: YEAR + 4, amountVnd: 100_000, status: 'PENDING' } });
+    await merge(target.id, source.id).expect(200);
+    expect(await rowsOf(target.id)).toEqual([[YEAR, 'PAID'], [YEAR + 1, 'PAID'], [YEAR + 2, 'PAID'], [YEAR + 3, 'PAID'], [YEAR + 4, 'PENDING']]);
     expect(await rowsOf(source.id)).toEqual([]);
     const audit = await kit.prisma.auditLog.findFirstOrThrow({ where: { action: 'player.merge', entityId: target.id } });
-    expect(JSON.stringify(audit.after)).toContain('memberships');
+    const { memberships } = audit.after as { memberships: { moved: { year: number; status: string }[]; dropped: { year: number; status: string; side: string; paymentCode: string | null; amountVnd: number }[] } };
+    expect(memberships.moved.map((r) => [r.year, r.status])).toEqual([[YEAR, 'PAID'], [YEAR + 2, 'PAID']]);
+    expect(memberships.dropped.map((r) => [r.year, r.side, r.status, r.amountVnd]).sort()).toEqual(
+      [[YEAR + 1, 'source', 'PENDING', 100_000], [YEAR + 4, 'source', 'PENDING', 100_000], [YEAR + 2, 'target', 'PENDING', 100_000]].sort(),
+    );
+  });
+
+  it('a merge that would drop a row holding an issued transfer code is refused, on either side, until it is resolved', async () => {
+    const [target, source] = [await world.player('H1'), await world.player('H2')];
+    await mark('paid', { playerId: target.id, year: YEAR }).expect(200);
+    await coded(source.id, YEAR, 'KMTHV23456AA');
+    const blocked = await merge(target.id, source.id).expect(409);
+    expect(blocked.body.error.issues[0]).toMatchObject({ code: 'MEMBERSHIP_CONFLICT' });
+    expect(blocked.body.error.issues[0].message).toContain(`năm ${YEAR}`);
+    expect(blocked.body.error.issues[0].message).toContain('hồ sơ bị gộp');
+    expect(await rowsOf(source.id)).toEqual([[YEAR, 'PENDING']]);
+    expect(await kit.prisma.membership.count({ where: { paymentCode: 'KMTHV23456AA' } })).toBe(1);
+
+    const [target2, source2] = [await world.player('H3'), await world.player('H4')];
+    await coded(target2.id, YEAR, 'KMTHV23456BB');
+    await mark('paid', { playerId: source2.id, year: YEAR }).expect(200);
+    const other = await preview(target2.id, source2.id).expect(200);
+    expect(other.body.data.conflicts[0].message).toContain('hồ sơ được giữ');
+    // Resolved: the payment is confirmed on the profile that holds the code, then the PENDING row without it is dropped.
+    await mark('paid', { playerId: target2.id, year: YEAR }).expect(200);
+    expect((await preview(target2.id, source2.id).expect(200)).body.data.conflicts[0].message).toContain('xử lý trước khi gộp');
   });
 });

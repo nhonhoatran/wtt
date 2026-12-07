@@ -51,6 +51,7 @@ export class RegistrationsQueryService {
   ) {}
 
   async list(filter: ReturnType<typeof parseRegistrationFilter>, page: PaginationQueryShape) {
+    // One settings read per list request, and it is needed by the response anyway (the admin box reads pasted bank lines with it).
     const paymentCodePrefix = await this.settings.get(paymentSettings.paymentMemoPrefix);
     const where: Prisma.RegistrationWhereInput = {
       ...(filter.status && { status: filter.status }),

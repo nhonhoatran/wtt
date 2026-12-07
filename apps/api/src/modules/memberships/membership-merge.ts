@@ -1,43 +1,66 @@
 import type { Prisma } from '@kamito/db';
-import { isMembershipValid, type MembershipDisplayStatus } from '@kamito/shared';
+import { isMembershipValid } from '@kamito/shared';
+import { membershipSnapshot } from './membership-snapshot.js';
 
 type Db = Pick<Prisma.TransactionClient, 'membership'>;
+
+export interface MembershipMergeConflict {
+  year: number;
+  /** `both`: two decided rows; `source` / `target`: that profile holds an unconfirmed transfer code that the merge would drop. */
+  side: 'both' | 'source' | 'target';
+}
 
 export interface MembershipMergePlan {
   /** Years of the source that move to the target. */
   moveYears: number[];
-  /** Years where both profiles hold a PAID or WAIVED row: BTC must undo one before merging. */
-  conflictYears: number[];
+  conflicts: MembershipMergeConflict[];
+}
+
+/** The message of one conflict, shown by the merge preview and the 409. */
+export function membershipConflictMessage({ year, side }: MembershipMergeConflict): string {
+  if (side === 'both') return `Hai hồ sơ cùng có hội viên năm ${year}; xử lý trước khi gộp`;
+  const who = side === 'source' ? 'hồ sơ bị gộp' : 'hồ sơ được giữ';
+  return `Hội viên năm ${year} của ${who} có mã chuyển khoản chưa xác nhận; xác nhận hoặc hoàn tác trước khi gộp`;
 }
 
 /**
- * Same year on both profiles: a PAID/WAIVED row wins over a PENDING one (the PENDING row is dropped), two PENDING rows keep the target's,
- * and two PAID/WAIVED rows are a conflict (which one is right is BTC's call; "Hoàn tác" turns one into PENDING).
+ * Same year on both profiles: a PAID/WAIVED row wins over a PENDING one, two PENDING rows keep the target's, and two decided rows are a
+ * conflict ("Hoàn tác" on one clears it). A row that would be dropped while it holds an issued transfer code is also a conflict: money
+ * may still arrive for that code, so BTC confirms or undoes it first.
  */
 export async function planMembershipMerge(db: Db, targetId: string, sourceId: string): Promise<MembershipMergePlan> {
-  const rows = await db.membership.findMany({ where: { playerId: { in: [targetId, sourceId] } }, select: { playerId: true, year: true, status: true } });
-  const targetYears = new Map(rows.filter((row) => row.playerId === targetId).map((row) => [row.year, row.status] as const));
-  const plan: MembershipMergePlan = { moveYears: [], conflictYears: [] };
-  for (const { playerId, year, status } of rows) {
-    if (playerId !== sourceId) continue;
-    const other: MembershipDisplayStatus | undefined = targetYears.get(year);
-    if (other === undefined) plan.moveYears.push(year);
-    else if (isMembershipValid(other) && isMembershipValid(status)) plan.conflictYears.push(year);
-    else if (isMembershipValid(status)) plan.moveYears.push(year);
+  const rows = await db.membership.findMany({ where: { playerId: { in: [targetId, sourceId] } }, select: { playerId: true, year: true, status: true, paymentCode: true } });
+  const targetRows = new Map(rows.filter((row) => row.playerId === targetId).map((row) => [row.year, row] as const));
+  const plan: MembershipMergePlan = { moveYears: [], conflicts: [] };
+  for (const source of rows) {
+    if (source.playerId !== sourceId) continue;
+    const target = targetRows.get(source.year);
+    if (!target) plan.moveYears.push(source.year);
+    else if (isMembershipValid(target.status) && isMembershipValid(source.status)) plan.conflicts.push({ year: source.year, side: 'both' });
+    else if (isMembershipValid(source.status)) {
+      // The target's PENDING row is dropped.
+      if (target.paymentCode) plan.conflicts.push({ year: source.year, side: 'target' });
+      else plan.moveYears.push(source.year);
+    } else if (source.paymentCode) plan.conflicts.push({ year: source.year, side: 'source' });
   }
   plan.moveYears.sort();
-  plan.conflictYears.sort();
+  plan.conflicts.sort((a, b) => a.year - b.year);
   return plan;
 }
 
-/** Applies the plan under the merge's player locks; returns the years that moved and the years whose PENDING row was dropped. */
-export async function moveMemberships(tx: Prisma.TransactionClient, targetId: string, sourceId: string): Promise<{ moved: number[]; dropped: number[] }> {
+/** Applies the plan under the merge's player locks; returns the moved and the dropped rows in full (for the merge audit). */
+export async function moveMemberships(tx: Prisma.TransactionClient, targetId: string, sourceId: string) {
   const plan = await planMembershipMerge(tx, targetId, sourceId);
-  const sourceYears = (await tx.membership.findMany({ where: { playerId: sourceId }, select: { year: true } })).map((row) => row.year);
-  const dropped = sourceYears.filter((year) => !plan.moveYears.includes(year)).sort();
+  const sourceRows = await tx.membership.findMany({ where: { playerId: sourceId } });
+  const droppedRows = sourceRows.filter((row) => !plan.moveYears.includes(row.year));
+  const targetDropped = await tx.membership.findMany({ where: { playerId: targetId, year: { in: plan.moveYears }, status: 'PENDING' } });
+  const full = (row: (typeof sourceRows)[number]) => ({ year: row.year, ...membershipSnapshot(row) });
   // A winning source row replaces the target's PENDING row of that year (the unique key is (player, year)).
-  for (const year of plan.moveYears) await tx.membership.deleteMany({ where: { playerId: targetId, year, status: 'PENDING' } });
+  await tx.membership.deleteMany({ where: { id: { in: targetDropped.map((row) => row.id) } } });
   await tx.membership.updateMany({ where: { playerId: sourceId, year: { in: plan.moveYears } }, data: { playerId: targetId } });
-  await tx.membership.deleteMany({ where: { playerId: sourceId, year: { in: dropped } } });
-  return { moved: plan.moveYears, dropped };
+  await tx.membership.deleteMany({ where: { id: { in: droppedRows.map((row) => row.id) } } });
+  return {
+    moved: sourceRows.filter((row) => plan.moveYears.includes(row.year)).map(full),
+    dropped: [...droppedRows.map((row) => ({ ...full(row), side: 'source' })), ...targetDropped.map((row) => ({ ...full(row), side: 'target' }))],
+  };
 }

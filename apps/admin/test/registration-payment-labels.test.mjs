@@ -83,9 +83,10 @@ test('a code is pulled out of a pasted bank-statement line, else the text is sen
 });
 
 // Recorded behaviour (lead decision): the first match wins; the docs say a line with several codes searches the first one.
-test('a line with several codes searches the first; glued prefixes are not repaired', () => {
+test('a line with several codes searches the first; a code glued to more letters or digits is skipped (L1 right boundary)', () => {
   assert.equal(paymentCodeFromText('KMT7F3K9Q KMT2B4C6D'), 'KMT7F3K9Q');
-  assert.equal(paymentCodeFromText('KMTKMT7F3K9Q'), 'KMTKMT7F3');
+  // The right boundary rejects KMTKMT7F3 (followed by K9Q); the scan then finds the real code behind the glued prefix.
+  assert.equal(paymentCodeFromText('KMTKMT7F3K9Q'), 'KMT7F3K9Q');
   assert.equal(paymentCodeFromText('CK KMTEVENTS KMT7F3K9Q'), 'KMTEVENTS');
 });
 

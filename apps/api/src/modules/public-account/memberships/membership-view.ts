@@ -12,9 +12,10 @@ interface Row {
  * before that it is the current fee. The account and QR appear only while the year is unpaid and a code was issued.
  */
 export function buildMembershipView(player: PublicPlayerLookupItem, year: number, row: Row | null, fee: number, bank: BankAccount | null): PublicMembershipView {
-  const status = row?.status ?? 'NONE';
-  const unpaid = !isMembershipValid(status);
   const code = row?.paymentCode ?? null;
+  // A PENDING row without a code (an admin undo) means nothing was sent: the visitor sees "not paid", like no row.
+  const status = !row || (row.status === 'PENDING' && !code) ? 'NONE' : row.status;
+  const unpaid = !isMembershipValid(status);
   const amountVnd = row && (code || !unpaid) ? row.amountVnd : fee;
   return {
     player,

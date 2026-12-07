@@ -17,7 +17,7 @@ Branch `v3/03b` (from v3/03a b3eefea). Migration `20261207130100_add_memberships
 - **Spec CHECK bug fixed:** `length(trim("note")) >= 3` lets a NULL note through (NULL is not false). The migration uses `coalesce(length(trim("note")),0) >= 3`. Found by the rehearsal.
 - **`normalizePaymentCode(input, prefix)` stays strict.** The spec said it should also accept any stored-shape full code, but the existing test "rejects XYZ7F3K9Q (wrong prefix)" must stay unchanged. The stored-shape rule is a separate `normalizeStoredPaymentCode`, used only by the admin search.
 - **No `membership-dtos.ts`:** bodies live in shared `membership-contract.ts` (admin UI and API share them). Added `membership-view.ts` and `membership-merge.ts` in the module (size split).
-- **Merge rule refined:** the spec's "same year on both = 409" would be unresolvable (undo leaves a PENDING row, rows cannot be deleted). Now only two decided (PAID/WAIVED) rows conflict; "Hoàn tác" on one of them clears it. A decided row beats a PENDING one (the PENDING row and its code are dropped, listed in the audit `memberships.dropped`); two PENDING keep the target's.
+- **Merge rule (first pass, corrected in Fix round 1):** only two decided (PAID/WAIVED) rows conflict. The first pass claimed a decided row beats a PENDING one and the PENDING row is dropped without condition; that was wrong for rows holding an issued payment code (see H1 below).
 - **Admin `paidAt`:** API accepts `YYYY-MM-DD` (noon, Vietnam time, refused when more than a day ahead); the UI always sends "now" (no date picker, YAGNI).
 - **Amount snapshot:** row created by admin snapshots current `membership.feeVnd`; a PENDING row without a code follows the current fee; once a code exists the amount is fixed (the QR encodes it).
 - **Existing tests edited (expectation changed because the spec adds a payments setting):** `payment-settings.test.ts` and `registration-payment-foundation.e2e-spec.ts` now expect 4 payments keys (`payment.memoPrefix`). All other registration payment tests untouched and green.
@@ -56,3 +56,30 @@ Branch `v3/03b` (from v3/03a b3eefea). Migration `20261207130100_add_memberships
 ## Unresolved questions
 - None blocking. Q1 treasurer role: none (lead decision). Q2 prefix: default KMT, ops switches before first collection. Q3 single flat fee.
 - Follow-ups: Excel export of a year's members, bank-statement bulk matching, a date picker for "ngày đóng".
+
+## Fix round 1 (review code-reviewer-261207-p03b.md, 7.5/10)
+Step 0: merged v3/03a (bb40795) into v3/03b, `prisma migrate deploy` = nothing new.
+
+### Fixes by finding
+- **H1 merge dropped coded rows:** a merge is now refused with 409 `MERGE_CONFLICT`, `issues[0].code = MEMBERSHIP_CONFLICT` (detail: year + side) when a row that would be dropped holds an issued payment code (any status). Rows without a code keep the old rule (decided beats PENDING; two PENDING keep the target). The audit stores moved and dropped rows in full (year, status, code, paidAt, amount, note). The first-pass dev-report claim was corrected (line 20). Dead end accepted: if both profiles hold coded PENDING rows for one year, confirm one on the source or target side first, then the other conflicts only when it is also decided; with codes on both sides the admin has to decide which payment is real. Preview uses the same plan.
+- **M1 PAID/WAIVED switches:** refused with 409 `MEMBERSHIP_DECIDED` ("Hoàn tác trước"); admin hides "Đã nhận tiền"/"Miễn phí" on decided rows, bulk skips decided rows and returns/prints `skipped`. Audit before/after are full snapshots (status, paidAt, code, amount, note).
+- **M2:** bulk transaction `{maxWait: 10s, timeout: 30s}`.
+- **M3:** a code search ignores the year filter; the list has a "Năm" column showing the matched row's year.
+- **M4/L2:** "Đã nhận tiền" opens a modal with a date picker (default today, no later than today, app time zone, no hard-coded +07:00). The server refuses a later day (422) and stores noon UTC of the typed day. Decision: a repeat PAID with a different explicit day is refused with 409 `MEMBERSHIP_DECIDED` (simpler than an audited update; undo then mark again). U6: client shows the date only.
+- **L1:** code-in-text has a right boundary `(?![A-Za-z0-9])`; `payment.memoPrefix` rejects a prefix ending in "HV". Admin unit test `registration-payment-labels` updated (a glued `KMTKMT7F3K9Q` now finds `KMT7F3K9Q`).
+- **L3:** NONE status + code search applies the code (empty result). **L4:** settings are read once per request with `getMany`; the registrations list keeps its single prefix read (no cache exists, the response needs the value).
+- **L5:** rollback note on non-KMT prefix codes is in the rehearsal script header (migration already applied, not edited). **L6:** rehearsal now also rejects amount 60,000,000, PAID/WAIVED without `confirmedById`, PENDING with `paidAt`; rehearsed on `_test`: PASS, rolled back.
+- **L7:** e2e PENDING vs PENDING keeps the target's.
+- **UI:** U1 confirm dialogs show code + amount (NONE rows use the current fee); U2 waive clears the selection; U3 refetch after a failed write; U4 words aligned with the sibling ("Chưa đóng", "Chờ chuyển khoản", "Đã đóng", "Được miễn"), the visitor sees "Chưa đóng" for a PENDING row without a code; U5 membership-specific PAYMENT_UNAVAILABLE copy (vi/en `membership.paymentUnavailable`); U7 fee set but no transfer and no button shows `noTransfer`; U8 the client section is hidden on a load failure (logged by the page; fee 0 cannot be told from unknown). The `failed` i18n key is kept unused.
+
+### Tests added
+shared `membership.test.ts` (boundaries, HV guard); api unit `memberships.service.test.ts` (paidAtOf in zone, merge plan with code blocking); e2e `memberships` (decided 409, date repeat, future date, bulk skipped + snapshots, code ignores year), `public-account-memberships` (undo without code reads NONE), `memberships-prefix-and-merge` (H1 both sides, no-code drop with audit row, decided beats PENDING, PENDING vs PENDING).
+
+### Docs note additions
+Merge rule with codes; 409 `MEMBERSHIP_DECIDED`; paid-date input (`paidAt` YYYY-MM-DD, not in the future, stored noon UTC); bulk `skipped`; prefix must not end in "HV"; rollback note on non-KMT codes.
+
+### Browser specs affected (NOT run; lead runs)
+Admin memberships list (new Năm column, paid-date modal, hidden buttons on decided rows); client account page membership section.
+
+### Fix round 1 gate (p36a env, `_test` DB)
+lint + typecheck green all packages. shared 51 files, client 76 files, worker 24 files, ranking green; admin node tests green after updating the glued-prefix expectation; API 275 passed / 1 failed (`session-lifecycle` two-admin demote, known red on clean main) / 1 skipped = 1671 tests passed. competition-engine 2 timing tests (959 ms vs 300 ms, 3006 ms vs 1000 ms) flaky under parallel load, engine untouched. Rollback rehearsal PASS (new CHECK rejections included, rolled back).

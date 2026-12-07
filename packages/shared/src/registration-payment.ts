@@ -65,8 +65,8 @@ export function formatVnd(amount: number, locale: 'vi' | 'en'): string {
   return locale === 'vi' ? `${grouped}\u00a0đ` : `${grouped}\u00a0VND`;
 }
 
-/** First transfer code of the given prefix inside free text (a pasted bank-statement line), or null. */
+/** First transfer code of the given prefix inside free text (a pasted bank-statement line), or null. A code glued to more letters or digits is not a code (it may be a longer membership code). */
 export function paymentCodeInText(text: string, prefix: string = PAYMENT_CODE_PREFIX): string | null {
-  const match = new RegExp(`${prefix}[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}`, 'i').exec(text);
+  const match = new RegExp(`${prefix}[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}(?![A-Za-z0-9])`, 'i').exec(text);
   return match ? match[0].toUpperCase() : null;
 }

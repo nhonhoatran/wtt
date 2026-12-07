@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
-import { planMembershipMerge } from '../memberships/membership-merge.js';
+import { membershipConflictMessage, planMembershipMerge } from '../memberships/membership-merge.js';
 import { analyseAccountLinks } from './player-merge-account-links.js';
 
 type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match' | 'playerClaim' | 'registration' | 'teamMember' | 'teamTieLineup' | 'playerIdentity' | 'membership'>;
@@ -63,8 +63,8 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
 
   // Same membership year on both with money or a waiver on both: BTC decides which one stands.
   const memberships = await planMembershipMerge(db, targetId, sourceId);
-  for (const year of memberships.conflictYears) {
-    conflicts.push({ code: 'MEMBERSHIP_CONFLICT', message: `Hai hồ sơ cùng có hội viên năm ${year}; xử lý trước khi gộp` });
+  for (const conflict of memberships.conflicts) {
+    conflicts.push({ code: 'MEMBERSHIP_CONFLICT', message: membershipConflictMessage(conflict) });
   }
 
   const pairs = await db.pair.findMany({

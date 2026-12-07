@@ -2,7 +2,7 @@ import { formatVnd, type PublicMembershipView } from '@kamito/shared';
 import { useId } from 'react';
 import { type Dictionary, format } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
-import { formatMatchTime } from '../../lib/format-date-time';
+import { formatInstantDate } from '../../lib/format-date-time';
 import type { MembershipCodeAction } from '../../lib/public-account/account-action-types';
 import { StatusPill } from '../common/status-pill';
 import styles from './account.module.css';
@@ -15,7 +15,7 @@ interface MyMembershipSectionProps {
   locale: Locale;
   copy: Dictionary['account'];
   authCopy: Dictionary['auth'];
-  /** Null when the list could not be loaded: this section alone shows the notice. */
+  /** Null when the list could not be loaded: the section stays hidden (the failure is logged by the page) because a fee of 0 cannot be told from an unknown. */
   memberships: PublicMembershipView[] | null;
   requestCodeAction: MembershipCodeAction;
 }
@@ -25,13 +25,11 @@ export function MyMembershipSection({ locale, copy, authCopy, memberships, reque
   const headingId = useId();
   const t = copy.membership;
   const stateLabels: Record<string, string> = t.status;
-  if (memberships !== null && memberships.length === 0) return null;
+  if (memberships === null || memberships.length === 0) return null;
   return (
     <section aria-labelledby={headingId} className={styles.section}>
       <h2 id={headingId} className="section-title">{t.title}</h2>
-      {memberships === null ? (
-        <p role="alert" className={styles.meta}>{t.failed}</p>
-      ) : (
+      {
         <>
           <p className={styles.meta}>{t.intro}</p>
           <ul className={styles.list}>
@@ -44,17 +42,17 @@ export function MyMembershipSection({ locale, copy, authCopy, memberships, reque
                   </div>
                   <p className={styles.meta}>{format(t.yearLabel, { year: String(m.year) })}</p>
                   {m.status !== 'WAIVED' && m.amountVnd > 0 && <p className={styles.meta}>{format(t.amount, { amount: formatVnd(m.amountVnd, locale) })}</p>}
-                  {m.status === 'PAID' && m.paidAt && <p className={styles.meta}>{format(t.paidAt, { time: formatMatchTime(m.paidAt, locale, ACCOUNT_TIME_ZONE) })}</p>}
+                  {m.status === 'PAID' && m.paidAt && <p className={styles.meta}>{format(t.paidAt, { time: formatInstantDate(m.paidAt, locale, ACCOUNT_TIME_ZONE) })}</p>}
                   {m.status === 'WAIVED' && <p className={styles.meta}>{t.waived}</p>}
                   {m.transfer && m.code && <TransferDetails transfer={m.transfer} code={m.code} t={copy.registrations.payment} />}
-                  {m.code && m.status !== 'PAID' && m.status !== 'WAIVED' && !m.transfer && <p className={styles.meta}>{t.noTransfer}</p>}
+                  {m.status !== 'PAID' && m.status !== 'WAIVED' && m.amountVnd > 0 && !m.transfer && !m.canRequestCode && <p className={styles.meta}>{t.noTransfer}</p>}
                   {m.canRequestCode && <MembershipCodeForm locale={locale} copy={copy} authCopy={authCopy} playerId={m.player.id} action={requestCodeAction} />}
                 </article>
               </li>
             ))}
           </ul>
         </>
-      )}
+      }
     </section>
   );
 }

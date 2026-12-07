@@ -98,12 +98,21 @@ describe('visitor membership view and memo code (real Postgres)', () => {
     await admin('paid', { playerId, year: YEAR }).expect(200);
     expect((await mine(visitor.cookie))[0]).toMatchObject({ status: 'PAID', transfer: null, canRequestCode: false, code: body.data.code });
     expect((await request(playerId, visitor.cookie).expect(409)).body.error.code).toBe('PAYMENT_NOT_REQUIRED');
+    await admin('undo', { playerId, year: YEAR }).expect(200);
     await admin('waive', { playerId, year: YEAR, note: 'Miễn phí năm nay' }).expect(200);
     expect((await mine(visitor.cookie))[0]).toMatchObject({ status: 'WAIVED', transfer: null });
     await admin('undo', { playerId, year: YEAR }).expect(200);
     const back = (await mine(visitor.cookie))[0]!;
     expect(back).toMatchObject({ status: 'PENDING', code: body.data.code });
     expect(back.transfer).not.toBeNull();
+  });
+
+  it('an admin undo without a code reads as "not paid" to the visitor', async () => {
+    await world.setFee(100_000);
+    const { visitor, playerId } = await owner('undo1');
+    await kit.admin.write('post', `${API}/memberships/paid`, adminCookie, { playerId, year: YEAR }).expect(200);
+    await kit.admin.write('post', `${API}/memberships/undo`, adminCookie, { playerId, year: YEAR }).expect(200);
+    expect((await mine(visitor.cookie))[0]).toMatchObject({ status: 'NONE', code: null, canRequestCode: true });
   });
 
   it('fails closed without a bank account; needs a session; responses are no-store', async () => {
