@@ -60,3 +60,29 @@ Result: 12/12 tasks green. api 269 files passed (1 skipped, pre-existing), clien
 - Hot files edited minimally for the V3 merge: `public-competition-contract.ts` (+13 lines near `PublicMatchCard`/`PublicMatchDetail`), `cache-tags.ts` (+2), `route-tag-coverage.ts` (+1), `audit-log-labels.ts` (+1), i18n `match.stream` block after `match.metaLabel` (+6 each), `match-card.tsx` (+2), public match `page.tsx` (+2), `table-board-card.tsx`, `match-types.ts` (+2). Expected conflicts are line-adjacent only.
 - Contrast of `--color-data` icon on `--color-surface` not measured (token already used for links on the same pages); checker should confirm.
 - Admin component has no unit test (no logic beyond a dirty check; API e2e covers the contract).
+
+## Fix round 1 (review `code-reviewer-261207-p04a.md`, 7.5/10)
+Fix commit `ed1ecf8` (code); this report update follows in a docs commit.
+
+| Finding | Fix |
+|---|---|
+| M1 500 on long normalized URL | `parseMatchStream` returns null when the normalized/stored URL exceeds 2048 (all branches, incl. Facebook `normalizedUrl`). Unit + e2e (non-ASCII TikTok and Facebook slug, both 422 with the spec message). |
+| M2 inline errors | `match-stream-errors.ts` `streamFieldErrors` maps `errors.streamUrl` / `errors.streamLabel` to their own input, fallback `problem.text` (BYE 409, network). Only the offending input turns red; editing an input hides its own message until the next failed save. Admin unit test `test/match-stream-errors.test.mjs` (4 tests, node --test). |
+| M3 desktop icon | `StreamIcon` (now takes `className`) added beside `StatusPill` in `match-table.tsx` (desktop list + team page) and beside the status in `session-table-schedule.tsx`. Venue TV board skipped on purpose: read-only wall display without links, an icon there is not actionable. |
+| M4 live link forms | Wrapper only: Facebook `/watch/live/?v=<id>` rewritten to `/watch?v=<id>` (embed); YouTube `/live/<id>/` trailing slash; link-only (no iframe, no CSP change, independent of `VIDEO_EMBED_HOSTS`): Facebook `/share/(v|r)/<code>`, YouTube `/@handle/live`, `vm.tiktok.com`. Unit tests for each plus negatives (`/@x/videos`, `/share/x/`, `/watch/live/` without id). |
+| L7/Q2 copy | Unfinished match (SCHEDULED/LIVE) -> "Xem trực tiếp" / "Watch live"; OFFICIAL -> "Xem video trận đấu" / "Watch match video". Model test updated; i18n parity unchanged. |
+| L1/Q3 tags | New `revalidation/match-stream-tags.ts` (`matchStreamTags`): event, schedule, draw, groups (group match), match, plus the match players' `player-<slug>` tags. `cache-tags.ts` only imports it (200 lines, was 199; no export change). e2e asserts the player tag. |
+| L3 tests | "no enqueue" test now asserts the queue holds no job of this run after a no-op save; label rejection asserts `streamLabel` in the 422 and no `streamUrl`. |
+| L4 | After a save the inputs are reset to the stored value (normalized link/label); "Lưu" is disabled when nothing differs. |
+| U2 | `.label { overflow-wrap: anywhere }`. |
+| U3 | Visible caption "Link trực tiếp" above the URL input plus camera prefix icon. |
+| L5 (cheap, done) | Field also invalidates `scheduleKey(eventId)` so the board icon updates without waiting for its poll. |
+
+Recorded as known, not changed: **L2** PUT has replace semantics: `{streamUrl}` without `streamLabel` clears the existing label (admin always sends both). **L6** `cache-tags.ts` is at the 200-line limit; the next tag added by 04c-1 must go into a sibling module (as `match-stream-tags.ts` did). **U4** focus is lost after the facade activates (existing `VideoEmbedFacade` behaviour on the video pages too).
+
+### Docs note additions
+- `docs/match-results.md`: label semantics (replace, dropped without URL); accepted link forms (YouTube watch/live/`youtu.be`/`/live/<id>/`, YouTube `/@handle/live` link-only, Facebook watch + `/watch/live/?v=`, Facebook `/share/v|r/` link-only, TikTok `tiktok.com`/`vt.`/`vm.` link-only); stored length cap 2048 applies to the normalized URL.
+- `docs/cache-revalidation.md`: `match.stream` tags now include player pages (`match-stream-tags.ts`).
+
+### Fix round 1 gate
+`pnpm turbo run lint typecheck --filter '...[main]' --continue`: 17/17. `pnpm turbo run test --filter '...[main]' --continue --concurrency=1`: 12/12 (api 269 passed + 1 skipped, client 77, worker 23 incl. registration-payment-expiry, shared 47, engines green, admin node tests incl. new `match-stream-errors`). No browser specs run. No background run left.
