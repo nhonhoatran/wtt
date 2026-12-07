@@ -89,7 +89,7 @@ export class MatchReopenService {
       });
       if (m.groupId) await this.standings.recompute(tx, m.groupId);
       // POINT-mode events: the desk reopened and reset results, so phones must resync (no-op in GAME mode).
-      await appendDeskSync(tx, m.id, m.games, resolveMatchFormat(m), actor.id);
+      await appendDeskSync(tx, m.id, m.games, m.games, resolveMatchFormat(m), actor.id);
       for (const r of reset) await appendDeskReset(tx, r.matchId, actor.id);
 
       for (const r of reset) {

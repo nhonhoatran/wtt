@@ -70,11 +70,12 @@ export class EventsService {
     const data = Object.fromEntries(Object.entries(fields).filter(([key]) => key in diff.after));
     try {
       return await this.committed.run(async (tx) => {
-        if ('liveScoringMode' in diff.after) await assertModeSwitchable(tx, id);
         const row = await tx.event.update({ where: { id }, data, include: EVENT_RELATIONS });
         await this.audit.record({ action: 'event.update', entity: 'Event', entityId: id, ...diff }, tx);
         const dirty = 'endDate' in diff.after || 'eventTypeId' in diff.after ? await markEventRankingDirty(tx, id) : [];
         const retimed = 'timezone' in diff.after ? await reconvertSessionsTimezone(tx, id, current.timezone, row.timezone) : [];
+        // Last, so the lock order stays sub-events then Event, like every match write.
+        if ('liveScoringMode' in diff.after) await assertModeSwitchable(tx, id);
         return {
           data: toEventView(row),
           rankingSubEventIds: dirty,

@@ -84,3 +84,12 @@ This phase adds no UI. Affected only through shared payloads: event form (new `l
 - Gate: lint/typecheck 17/17 green; tests see line below.
 
 Result: `turbo run test --continue --filter '...[main]'` 12/12 tasks green (api 273 files passed, 1 skipped as before; competition-engine passed in this run, incl. 14 live-point-state tests).
+
+## Fix round 2 (re-review 8/10)
+- **N1:** `readLiveScoringMode` uses `FOR KEY SHARE` (still conflicts with the switch's `FOR UPDATE`, not with ordinary Event updates). `assertModeSwitchable` now runs last in `EventsService.update`, after the sub-event-locking steps. Race e2e (`live-point-round2`): phone point + desk save-progress + `PATCH {timezone}` in parallel, 8 rounds, only 200 or `409 POINT_SEQ_CONFLICT` allowed. Checked that the same test fails with `FOR SHARE` (40P01 `CONCURRENT_UPDATE_RETRY`) and passes with `FOR KEY SHARE`.
+- **N2:** `appendDeskSync(tx, matchId, previous, games, ...)` keeps the log's in-play score only when the match's finished-game count before the write equals `gameNo - 1`; otherwise 0-0. e2e: phone 6-4 in game 2, desk saves game 2 as 11-5, desk trims it, phone sees 0-0.
+- **N3:** the switch lock counts only `isVoided: false` LIVE matches (e2e: voided LIVE match does not lock).
+- **N4:** save-progress, in POINT mode only, refuses an in-play game that points can never finish (422 `SCORE_INVALID`, issue `GAME_SCORE_UNREACHABLE`) via `assertDeskGamePlayable`; GAME mode unchanged. e2e with a win-by-1 format on the draw: 11-11 refused, 10-10 accepted, 11-11 accepted in GAME mode.
+- **Info for 04c-2:** `POINT_SEQ_CONFLICT` after the drift guard (log says the game is over, no Game row) is not cleared by a resync; only a SET (from the phone or the desk) repairs it, so the phone must offer a SET instead of an auto-resync loop. The public live read is an interactive RepeatableRead transaction: keep it behind about 2 s revalidate.
+- **Operational note:** the 04c-1 migration file was edited in place before merge. Prisma does not detect a changed checksum, so any database that applied the old file keeps the NULL-permissive CHECK. Only test DBs could have it: `kamito_tt_w1p37b_test` has the new checksum, `kamito_tt_w1p39_test` was cycled in round 1. Any other DB that applied it must be re-cycled (rollback SQL from the migration, then `migrate deploy`) or reset.
+- **04a merge:** `v4/04a` fix round 2 (54abc42: non-ASCII YouTube handles, camera icon hidden in print, `www.vm.`/`www.vt.tiktok.com` refused) merged into this branch, clean.
