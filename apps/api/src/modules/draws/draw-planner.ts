@@ -3,13 +3,17 @@ import {
   countUnitCollisions,
   unitCollisionFloor,
   createRng,
+  DrawParamsError,
   generateKnockout,
   generateQualifying,
   generateRoundRobin,
   addThirdPlaceMatch,
+  knockoutUnitCost,
   placeGroupsInKnockout,
   type BracketPositionData,
   type DrawEntry,
+  type GroupPin,
+  type PositionPin,
   type MatchData,
   type RoundData,
 } from '@kamito/competition-engine';
@@ -35,9 +39,22 @@ export interface PlannedStructure {
   unitCollisions?: number;
   /** GROUP: the fewest collisions any draw could reach with these entries and groups. */
   unitCollisionFloor?: number;
+  /** MAIN with unit separation: weighted same-unit cost (lower = units meet later) and same-unit first-round matches. */
+  unitCost?: number;
+  unitFirstRoundPairs?: number;
 }
 
 const EMPTY: PlannedStructure = { size: null, byeCount: 0, positions: [], rounds: [], matches: [], groups: [] };
+
+/** Pins can crowd one half so its BYEs no longer fit under the balance cap; that refusal gets words the organiser can act on. */
+function balancedWithPins<T>(active: boolean, draw: () => T): T {
+  try {
+    return draw();
+  } catch (error) {
+    if (!active || !(error instanceof DrawParamsError) || error.code !== 'CANNOT_PLACE') throw error;
+    throw new DrawParamsError('CANNOT_PLACE', 'Không chia đều BYE được với các ghim này; bỏ bớt ghim hoặc tắt chia đều BYE.');
+  }
+}
 
 /** Deterministic for (randomSeed, entries, params); engine errors propagate as DrawParamsError. */
 export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[], randomSeed: string): PlannedStructure {
@@ -55,9 +72,30 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
   }
 
   if (params.kind === 'MAIN') {
-    const generated = generateKnockout({ entries, seedCount: params.seedCount, qualifierSlots: params.qualifierCount ?? 0, rng });
+    const pins = (params.pins ?? []).filter((pin): pin is PositionPin => 'position' in pin);
+    const generated = balancedWithPins(params.balanceByesByHalf && pins.length > 0, () =>
+      generateKnockout({
+        entries,
+        seedCount: params.seedCount,
+        qualifierSlots: params.qualifierCount ?? 0,
+        rng,
+        ...(pins.length > 0 && { pins }),
+        ...(params.separateByUnit && { separateByUnit: true }),
+        ...(params.balanceByesByHalf && { balanceByesByHalf: true }),
+      }),
+    );
     const draw = params.thirdPlaceMatch ? addThirdPlaceMatch(generated) : generated;
-    return { ...EMPTY, size: draw.size, byeCount: draw.byeCount, positions: draw.positions, rounds: draw.rounds, matches: draw.matches };
+    const unitOf = new Map(entries.map((e) => [e.id, e.unitId ?? null]));
+    const units = params.separateByUnit ? knockoutUnitCost(draw.positions, draw.size, (id) => unitOf.get(id)) : null;
+    return {
+      ...EMPTY,
+      size: draw.size,
+      byeCount: draw.byeCount,
+      positions: draw.positions,
+      rounds: draw.rounds,
+      matches: draw.matches,
+      ...(units && { unitCost: units.cost, unitFirstRoundPairs: units.firstRoundPairs }),
+    };
   }
 
   if (params.kind === 'QUALIFYING') {
@@ -66,12 +104,14 @@ export function planDraw(params: EffectiveParams, entries: readonly DrawEntry[],
     return { ...EMPTY, byeCount, positions: draw.positions, rounds: draw.rounds, matches: draw.matches };
   }
 
+  const groupPins = (params.pins ?? []).filter((pin): pin is GroupPin => 'group' in pin);
   const allocation = allocateGroups({
     entries,
     groupCount: params.groupCount ?? 0,
     rng,
     mode: params.groupSeedingMode ?? undefined,
     separateByUnit: params.separateByUnit,
+    ...(groupPins.length > 0 && { pins: groupPins }),
   });
   const plan: PlannedStructure = { ...EMPTY, rounds: [], matches: [], groups: [] };
   allocation.forEach((group, index) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { allocateGroups, groupSizes, type GroupAllocation } from './group-allocation.js';
+import { allocateGroups, groupPinWarnings, groupSizes, type GroupAllocation } from './group-allocation.js';
 import { createRng } from './seeded-random.js';
-import type { DrawEntry } from './types.js';
+import { DrawParamsError, type DrawEntry, type GroupPin } from './types.js';
 
 const seeded = (n: number, seeds: number[] = []): DrawEntry[] =>
   Array.from({ length: n }, (_, i) => ({ id: `e${i + 1}`, ...(seeds[i] !== undefined && { seed: seeds[i] }) }));
@@ -88,5 +88,63 @@ describe('allocateGroups SNAKE', () => {
       expect(groupOf(groups, 'e5')).not.toBe(groupOf(groups, 'e6'));
       expect(groupOf(groups, 'e7')).not.toBe(groupOf(groups, 'e8'));
     }
+  });
+});
+
+describe('allocateGroups SNAKE with group pins', () => {
+  const pinned = (entries: DrawEntry[], groupCount: number, pins: GroupPin[], seed: string, separateByUnit = false) =>
+    allocateGroups({ entries, groupCount, rng: createRng(seed), mode: 'SNAKE', separateByUnit, pins });
+
+  it('a pin inside the tier takes that group; the tier partner gets the other one; no warning', () => {
+    const entries = seeded(16, [1, 2, 3, 4]);
+    for (let s = 0; s < 20; s++) {
+      const groups = pinned(entries, 4, [{ entryId: 'e3', group: 'D' }], `in-${s}`);
+      expect([groupOf(groups, 'e1'), groupOf(groups, 'e2'), groupOf(groups, 'e3'), groupOf(groups, 'e4')]).toEqual(['A', 'B', 'D', 'C']);
+      expect(groups.map((g) => g.members.length)).toEqual(groupSizes(16, 4));
+    }
+    expect(groupPinWarnings({ entries, groupCount: 4, pins: [{ entryId: 'e3', group: 'D' }] })).toEqual([]);
+  });
+
+  it('a pin outside the tier is honoured, drops the seed own target and warns PIN_OUTSIDE_TIER', () => {
+    const entries = seeded(16, [1, 2, 3, 4]);
+    for (let s = 0; s < 20; s++) {
+      const groups = pinned(entries, 4, [{ entryId: 'e3', group: 'A' }], `out-${s}`, s % 2 === 0);
+      expect(groupOf(groups, 'e3')).toBe('A');
+      expect(groupOf(groups, 'e4')).toBe('D');
+      expect(groups.map((g) => g.members.length)).toEqual(groupSizes(16, 4));
+      expect(new Set(groups.flatMap((g) => g.members.map((m) => m.entryId))).size).toBe(16);
+    }
+    expect(groupPinWarnings({ entries, groupCount: 4, pins: [{ entryId: 'e3', group: 'A' }] })).toEqual(['PIN_OUTSIDE_TIER']);
+  });
+
+  it('two pins of one tier into one group of that tier are honoured and warn PIN_OUTSIDE_TIER', () => {
+    const entries = seeded(16, [1, 2, 3, 4]);
+    const pins = [{ entryId: 'e3', group: 'C' }, { entryId: 'e4', group: 'C' }];
+    const groups = pinned(entries, 4, pins, 'twice');
+    expect([groupOf(groups, 'e3'), groupOf(groups, 'e4')]).toEqual(['C', 'C']);
+    expect(groups.map((g) => g.members.length)).toEqual(groupSizes(16, 4));
+    expect(groupPinWarnings({ entries, groupCount: 4, pins })).toEqual(['PIN_OUTSIDE_TIER']);
+    expect(groupPinWarnings({ entries, groupCount: 4, pins: [pins[0]!] })).toEqual([]);
+  });
+
+  it('refuses a group that would hold more seeds than places with INVALID_PIN and the pinned entry', () => {
+    const entries = seeded(12, Array.from({ length: 12 }, (_, i) => i + 1));
+    const pins = [{ entryId: 'e3', group: 'A' }];
+    for (const call of [() => pinned(entries, 4, pins, 'x'), () => groupPinWarnings({ entries, groupCount: 4, pins })]) {
+      try {
+        call();
+        expect.unreachable();
+      } catch (error) {
+        expect(error).toBeInstanceOf(DrawParamsError);
+        expect(error).toMatchObject({ code: 'INVALID_PIN', details: { pinEntryIds: ['e3'] } });
+      }
+    }
+  });
+
+  it('refuses pins of unseeded entries, unknown groups and pins without the snake', () => {
+    const entries = seeded(12, [1, 2, 3]);
+    expect(() => pinned(entries, 3, [{ entryId: 'e9', group: 'A' }], 'u')).toThrow(DrawParamsError);
+    expect(() => pinned(entries, 3, [{ entryId: 'e3', group: 'Z' }], 'u')).toThrow(DrawParamsError);
+    expect(() => allocateGroups({ entries, groupCount: 3, rng: createRng('u'), pins: [{ entryId: 'e3', group: 'A' }] })).toThrow(DrawParamsError);
   });
 });

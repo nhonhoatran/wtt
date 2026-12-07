@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { isStructureLocked, lockDraw, lockSubEvent } from '@kamito/db';
+import { isStructureLocked, lockDraw, lockSubEvent, Prisma } from '@kamito/db';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { DrawParamsBody, GenerateDrawBody } from './draw-dtos.js';
@@ -57,6 +57,8 @@ export class DrawGenerationService {
           bestPlacedCount: params.kind === 'GROUP' ? params.bestPlacedCount || null : null,
           groupSeedingMode: params.groupSeedingMode ?? 'POT_ORDER',
           separateByUnit: params.separateByUnit,
+          pins: params.pins ? (params.pins as unknown as Prisma.InputJsonArray) : Prisma.DbNull,
+          balanceByesByHalf: params.balanceByesByHalf,
           randomSeed,
           publishedAt: null,
         };
@@ -70,16 +72,31 @@ export class DrawGenerationService {
           draw = await tx.draw.create({ data: { subEventId, kind: body.kind, ...fields } });
         }
         const { matchCount } = await this.persistence.insertStructure(tx, { id: draw.id, eventId: subEvent.eventId, subEventId }, plan);
+        const warnings = [
+          ...resolved.warnings,
+          ...unitWarnings(params.separateByUnit, plan.unitCollisions, plan.unitCollisionFloor),
+          // MAIN only (GROUP keeps RELAXED / INCOMPLETE above): a same-unit pair is left in the first round.
+          ...((plan.unitFirstRoundPairs ?? 0) > 0 ? ['UNIT_SEPARATION_FIRST_ROUND'] : []),
+        ];
         await this.audit.record(
           {
             action: 'draw.generate',
             entity: 'Draw',
             entityId: draw.id,
-            after: { ...drawAuditFields(draw), requested: body, effective: params, byeCount: plan.byeCount, replacedDraft: Boolean(previous), ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }), ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions, unitCollisionFloor: plan.unitCollisionFloor }) },
+            after: {
+              ...drawAuditFields(draw),
+              requested: body,
+              effective: params,
+              byeCount: plan.byeCount,
+              replacedDraft: Boolean(previous),
+              ...(plan.relaxed !== undefined && { separationRelaxed: plan.relaxed }),
+              ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions, unitCollisionFloor: plan.unitCollisionFloor }),
+              ...(plan.unitCost !== undefined && { unitCost: plan.unitCost, unitFirstRoundPairs: plan.unitFirstRoundPairs }),
+              ...(warnings.length > 0 && { warnings }),
+            },
           },
           tx,
         );
-        const warnings = unitWarnings(params.separateByUnit, plan.unitCollisions, plan.unitCollisionFloor);
         return {
           data: {
             ...toDrawSummary(draw, false),
@@ -88,6 +105,7 @@ export class DrawGenerationService {
             params,
             sectionSizes: preview.sectionSizes,
             ...(plan.unitCollisions !== undefined && { unitCollisions: plan.unitCollisions, unitCollisionFloor: plan.unitCollisionFloor }),
+            ...(plan.unitCost !== undefined && { unitCost: plan.unitCost, unitFirstRoundPairs: plan.unitFirstRoundPairs }),
           },
           ...(warnings.length > 0 && { warnings }),
         };

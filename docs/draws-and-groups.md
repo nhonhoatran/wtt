@@ -4,7 +4,8 @@
 > Nguồn đối chiếu: `packages/competition-engine/src/`, `apps/api/src/modules/{draws,groups,matches}/`, `packages/db/prisma/schema/{draws-and-matches,groups-and-standings}.prisma`, `packages/db/src/domain/draw-locks.ts`, `packages/shared/src/tournament-settings.ts`.
 > Bổ sung 2026-11-30: khóa luật thi đấu sau bốc thăm (phase 02, commit `fce65bb`). Xem [Khóa luật sau bốc thăm](#khóa-luật-sau-bốc-thăm-phase-02).
 > Bổ sung 2026-12-02 (W5 thể thức, plan 261130, nhóm P–T, đã commit trên `main`): đi tiếp 1–4 mỗi bảng, suất tốt nhất (API, xếp hạng, gán vào nhánh), xếp hạng 3–4 vào nhánh, trận tranh hạng Ba (API, mở lại, admin). Xem [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5). Site công khai (27e, `0289ca3`) đã có trên `main`: bảng suất tốt nhất, trận 3P trên nhánh và đường đi, xem [public-site](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e). Gate W5 đang chạy, chưa có kết quả xanh.
-> Bổ sung 2026-12-06 (V2 nhóm B, phase 02b, plan 261204-1108): hạt giống rắn (`Draw.groupSeedingMode`) và tách đơn vị (`Draw.separateByUnit`) cho vòng bảng, cả hai tắt mặc định. Xem [Tách đơn vị và hạt giống rắn (V2, 02b)](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b). Trạng thái: gated trên `v2/b-int`, chờ merge vào `main`.
+> Bổ sung 2026-12-06 (V2 nhóm B, phase 02b, plan 261204-1108): hạt giống rắn (`Draw.groupSeedingMode`) và tách đơn vị (`Draw.separateByUnit`) cho vòng bảng, cả hai tắt mặc định. Xem [Tách đơn vị và hạt giống rắn (V2, 02b)](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b). Trạng thái: đã merge vào `main` (`9be245e`).
+> Bổ sung 2026-12-06 (V2 nhóm C, phase 02c, plan 261204-1108): ghim hạt giống trước khi bốc (`Draw.pins`), nút số hạt giống 2/4/8/16, tách đơn vị cho nhánh chính (MAIN), chia đều BYE theo nửa nhánh (`Draw.balanceByesByHalf`). Xem [Ghim hạt giống và tách đơn vị nhánh chính (V2, 02c)](#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c). Trạng thái: đã code và review, cổng xanh ngày 2026-12-07 (`97c48c8`), **chưa merge vào `main`**, chờ chủ dự án duyệt.
 > Tổng quan kiến trúc: [system-architecture](./system-architecture.md). Quy ước code: [code-standards](./code-standards.md#bốc-thăm-và-vòng-bảng-phase-06).
 
 ## Contents
@@ -21,6 +22,7 @@
 - [Khóa luật sau bốc thăm (phase 02)](#khóa-luật-sau-bốc-thăm-phase-02)
 - [Truất quyền, bốc thăm tự động và xếp tay (V2, 02d)](#truất-quyền-bốc-thăm-tự-động-và-xếp-tay-v2-02d)
 - [Tách đơn vị và hạt giống rắn (V2, 02b)](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)
+- [Ghim hạt giống và tách đơn vị nhánh chính (V2, 02c)](#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c)
 - [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)
 - [Mã lỗi](#mã-lỗi)
 - [Chưa làm](#chưa-làm)
@@ -66,7 +68,7 @@ Nguồn: `draws-and-matches.prisma`, `groups-and-standings.prisma`. Migration: `
 
 | Model | Vai trò | Ràng buộc chính |
 |---|---|---|
-| `Draw` | Một nhánh của nội dung | unique `(subEventId, kind)`. `status` DRAFT/PUBLISHED. `version` tăng mỗi lần ghi. `randomSeed`, `size`, `seedCount`, `qualifierCount`, `groupCount`, `advancePerGroup`, `bestPlacedCount` (W5, xem [mục W5](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)), `groupSeedingMode`, `separateByUnit` (02b, xem [mục 02b](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)). Không lưu cờ khóa |
+| `Draw` | Một nhánh của nội dung | unique `(subEventId, kind)`. `status` DRAFT/PUBLISHED. `version` tăng mỗi lần ghi. `randomSeed`, `size`, `seedCount`, `qualifierCount`, `groupCount`, `advancePerGroup`, `bestPlacedCount` (W5, xem [mục W5](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)), `groupSeedingMode`, `separateByUnit` (02b, xem [mục 02b](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)), `pins` (02c, JSONB, `null` = không ghim), `balanceByesByHalf` (02c, mặc định `false`, xem [mục 02c](#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c)). Không lưu cờ khóa |
 | `BracketPosition` | Một ô trong nhánh | unique `(drawId, section, position)`. `source`: ENTRY, BYE, QUALIFIER, GROUP_PLACE, BEST_PLACED (W5). `sourceRef` (JSON) cho ô chưa biết VĐV; `BEST_PLACED` có `{place, index}` |
 | `Round` | Một vòng | unique `(drawId, scopeKey, number)`. `scopeKey` là `S1..Sk` (nhánh loại trực tiếp) hoặc `G-<mã bảng>` (vòng bảng). `matchFormatId` có thể ghi đè theo vòng |
 | `Match` | Một trận | unique `(eventId, matchNo)`. `side1/2EntryId`, `side1/2Source` (JSON: `WINNER_OF`, `LOSER_OF` (W5), `QUALIFIER`, `GROUP_PLACE`), `nextMatchId`/`nextMatchSide`, `loserNextMatchId`/`loserNextMatchSide` (W5: đường của người thua bán kết tới trận 3P). `status` SCHEDULED/LIVE/OFFICIAL, `resultType`, `winnerSide`, `isVoided`, `version`. Các cột lịch (`sessionId`, `tableId`, `scheduledAt`…) để trống tới phase 07 |
@@ -85,8 +87,8 @@ Base `/api/v1/admin`. Quyền theo `PERMISSION_MATRIX` (`packages/shared/src/per
 | Method và đường dẫn | Quyền | Ghi chú |
 |---|---|---|
 | `GET /events/:eventId/draws` | `tournaments.list` | Tóm tắt nhánh theo nội dung |
-| `POST /sub-events/:id/draws/preview` | `tournaments.create` | Xem trước, không ghi. Nhánh GROUP nhận `groupSeedingMode`, `separateByUnit` và trả thêm `unitOutlook` (02b) |
-| `POST /sub-events/:id/draws` | `tournaments.create` | Sinh nháp (201). Có nháp cùng loại thì bắt buộc `expectedVersion`. Nhánh GROUP lưu `groupSeedingMode`, `separateByUnit`; có thể trả `warnings` `UNIT_SEPARATION_*` (02b) |
+| `POST /sub-events/:id/draws/preview` | `tournaments.create` | Xem trước, không ghi. Nhánh GROUP nhận `groupSeedingMode`, `separateByUnit` và trả thêm `unitOutlook` (02b). Nhận `pins` và `balanceByesByHalf` (02c); không trả `warnings` |
+| `POST /sub-events/:id/draws` | `tournaments.create` | Sinh nháp (201). Có nháp cùng loại thì bắt buộc `expectedVersion`. Nhánh GROUP lưu `groupSeedingMode`, `separateByUnit`; có thể trả `warnings` `UNIT_SEPARATION_*` (02b). Nhận và lưu `pins`, `balanceByesByHalf`; có thể trả `warnings` `PIN_OFF_PATTERN`, `PIN_OUTSIDE_TIER`, `UNIT_SEPARATION_FIRST_ROUND` (02c) |
 | `GET /draws/:id/bracket` | `tournaments.read` | Ô, vòng, trận. `randomSeed` chỉ trả khi caller có `tournaments.update` |
 | `GET /draws/:id/groups` | `tournaments.read` | Bảng, thành viên, BXH, trận, `bestPlaced` (W5, `null` khi không có suất tốt nhất). Cùng quy tắc `randomSeed` |
 | `POST /draws/:id/swap` | `tournaments.update` | Đổi chỗ hai ô cùng nhánh con, chỉ khi nháp |
@@ -318,6 +320,99 @@ Bản ghi audit bốc thăm ghi thêm `unitCollisions` và `unitCollisionFloor`.
 
 **Giới hạn đã biết.** Với `POT_ORDER` và tách đơn vị, pot 1 giữ cố định trên A..G theo spec, nên kết quả có thể cao hơn floor và cảnh báo là `UNIT_SEPARATION_INCOMPLETE`. Chủ dự án đã quyết định (2026-12-06) giữ pot 1 cố định như spec; muốn tách đơn vị tốt nhất thì dùng `SNAKE`.
 
+## Ghim hạt giống và tách đơn vị nhánh chính (V2, 02c)
+
+Bốn phần: ghim hạt giống trước khi bốc, nút số hạt giống 2/4/8/16, tách đơn vị cho nhánh chính (MAIN), chia đều BYE theo nửa nhánh. Khi không bật công tắc và không ghim, bốc thăm cho cùng kết quả như trước 02c. Migration 37 `20261206110000_add_draw_pins_and_bye_balance` chỉ thêm cột (xem [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-c-2026-12-06)).
+
+| Thiết lập | Cột | Mặc định | Áp dụng cho |
+|---|---|---|---|
+| Ghim hạt giống | `Draw.pins` (JSONB) | `null` | MAIN (không lấy từ bảng) và GROUP chỉ khi `SNAKE` |
+| Chia đều BYE cho hai nửa nhánh | `Draw.balanceByesByHalf` | `false` | MAIN không lấy từ bảng |
+| Tách đơn vị | `Draw.separateByUnit` | `false` | Thêm MAIN (02b đã có GROUP) |
+
+QUALIFYING không nhận pin và bỏ qua cả ba công tắc; phản hồi trả `pins: null` và `balanceByesByHalf: false`.
+
+### Ghim hạt giống
+
+Body của xem trước và bốc thăm nhận `pins` (tối đa 64). Mỗi pin là một trong hai dạng:
+
+| Dạng | Áp dụng | Ý nghĩa |
+|---|---|---|
+| `{ entryId, position }`, `position` nguyên từ 1 | MAIN | Đặt hạt giống vào ô `position` của nhánh |
+| `{ entryId, group }`, `group` một chữ in hoa `A`–`Z` | GROUP, `SNAKE` | Đặt hạt giống vào bảng `group` |
+
+Kiểm tra trước khi bốc (`draw-pins.ts`):
+
+| Mã | HTTP | Khi nào | Thông báo |
+|---|---|---|---|
+| `PINS_NOT_SUPPORTED` | 422 | Nhánh vòng loại, hoặc MAIN lấy người đi tiếp từ bảng | "Nhánh này không ghim hạt giống được." |
+| `PINS_REQUIRE_SNAKE` | 422 | GROUP không chọn cách xếp `SNAKE` | "Ghim vào bảng chỉ dùng với cách xếp Rắn (ITTF)." |
+| `INVALID_PIN` | 422 | Có pin sai; lỗi gắn vào `fields["pins.<i>"]` | "Có hạt giống được ghim không hợp lệ." |
+
+Lỗi từng pin (`fields["pins.<i>"]`):
+
+| Thông báo | Điều kiện |
+|---|---|
+| "VĐV không có trong danh sách bốc thăm" | VĐV không phải VĐV đã xác nhận của nội dung này |
+| "Chỉ ghim được hạt giống" | VĐV không có hạt giống; MAIN cần số hạt giống trong `seedCount` |
+| "VĐV được ghim hai lần" | Một VĐV xuất hiện hai lần |
+| "Vị trí ngoài nhánh (1–{size})" | MAIN: `position` lớn hơn kích thước nhánh |
+| "Hai hạt giống cùng một vị trí" | MAIN: hai pin cùng `position` |
+| "Không có bảng {code}" | GROUP: bảng không tồn tại |
+| "Bảng {code} vượt số VĐV vì ghim quá nhiều hạt giống" | GROUP: ghim làm bảng vượt sức chứa |
+
+**Trong bốc thăm.** Pin không dùng thêm số ngẫu nhiên, nên không ghim thì bốc y như trước.
+
+- MAIN: hạt giống được bốc theo luật rồi mới áp pin như một phép đổi chỗ. Nếu ô ghim không nằm trong các ô theo luật của hạt giống đó (`seedTierPositions`), hạt giống vẫn vào ô ghim, ô theo luật của nó được trả lại cho phần bốc còn lại, và sinh cảnh báo `PIN_OFF_PATTERN`.
+- GROUP `SNAKE`: hạt giống ghim vào một bảng còn chỗ trong bậc của mình. Nếu bảng ghim nằm ngoài bậc, hoặc đã có một hạt giống cùng bậc khác ghim vào bảng đó, hạt giống bỏ mục tiêu của chính nó và sinh `PIN_OUTSIDE_TIER`. Ghim quá số VĐV của một bảng bị từ chối `INVALID_PIN`.
+- Pin được lưu vào `Draw.pins` và ghi trong audit `draw.generate`. Bản nháp có pin được mở lại với pin đã điền sẵn.
+
+**Bỏ pin khi không còn hợp lệ (admin).** Wizard bỏ pin mà người dùng không tự bỏ trong ba trường hợp, rồi hiện một thông báo:
+
+- Đổi thông số làm pin không còn vừa (số hạt giống nhỏ hơn hạt giống đã ghim, hoặc số bảng nhỏ hơn bảng đã ghim): bỏ trước khi xem trước (`keepFittingPins`).
+- Xem trước bị từ chối `INVALID_PIN` khi không ở bước hạt giống: bỏ đúng các pin bị nêu trong `fields` (hoặc tất cả), rồi xem trước lại.
+- Mở lại từ bản nháp: nếu lần xem trước đầu bị từ chối vì `INVALID_PIN`, `INVALID_SEED` hoặc `PINS_REQUIRE_SNAKE`, wizard thử lại một lần không kèm pin và số hạt giống của bản nháp. Lỗi `GROUP_TOO_LARGE` cũng bỏ pin cùng số bảng (`draw-preview-fallback.ts`).
+
+Thông báo: "Đã bỏ ghim của {tên} vì không còn hợp lệ với thông số mới." (hoặc "Đã bỏ các ghim không còn hợp lệ." khi không rõ tên). Khi mở lại bỏ cả số hạt giống của bản nháp, thêm " Số hạt giống trở về mặc định.".
+
+### Nút số hạt giống nhanh
+
+Chỉ MAIN. Bốn nút "2", "4", "8", "16" nằm dưới ô "Số hạt giống", `aria-label` là "Đặt {n} hạt giống". Nút bị tắt khi `n` lớn hơn `max(1, kích thước nhánh / 2)` hoặc lớn hơn số VĐV. Ô số vẫn nhập được số khác. Không có trường mới trong API: đây chỉ là lối tắt trên giao diện.
+
+### Tách đơn vị nhánh chính (MAIN)
+
+Công tắc "Tách VĐV cùng đơn vị" (`Draw.separateByUnit`) nay áp dụng cho MAIN không lấy từ bảng. Thứ tự: hạt giống (và pin) trước, rồi mới tách đơn vị; BYE đặt sau đó.
+
+- Hạt giống từ 3 trở lên được bốc lại trong các ô của chính bậc của họ (`separateSeedTiers`). Hạt giống 1–2 và hạt giống đã ghim không đổi chỗ.
+- VĐV không có hạt giống được xếp vào ô trống theo chi phí: mỗi cặp cùng đơn vị tốn `4^(R − meetRound)`, với `R` là số vòng và `meetRound(p, q)` là vòng đầu tiên hai ô gặp nhau (vòng 1 là vòng đầu). Cặp cùng đơn vị gặp nhau càng sớm càng tốn. Sau đó đổi chỗ để giảm chi phí (`spreadInBracket`).
+- Audit ghi `unitCost` và `unitFirstRoundPairs`.
+- Nếu còn cặp cùng đơn vị gặp nhau ở vòng đầu, sinh cảnh báo `UNIT_SEPARATION_FIRST_ROUND`.
+
+Với nhánh chính lấy người đi tiếp từ bảng (group-fed), công tắc cùng tên làm việc khác: khi điền suất nhất/nhì bảng lần đầu, hai ô `GROUP_PLACE` cùng suất, cùng nửa nhánh, khác bảng được đổi chỗ cho nhau, nhưng chỉ khi không làm xấu bố cục bảng (`groupLayoutIssues`) và giảm chi phí đơn vị. Suất 1 (nhất bảng) không đổi. Các đổi chỗ được ghi `unitExchanges` trong audit `draw.placeGroupQualifiers`. Nhánh này hiện: "Hạt giống và luật nhất–nhì cùng bảng được ưu tiên trước, rồi mới tách đơn vị." Nhánh chính thường hiện: "Hạt giống được ưu tiên trước, rồi mới tách đơn vị."
+
+### Cảnh báo sau khi bốc
+
+| Mã | Nhánh | Điều kiện | Nhãn trong admin |
+|---|---|---|---|
+| `PIN_OFF_PATTERN` | MAIN | Có hạt giống ghim ngoài ô theo luật | "Có hạt giống được ghim ngoài vị trí theo luật" |
+| `PIN_OUTSIDE_TIER` | GROUP | Có hạt giống ghim vào bảng ngoài bậc của mình | "Có hạt giống được ghim vào bảng ngoài nhóm hạt giống của mình" |
+| `UNIT_SEPARATION_FIRST_ROUND` | MAIN | Còn cặp cùng đơn vị gặp nhau ở vòng đầu | "Có VĐV cùng đơn vị gặp nhau ngay ở vòng đầu nhánh chính" |
+
+GROUP giữ `UNIT_SEPARATION_RELAXED` và `UNIT_SEPARATION_INCOMPLETE` của 02b. Cảnh báo chỉ có trong phản hồi của bốc thăm thật và trong audit `draw.generate`; xem trước không trả cảnh báo.
+
+### Chia đều BYE theo nửa nhánh (MAIN)
+
+Công tắc "Chia đều BYE cho hai nửa nhánh" (`Draw.balanceByesByHalf`), chỉ MAIN không lấy từ bảng. Mỗi nửa nhận tối đa `ceil(số BYE / 2)`. BYE vẫn dành cho hạt giống cao nhất; khi một nửa đã đủ, BYE chuyển sang hạt giống kế tiếp của nửa còn lại. Kết quả: hai nửa chênh nhau tối đa 1 BYE.
+
+Khi bật công tắc và có pin, nếu pin làm không đặt được BYE theo mức này thì trả 422 `CANNOT_PLACE` với thông báo "Không chia đều BYE được với các ghim này; bỏ bớt ghim hoặc tắt chia đều BYE.". Không có pin thì không có thông báo riêng này.
+
+### Giới hạn đã biết (02c)
+
+- Pin chỉ nhận VĐV có hạt giống. Ghim VĐV không hạt giống bị từ chối.
+- Với bật chia đều BYE và pin, một số bố cục bị từ chối (xem trên) dù không có pin thì vẫn đặt được.
+- Nhánh chính lấy từ bảng: nếu mở lại làm trống mọi ô `GROUP_PLACE`, lần xếp sau sẽ chạy đổi chỗ đơn vị lại trên nhánh đã công bố. Chấp nhận, chưa có chặn.
+- `FIRST_ROUND_REMATCH` được đếm trước khi đổi chỗ, nên có thể báo cao hơn thực tế.
+
 ## Thể thức đi tiếp và trận tranh hạng Ba (W5)
 
 Phạm vi trên `main` (plan 261130, nhóm P–T: đủ 10 phase 27a–29c, 27d, 27e, 28b, 29b). Phần site công khai (27e) ghi ở [public-site](./public-site.md#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
@@ -510,6 +605,9 @@ Lỗi 409 và 422 mang thêm khóa chi tiết (whitelist trong `common/filters/h
 | `ENTRY_NOT_ELIGIBLE` | 422 | VĐV thay thế không đủ điều kiện (chưa CONFIRMED, khác nội dung, đã có trong nhánh) |
 | `ENTRY_NOT_IN_DRAW` | 422 | Rút VĐV không nằm trong nhánh |
 | `INVALID_MANUAL_RANKS` | 422 | Hạng tay không phủ đúng khối hòa |
+| `PINS_NOT_SUPPORTED` | 422 | Ghim hạt giống ở nhánh vòng loại hoặc nhánh chính lấy người đi tiếp từ bảng (02c) |
+| `PINS_REQUIRE_SNAKE` | 422 | Ghim vào bảng khi cách xếp không phải `SNAKE` (02c) |
+| `INVALID_PIN` | 422 | Một pin không hợp lệ, chi tiết ở `fields["pins.<i>"]` (02c) |
 | `NOT_ENOUGH_ENTRIES`, `INVALID_SEED`, `INVALID_SIZE`… | 422 | Mã từ engine, giữ nguyên khi trả về |
 
 ## Chưa làm

@@ -22,8 +22,13 @@ model Draw {
   bestPlacedCount Int?
   // GROUP draws: how seeds are placed into groups; other draws keep the default and ignore it.
   groupSeedingMode GroupSeedingMode @default(POT_ORDER)
-  // GROUP draws: spread entries of one unit over different groups when possible.
+  // GROUP draws: spread entries of one unit over different groups when possible. MAIN draws: keep units apart in the
+  // bracket (seed tiers + unseeded draw; group-fed MAIN: same-place exchanges at the first placement).
   separateByUnit  Boolean           @default(false)
+  // Seeds pinned before the draw: [{ entryId, position } | { entryId, group }]; null = none. Snapshot for replay.
+  pins            Json?
+  // MAIN (not group-fed): byes per half differ by at most one (ITTF); false = today's seed-order allocation.
+  balanceByesByHalf Boolean         @default(false)
   matchFormatId   String?
   matchFormat     MatchFormat?      @relation(fields: [matchFormatId], references: [id], onDelete: SetNull)
   // Seed of the RNG used to generate the draw; makes a draw reproducible for disputes.

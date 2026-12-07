@@ -1,6 +1,6 @@
 # Phase 02c — Seed pinning, seed-count presets, knockout unit separation and balanced byes (Group V2-C)
 
-**Status: pending** · **Priority P1** · **Effort ~3 d** · **Schema migration: YES** (additive: `Draw.pins JSONB NULL` + CHECK array, `Draw.balanceByesByHalf BOOLEAN NOT NULL DEFAULT false`)
+**Status: gated on v2/02c (97c48c8, 2026-12-07), awaiting owner review before merge into main** · **Priority P1** · **Effort ~3 d** · **Schema migration: YES** (additive: `Draw.pins JSONB NULL` + CHECK array, `Draw.balanceByesByHalf BOOLEAN NOT NULL DEFAULT false`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-02c-seed-pinning-seed-count-presets-and-knockout-unit-separation.md`
 Blocked by: 02a, 02b (same draw files; runs alone in V2-C). Reuses `Draw.separateByUnit` from 02b.
 
@@ -40,7 +40,7 @@ export function meetRound(p: number, q: number): number;                       /
 export function exchangeGroupPlacesForUnits(input: { positions; size; groupCodes; entryByPlace: ReadonlyMap<string, string>;
   unitOf: (entryId: string) => string | null; bestGroups?: ReadonlyMap<number, string> }): { positions: BracketPositionData[]; exchanges: { from: number; to: number }[] };
 ```
-API body: `pins?: ({entryId: uuid; position: int ≥ 1} | {entryId: uuid; group: /^[A-Z]$/})[]` (≤ 64), `balanceByesByHalf?: boolean`; `separateByUnit` now also for MAIN. Errors (422): `PINS_NOT_SUPPORTED` "Nhánh này không ghim hạt giống được." (QUALIFYING, group-fed MAIN); `PINS_REQUIRE_SNAKE` "Ghim vào bảng chỉ dùng với cách xếp Rắn (ITTF)."; `INVALID_PIN` with `fields["pins.<i>"]`: "VĐV không có trong danh sách bốc thăm" · "Chỉ ghim được hạt giống" · "VĐV được ghim hai lần" · "Vị trí ngoài nhánh (1–{size})" · "Hai hạt giống cùng một vị trí" · "Không có bảng {code}" · "Bảng {code} vượt số VĐV vì ghim quá nhiều hạt giống". Warnings: `PIN_OFF_PATTERN`, `PIN_OUTSIDE_TIER`, `UNIT_SEPARATION_RELAXED` (02b).
+API body: `pins?: ({entryId: uuid; position: int ≥ 1} | {entryId: uuid; group: /^[A-Z]$/})[]` (≤ 64), `balanceByesByHalf?: boolean`; `separateByUnit` now also for MAIN. Errors (422): `PINS_NOT_SUPPORTED` "Nhánh này không ghim hạt giống được." (QUALIFYING, group-fed MAIN); `PINS_REQUIRE_SNAKE` "Ghim vào bảng chỉ dùng với cách xếp Rắn (ITTF)."; `INVALID_PIN` with `fields["pins.<i>"]`: "VĐV không có trong danh sách bốc thăm" · "Chỉ ghim được hạt giống" · "VĐV được ghim hai lần" · "Vị trí ngoài nhánh (1–{size})" · "Hai hạt giống cùng một vị trí" · "Không có bảng {code}" · "Bảng {code} vượt số VĐV vì ghim quá nhiều hạt giống". `CANNOT_PLACE` with BYE balance + pins: "Không chia đều BYE được với các ghim này; bỏ bớt ghim hoặc tắt chia đều BYE.". Warnings (generate response + audit): `PIN_OFF_PATTERN`, `PIN_OUTSIDE_TIER` (also two pins of one tier in one group), `UNIT_SEPARATION_FIRST_ROUND` (MAIN: a same-unit first-round pair remains; label "Có VĐV cùng đơn vị gặp nhau ngay ở vòng đầu nhánh chính"); GROUP keeps `UNIT_SEPARATION_RELAXED` / `UNIT_SEPARATION_INCOMPLETE` (02b).
 
 ## Architecture
 ```
@@ -79,18 +79,18 @@ Seed-count presets are UI shortcuts only (no stored switch). QUALIFYING ignores 
 5. **Admin** — first `ui-consistency:finding-patterns` (wizard fields, table cell editors like `entry-seed-cell.tsx`, small button groups). `draw-seed-count-presets.tsx`: buttons "2" "4" "8" "16" (size small) under "Số hạt giống" for MAIN, `aria-label` "Đặt {n} hạt giống", disabled when `n > max(1, size/2)` or `n > entryCount`. `draw-knockout-rules-fields.tsx` (MAIN): Switch "Tách VĐV cùng đơn vị" extra "Hạt giống và luật nhất–nhì cùng bảng được ưu tiên trước, rồi mới tách đơn vị."; Switch "Chia đều BYE cho hai nửa nhánh" (plain MAIN only) extra "BYE vẫn dành cho hạt giống cao nhất; hai nửa nhánh chênh nhau tối đa 1 BYE.". Group-fed MAIN text in `draw-wizard.tsx` becomes "Nhánh chính lấy người đi tiếp từ vòng bảng. Chọn có tách đơn vị hay không rồi bốc thăm.". `draw-seeds-step.tsx` column "Ghim" (MAIN: position input placeholder "Tự động"; GROUP + SNAKE: group select "Tự động"; hidden otherwise) for seeded rows only, hint "Để trống = bốc thăm theo luật. Chỉ ghim được hạt giống."; state in `use-draw-pins.ts`, prefilled from the draft's `pins` via `draw-panel.tsx` `initial`. Warnings labels: `PIN_OFF_PATTERN` "Có hạt giống được ghim ngoài vị trí theo luật.", `PIN_OUTSIDE_TIER` "Có hạt giống được ghim vào bảng ngoài nhóm hạt giống của mình.". Keep `draw-wizard.tsx` < 200 lines (extract `use-draw-wizard-body.ts` if needed). Last: `ui-consistency:verifying`.
 
 ## Todo List
-- [ ] goldens on HEAD · [ ] migration + rollback rehearsed · [ ] pins engine (MAIN + GROUP) · [ ] KO unit separation + exchange · [ ] bye balance · [ ] API validation/persist/audit · [ ] admin presets, pins, switches (finding-patterns → verifying)
+- [x] goldens on HEAD · [x] migration + rollback rehearsed · [x] pins engine (MAIN + GROUP) · [x] KO unit separation + exchange · [x] bye balance · [x] API validation/persist/audit · [x] admin presets, pins, switches (finding-patterns → verifying; UI check 14/14)
 
 ## Success Criteria
-- **Must pass on HEAD and after:** `knockout-replay.test.ts`; 02b group goldens; flags off → `place-group-qualifiers` output identical.
-- **F** `knockout-seed-pins.test.ts`: no pins = `seedPositions`; pin 3→S/2+1 swaps with 4; pin 2→1 swaps 1 and 2; pin to a non-seed slot frees the pattern slot + `PIN_OFF_PATTERN`; byes follow actual seed slots.
-- **F** `knockout-unit-separation.test.ts` (sweep sizes 8–128, 200 seeds, random units): `meetRound` table; no same-unit first-round pair when ≤ 1 per first-round match is possible; no improving swap left among unseeded; tier seeds stay in tier slots; pins fixed; deterministic.
-- **F** `knockout-bye-balance.test.ts` (sizes 8–64 × seeds 0..S/2 × all bye counts): `|top − bottom| ≤ 1`; every bye faces the best seed still allowed in its half.
-- **F** `group-place-unit-exchange.test.ts`: swaps only same place/same half; `groupLayoutIssues` never worse; place 1 fixed; unit cost drops; no-op once filled.
-- **F** `group-snake-allocation.test.ts` additions: group pin in tier; outside tier warning; overflow `INVALID_PIN`.
-- **F** `draw-pins.test.ts` + `draw-pins-and-knockout-units.e2e-spec.ts`: every error code/message; pins stored/echoed/prefilled; GROUP pins need SNAKE; QUALIFYING 422; flags persisted; group-fed fill with flag audits `unitExchanges` and keeps layout issues; publish/swap still work.
-- **F** browser `draw-pins-and-presets.browser.mjs` (mocked): presets set the field and disable over max; pin cells send `pins`; switches send flags; warnings shown.
-- Regression: engine suite (`group-placement-*`, `best-placed-*`, `seed-positions`, `bye-allocation`), `draws.e2e-spec.ts`, `draw-formats.e2e-spec.ts`, `best-placed-qualifiers-withdrawal.e2e-spec.ts`, `draws-large-knockout.e2e-spec.ts`, `draw-post-publish.e2e-spec.ts`, `cache-tags-coverage.e2e-spec.ts`; browser `knockout-formats`, `draw-group-seeding`.
+- [x] **Must pass on HEAD and after:** `knockout-replay.test.ts`; 02b group goldens; flags off → `place-group-qualifiers` output identical.
+- [x] **F** `knockout-seed-pins.test.ts`: no pins = `seedPositions`; pin 3→S/2+1 swaps with 4; pin 2→1 swaps 1 and 2; pin to a non-seed slot frees the pattern slot + `PIN_OFF_PATTERN`; byes follow actual seed slots.
+- [x] **F** `knockout-unit-separation.test.ts` (sweep sizes 8–128, 200 seeds, random units): `meetRound` table; no same-unit first-round pair when ≤ 1 per first-round match is possible; no improving swap left among unseeded; tier seeds stay in tier slots; pins fixed; deterministic.
+- [x] **F** `knockout-bye-balance.test.ts` (sizes 8–64 × seeds 0..S/2 × all bye counts): `|top − bottom| ≤ 1`; every bye faces the best seed still allowed in its half.
+- [x] **F** `group-place-unit-exchange.test.ts`: swaps only same place/same half; `groupLayoutIssues` never worse; place 1 fixed; unit cost drops; no-op once filled.
+- [x] **F** `group-snake-allocation.test.ts` additions: group pin in tier; outside tier warning; overflow `INVALID_PIN`.
+- [x] **F** `draw-pins.test.ts` + `draw-pins-and-knockout-units.e2e-spec.ts`: every error code/message; pins stored/echoed/prefilled; GROUP pins need SNAKE; QUALIFYING 422; flags persisted; group-fed fill with flag audits `unitExchanges` and keeps layout issues; publish/swap still work.
+- [x] **F** browser `draw-pins-and-presets.browser.mjs` (mocked; 12/12 after fix round 3): presets set the field and disable over max; pin cells send `pins`; switches send flags; warnings shown.
+- [x] Regression: engine suite (`group-placement-*`, `best-placed-*`, `seed-positions`, `bye-allocation`), `draws.e2e-spec.ts`, `draw-formats.e2e-spec.ts`, `best-placed-qualifiers-withdrawal.e2e-spec.ts`, `draws-large-knockout.e2e-spec.ts`, `draw-post-publish.e2e-spec.ts`, `cache-tags-coverage.e2e-spec.ts`; browser `knockout-formats`, `draw-group-seeding`.
 ```bash
 cd /f/wtt && : "${PHASE_TEST_ENV:?lead sets the per-phase test env file}" && set -a && . "$PHASE_TEST_ENV" && set +a
 pnpm db:print-target; case "$DATABASE_URL" in *_test) ;; *) echo "refusing: not a _test DB"; exit 1;; esac
@@ -128,3 +128,24 @@ Pins stay recoverable from `draw.generate` audit rows after rollback.
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - Bye balance: planner's reading (cap per half, next seed in the short half gets the bye). QUALIFYING ignores unit separation in v1.
 See [decisions](decisions.md).
+
+## Gate result (2026-12-07)
+- Work: `v2/02c` HEAD 97c48c8 (worktree `F:/wtt-wt/v2-02c`), on main `3ea1134`. Not merged, not pushed, not committed by the gate. Gate `reports/tester-261207-v2c-regression-gate.md`: **GREEN**. Dev report: `reports/fullstack-developer-261206-p02c.md`. UI check: `reports/ui-check-261206-p02c.md` 14/14 items match (read from code, not rendered).
+- Review `reports/code-reviewer-261206-p02c.md`: 9/10 (re-review 6226bc4) → 8.5/10 (follow-up, F-M1 and F-M2 medium) → 9/10 (fix round 3, 9b1882a and 48d7ac5).
+- Fix round 3 (97c48c8): F-M1 notice cleared on pin edit (`onPin` → `setDropped(null)`). F-M2 refusal retry keeps the pending user edit (pending body ref in `useDrawPreview`, `retryWithoutRefusedPins`). F-L6 ledger test (sum of accepted deltas = cost change, `group-place-unit-exchange.test.ts`).
+- Migration 37 `20261206110000_add_draw_pins_and_bye_balance` (add-only). Rollback rehearsed on `_test` (82dc58c). `migrate status` up to date on the 3 DBs.
+- Gate numbers: full gate at 1a319e8, delta gate after 97c48c8. Lint, typecheck, build green. Engine 476 pass (targeted 6 files 57/57). Shared 365, ui-tokens 15, ranking 43, client unit 433, worker 142. Admin unit 295/295. API 1622 pass / 2 fail / 2 skip (the 2 fails are the known login-limit pair on the gate DB; 14/14 on clean DB); targeted API 13 files 96/96. Admin browser 341/341 (`draw-pins-and-presets` 12/12). Full-flow desktop and mobile green. Client Playwright prod 264 / 0 / 30 skip.
+- Accepted lows (no fix before merge):
+  - L7: exchange reruns if a reopen clears every `GROUP_PLACE` slot.
+  - L8: `FIRST_ROUND_REMATCH` count is taken before the exchange, so it can overstate (negligible).
+  - L9: seeds-step pin drop removes one pin per render (harmless).
+  - F-L1: a drop on the draw step is silent (notice shown on params step only).
+  - F-L2: a second drop in the same edit replaces the first drop's names.
+  - F-L3: the GROUP chain does not report the seed-count reset (unlikely).
+  - F-L4: the notice can name pins inactive under POT_ORDER.
+  - F-L5: `unitSwapDelta` is public through `export *`.
+  - R3-L1: the retry can strip a pin that is valid in the newest body (rare; the notice names it; KISS alternative noted in F-M2).
+  - R3-L2: the F-L6 sum check is close to a tautology; only the per-swap `< 0` check catches ledger bugs.
+  - R3-L3: no test for index mapping when the pin order differs.
+- Carried (documented as known limits in the changelog): QUALIFYING ignores unit separation and bye balance (v1); pins accept seeded entries only; bye-balance reading per lead decision.
+- Owner open: approve merge of `v2/02c` into `main`; login-limit pair (owner item #1 in plan.md).

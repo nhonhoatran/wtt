@@ -1,5 +1,5 @@
 import { Alert, App, Button, Flex, Form, Modal, Skeleton, Spin, Steps, Typography, theme } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { useConfirmAction } from '../../components/confirm-action-button';
@@ -9,7 +9,10 @@ import { drawSummaryText } from './draw-summary-text';
 import { DRAW_KIND_LABELS, mainEntryCount, MAX_GROUP_SIZE, THIRD_PLACE_MIN_ENTRIES, thirdPlaceTooSmall } from './draw-labels';
 import type { DrawKind, DrawParams } from './draw-types';
 import type { EntrySubEvent } from './entry-labels';
-import { toPreviewBody, useDrawPreview, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
+import { useDrawPreview, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
+import { drawErrorText, type PinEntry } from './draw-pin-rules';
+import { usePinEntries } from './use-draw-pins';
+import { useDrawWizardBody } from './use-draw-wizard-body';
 
 type StepKey = 'params' | 'seeds' | 'draw';
 const STEP_TITLES: Record<StepKey, string> = { params: 'Thông số', seeds: 'Hạt giống', draw: 'Bốc thăm' };
@@ -22,9 +25,11 @@ interface DrawWizardProps {
   onDrawn: () => Promise<unknown>;
   /** Redrawing a group draft: its advance, best-placed seats and group count are the starting point. */
   initial?: DrawPreviewInitial;
+  /** Redrawing a draft with pins: seed and name of the pinned entries. */
+  pinEntries?: PinEntry[];
 }
 
-export function DrawWizard({ subEvent, kind, initial, open, onClose, onDrawn }: DrawWizardProps) {
+export function DrawWizard({ subEvent, kind, initial, pinEntries, open, onClose, onDrawn }: DrawWizardProps) {
   const [saving, setSaving] = useState(false);
   return (
     <Modal
@@ -38,7 +43,7 @@ export function DrawWizard({ subEvent, kind, initial, open, onClose, onDrawn }: 
       width={640}
       destroyOnHidden
     >
-      <WizardBody subEvent={subEvent} kind={kind} initial={initial} onClose={onClose} onDrawn={onDrawn} saving={saving} setSaving={setSaving} />
+      <WizardBody subEvent={subEvent} kind={kind} initial={initial} pinEntries={pinEntries} onClose={onClose} onDrawn={onDrawn} saving={saving} setSaving={setSaving} />
     </Modal>
   );
 }
@@ -57,21 +62,24 @@ const formValuesOf = (params: DrawParams): DrawParamValues => ({
   bestPlacedCount: params.bestPlacedCount ?? 0,
   groupSeedingMode: params.groupSeedingMode ?? undefined,
   separateByUnit: params.separateByUnit,
+  balanceByesByHalf: params.balanceByesByHalf,
 });
 
 /** Mounted only while the modal is open, so closing it resets every step. */
-function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSaving }: WizardBodyProps) {
+function WizardBody({ subEvent, kind, initial, pinEntries: draftPinEntries, onClose, onDrawn, saving, setSaving }: WizardBodyProps) {
   const { token } = theme.useToken();
   const { message } = App.useApp();
   const confirm = useConfirmAction();
   const [form] = Form.useForm<DrawParamValues>();
-  const groupField = useRef<'groupCount' | 'groupSize'>(initial?.groupCount ? 'groupCount' : 'groupSize');
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial);
-
+  const pinEntries = usePinEntries(draftPinEntries);
+  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, pinsDropped, editFailure, body, schedule, pendingBody, refetch } = useDrawPreview(subEvent.id, kind, initial, pinEntries.entryOf);
+  const groupFed = kind === 'MAIN' && paramFieldsFor(kind, subEvent).length === 0;
   const steps: StepKey[] = paramFieldsFor(kind, subEvent).length === 0 ? ['params', 'draw'] : ['params', 'seeds', 'draw'];
   const current = steps[step]!;
+  const wizardBody = { kind, groupFed, initial, body, preview, schedule, pendingBody, pinEntries, pinsDropped, editFailure, pinsEditable: current === 'seeds' };
+  const { groupField, onParamsChange, pinColumn, pinsNotice } = useDrawWizardBody(wizardBody);
   const existing = preview?.existingDraw ?? null;
 
   useEffect(() => {
@@ -79,12 +87,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
     const derived = groupField.current === 'groupSize' ? 'groupCount' : 'groupSize';
     const value = preview.params[derived];
     if (value != null && form.getFieldValue(derived) !== value) form.setFieldValue(derived, value);
-  }, [kind, preview, form]);
-
-  const onParamsChange = (values: DrawParamValues, changed: keyof DrawParamValues | undefined) => {
-    if (changed === 'groupCount' || changed === 'groupSize') groupField.current = changed;
-    schedule(toPreviewBody(kind, values, groupField.current));
-  };
+  }, [kind, preview, form, groupField]);
 
   const commit = async () => {
     setSaving(true);
@@ -100,7 +103,7 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
         void refetch();
         setError('Nhánh nháp vừa được cập nhật ở nơi khác. Đã tải lại, hãy bấm Bốc thăm lần nữa.');
       } else {
-        setError(failure instanceof ApiError ? failure.message : 'Không bốc thăm được, thử lại');
+        setError(drawErrorText(failure, 'Không bốc thăm được, thử lại', body.pins ?? undefined, pinEntries.entryOf));
       }
     } finally {
       setSaving(false);
@@ -133,23 +136,24 @@ function WizardBody({ subEvent, kind, initial, onClose, onDrawn, saving, setSavi
       {loading && <Skeleton active />}
       {current === 'params' && defaults && (
         <>
-          {paramFieldsFor(kind, subEvent).length === 0 && (
-            <Typography.Text>Nhánh chính lấy người đi tiếp từ vòng bảng nên không cần thông số. Xem tóm tắt rồi bốc thăm.</Typography.Text>
-          )}
+          {groupFed && <Typography.Text>Nhánh chính lấy người đi tiếp từ vòng bảng. Chọn có tách đơn vị hay không rồi bốc thăm.</Typography.Text>}
           <DrawParamsStep
             form={form}
             kind={kind}
             subEvent={subEvent}
             initialValues={formValuesOf(defaults.params)}
             groupCount={preview?.groupCount ?? preview?.params.groupCount}
+            size={preview?.size}
+            entryCount={preview?.params.entryCount}
             unitOutlook={previewError ? undefined : preview?.unitOutlook}
             onChange={onParamsChange}
           />
+          {pinsNotice && <Alert type="warning" showIcon message={pinsNotice} />}
           {resetFromDraft && <Alert type="warning" showIcon message={`Số bảng của bản nháp làm một bảng vượt ${MAX_GROUP_SIZE} VĐV; đã tính lại theo số VĐV mỗi bảng mặc định.`} />}
           {thirdPlaceHint && <Alert type="warning" showIcon message={thirdPlaceHint} />}
         </>
       )}
-      {current === 'seeds' && <DrawSeedsStep subEvent={subEvent} kind={kind} />}
+      {current === 'seeds' && <DrawSeedsStep subEvent={subEvent} kind={kind} pins={pinColumn} />}
       {current === 'draw' && existing?.status === 'DRAFT' && <Alert type="warning" showIcon message="Đã có nhánh nháp, bốc mới sẽ thay nháp cũ." />}
       {published && <Alert type="error" showIcon message="Nhánh này đã công bố. Hãy bỏ công bố trước khi bốc thăm lại." />}
       {summary && (

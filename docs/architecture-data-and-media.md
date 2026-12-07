@@ -453,3 +453,15 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 - **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker (như [nhóm A](#migration-v2-nhóm-a-2026-12-05)).
 - **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này.
 - **Kiểm tra:** `migrate status` phải báo 36 migration và không còn chờ áp dụng.
+
+## Migration V2 nhóm C (2026-12-06)
+
+**Chưa merge vào `main`** (nhánh `v2/02c`, gated). Một migration, chỉ thêm, nên sau khi merge tổng là 37. Nghiệp vụ: [ghim hạt giống và tách đơn vị nhánh chính](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c).
+
+| Migration | Thay đổi | Khóa và thời điểm | Rollback |
+|---|---|---|---|
+| `20261206110000_add_draw_pins_and_bye_balance` | `Draw.pins` (JSONB, null); `Draw.balanceByesByHalf` (BOOLEAN NOT NULL, mặc định `false`); CHECK `Draw_pins_array_check` (`pins` là null hoặc mảng JSON) | Ngoài giờ thi đấu. Khóa ngắn trên `Draw`. Cột boolean có mặc định nên không viết lại bảng | SQL nằm trong comment cuối file migration. Lùi mất pin đã lưu trên nhánh (còn đọc được từ audit `draw.generate`) và công tắc chia đều BYE |
+
+- **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker.
+- **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này.
+- **Kiểm tra:** `migrate status` phải báo 37 migration sau khi merge, không còn chờ áp dụng.

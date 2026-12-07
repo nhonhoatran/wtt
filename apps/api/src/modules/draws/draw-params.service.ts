@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { previewDraw, type DrawEntry, type DrawPreview, type GroupSeedingMode } from '@kamito/competition-engine';
+import { previewDraw, type DrawEntry, type DrawPreview, type GroupSeedingMode, type SeedPin } from '@kamito/competition-engine';
 import type { DrawKind, Prisma } from '@kamito/db';
 import { tournamentSettings } from '@kamito/shared';
 import { AppSettingsService } from '../settings/app-settings.service.js';
@@ -7,6 +7,7 @@ import type { DrawParamsBody } from './draw-dtos.js';
 import { conflict, invalid, runEngine, subEventNotFound } from './draw-errors.js';
 import { assertGroupFormat, assertThirdPlaceFits, clampDefaultAdvance } from './draw-format-rules.js';
 import { resolveMainFromGroups, resolveQualifierCount } from './draw-main-from-groups-params.js';
+import { resolvePins } from './draw-pins.js';
 
 type Db = Pick<Prisma.TransactionClient, 'subEvent' | 'entry' | 'draw' | 'group'>;
 
@@ -25,8 +26,12 @@ export interface EffectiveParams {
   thirdPlaceMatch: boolean;
   /** GROUP only (null for other draws): how seeds are placed into groups. */
   groupSeedingMode: GroupSeedingMode | null;
-  /** GROUP only: spread entries of one unit over different groups. */
+  /** GROUP: spread entries of one unit over different groups; MAIN: keep units apart in the bracket (group-fed: at placement). */
   separateByUnit: boolean;
+  /** MAIN (not group-fed) and GROUP + SNAKE: seeds pinned before the draw; null = none. */
+  pins: SeedPin[] | null;
+  /** MAIN (not group-fed) only: BYEs per half differ by at most one. */
+  balanceByesByHalf: boolean;
   /** Group-fed MAIN only: group codes in table order, the knockout is built from their places. */
   groupCodes?: string[];
 }
@@ -38,6 +43,8 @@ export interface ResolvedDraw {
   params: EffectiveParams;
   defaults: { seedPercent: number; groupSize: number; advancePerGroup: number; qualifierCount: number; bestPlacedCount: number };
   existing: { id: string; status: string; version: number } | null;
+  /** Pin warnings (PIN_OFF_PATTERN, PIN_OUTSIDE_TIER); the draw is still made. */
+  warnings: string[];
 }
 
 @Injectable()
@@ -75,7 +82,7 @@ export class DrawParamsService {
       if (groupDraw.status !== 'PUBLISHED') throw conflict('GROUP_DRAW_NOT_PUBLISHED', 'Công bố vòng bảng trước khi tạo nhánh chính');
       const groups = await db.group.findMany({ where: { drawId: groupDraw.id }, orderBy: { order: 'asc' }, select: { code: true } });
       const advance = groupDraw.advancePerGroup ?? advancePerGroup;
-      return resolveMainFromGroups(subEvent, groups.map((g) => g.code), advance, groupDraw.bestPlacedCount ?? 0, defaults, own);
+      return resolveMainFromGroups(subEvent, groups.map((g) => g.code), advance, groupDraw.bestPlacedCount ?? 0, defaults, own, body);
     }
     const qualifierCount = resolveQualifierCount(kind, subEvent.hasQualifying, body, draws, defaultQualifierCount);
 
@@ -114,6 +121,8 @@ export class DrawParamsService {
     const thirdPlaceMatch = kind === 'MAIN' && subEvent.hasThirdPlaceMatch;
     if (thirdPlaceMatch) assertThirdPlaceFits(preview.size, preview.byeCount);
     const isGroup = kind === 'GROUP';
+    const groupSeedingMode = isGroup ? (body.groupSeedingMode ?? 'POT_ORDER') : null;
+    const pinned = resolvePins(body.pins, { kind, groupFed: false, entries, seedCount: preview.seedCount, size: preview.size, groupCount: preview.groupCount, groupSeedingMode });
     const params: EffectiveParams = {
       kind,
       entryCount: entries.length,
@@ -124,9 +133,12 @@ export class DrawParamsService {
       advancePerGroup: isGroup ? effectiveAdvance : null,
       bestPlacedCount: isGroup ? effectiveBest : null,
       thirdPlaceMatch,
-      groupSeedingMode: isGroup ? (body.groupSeedingMode ?? 'POT_ORDER') : null,
-      separateByUnit: isGroup ? (body.separateByUnit ?? false) : false,
+      groupSeedingMode,
+      // QUALIFYING ignores the unit and BYE switches (echoed false).
+      separateByUnit: kind === 'QUALIFYING' ? false : (body.separateByUnit ?? false),
+      pins: pinned.pins,
+      balanceByesByHalf: kind === 'MAIN' ? (body.balanceByesByHalf ?? false) : false,
     };
-    return { subEvent, entries, preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version } };
+    return { subEvent, entries, preview, params, defaults, existing: own && { id: own.id, status: own.status, version: own.version }, warnings: pinned.warnings };
   }
 }

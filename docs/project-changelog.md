@@ -1,9 +1,40 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-06. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
+> Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
-## 2026-12-06 — V2 nhóm B: rút thăm vòng bảng (02b), bên A-B-C và sức chứa đội (02e), hồ sơ công khai (40c)
+## 2026-12-06 — V2 nhóm C: ghim hạt giống, nút số hạt giống, tách đơn vị nhánh chính và chia đều BYE (02c)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `97c48c8`, nằm trên `main` `3ea1134`. Trạng thái: **gated, chờ chủ dự án duyệt, chưa merge vào `main`.** Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy 2026-12-07: **xanh**. Một migration, chỉ thêm; tổng 37 migration sau khi merge.
+
+### Thêm
+- **Ghim hạt giống** (02c): `pins` trong body xem trước và bốc thăm, đặt hạt giống vào ô (MAIN) hoặc bảng (GROUP, cách xếp `SNAKE`). Lưu `Draw.pins`. Lỗi `INVALID_PIN`, `PINS_NOT_SUPPORTED`, `PINS_REQUIRE_SNAKE`. Chi tiết: [draws-and-groups](./draws-and-groups.md#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c).
+- **Nút số hạt giống 2/4/8/16** (02c, admin): lối tắt cho ô "Số hạt giống" của nhánh chính. Không có trường lưu mới.
+- **Tách đơn vị cho nhánh chính** (02c): `Draw.separateByUnit` áp dụng cho MAIN. Hạt giống được xếp trước, VĐV còn lại tránh đặt cùng đơn vị ở vòng đầu khi có thể. Nhánh lấy từ bảng đổi chỗ hai suất cùng hạng, cùng nửa nhánh, khác bảng khi điền lần đầu (`unitExchanges` trong audit). Cảnh báo `UNIT_SEPARATION_FIRST_ROUND`.
+- **Chia đều BYE theo nửa nhánh** (02c): `Draw.balanceByesByHalf` (mặc định tắt), chỉ MAIN không lấy từ bảng. Hai nửa nhánh chênh nhau tối đa 1 BYE.
+- **Bỏ ghim không còn hợp lệ** (02c, admin): bỏ khi đổi thông số, khi xem trước bị từ chối, và khi mở lại từ bản nháp. Thông báo "Đã bỏ ghim của {tên} vì không còn hợp lệ với thông số mới.".
+
+### Đổi
+- **Cảnh báo bốc thăm** (02c): thêm `PIN_OFF_PATTERN` (MAIN), `PIN_OUTSIDE_TIER` (GROUP) và `UNIT_SEPARATION_FIRST_ROUND` (MAIN). GROUP giữ `UNIT_SEPARATION_RELAXED` và `UNIT_SEPARATION_INCOMPLETE`.
+- **Audit `draw.generate`** (02c): ghi thêm `warnings` khi có (cả nhánh GROUP của 02b, bổ sung cho 02b), `unitCost` và `unitFirstRoundPairs` cho MAIN.
+- **Thông báo BYE** (02c): khi bật chia đều BYE và có pin mà không đặt được BYE, API trả 422 `CANNOT_PLACE` với thông báo tiếng Việt.
+
+### Breaking và lưu ý triển khai
+- Migration 37 `20261206110000_add_draw_pins_and_bye_balance`: hai `ADD COLUMN` (`Draw.pins` JSONB NULL, `Draw.balanceByesByHalf` BOOLEAN NOT NULL DEFAULT false) và CHECK `Draw_pins_array_check`. Rollback ghi trong file migration. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v2-nhóm-c-2026-12-06).
+- Phản hồi và audit có thêm `pins` (`null` khi không ghim) và `balanceByesByHalf` (`false` khi tắt) trong `params`. Các khóa mới là bổ sung, không đổi khóa cũ.
+- Với công tắc tắt và không có pin, bốc thăm cho cùng kết quả như trước (golden test).
+
+### Giới hạn đã biết
+- Pin chỉ nhận VĐV có hạt giống.
+- QUALIFYING bỏ qua tách đơn vị và chia đều BYE (v1).
+- Mở lại làm trống mọi ô `GROUP_PLACE` rồi điền lại sẽ chạy đổi chỗ đơn vị lần nữa (chấp nhận).
+
+### Kiểm chứng
+- Review code: 9/10 (bản review lại trên `6226bc4`); follow-up 8.5/10 (F-M1 thông báo không tự xóa, F-M2 lượt thử lại làm mất sửa đổi đang chờ). Vòng sửa 3 (`97c48c8`) sửa cả hai và thêm test ledger, review lại 9/10.
+- Kiểm UI: 14 hạng mục khớp checklist sau hai lần kiểm lại. Trình duyệt không chạy lại trong phiên viết tài liệu.
+- Số liệu của developer: engine 476 test, admin unit 294, browser `draw-pins-and-presets` 11/11, API e2e `draw-pins-and-knockout-units` 7 (chưa chạy lại trong phiên viết tài liệu).
+- Cổng hồi quy (2026-12-07, `97c48c8`): **xanh**. Lint, typecheck, build xanh; engine 476 đạt; API 1622 đạt, 2 đỏ là cặp login-limit đã biết trên DB gate (14/14 trên DB sạch); admin browser 341/341; client Playwright 264/0/30 bỏ qua; migration 37 khớp.
+
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02b, 02e); phase 40c thuộc `plans/261130-0948-match-day-hardening-and-feature-program/`. Nhánh tích hợp `v2/b-int` (worktree `F:/wtt-wt/v2-b-int`), nằm trên `main` `23d631c`. Trạng thái: đã merge vào `main` (`9be245e`). Hai migration, chỉ thêm; tổng 36 migration.
 
