@@ -41,7 +41,7 @@ blocks: []
 | P1 | 04a | [Link livestream từng trận](phase-04a-match-livestream-link.md) 🗄 | S | `streamUrl` null = ẩn | 03b (migration) | pending |
 | P1 | 04c-1 | [Bấm từng điểm: API + dữ liệu](phase-04c-1-live-point-scoring-api-and-data.md) 🗄 | M+ | `Event.liveScoringMode` (GAME) | 04a (migration) | pending |
 | P1 | 04b | [Buổi Sáng/Chiều/Tối, thời lượng từng trận, giờ dự kiến](phase-04b-schedule-session-presets-match-duration-and-live-forecast.md) 🗄 | M | `schedule.liveForecast` (false) | 04c-1 | pending |
-| P1 | 04c-2 | [Màn hình trọng tài + tỷ số live công khai](phase-04c-2-umpire-point-scoring-ui-and-public-live-score.md) | M | như 04c-1 | 04c-1, 04b | pending |
+| P1 | 04c-2 | [Màn hình trọng tài + tỷ số live công khai](phase-04c-2-umpire-point-scoring-ui-and-public-live-score.md) | M | như 04c-1 | 04c-1, 04b | done on v4/04c-2, awaiting review |
 | P2 | V5 | 5a bốc thăm trực quan (sau 02c) · 5b redesign UI · 5c PWA | M–L | trang mới / chọn theme | V2, 01b | viết chi tiết trước khi làm |
 | P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) · admin EN · BXH CLB · ELO (`RankingList.method`) · trường `sport` | L | `RankingList.method` (PLACEMENT) | GĐ1 ổn định | outline |
 
