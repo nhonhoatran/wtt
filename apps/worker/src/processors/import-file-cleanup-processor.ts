@@ -1,5 +1,6 @@
 import { importOperationalSettings, importSettings } from '@kamito/shared';
 import type { ImportDeps } from '../import/import-deps.js';
+import { stripPlayerIdentityMarkers } from '../import/import-job-state.js';
 import { readSetting } from '../read-setting.js';
 
 const BATCH_SIZE = 200;
@@ -23,7 +24,8 @@ export async function cleanupImportFiles(deps: ImportDeps): Promise<{ deleted: n
   let deleted = 0;
   for (const job of stale) {
     if (!(await removeFile(deps, job.fileKey))) continue;
-    await deps.prisma.importJob.update({ where: { id: job.id }, data: { fileDeletedAt: now } });
+    // The job can never be committed once its file is gone, so its rows drop the CCCD hash and last 4 digits too.
+    await deps.prisma.$transaction([deps.prisma.importJob.update({ where: { id: job.id }, data: { fileDeletedAt: now } }), stripPlayerIdentityMarkers(deps.prisma, job.id)]);
     deleted += 1;
   }
 

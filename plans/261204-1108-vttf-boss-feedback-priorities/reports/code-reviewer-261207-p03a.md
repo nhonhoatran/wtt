@@ -192,3 +192,37 @@ Siblings compared: `player-unit-history-section.tsx`, `entries-toolbar.tsx`, `en
 - M4: keep the spec's "row data keeps last4 + hash", or purge at DONE/FAILED (Decree 13 erasure)?
 - M3: should UMPIRE / CHIEF_REFEREE see PLAYERS import jobs at all (names and birth years of about 2000 people), given they lack `players.read`?
 - M1: when a row without CCCD matches a profile created earlier in the same file (same name, gender and full birth date), should it be one person (link) or always a new profile, as validation says today?
+
+## Re-review (fix round 1)
+
+Range `c7ae364..b3eefea`. **Score: 8.5/10.** All earlier findings are fixed or closed by a lead decision. One edge of M1 is still open (Medium, probe-confirmed), and one retention path in M4 is not covered (Low). The fixes introduced no regressions.
+
+### Earlier findings, verified
+| Finding | Verdict |
+|---|---|
+| H1 route tags | Fixed. Both identity routes are `none(...)`. `cache-tags-coverage` is green. |
+| M1 commit = preview | Fixed for rows that validation marked VALID. `createdBefore` reads the job's COMMITTED rows with `created=true` inside each batch transaction, so a resumed commit or a FAILED retry still excludes the earlier creations. `notIn` only hides profiles from the name and code index. An operator's NEW is never overridden, and a chosen candidate cannot be a job-created profile because candidates come from validation. The residual below remains. |
+| M2 lock | Fixed. `lockPlayersForUpdate(tx,[playerId])` runs first, then the merged re-check (409 PLAYER_MERGED). Lock order: set and clear hold only one Player lock and take no other row lock that merge or import holds before it, so no cycle is possible. Merge locks players sorted by id, and the import batch locks sorted plan targets. The only extra wait is the unique-index wait on an uncommitted equal `cccdHash`, and the holder of that lock does not wait on set. No deadlock. |
+| M3 gating | Fixed on every PLAYERS endpoint. list (`baseWhere {kind:'ENTRIES'}` is ANDed by `buildListWhere`, so `filter[kind]=PLAYERS` returns `[]`, which the e2e asserts), get, rows, and decide (`requireJob` returns 404 without players.read and 403 for read-only roles). For upload, uploaded, validate and commit, `findForActor` requires players.create, and create already required it. The template requires players.create, which is stricter than the dev note's "template = players.read". That is harmless because the template holds no personal data. Row messages carry no digits: grep finds no `last4` left in any message. |
+| M4 strip | Fixed for DONE (inside the finishing `$transaction` array) and FAILED (`failImportJob` is now one interactive transaction: status, then strip). A FAILED retry commit re-reads the stored file, so the stripped markers are not needed. Upload-expired jobs have no rows. There is no CANCELLED status. |
+| L1 fake CCCD | Fixed in the API set, the worker parser and the template sample. |
+| L2 unique label | Fixed. The probe confirmed that the Prisma 7 + adapter-pg P2002 `meta` contains `"constraint":{"index":"PlayerIdentity_cccdHash_key"}`, so `isIdentityHashViolation` matches. |
+| L3, L5, L6, L7, U1, U2 | Fixed. The clear button stays available when keys are missing, so personal data can still be removed. |
+| L4 | Known, not changed (accepted). |
+
+### Remaining findings
+**M1-r (Medium, probe-confirmed). Two NEEDS_CONFIRM rows that are both decided NEW still depend on the batch boundary, and the commit differs from the preview.** Setup: an existing profile with the same name, then two rows in the file with the same name, gender and birth date and no CCCD. Validation marks both NEEDS_CONFIRM. `seenNewKeys` is only filled for CREATE rows, and decide sets PLAYERS rows to VALID without any in-file check. At commit, the decision NEW becomes CREATE and `checkNewDuplicate` runs, but only within one batch:
+- Default batch size (200): row 2 COMMITTED, row 3 ERROR "Trùng dòng 2 trong file" (the preview had shown VALID).
+- `commitBatchSize: 1`: both rows COMMITTED, which creates 2 new profiles for what the in-file rule treats as one person.
+
+Fix: in `ImportRowsService.decide`, for a PLAYERS row with choice NEW and no CCCD, refuse with a field error or mark the row ERROR when another row of the job is VALID with the same `newPlayerKey` (or is decided NEW) and has no hash. Also seed the batch evaluator's `seenNewKeys` from the `newPlayerKey` of rows this job created earlier, so a crash or retry cannot split the pair.
+
+**L-r1 (Low). Markers stay on VALIDATED PLAYERS jobs whose file the retention sweep deleted.** `cleanupImportFiles` sets `fileDeletedAt` on old jobs in any status except VALIDATING or COMMITTING. A VALIDATED job then can never be committed (FILE_DELETED), but its rows keep `cccdHash` and `cccdLast4` forever. Fix: call `stripPlayerIdentityMarkers(deps.prisma, job.id)` in the same loop (it is a no-op for ENTRIES).
+
+**Info.** The dev report says "template = players.read", but the code requires players.create. Correct the note, not the code.
+
+### Tests run (process-only `kamito_tt_w1p36c_test`, `migrate deploy` applied 20261207130000)
+- API e2e: `player-identity`, `player-import`, `player-import-guards`, `cache-tags-coverage`, `player-merge*`: 7 files, 39/39 passed.
+- Worker `src/import`: 27/27. Shared: 378/378. Admin `import-fix-hints`: 4/4.
+- `turbo lint typecheck` for api, worker, admin and shared: 12/12.
+- Scratch probes (not committed): decided-NEW twins at batch sizes 200 and 1 (results above), and the P2002 meta shape.

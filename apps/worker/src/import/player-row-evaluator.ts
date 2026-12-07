@@ -17,9 +17,12 @@ interface Resolution {
 /** Evaluates player-import rows in sheet order (pure: all database facts come from the context). */
 export class PlayerRowEvaluator {
   private readonly seenHashes = new Map<string, number>();
-  private readonly seenNewKeys = new Map<string, number>();
+  private readonly seenNewKeys: Map<string, number>;
 
-  constructor(private readonly context: PlayerImportContext) {}
+  /** `seedNewKeys`: new-person keys (key -> row no) already created by earlier batches of the same job. */
+  constructor(private readonly context: PlayerImportContext, seedNewKeys: Map<string, number> = new Map()) {
+    this.seenNewKeys = new Map(seedNewKeys);
+  }
 
   /** `decision`: the operator's choice for a NEEDS_CONFIRM row ('NEW' or a candidate player id). */
   evaluate(rowNo: number, raw: PlayerImportRawRow, decision?: string): PlayerEvaluation {
