@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ENTRY_IMPORT_COLUMNS, type EntryImportColumnKey } from '@kamito/shared';
 import type { ObjectStorage } from '@kamito/shared/object-storage';
+import type { IdentityKeys } from '@kamito/shared/player-identity-crypto';
 import ExcelJS from 'exceljs';
 import type { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import type { AuthTestKit } from './auth-test-kit.js';
@@ -14,6 +15,7 @@ export interface ImportDeps {
   storage: ObjectStorage;
   env: { IMPORT_MAX_FILE_BYTES: number; IMPORT_MAX_UNZIPPED_BYTES: number; IMPORT_MAX_ROWS: number };
   commitBatchSize?: number;
+  identityKeys?: IdentityKeys | null;
   enqueueRevalidate?: (tags: string[]) => Promise<void>;
   logger?: { warn: (fields: object, message: string) => void };
   onBatchCommitted?: (batchNo: number) => void | Promise<void>;
@@ -60,12 +62,12 @@ export async function createImportEvent(kit: AuthTestKit, adminCookie: string, t
   return { eventId, slug: created.body.data.slug as string, subEvents };
 }
 
-export async function storeJob(prisma: PrismaService, storage: ObjectStorage, input: { eventId: string; createdById: string; bytes: Buffer; status?: 'VALIDATING' | 'COMMITTING' }): Promise<string> {
+export async function storeJob(prisma: PrismaService, storage: ObjectStorage, input: { eventId: string | null; kind?: 'ENTRIES' | 'PLAYERS'; createdById: string; bytes: Buffer; status?: 'VALIDATING' | 'COMMITTING' }): Promise<string> {
   const id = randomUUID();
   const fileKey = `private/imports/${id}.xlsx`;
   await storage.put(fileKey, input.bytes);
   await prisma.importJob.create({
-    data: { id, eventId: input.eventId, fileKey, fileName: 'test.xlsx', fileSize: input.bytes.length, createdById: input.createdById, status: input.status ?? 'VALIDATING', attemptNo: 1 },
+    data: { id, kind: input.kind ?? 'ENTRIES', eventId: input.eventId, fileKey, fileName: 'test.xlsx', fileSize: input.bytes.length, createdById: input.createdById, status: input.status ?? 'VALIDATING', attemptNo: 1 },
   });
   return id;
 }
