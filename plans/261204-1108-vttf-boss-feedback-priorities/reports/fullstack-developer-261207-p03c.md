@@ -32,3 +32,17 @@ Branch `v3/03c` (from v3/03b d016bf2). No schema migration. Switch `membership.r
 
 ## Unresolved questions
 - None blocking. Follow-up (plan): admin report "VĐV trong giải chưa có hội viên" for a late switch-on.
+
+## Fix round 1 (review 7.5/10)
+Step 0: merged `v3/03b` (37e7c74) into v3/03c with no conflicts; no new migration (`migrate deploy`: none pending).
+- **H1** `teamReconfirmIssues` loads the team members and runs the gate; 422 `ENTRY_INELIGIBLE` `MEMBERSHIP_REQUIRED`, not overridable (e2e: one member missing, ADMIN reason still 422, then WAIVED -> 200).
+- **M1** visitor submit skips players the visitor does not own (and the typed partner); owned partners are still checked. e2e: stranger without and with a membership both give 201, approve names the stranger and refuses; owned partner without membership refused at submit.
+- **M2** issue carries `year` (shared `EligibilityIssue.year`); the visitor body keeps `{code, year}` for this code only; client copy has `{year}` twice (runner substitutes). Account section: `GET memberships` lists the current year plus start years of published, non-cancelled events with registration open now (sorted, deduped), one card per player and year; the code request takes optional `{year}` (shared `membershipCodeRequestBody`), only listed years accepted (else 422 `VALIDATION_FAILED`). Hidden `year` field in the form. e2e `membership-account-years`.
+- **M3** shared `membershipIssues` has a separate message for `new:` ids and for profiles created inside an approval ("chưa có hồ sơ VĐV nên chưa có hội viên năm {year} — tạo hồ sơ, ghi nhận hội viên rồi đăng ký lại"); `createInTx(..., {newPlayerIds})` passes the created partner. `GET registrations/:id/partner-review` returns `membershipRequired`; approve modal disables "Tạo hồ sơ & duyệt" while on (link buttons keep working) and shows an info alert; setting description extended.
+- **L1** `assess` and roster add read age method + switch with one `getMany` (`assessTeamMemberWithGate`); decision route and worker use one query (`readSettings` helper in worker) so switch-off adds no query versus main. The membership lookup itself is only run when the switch is on. `assessTeamMember` is kept (unused now).
+- **L2** import update rows of already CONFIRMED entries are not gated (preview `!existing`, commit `entry.status !== 'CONFIRMED'`); new entries, withdrawn re-adds and new members still are. e2e + unit.
+- **L3** e2e: switch off at validate, PAID before commit -> row COMMITTED; worker unit `membership-gate.test.ts` (row evaluator: off, missing, new player, update row; commit-row: off = no query, missing refused even with override reason, confirmed update skipped, withdrawn gated).
+- **L4** "organizers" in the new en copy.
+- Gate: lint + typecheck 17/17 green; `turbo test --filter '...[main]' --concurrency=1` 12/12 green (shared 52 files, client 76, API 281 files + 1 skipped, worker 25).
+- Browser specs possibly affected (lead runs): admin online-registration approve modal with typed partner (switch off: unchanged), client `public-account.spec.ts` (membership cards now one per year when an event with open registration starts next year).
+- Docs note: account Membership section years rule; visitor issue `year`; partner-review `membershipRequired`; code request body `{year?}`.
