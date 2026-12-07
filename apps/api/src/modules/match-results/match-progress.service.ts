@@ -31,7 +31,7 @@ export class MatchProgressService {
       assertNotTie(m);
       if (m.status !== 'LIVE') throw matchStateInvalid('Chỉ hủy bắt đầu được trận đang đấu');
       await tx.game.deleteMany({ where: { matchId } });
-      await tx.match.update({ where: { id: m.id }, data: { status: 'SCHEDULED', startedAt: null, version: { increment: 1 } } });
+      await tx.match.update({ where: { id: m.id }, data: { status: 'SCHEDULED', startedAt: null, finishedAt: null, version: { increment: 1 } } });
       await appendDeskReset(tx, matchId, actor.id);
       await this.audit.record(
         { action: 'match.unStart', entity: 'Match', entityId: m.id, before: matchSnapshot(m), after: { status: 'SCHEDULED', version: m.version + 1 } },

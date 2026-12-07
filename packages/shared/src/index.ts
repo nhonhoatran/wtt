@@ -10,6 +10,8 @@ export * from './user-role.js';
 export * from './permissions.js';
 export * from './tournament-settings.js';
 export * from './officials-settings.js';
+export * from './schedule-settings.js';
+export * from './schedule-forecast-contract.js';
 export * from './public-site-settings.js';
 export * from './public-site-display-settings.js';
 export * from './slugify-vietnamese.js';

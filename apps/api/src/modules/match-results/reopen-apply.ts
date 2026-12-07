@@ -17,6 +17,7 @@ const RESET_DATA = {
   games1: null,
   games2: null,
   startedAt: null,
+  finishedAt: null,
   officialAt: null,
   officialById: null,
   amendedAt: null,

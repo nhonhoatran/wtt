@@ -85,7 +85,7 @@ export class MatchReopenService {
       const reset = (await applyReopenCells(tx, impact.cells, matches)).map((r) => ({ ...r, before: { ...r.before, ...clearedTies.get(r.matchId) } }));
       await tx.match.update({
         where: { id: m.id },
-        data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, officialAt: null, officialById: null, amendedAt: null, amendedById: null, umpireUserId: null, version: { increment: 1 } },
+        data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, finishedAt: null, officialAt: null, officialById: null, amendedAt: null, amendedById: null, umpireUserId: null, version: { increment: 1 } },
       });
       if (m.groupId) await this.standings.recompute(tx, m.groupId);
       // POINT-mode events: the desk reopened and reset results, so phones must resync (no-op in GAME mode).

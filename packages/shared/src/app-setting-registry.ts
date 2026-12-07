@@ -13,6 +13,7 @@ import { contentSettings } from './content-settings.js';
 import { rankingSettings } from './ranking-settings.js';
 import { tournamentSettings } from './tournament-settings.js';
 import { officialsSettings } from './officials-settings.js';
+import { scheduleSettings } from './schedule-settings.js';
 
 export * from './app-setting-definition.js';
 
@@ -33,6 +34,7 @@ export const appSettingRegistry = {
   ...authSettings,
   ...tournamentSettings,
   ...officialsSettings,
+  ...scheduleSettings,
   ...listSettings,
   ...dashboardSettings,
   ...playerSettings,

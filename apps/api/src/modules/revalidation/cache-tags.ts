@@ -1,12 +1,10 @@
 import { entryChangeTags, publicCacheTags as t, type EntryChangeTagContext } from '@kamito/shared';
 import type {
-  MatchTagContext,
   DrawTagContext,
   RankingTagContext,
   EventTagContext,
   SubEventTagContext,
   PlayerTagContext,
-  ScheduleTagContext,
   VenueTableTagContext,
   EventSlugsTagContext,
   SubEventUsageTagContext,
@@ -14,6 +12,7 @@ import type {
   TeamTagContext,
 } from './cache-tag-contexts.js';
 import { matchStreamTags } from './match-stream-tags.js';
+import { matchLifecycleTags, matchResultTags, scheduleTags } from './match-tag-builders.js';
 
 export type {
   MatchTagContext,
@@ -94,30 +93,6 @@ const teamTags = (c: TeamTagContext) => [
 
 const rankingListTags = (c: RankingListTagContext) => [t.rankings(), t.players(), ...c.codes.map(t.ranking)];
 
-const scheduleTags = (c: ScheduleTagContext) => [
-  t.event(c.eventSlug),
-  t.schedule(c.eventSlug),
-  ...(c.subEventCodes ?? []).flatMap((code) => [t.draw(c.eventSlug, code), t.groups(c.eventSlug, code)]),
-  ...(c.matchNos ?? []).map((no) => t.match(c.eventSlug, no)),
-  ...(c.playerSlugs ?? []).map(t.player),
-];
-
-const matchTags = (c: MatchTagContext) => [
-  t.event(c.eventSlug),
-  t.schedule(c.eventSlug),
-  t.draw(c.eventSlug, c.subEventCode),
-  ...(c.isGroupMatch ? [t.groups(c.eventSlug, c.subEventCode)] : []),
-  ...c.matchNos.map((no) => t.match(c.eventSlug, no)),
-];
-
-/**
- * Start, un-start and save-progress change the live card, bracket, schedule and strip but never the OFFICIAL-only event header,
- * so `event-<slug>` stays warm during play. One builder keeps saveProgress a superset of start.
- */
-const matchLifecycleTags = (c: MatchTagContext) => [...matchTags(c).filter((tag) => tag !== t.event(c.eventSlug)), t.resultsStrip(), ...c.playerSlugs.map(t.player)];
-
-const matchResultTags = (c: MatchTagContext) => [...matchTags(c), t.resultsStrip(), ...c.playerSlugs.map(t.player)];
-
 /** Publishing or unpublishing a draw adds or removes public matches, which the event cards show. */
 const drawVisibilityTags = (c: DrawTagContext) => [t.events(), ...drawTags(c)];
 
@@ -144,6 +119,10 @@ export const CACHE_TAGS = {
   'match.start': matchLifecycleTags,
   'match.unStart': matchLifecycleTags,
   'match.saveProgress': matchLifecycleTags,
+  // Finish time, per-match duration and table delay move only the display-only forecast (and, for duration, planned times).
+  'match.finish': matchLifecycleTags,
+  'match.duration': scheduleTags,
+  'session.tableDelay': scheduleTags,
   // Stream link: tags in match-stream-tags.ts (cards on event, schedule, draw, group, match and player pages).
   'match.stream': matchStreamTags,
   'match.confirm': matchResultTags,

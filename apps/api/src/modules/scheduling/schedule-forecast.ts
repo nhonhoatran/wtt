@@ -1,0 +1,76 @@
+import type { MatchForecast } from '@kamito/shared';
+
+const MINUTE_MS = 60_000;
+
+/** One match of a table queue, in `orderInSession` order. `minutes` is the planning duration (override or format estimate). */
+export interface ForecastQueueItem {
+  id: string;
+  status: 'SCHEDULED' | 'LIVE' | 'OFFICIAL';
+  resultType: string | null;
+  minutes: number;
+  scheduledAt: Date | null;
+  startedAt: Date | null;
+  finishedAt: Date | null;
+  officialAt: Date | null;
+}
+
+export interface ForecastOptions {
+  now: Date;
+  /** Desk "trễ +N phút" of the table. */
+  delayMinutes: number;
+  /** `schedule.minRestMinutes`. */
+  minRestMinutes: number;
+}
+
+const ms = (d: Date | null): number | null => (d ? d.getTime() : null);
+const zeroDuration = (m: ForecastQueueItem) => m.resultType === 'WALKOVER' || m.resultType === 'BYE';
+
+/**
+ * Expected start of every SCHEDULED match of one table (D6). `scheduledAt` is never touched; this is derived on read.
+ *  - expected start = max(scheduledAt + delay, expected end of the previous match);
+ *  - LIVE previous: startedAt + duration, but never before now (a match running over must push the next one past now);
+ *  - finished previous (OFFICIAL, or LIVE with "Kết thúc trận" pressed): finishedAt, else officialAt;
+ *  - early: only the first SCHEDULED match right after an actually finished match on a table with nothing LIVE,
+ *    at previous end + rest (never before now); later matches never move earlier than scheduledAt + delay.
+ */
+export function forecastTable(queue: readonly ForecastQueueItem[], { now, delayMinutes, minRestMinutes }: ForecastOptions): Map<string, MatchForecast> {
+  const out = new Map<string, MatchForecast>();
+  const nowMs = now.getTime();
+  const isFinished = (m: ForecastQueueItem) => m.status === 'OFFICIAL' || (m.status === 'LIVE' && m.finishedAt !== null);
+  const liveOnTable = queue.some((m) => m.status === 'LIVE' && !isFinished(m));
+  let prevEnd: number | null = null;
+  let prevActual = false;
+  for (const m of queue) {
+    const duration = zeroDuration(m) ? 0 : m.minutes * MINUTE_MS;
+    if (isFinished(m)) {
+      // A walkover or BYE never played: it says nothing about when the table became free.
+      if (zeroDuration(m) && m.startedAt === null) continue;
+      prevEnd = ms(m.finishedAt) ?? ms(m.officialAt) ?? (ms(m.startedAt) ?? ms(m.scheduledAt) ?? nowMs) + duration;
+      prevActual = true;
+      continue;
+    }
+    if (m.status === 'LIVE') {
+      prevEnd = Math.max((ms(m.startedAt) ?? ms(m.scheduledAt) ?? nowMs) + duration, nowMs);
+      prevActual = false;
+      continue;
+    }
+    const scheduled = ms(m.scheduledAt);
+    if (scheduled === null) continue;
+    const base = scheduled + delayMinutes * MINUTE_MS;
+    let at = base;
+    let early = false;
+    if (prevEnd !== null && prevEnd > base) {
+      at = prevEnd;
+    } else if (prevEnd !== null && prevActual && !liveOnTable) {
+      const pulled = Math.max(prevEnd + minRestMinutes * MINUTE_MS, nowMs);
+      if (pulled < scheduled) {
+        at = pulled;
+        early = true;
+      }
+    }
+    out.set(m.id, { at: new Date(at).toISOString(), early });
+    prevEnd = at + duration;
+    prevActual = false;
+  }
+  return out;
+}

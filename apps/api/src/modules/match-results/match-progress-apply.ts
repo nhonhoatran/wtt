@@ -1,7 +1,8 @@
 import type { GameScore } from '@kamito/competition-engine';
 import type { Prisma } from '@kamito/db';
 import type { AuditService } from '../../common/audit/audit.service.js';
-import type { MatchDetailRow } from '../matches/match-result-view.js';
+import { resolveMatchFormat, type MatchDetailRow } from '../matches/match-result-view.js';
+import { finishedAtChange } from './match-play-end.js';
 import { matchSnapshot } from './match-snapshot.js';
 
 type Tx = Prisma.TransactionClient;
@@ -22,7 +23,10 @@ export async function applyProgressGames(tx: Tx, audit: AuditService, m: MatchDe
   if (games.length) {
     await tx.game.createMany({ data: games.map((g, i) => ({ matchId: m.id, number: i + 1, score1: g.score1, score2: g.score2 })) });
   }
-  await tx.match.update({ where: { id: m.id }, data: autoStart ? { status: 'LIVE', startedAt: new Date(), version: { increment: 1 } } : { version: { increment: 1 } } });
+  const now = new Date();
+  // The deciding game stamps the real end of play for the live forecast (a take-back clears it).
+  const finished = finishedAtChange(m.finishedAt, m.games, games, resolveMatchFormat(m), now);
+  await tx.match.update({ where: { id: m.id }, data: { ...(autoStart && { status: 'LIVE' as const, startedAt: now }), ...finished, version: { increment: 1 } } });
   if (autoStart) {
     await audit.record({ action: 'match.start', entity: 'Match', entityId: m.id, before: matchSnapshot(m), after: { status: 'LIVE', version: m.version + 1, via } }, tx);
   }

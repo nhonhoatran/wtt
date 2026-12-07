@@ -5,6 +5,7 @@ import { buildListWhere, idFilter, invalidQuery, prismaListQuery, type ListDeleg
 import { umpireMatchWhere } from '../officials/effective-umpire.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ScheduleConflictService } from '../scheduling/schedule-conflict.service.js';
+import { ScheduleForecastService, withForecast } from '../scheduling/schedule-forecast-loader.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { matchNotFound } from '../match-results/match-result-errors.js';
 import { MATCH_DETAIL_INCLUDE, MATCH_RESULT_INCLUDE, toMatchDetail, toMatchResultItem, type MatchResultRow } from './match-result-view.js';
@@ -71,6 +72,7 @@ export class MatchQueryService {
     private readonly prisma: PrismaService,
     private readonly conflicts: ScheduleConflictService,
     private readonly settings: AppSettingsService,
+    private readonly forecasts: ScheduleForecastService,
   ) {}
 
   /** One joined query; ordered the way the bracket and round-robin screens read them. */
@@ -99,7 +101,8 @@ export class MatchQueryService {
     const base: Prisma.MatchWhereInput = { AND: [{ eventId, isVoided: false, draw: { status: 'PUBLISHED' } }, NOT_BYE, searchWhere(term, await this.teamsNamed(eventId, term)), ...(await this.umpireScope(eventId, options.viewer, umpireId))] };
     const page = query.filter.sessionId ? await this.listSession(query, base) : await prismaListQuery<MatchResultRow>(this.prisma, this.prisma.match as unknown as ListDelegate<MatchResultRow>, { ...query, q: undefined }, EVENT_MATCH_LIST_SPEC, { baseWhere: base, include: MATCH_RESULT_INCLUDE });
     const people = await resolveMatchPeople(this.prisma, page.data);
-    const items = page.data.map((m) => toMatchResultItem(m, people.get(m.id)!));
+    const forecast = await this.forecasts.forSessions(page.data.flatMap((m) => (m.sessionId ? [m.sessionId] : [])));
+    const items = page.data.map((m) => withForecast(toMatchResultItem(m, people.get(m.id)!), forecast.get(m.id)));
     if (options.skipConflicts || (!query.filter.sessionId && !options.includeConflicts)) return { ...page, data: items };
     const conflicts = await this.conflicts.forEvent(eventId);
     return { ...page, data: items.map((m) => ({ ...m, conflicts: conflicts.get(m.id) ?? [] })) };
