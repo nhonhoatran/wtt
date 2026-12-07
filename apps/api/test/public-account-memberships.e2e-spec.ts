@@ -25,7 +25,8 @@ describe('visitor membership view and memo code (real Postgres)', () => {
     return { visitor, playerId: player.id };
   };
   const request = (playerId: string, cookie: string) => kit.post(R.membershipPaymentCode(playerId), {}, cookie);
-  const mine = async (cookie: string) => (await kit.get(R.memberships, cookie).expect(200)).body.data as Array<Record<string, any>>;
+  type View = { status: string; code: string | null; transfer: { qrPayload: string } | null; canRequestCode: boolean; amountVnd: number };
+  const mine = async (cookie: string) => (await kit.get(R.memberships, cookie).expect(200)).body.data as View[];
 
   beforeAll(async () => {
     kit = await PublicAccountKit.start();

@@ -28,7 +28,7 @@ export class AdminMembershipsController {
   async list(@Query() raw: Record<string, unknown>) {
     const page = parsePaginationQuery(raw, { sortable: [], filterable: MEMBERSHIP_FILTER_KEYS }, await this.pagination.limits());
     // The year may come as `?year=` or as `filter[year]` (the admin data provider sends filters).
-    const year = typeof raw.year === 'string' ? { year: raw.year } : {};
+    const year: Record<string, string> = typeof raw.year === 'string' ? { year: raw.year } : {};
     return this.query.list(parseMembershipFilter({ ...year, ...page.filter }), page);
   }
 
