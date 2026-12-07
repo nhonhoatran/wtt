@@ -5,14 +5,14 @@ import { ApiError, apiFetch } from '../api/http-client';
 import { putImportFile } from '../api/upload-import-file';
 import { formatFileSize } from '../resources/imports/import-labels';
 
-interface ImportUploadStepProps {
-  eventId: string;
+type ImportUploadStepProps = {
   /** The file is stored and queued for checking; the host follows the job from here. */
   onJobCreated: (jobId: string) => void;
-}
+} & ({ kind?: 'ENTRIES'; eventId: string } | { kind: 'PLAYERS'; eventId?: undefined });
 
 /** Step 1 of the Excel import: pick a file, upload it, hand the job id to the host. */
-export function ImportUploadStep({ eventId, onJobCreated }: ImportUploadStepProps) {
+export function ImportUploadStep(props: ImportUploadStepProps) {
+  const { onJobCreated } = props;
   const { token } = theme.useToken();
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function ImportUploadStep({ eventId, onJobCreated }: ImportUploadStepProp
       const job = (
         await apiFetch<{ data: { id: string; maxBytes: number } }>('/admin/imports', {
           method: 'POST',
-          body: { eventId, fileName: file.name, fileSize: file.size },
+          body: props.kind === 'PLAYERS' ? { kind: 'PLAYERS', fileName: file.name, fileSize: file.size } : { eventId: props.eventId, fileName: file.name, fileSize: file.size },
         })
       ).data;
       if (file.size > job.maxBytes) throw new Error(`File ${formatFileSize(file.size)} vượt giới hạn ${formatFileSize(job.maxBytes)}. Chia nhỏ file rồi thử lại.`);

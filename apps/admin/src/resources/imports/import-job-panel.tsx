@@ -54,7 +54,7 @@ export function ImportJobPanel({ job, refetch, onDone, onRestart, doneAction }: 
     <Flex vertical gap={token.margin}>
       <ImportStepsBar current={stepOf(job.status)} />
       {busy && <Alert type="info" showIcon icon={<Spin size="small" />} message={BUSY_TEXT[job.status]} description="Trang tự cập nhật, bạn có thể rời trang rồi quay lại sau." />}
-      {job.status === 'AWAITING_UPLOAD' && <Alert type="warning" showIcon message="File chưa được tải lên." description={onRestart ? 'Chọn lại file Excel để tải lên.' : 'Mở tab Danh sách của giải rồi chọn "Nhập từ Excel" để tải file.'} />}
+      {job.status === 'AWAITING_UPLOAD' && <Alert type="warning" showIcon message="File chưa được tải lên." description={onRestart ? 'Chọn lại file Excel để tải lên.' : job.kind === 'PLAYERS' ? 'Mở Danh sách VĐV rồi chọn "Import hồ sơ VĐV" để tải file.' : 'Mở tab Danh sách của giải rồi chọn "Nhập từ Excel" để tải file.'} />}
       {job.status === 'FAILED' && <Alert type="error" showIcon message="Import bị lỗi" description={job.failureReason ?? 'Không rõ nguyên nhân.'} />}
       {job.status === 'DONE' && <Alert type="success" showIcon message={`Đã nhập ${job.committedRows ?? 0} dòng.`} action={doneAction} />}
       <ImportSummaryChips job={job} />

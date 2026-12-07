@@ -2,10 +2,14 @@ export type ImportStatus = 'AWAITING_UPLOAD' | 'UPLOADED' | 'VALIDATING' | 'VALI
 export type ImportRowStatus = 'VALID' | 'ERROR' | 'NEEDS_CONFIRM' | 'COMMITTED';
 export type ImportPlayerAction = 'LINK_PLAYER' | 'CREATE_PLAYER' | 'NEEDS_CONFIRM';
 
+export type ImportKind = 'ENTRIES' | 'PLAYERS';
+
 export interface ImportJob {
   id: string;
-  eventId: string;
-  event: { id: string; name: string; slug: string };
+  kind: ImportKind;
+  /** Null for a player-only import (kind PLAYERS). */
+  eventId: string | null;
+  event: { id: string; name: string; slug: string } | null;
   fileName: string;
   fileSize: number;
   status: ImportStatus;
@@ -51,6 +55,12 @@ export interface ImportRow {
     seed: number | null;
     notes: string | null;
     players: ImportRowPlayer[];
+    // Player-only rows (kind PLAYERS) carry their own fields; the national ID is only its last 4 digits.
+    fullName?: string | null;
+    code?: string | null;
+    birthYear?: number | null;
+    unitCode?: string | null;
+    cccdLast4?: string | null;
   };
   messages: string[];
   candidates: { slot: number; players: ImportCandidate[] }[];
@@ -117,3 +127,5 @@ export const importKey = (id: string) => ['admin-import', id];
 
 export const formatFileSize = (bytes: number) =>
   bytes >= BYTES_PER_MB ? `${(bytes / BYTES_PER_MB).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / BYTES_PER_KB))} KB`;
+
+export const PLAYER_IMPORT_LABEL = 'Hồ sơ VĐV';
