@@ -50,6 +50,27 @@ describe('exchangeGroupPlacesForUnits', () => {
           expect(halfOf(from, draw.size)).toBe(halfOf(to, draw.size));
           expect(refOf(draw.positions[from - 1] as BracketPositionData)?.place).toBe(refOf(draw.positions[to - 1] as BracketPositionData)?.place);
         }
+        // Replayed in order on a fresh ledger, each accepted swap lowers the cost and their deltas add up to the full change.
+        const unitAt = new Map(draw.positions.map((p) => {
+          const ref = refOf(p);
+          const entryId = p.entryId ?? (ref ? entryByPlace.get(`${ref.group}:${ref.place}`) : undefined);
+          return [p.position, entryId ? unitOf(entryId) : null] as [number, string | null];
+        }));
+        const ledger = new BracketUnits(draw.size, unitAt);
+        let deltaSum = 0;
+        for (const { from, to } of result.exchanges) {
+          const [ua, ub] = [unitAt.get(from) ?? null, unitAt.get(to) ?? null];
+          const delta = unitSwapDelta(ledger, from, ua, to, ub);
+          expect(delta).toBeLessThan(0);
+          deltaSum += delta;
+          ledger.remove(from, ua);
+          ledger.remove(to, ub);
+          ledger.add(from, ub);
+          ledger.add(to, ua);
+          unitAt.set(from, ub);
+          unitAt.set(to, ua);
+        }
+        expect(deltaSum).toBe(cost(result.positions) - cost(draw.positions));
         if (result.exchanges.length > 0) {
           exchanged++;
           expect(cost(result.positions)).toBeLessThan(cost(draw.positions));
