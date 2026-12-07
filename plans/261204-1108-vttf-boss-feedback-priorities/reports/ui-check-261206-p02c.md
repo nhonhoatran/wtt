@@ -170,3 +170,20 @@ There are 14 files in the wizard flow: the 12 from before plus `draw-pin-rules.t
 - None parked.
 
 Cost (all checks of this kind, one total): 12 files compared first, 14 at re-check. Project files opened: 19 first, plus 13 seen through the re-check diff and 1 saved diff output, so 33 views of about 23 distinct files. 16 searches (4 Glob, 12 Grep) and 6 shell commands (git / line counts). No other checker ran on this kind. Skill file read: verifying SKILL.md only. These counts are kept, not estimated.
+
+## Re-check 2 (1a319e8)
+
+Same checker. Read from `git diff 6226bc4..1a319e8 -- apps/admin/src` (4 files). Nothing was rendered.
+
+- **Silent pin drop: fixed.** `onParamsChange` now sets `dropped` whenever `keepFittingPins` drops a pin, so seed-count and group-count changes show the notice. The three drop paths (stale draft pins, a params change, a refused preview) now share one state and one text (`pinsDroppedText`).
+- **Notice wording: fixed.**
+  - With known names it reads "Đã bỏ ghim của {tên1, tên2} vì không còn hợp lệ với thông số mới.", otherwise "Đã bỏ các ghim không còn hợp lệ.".
+  - Both end with a full stop, like the wizard's other 4 Alerts.
+  - A redraw whose carried seed count was dropped appends " Số hạt giống trở về mặc định.".
+  - Holder and component are unchanged (warning Alert in the params step).
+- No new difference. The notice shows the latest drop only and stays up after re-pinning, the same as resetFromDraft.
+- Still not evaluated (rendering): the items listed in the first check and in Re-check 1. The browser spec was not run by this checker.
+
+**Final whole set of this kind:** 14 files (12 of the kind plus 2 logic-only helpers checked for words and behaviour). 14 of 14 match the checklist and each other. 0 differ, 0 parked.
+
+Cost (all checks of this kind, one total): 14 files compared. About 37 file views of about 23 distinct files (19 first, 14 via the re-check 1 diff plus its saved output, 4 via the re-check 2 diff). 16 searches (4 Glob, 12 Grep) and 7 shell commands. No other checker ran on this kind. Skill file read: verifying SKILL.md only. These counts are kept, not estimated.
