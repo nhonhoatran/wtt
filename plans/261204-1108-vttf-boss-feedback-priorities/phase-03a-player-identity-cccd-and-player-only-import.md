@@ -1,6 +1,6 @@
 # Phase 03a — Player identity (CCCD, D4) and player-only import (Wave V3, group V3-A)
 
-**Status: done on v3/03a SHA_PLACEHOLDER, awaiting review** · **Schema migration: YES** (additive: table `PlayerIdentity`, enum `ImportKind`, `ImportJob.kind`; `ImportJob.eventId` relaxed to nullable + CHECK)
+**Status: done on v3/03a ed15d09, awaiting review** · **Schema migration: YES** (additive: table `PlayerIdentity`, enum `ImportKind`, `ImportJob.kind`; `ImportJob.eventId` relaxed to nullable + CHECK)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03a-player-identity-cccd-and-player-only-import.md`
 Blocked by: V2 migrations landed (schema lane), 02a for the unit column (optional, see step 8). Parallel with 03b after this phase's steps 1–2 are committed (hot files: see report `reports/planner-261204-v3-v4-files-touched.md`).
 
