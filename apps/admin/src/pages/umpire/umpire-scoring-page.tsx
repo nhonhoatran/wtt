@@ -109,7 +109,8 @@ function UmpireScoringBody({ id }: { id: string }) {
           type="success"
           showIcon
           message={official ? 'Kết quả đã được chốt' : 'Trận đã đủ ván thắng'}
-          action={
+          // Under the message, not beside it: two large buttons in the action slot squeezed the message to zero width on a 360px phone.
+          description={
             <Flex gap="small" wrap>
               {!official && canConfirm && <Button type="primary" size="large" disabled={!idle} onClick={finish}>Chốt kết quả</Button>}
               <Link to={resultsLink(match)}><Button size="large">Mở màn nhập tỷ số</Button></Link>
