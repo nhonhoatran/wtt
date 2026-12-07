@@ -4,8 +4,8 @@ import type { Gender } from './import-row-types.js';
 const MAX_NAME = 120;
 const MIN_BIRTH_YEAR = 1900;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^\+?[0-9][0-9\s.\-()]{6,18}$/;
-const DMY = /^(d{1,2})[/.-](d{1,2})[/.-](d{4})$/;
+const PHONE = /^\+?[0-9][0-9\s.()-]{6,18}$/;
+const DMY = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Plaintext of one spreadsheet row: lives only in worker memory, never in ImportRow.data. */

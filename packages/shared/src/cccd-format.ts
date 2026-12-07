@@ -16,5 +16,5 @@ export function maskCccd(last4: string): string {
   return `${CCCD_MASK_BULLETS}${last4}`;
 }
 
-/** Any 12-digit run, used by tests/guards that assert no raw national ID leaked into a payload. */
-export const CCCD_LEAK_PATTERN = /\d{12}/;
+/** A bare 12-digit run (not part of a longer hex string such as an HMAC), for tests that assert no raw national ID leaked. */
+export const CCCD_LEAK_PATTERN = /(?<![0-9a-f])\d{12}(?![0-9a-f])/;
