@@ -55,10 +55,11 @@ function refusal(body, state) {
 
 async function open(path, { warnings, seeds = SEEDS } = {}) {
   const page = await harness.browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const state = { errors: [], previews: [], commits: [], refusePins: false, seeds };
+  // `holdRefusals`: a promise every refused preview waits for, so a spec can edit the form while a refusal is in flight.
+  const state = { errors: [], previews: [], commits: [], refusePins: false, seeds, holdRefusals: null };
   page.on('pageerror', (error) => state.errors.push(error.message));
   await page.route('**/config.json', (route) => route.fulfill({ json: { API_BASE_PATH: '/api/v1' } }));
-  await page.route('**/api/v1/**', (route) => {
+  await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: { data: { id: 'admin', name: 'QA', email: 'qa@example.test', role: 'ADMIN', permissions: [], mustChangePassword: false, listDefaultPageSize: 20, siteName: { vi: 'QA', en: 'QA' } } } });
@@ -66,7 +67,10 @@ async function open(path, { warnings, seeds = SEEDS } = {}) {
       const body = request.postDataJSON();
       state.previews.push(body);
       const error = refusal(body, state);
-      if (error) return route.fulfill({ status: 422, json: { error } });
+      if (error) {
+        await state.holdRefusals;
+        return route.fulfill({ status: 422, json: { error } });
+      }
       return route.fulfill({ json: { data: previewReply(body) } });
     }
     if (request.method() === 'POST' && url.pathname.endsWith('/sub-events/s1/draws')) { state.commits.push(request.postDataJSON()); return route.fulfill({ json: { data: {}, ...(warnings && { warnings }) } }); }
@@ -198,6 +202,16 @@ test('a lower seed count drops the pins of seeds above it before the preview, so
     await expect(page.getByText(dropNotice('Dũng'), { exact: true })).toBeVisible();
     await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
+
+    // Back to 4 seeds and Dũng pinned again by hand: the notice of the earlier drop is gone.
+    await page.getByRole('button', { name: 'Đặt 4 hạt giống' }).click();
+    await expect.poll(() => state.previews.at(-1)?.seedCount).toBe(4);
+    await next(page);
+    await page.getByRole('spinbutton', { name: 'Ghim của Dũng' }).fill('3');
+    await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e4', position: 3 }]);
+    await back(page);
+    await expect(page.getByRole('spinbutton', { name: 'Số hạt giống' })).toHaveValue('4');
+    await expect(page.getByText(dropNotice('Dũng'), { exact: true })).toHaveCount(0);
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });
@@ -309,6 +323,42 @@ test('a qualifier count that shrinks the bracket below a pinned position drops t
     await expect(page.getByRole('button', { name: /Tiếp tục$/ })).toBeEnabled();
     await next(page);
     await expect(page.getByRole('spinbutton', { name: 'Ghim của An' })).toHaveValue('');
+    assert.deepEqual(state.errors, []);
+  } finally { await page.close(); }
+});
+
+test('an edit made while a refused preview is in flight survives the retry without the refused pin, up to the commit', { timeout: 90_000 }, async () => {
+  const { page, state } = await open('case=qual');
+  try {
+    const qualifiers = page.getByRole('spinbutton', { name: 'Số suất dành cho vòng loại' });
+    await qualifiers.fill('4');
+    await expect.poll(() => state.previews.at(-1)?.qualifierCount).toBe(4);
+    await next(page);
+    await page.getByRole('spinbutton', { name: 'Ghim của An' }).fill('12');
+    await expect.poll(() => state.previews.at(-1)?.pins).toEqual([{ entryId: 'e1', position: 12 }]);
+    await back(page);
+
+    // The refusal of "no qualifiers" (position 12 is outside the bracket of 8) is held until the seed count was changed,
+    // so it lands while that edit still waits for the debounce.
+    let release;
+    state.holdRefusals = new Promise((resolve) => { release = resolve; });
+    await qualifiers.fill('0');
+    await expect.poll(() => state.previews.some((body) => body.qualifierCount === 0 && body.pins?.length === 1)).toBe(true);
+    await page.getByRole('button', { name: 'Đặt 2 hạt giống' }).click();
+    release();
+
+    await expect(page.getByText(dropNotice('An'), { exact: true })).toBeVisible();
+    await expect.poll(() => state.previews.at(-1) && { qualifierCount: state.previews.at(-1).qualifierCount, seedCount: state.previews.at(-1).seedCount, pinned: 'pins' in state.previews.at(-1) })
+      .toEqual({ qualifierCount: 0, seedCount: 2, pinned: false });
+    await expect(page.getByRole('spinbutton', { name: 'Số hạt giống' })).toHaveValue('2');
+    await expect(page.getByText(PIN_MESSAGE, { exact: false })).toHaveCount(0);
+    await next(page);
+    await next(page);
+    await drawNow(page);
+    await expect.poll(() => state.commits.length).toBe(1);
+    assert.equal(state.commits[0].seedCount, 2);
+    assert.equal(state.commits[0].qualifierCount, 0);
+    assert.equal('pins' in state.commits[0], false);
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }
 });

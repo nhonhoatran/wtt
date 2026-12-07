@@ -74,11 +74,11 @@ function WizardBody({ subEvent, kind, initial, pinEntries: draftPinEntries, onCl
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const pinEntries = usePinEntries(draftPinEntries);
-  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, pinsDropped, editFailure, body, schedule, refetch } = useDrawPreview(subEvent.id, kind, initial, pinEntries.entryOf);
+  const { defaults, preview, loading, calculating, error: previewError, resetFromDraft, pinsDropped, editFailure, body, schedule, pendingBody, refetch } = useDrawPreview(subEvent.id, kind, initial, pinEntries.entryOf);
   const groupFed = kind === 'MAIN' && paramFieldsFor(kind, subEvent).length === 0;
   const steps: StepKey[] = paramFieldsFor(kind, subEvent).length === 0 ? ['params', 'draw'] : ['params', 'seeds', 'draw'];
   const current = steps[step]!;
-  const wizardBody = { kind, groupFed, initial, body, preview, schedule, pinEntries, pinsDropped, editFailure, pinsEditable: current === 'seeds' };
+  const wizardBody = { kind, groupFed, initial, body, preview, schedule, pendingBody, pinEntries, pinsDropped, editFailure, pinsEditable: current === 'seeds' };
   const { groupField, onParamsChange, pinColumn, pinsNotice } = useDrawWizardBody(wizardBody);
   const existing = preview?.existingDraw ?? null;
 
