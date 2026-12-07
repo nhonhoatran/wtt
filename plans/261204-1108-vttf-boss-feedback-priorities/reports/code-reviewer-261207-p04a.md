@@ -110,3 +110,29 @@ The message is confusing because the link *is* YouTube or Facebook. Suggested fi
 - Q1. M4 scope: should Facebook `/share/…`, YouTube `/@handle/live` and `vm.tiktok.com` be link-only, or should they stay rejected?
 - Q2. Copy for a SCHEDULED match with a link (pre-match livestream announcement): keep "Xem video trận đấu", or use "Xem trực tiếp"? The spec says watchVideo for anything other than LIVE.
 - Q3. L1: should `match.stream` purge player pages (and drop `event-<slug>`), or is TTL staleness accepted?
+
+## Re-review (fix round 1)
+
+Range `cc1f437..776c7b3` (code `ed1ecf8`). **Score: 9/10.** Every Medium is fixed, the lead decisions are implemented as specified, and the probe found no new bypass. Only Low items remain.
+
+### Earlier findings, verified
+| Finding | Verdict |
+|---|---|
+| M1 500 on long normalized URL | Fixed. `parseMatchStream` checks `result.url.length <= 2048` on the final value in every branch (link-only, YouTube/Facebook rewrite, `parseVideoUrl` normalizedUrl). The stored value is ASCII after normalization, so the JS length equals Postgres `char_length`. A 3000-digit FB `?v=` returns null (422 path). |
+| M2 admin field errors | Fixed. `streamFieldErrors` reads `ApiError.errors.streamUrl/streamLabel` and falls back to `problem.text` only when no field message exists. `run()` returns `MatchWriteResponse`, so `result.data.stream` is the stored value and the reset after save is correct. A clear (null) resets to empty. |
+| M3 desktop icon | Fixed in `MatchTable` (events/:slug/matches and team page) and `SessionTableSchedule`. Tags cover both: the team page fetches with `event` + `schedule` tags, and the matches list fetches with `schedule`. Both are in `matchStreamTags`. |
+| M4 link forms (lead decision) | Implemented as decided. Probe of 27 inputs: link-only branches return `embed: null` by construction, and the read path re-runs the same `classify`, so no stored link-only URL can become an iframe. Host matching is exact (`facebook.com.evil.com`, `vm.tiktok.com.evil.com`, `web.`/`m.facebook.com/share`, `music.youtube.com/@x/live` are all null). Paths are anchored (`/share/v/x/extra`, `/share/p/`, `/@x/live//`, `/live/<id>//`, encoded `%2F` in a handle are null). `/watch/live/?v=` still goes through `parseVideoUrl` with `allowedHosts`, so non-numeric or short ids are rejected. |
+| L1/Q3 tags | Fixed. `match-stream-tags.ts` adds `player-<slug>` from `loadMatchTagContext`, which emits both the legal slug and `publicPlayerSlug(id)`. |
+| L3, L4, L5, L7/Q2, U2, U3 | Fixed. The copy is "Xem trực tiếp" unless OFFICIAL. No i18n key was added or removed, and the client unit suite including the parity test is green. |
+
+### Remaining findings (all Low)
+- **L-r1. `YOUTUBE_CHANNEL_LIVE_PATH` uses `\p{L}\p{N}`, but `url.pathname` is percent-encoded, so non-ASCII handles never match.** `https://www.youtube.com/@kênhvttf/live` returns null (probe), while YouTube does allow Vietnamese handles. Either test `decodeURIComponent(url.pathname)` (and keep rejecting `/` after decoding) or document that only ASCII handles are accepted. This is not a bypass.
+- **L-r2. The camera icon prints on the paper schedule.** `SessionTableSchedule` has print rules (`@media print`), and the icon has no meaning on paper. Add `.stream { display: none }` inside the existing print block.
+- **L-r3 (pre-existing, informational).** `www.` is stripped before the host check, so `https://www.vm.tiktok.com/...` is accepted as link-only. It is harmless (TikTok domain, no iframe).
+- **UI note (not verified in a browser).** The icon sits inline after the inline-flex `StatusPill` with `vertical-align: middle` and a 6 px gap, while the sibling `.note` / `.detail` lines are block elements. The structure is consistent with the card. Pixel alignment at 1440 was not checked because no browser run was allowed. `MatchTable` only renders at 1024 px or wider, so 390 px applies only to the schedule table, where the icon follows the LIVE badge inline inside the existing scroll region.
+
+### Tests run (process-only `kamito_tt_w1p37b_test`, schema up to date)
+- API: `match-stream-url.test`, `src/modules/revalidation/*`, `match-stream.e2e-spec`, `cache-tags-coverage`: 8 files, 62/62 passed.
+- Admin `match-stream-errors`: 4/4. Client unit (with env): 76 files, 435/435.
+- `turbo lint typecheck` for api, admin and client: 11/11.
+- Scratch probe (not committed): 27 URL forms through `parseMatchStream` (results summarized above).
