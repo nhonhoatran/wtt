@@ -116,6 +116,16 @@ describe('forecastTable: late and out-of-order tables', () => {
     expect(out.get('b')?.early).toBe(false);
   });
 
+  it('clampToNow false (session already ended): a not-started match keeps its published time', () => {
+    const queue = [m('b', { scheduledAt: t('09:00') }), m('c', { scheduledAt: t('09:30') })];
+    const ended = forecastTable(queue, { ...opts('13:00'), clampToNow: false });
+    expect(hhmm(ended.get('b')?.at)).toBe('09:00');
+    expect(hhmm(ended.get('c')?.at)).toBe('09:30');
+    const running = forecastTable(queue, { ...opts('09:40'), clampToNow: true });
+    expect(hhmm(running.get('b')?.at)).toBe('09:40');
+    expect(hhmm(running.get('c')?.at)).toBe('10:10');
+  });
+
   it('a match started out of order: the skipped match waits for it, the later ones queue after that', () => {
     const queue = [
       m('a', { status: 'OFFICIAL', scheduledAt: t('08:30'), startedAt: t('08:30'), finishedAt: t('09:00'), officialAt: t('09:00') }),

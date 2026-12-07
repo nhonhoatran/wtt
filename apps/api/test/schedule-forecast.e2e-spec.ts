@@ -103,4 +103,16 @@ describe('live forecast: display-only, behind schedule.liveForecast (real Postgr
     noForecast(await adminList());
     noForecast(await schedule());
   });
+
+  it('a session that has already ended keeps the published times; a running one moves a late match to now', async () => {
+    await w.setSwitch(true);
+    await w.patch(w.tm.matchA, { status: 'SCHEDULED', startedAt: null, finishedAt: null, officialAt: null, scheduledAt: new Date(Date.now() - 40 * MIN) });
+    await w.patch(matchC, { scheduledAt: scheduledC });
+    await kit.prisma.eventSession.update({ where: { id: w.tm.sessionId }, data: { startTime: new Date(Date.now() - 180 * MIN), endTime: new Date(Date.now() - 60 * MIN) } });
+    const ended = (await adminList()).find((m) => m.id === matchC)!;
+    expect(ended.forecast?.at).toBe(scheduledC.toISOString());
+    await kit.prisma.eventSession.update({ where: { id: w.tm.sessionId }, data: { endTime: new Date(Date.now() + 60 * MIN) } });
+    const running = (await adminList()).find((m) => m.id === matchC)!;
+    expect(Date.parse(running.forecast!.at)).toBeGreaterThanOrEqual(Date.now() - MIN);
+  });
 });

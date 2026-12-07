@@ -79,3 +79,10 @@ Spec: `phase-04b-schedule-session-presets-match-duration-and-live-forecast.md`.
 - **L7**: forecast e2e re-aligns the session to today before every test. **L9**: blank lines tidied in `match-tag-builders.ts`.
 - **UI-5** (decision): the forecast, late or "có thể vào sớm", is shown only when it differs from the published time by at least 5 minutes (`FORECAST_SHOW_MIN_DIFF_MINUTES`); `isForecastWorthShowing` no longer special-cases `early`. The API still sends `early: true` for any real early pull; only the display threshold changed. Shared and client tests updated.
 - Signature changes: none breaking. Added optional `MatchActionBar.finishedAt`, optional `MatchFinishButton.finishedAt` / `disabled`; `isForecastWorthShowing` behaviour change (early below 5 min is hidden).
+
+## Fix round 2
+
+- **R2** (lead decision): the "not before now" clamp of a not-started SCHEDULED match applies only to a session that is running now (session start <= now <= end, wall-clock in `event.timezone`; no end time = open-ended). A session of today that has already ended keeps the published time ("dự kiến" equals the published time, so nothing extra is shown). Implemented as `ForecastOptions.clampToNow` (default true, so existing callers are unchanged); `ScheduleForecastService` computes it per session (`isRunning`). The LIVE-over-estimate clamp is unchanged.
+- Tests: unit "clampToNow false keeps the published time / true moves to now"; e2e "ended session keeps published times, running one moves a late match to now" (state reset explicitly in the test).
+- **R1** accepted as known. **R3** resolved by the lead at merge.
+- Signature changes: none (optional `clampToNow` only).

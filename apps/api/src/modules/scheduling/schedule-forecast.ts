@@ -20,6 +20,8 @@ export interface ForecastOptions {
   delayMinutes: number;
   /** `schedule.minRestMinutes`. */
   minRestMinutes: number;
+  /** False for a session that has already ended: its not-started matches keep their published time instead of moving to now. Default true. */
+  clampToNow?: boolean;
 }
 
 const ms = (d: Date | null): number | null => (d ? d.getTime() : null);
@@ -31,11 +33,12 @@ const zeroDuration = (m: ForecastQueueItem) => m.resultType === 'WALKOVER' || m.
  *    (a match running over must push the next one past now); finished (OFFICIAL, or LIVE with "Kết thúc trận" pressed) = finishedAt, else officialAt;
  *  - the SCHEDULED matches then queue in order from that moment, so a match started out of order delays the ones skipped before it;
  *  - expected start = max(scheduledAt + delay, end of the previous match, now): a match that has not started by its time cannot start in the past,
- *    which also pushes the chain after it (stated extension of D6, like the LIVE clamp);
+ *    which also pushes the chain after it (stated extension of D6, like the LIVE clamp). The "now" part applies only while the session is running
+ *    (clampToNow); a session that has ended keeps the published times;
  *  - early: only the first SCHEDULED match right after an actually finished match on a table with nothing LIVE,
  *    at previous end + rest (never before now); later matches never move earlier than scheduledAt + delay.
  */
-export function forecastTable(queue: readonly ForecastQueueItem[], { now, delayMinutes, minRestMinutes }: ForecastOptions): Map<string, MatchForecast> {
+export function forecastTable(queue: readonly ForecastQueueItem[], { now, delayMinutes, minRestMinutes, clampToNow = true }: ForecastOptions): Map<string, MatchForecast> {
   const out = new Map<string, MatchForecast>();
   const nowMs = now.getTime();
   const isFinished = (m: ForecastQueueItem) => m.status === 'OFFICIAL' || (m.status === 'LIVE' && m.finishedAt !== null);
@@ -73,7 +76,7 @@ export function forecastTable(queue: readonly ForecastQueueItem[], { now, delayM
         early = true;
       }
     }
-    at = Math.max(at, nowMs);
+    if (clampToNow) at = Math.max(at, nowMs);
     out.set(m.id, { at: new Date(at).toISOString(), early });
     prevEnd = at + duration;
     prevActual = false;
