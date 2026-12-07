@@ -1,0 +1,166 @@
+/* Layout only: colours come from the antd tokens set as custom properties on .page. Sizes favour a thumb on a phone in sunlight. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px;
+  background: var(--u-page);
+  color: var(--u-text);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.gamesWon {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex: 1 1 auto;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40vh;
+  min-height: 40dvh;
+  padding: 12px 8px;
+  border: 3px solid var(--u-side-border);
+  border-radius: 12px;
+  background: var(--u-side-bg);
+  color: var(--u-text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.side:active:not(:disabled) {
+  background: var(--u-side-active);
+}
+
+.side:focus-visible {
+  outline: 4px solid var(--u-focus);
+  outline-offset: 2px;
+}
+
+.side:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.sideName {
+  min-height: 3em;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.points {
+  min-width: 2ch;
+  font-size: clamp(4.5rem, 24vw, 9rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.plus {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.toolbar > button {
+  min-height: 56px;
+  white-space: normal;
+}
+
+.status {
+  min-height: 1.5rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .side {
+    min-height: 60vh;
+  }
+}
+
+.sides > :first-child {
+  --u-side-border: var(--u-a);
+  --u-side-bg: var(--u-a-bg);
+  --u-side-active: var(--u-a-active);
+}
+
+.sides > :last-child {
+  --u-side-border: var(--u-b);
+  --u-side-bg: var(--u-b-bg);
+  --u-side-active: var(--u-b-active);
+}
+
+/* Always reserved: a message appearing here must not move the columns or the toolbar above it. */
+.alertSlot {
+  min-height: 88px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}

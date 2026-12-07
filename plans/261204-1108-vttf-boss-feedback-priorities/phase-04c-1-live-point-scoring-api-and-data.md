@@ -1,6 +1,6 @@
 # Phase 04c-1 — Point-by-point live scoring: data, engine and API (Wave V4, group V4-A)
 
-**Status: pending** · **Schema migration: YES** (additive: enums `LiveScoringMode`, `MatchPointKind`; table `MatchPoint`; `Event.liveScoringMode` default `GAME`)
+**Status: done on v4/04c-1 644fba1, awaiting review** · **Schema migration: YES** (additive: enums `LiveScoringMode`, `MatchPointKind`; table `MatchPoint`; `Event.liveScoringMode` default `GAME`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04c-1-live-point-scoring-api-and-data.md`
 Blocked by: V0. Parallel with 04a (file-disjoint) — **schema lane:** start step 2 after 04a's migration is committed (both edit `draws-and-matches.prisma`). 04c-2 depends on this phase.
 (Phase 04c was split: 04c-1 = this file; 04c-2 = umpire UI + public display.)
@@ -94,7 +94,9 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_live_point_s
 Saved games stay in `Game` (written through save-progress), so no score is lost; only the in-progress game of a LIVE match is (desk re-enters it).
 
 ## Todo List
-- [ ] F tests red · [ ] schema/rollback rehearsed · [ ] engine reducer · [ ] contract · [ ] extract progress core (no behaviour change) · [ ] lock variant · [ ] point service · [ ] desk sync hooks · [ ] admin + public routes · [ ] event field
+- [x] F tests red · [x] schema/rollback rehearsed · [x] engine reducer · [x] contract · [x] extract progress core (no behaviour change) · [x] lock variant · [x] point service · [x] desk sync hooks · [x] admin + public routes · [x] event field
+
+Report: [fullstack-developer-261207-p04c-1.md](reports/fullstack-developer-261207-p04c-1.md)
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `live-point-state.test.ts`: 11–9 ends game; 10–10 → 12–10 ends; 11–10 not; SET baseline then points; undone rows ignored; best-of-5 decided after 3 games.
@@ -136,3 +138,13 @@ pnpm --filter @kamito/api typecheck && pnpm --filter @kamito/api exec vitest run
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - No auto-confirm when decided. Team ties refused in v1. Put the pure point-state reducer in packages/ (competition-engine) so a future mobile app reuses it.
 See [decisions](decisions.md).
+
+## Fix round 1 notes for 04c-2
+- Switch is locked while a match is LIVE (409 `LIVE_SCORING_MODE_LOCKED`): the event form should show that message.
+- Phone queue drops items once its local `decided()` is true (a point after match point rejects the whole batch).
+- After a reopen the deciding tap cannot be undone from the phone; the desk trims games first. Show the live game in the desk drawer.
+- GET live is 403 for an umpire on a match it may not write. Poll the public live endpoint with a ~2 s revalidate, no tags.
+
+## Fix round 2 notes
+- 04c-2: after the drift guard, `POINT_SEQ_CONFLICT` needs a SET (phone or desk), not an auto-resync loop. Keep the public live poll behind about 2 s revalidate.
+- Operational: the migration was edited in place before merge; Prisma does not notice a changed checksum. Any DB that applied the old file must be re-cycled (only test DBs: p37b new checksum, p39 cycled).

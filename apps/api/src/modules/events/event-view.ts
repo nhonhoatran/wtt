@@ -37,6 +37,7 @@ export const EVENT_LIST_SELECT = {
   summary: true,
   summaryEn: true,
   showInfoTab: true,
+  liveScoringMode: true,
   registrationOpensAt: true,
   registrationClosesAt: true,
   createdAt: true,

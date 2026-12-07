@@ -1,12 +1,13 @@
 import { App, DatePicker, Form, Input, Modal, Select, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiFetch } from '../../api/http-client';
 import { useApiMutation } from '../../api/use-api-mutation';
 import { SortableListField } from '../../components/sortable-list-field';
 import { DISPLAY_DATE_FORMAT, TIME_FORMAT, type EventRecord } from '../../resources/events/event-labels';
 import { useCatalogSelect } from '../../resources/events/use-catalog-options';
 import { tableLabel, type SessionRecord } from './schedule-types';
+import { SessionPresetButtons } from './session-preset-buttons';
 import { useVenueTables } from './use-venue-tables';
 
 const API_DATE_FORMAT = 'YYYY-MM-DD';
@@ -16,6 +17,7 @@ interface SessionFormValues {
   date: Dayjs;
   code: string;
   name?: string;
+  nameEn?: string;
   startTime: Dayjs;
   endTime?: Dayjs | null;
   venueId?: string;
@@ -43,6 +45,8 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
   const tables = useVenueTables(venueId);
   const tableOptions = (tables.data ?? []).map((table) => ({ value: table.id, label: tableLabel(table) }));
   const savedVenueId = session ? (session.venueId ?? event.venueId ?? undefined) : undefined;
+  // Name a preset filled in; editing the name away from it drops the English preset name (it would describe another session).
+  const presetName = useRef<string | null>(null);
   const [seededVenue, setSeededVenue] = useState<string | undefined>(savedVenueId);
 
   useEffect(() => {
@@ -50,6 +54,7 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
       date: dayjs(session?.date ?? defaultDate ?? event.startDate),
       code: session?.code,
       name: session?.name ?? undefined,
+      nameEn: session?.nameEn ?? undefined,
       startTime: toTime(session?.startTime ?? null) ?? undefined,
       endTime: toTime(session?.endTime ?? null),
       venueId: savedVenueId ?? event.venueId ?? undefined,
@@ -84,6 +89,7 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
         date: values.date.format(API_DATE_FORMAT),
         code: values.code.trim(),
         name: values.name?.trim() || null,
+        ...(values.nameEn !== undefined && { nameEn: values.nameEn.trim() || null }),
         startTime: values.startTime.format(TIME_FORMAT),
         endTime: values.endTime ? values.endTime.format(TIME_FORMAT) : null,
         venueId: values.venueId,
@@ -105,7 +111,16 @@ export function SessionFormModal({ event, session, defaultDate, onClose, onSaved
       destroyOnHidden
       width={640}
     >
-      <Form form={form} layout="vertical" onFinish={submit}>
+      <Form form={form} layout="vertical" onFinish={submit} onValuesChange={(changed: Partial<SessionFormValues>) => {
+        if (changed.name !== undefined && presetName.current !== null && changed.name.trim() !== presetName.current) {
+          presetName.current = null;
+          form.setFieldsValue({ nameEn: undefined });
+        }
+      }}>
+        {!session && <SessionPresetButtons onPick={(preset) => { presetName.current = preset.name; form.setFieldsValue({ name: preset.name, nameEn: preset.nameEn, startTime: dayjs(preset.startTime, TIME_FORMAT) }); }} />}
+        <Form.Item name="nameEn" hidden>
+          <Input />
+        </Form.Item>
         <Form.Item name="date" label="Ngày" rules={[{ required: true, message: 'Chọn ngày thi đấu' }]}>
           <DatePicker format={DISPLAY_DATE_FORMAT} disabledDate={(day) => day.isBefore(dayjs(event.startDate), 'day') || day.isAfter(dayjs(event.endDate), 'day')} />
         </Form.Item>

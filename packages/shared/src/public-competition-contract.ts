@@ -3,6 +3,7 @@ import type { PublicDrawKind, PublicGame, PublicPlayerName, PublicSide, PublicSi
 import type { PublicMatchState } from './public-event-contract.js';
 import type { ResultType } from './team-contract.js';
 import type { TeamTieFormatCode } from './team-tie-formats.js';
+import type { MatchForecast } from './schedule-forecast-contract.js';
 import type { RubberState } from './team-tie-score.js';
 
 export interface PublicMatchContext {
@@ -31,6 +32,8 @@ export interface PublicMatchCard extends PublicMatchContext {
   voided: boolean;
   /** A desk-set stream link exists (the link itself is on the match page). Absent when none. */
   hasStream?: boolean;
+  /** Expected start of a SCHEDULED match today; present only while `schedule.liveForecast` is on. `scheduledAt` itself never changes. */
+  forecast?: MatchForecast;
 }
 
 /** Livestream or replay link of one match; `embed` is null for link-only hosts (TikTok). */

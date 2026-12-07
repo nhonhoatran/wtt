@@ -1,9 +1,17 @@
-import type { AdminRegistrationWindowView, EventLifecycle, RegistrationWindowInput } from '@kamito/shared';
+import type { AdminRegistrationWindowView, EventLifecycle, LiveScoringMode, RegistrationWindowInput } from '@kamito/shared';
 import dayjs, { type Dayjs } from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 
 // antd extends this too; repeated here so the pure helpers below also run under node --test.
 dayjs.extend(customParseFormat);
+
+/** Options of "Cập nhật tỷ số trực tiếp" (Event.liveScoringMode); GAME is what every event did before. */
+export const LIVE_SCORING_OPTIONS: { value: LiveScoringMode; label: string }[] = [
+  { value: 'GAME', label: 'Theo ván (BĐH/trọng tài nhập tỷ số ván)' },
+  { value: 'POINT', label: 'Bấm từng điểm (trọng tài dùng điện thoại)' },
+];
+export const LIVE_SCORING_HELP = 'Bấm từng điểm: trọng tài bấm +1 cho mỗi pha bóng; BĐH vẫn sửa được tỷ số bất cứ lúc nào.';
+export const LIVE_SCORING_LOCKED_CODE = 'LIVE_SCORING_MODE_LOCKED';
 
 export interface EventRecord {
   id: string;
@@ -30,6 +38,8 @@ export interface EventRecord {
   infoBody: string | null;
   infoBodyEn: string | null;
   showInfoTab: boolean;
+  /** GAME = scores are entered per finished game (default); POINT = the umpire taps every point. Older payloads omit it. */
+  liveScoringMode?: LiveScoringMode;
   /** Wall clock in `timezone` plus the ISO instants; null while online registration has no window. */
   registrationWindow?: AdminRegistrationWindowView | null;
   /** Hours an unpaid registration may wait before the automatic cancel. */

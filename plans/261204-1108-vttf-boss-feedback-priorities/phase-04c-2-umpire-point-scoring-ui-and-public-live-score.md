@@ -1,6 +1,6 @@
 # Phase 04c-2 — Umpire point-scoring phone UI, desk indicator and public live score (Wave V4, group V4-C)
 
-**Status: pending** · **Schema migration: no**
+**Status: done on v4/04c-2 (sha in report), awaiting review** · **Schema migration: no**
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04c-2-umpire-point-scoring-ui-and-public-live-score.md`
 Blocked by: 04c-1 (API, contract `packages/shared/src/live-scoring-contract.ts`, engine `live-point-state.ts`), 04a (same public match page), 04b (same i18n files, `match-action-bar.tsx`). Runs alone in V4-C.
 
@@ -52,7 +52,7 @@ Public page (server) ─ getLiveScore(slug,n) once ─▶ <LivePointScore initia
 7. **ui-consistency:verifying** at 360×640 and 390×844 (one-hand reach, 48 px min targets, contrast in sunlight theme), 1440 desk drawer, public page 390/1440.
 
 ## Todo List
-- [ ] finding-patterns · [ ] F tests red · [ ] queue storage · [ ] queue hook · [ ] umpire page · [ ] desk indicator + links · [ ] event field · [ ] public route + poller · [ ] verifying
+- [x] finding-patterns · [x] F tests red · [x] queue storage · [x] queue hook · [x] umpire page · [x] desk indicator + links · [x] event field · [x] public route + poller · [ ] verifying (browser, lead: ui-consistency:verifying at 360x640, 390x844, 1440)
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `live-point-queue-storage.test.mjs`: append/drop/expiry/corrupt.

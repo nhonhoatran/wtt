@@ -7,6 +7,7 @@ import { roundLabel, sideSourceLabel } from '../../i18n/render-bracket-labels';
 import { formatMatchTime } from '../../lib/format-date-time';
 import { tableName } from '../../lib/match-display';
 import { LiveBadge } from '../common/live-badge';
+import { MatchForecastText } from './match-forecast-text';
 import { StreamIcon } from './stream-icon';
 import { sideClubs } from './side-name';
 import { SidePlayers } from '../players/side-players';
@@ -48,6 +49,11 @@ export function MatchCard({ match: m, eventSlug, locale, timeZone, t, showSubEve
             {m.status === 'LIVE' ? <LiveBadge label={t.bracket.live} /> : <span>{m.status === 'SCHEDULED' ? when : result}</span>}
           </span>
         </Link>
+        {m.status === 'SCHEDULED' && (
+          <div className={styles.forecastLine}>
+            <MatchForecastText forecast={m.forecast} scheduledAt={m.scheduledAt} locale={locale} timeZone={timeZone} t={t} />
+          </div>
+        )}
         {sides.map(({ side, source, games, won }, i) => (
           <div key={i} className={`${styles.side} ${won ? styles.winner : ''}`}>
             {side?.seed != null && <span className={styles.mark}>[{side.seed}]</span>}

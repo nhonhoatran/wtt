@@ -1,4 +1,4 @@
-import { PAYMENT_DEADLINE_HOURS } from '@kamito/shared';
+import { PAYMENT_DEADLINE_HOURS, type LiveScoringMode } from '@kamito/shared';
 import dayjs, { type Dayjs } from 'dayjs';
 import { DATE_ONLY_FORMAT, toWindowBody, toWindowFormValues, WINDOW_CLOSES_ERROR_SLOT, type EventRecord, type RegistrationWindowFormValues } from './event-labels';
 import { questionsChanged, toQuestionDrafts, toQuestionsBody, type RegistrationQuestionDraft } from './registration-question-drafts';
@@ -25,6 +25,7 @@ export interface EventFormValues extends RegistrationWindowFormValues {
   infoBody?: string | null;
   infoBodyEn?: string | null;
   showInfoTab?: boolean;
+  liveScoringMode?: LiveScoringMode;
   registrationQuestions?: RegistrationQuestionDraft[];
 }
 
@@ -81,6 +82,7 @@ export function toEventFormValues(event: EventRecord): EventFormValues {
     infoBody: event.infoBody,
     infoBodyEn: event.infoBodyEn,
     showInfoTab: event.showInfoTab,
+    liveScoringMode: event.liveScoringMode ?? 'GAME',
     paymentDeadlineHours: event.paymentDeadlineHours ?? PAYMENT_DEADLINE_HOURS.default,
     registrationQuestions: toQuestionDrafts(event.registrationQuestions),
     ...toWindowFormValues(event.registrationWindow),

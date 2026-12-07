@@ -7,6 +7,8 @@ export interface SessionTable {
   code: string;
   displayName: string | null;
   order: number;
+  /** Desk "trễ +N phút" of this table in this session (forecast only). Older cached responses may not carry it. */
+  delayMinutes?: number;
   /** Umpire of this table for the session; null when unassigned. */
   umpire: { id: string; name: string } | null;
 }

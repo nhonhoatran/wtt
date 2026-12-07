@@ -5,13 +5,14 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { PUBLIC_PLAYER_MATCH_SELECT, publicPlayerSideWhere, toPublicPlayerMatch } from '../../public-players/public-player-matches.js';
 import { yesterdayUtc } from '../../public-players/public-player-upcoming.query.js';
 import { publicScope } from '../../public-scope/public-scope.js';
+import { ScheduleForecastService, withForecast } from '../../scheduling/schedule-forecast-loader.js';
 
 const OPEN_LIMIT = 10;
 const RECENT_LIMIT = 5;
 const RECENT_DAYS = 7;
 const DAY_MS = 86_400_000;
 
-const SELECT = { ...PUBLIC_PLAYER_MATCH_SELECT, id: true } as const;
+const SELECT = { ...PUBLIC_PLAYER_MATCH_SELECT, id: true, sessionId: true } as const;
 type Row = Prisma.MatchGetPayload<{ select: typeof SELECT }>;
 
 /** Ids of every player on both sides of a match row (a singles competitor or both members of a pair). */
@@ -22,7 +23,10 @@ const playerIdsOf = (row: Row): Set<string> => new Set([row.side1Entry, row.side
 
 @Injectable()
 export class AccountMatchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly forecasts: ScheduleForecastService,
+  ) {}
 
   /** Public-scope matches of the caller's APPROVED players: LIVE, then next scheduled, then results of the last 7 days. Private profiles included: only the claimer sees them. */
   async list(userId: string): Promise<PublicAccountMatches> {
@@ -56,9 +60,10 @@ export class AccountMatchesService {
     ]);
     // The two reads are not one snapshot: a match going LIVE -> OFFICIAL in between could show up in both.
     const rows = [...new Map([...open, ...recent].map((row) => [row.id, row])).values()];
+    const forecast = await this.forecasts.forSessions(rows.flatMap((row) => (row.sessionId && row.status === 'SCHEDULED' ? [row.sessionId] : [])));
     const items: PublicAccountMatch[] = rows.map((row) => {
       const onMatch = playerIdsOf(row);
-      return { ...toPublicPlayerMatch(row), forPlayerIds: mine.filter((id) => onMatch.has(id)) };
+      return { ...withForecast(toPublicPlayerMatch(row), forecast.get(row.id)), forPlayerIds: mine.filter((id) => onMatch.has(id)) };
     });
     return { items };
   }

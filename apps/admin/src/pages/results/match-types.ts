@@ -1,4 +1,4 @@
-import type { MatchUmpireView, TieView } from '@kamito/shared';
+import type { MatchForecast, MatchUmpireView, TieView } from '@kamito/shared';
 
 export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'OFFICIAL';
 export type MatchResultType = 'NORMAL' | 'WALKOVER' | 'RETIRED' | 'DISQUALIFIED';
@@ -46,6 +46,12 @@ export interface MatchListItem {
   startedAt?: string | null;
   /** When the result became official; null before that. Older cached responses may not carry it. */
   officialAt?: string | null;
+  /** Real end of play ("Kết thúc trận" or the deciding game); null while playing. Older cached responses may not carry it. */
+  finishedAt?: string | null;
+  /** Planning duration set for this match only; null = the format's estimate. */
+  estimatedMinutesOverride?: number | null;
+  /** Expected start (display only); present only while `schedule.liveForecast` is on and the session is today's. */
+  forecast?: MatchForecast;
   /** Effective umpire (own choice or the table's); null when none is assigned. */
   umpire: MatchUmpireView | null;
   /** Livestream or replay link set by the desk; null or missing when none. */

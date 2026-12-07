@@ -11,7 +11,7 @@ import type { EventRecord } from '../../resources/events/event-labels';
 const STORAGE_KEY = 'kamito.admin.results.eventId';
 const FALLBACK_PAGE_SIZE = 20;
 
-export type PickerEvent = Pick<EventRecord, 'id' | 'name' | 'lifecycle' | 'timezone'>;
+export type PickerEvent = Pick<EventRecord, 'id' | 'name' | 'lifecycle' | 'timezone' | 'liveScoringMode'>;
 
 const listUrl = (params: { pageSize?: string; q?: string; lifecycle?: string }) =>
   adminListUrl('/admin/events', { page: 1, pageSize: Number(params.pageSize) || undefined, sort: 'startDate:desc', q: params.q, filters: { lifecycle: params.lifecycle } });

@@ -1,6 +1,6 @@
 # Phase 04b — Session presets, per-match duration, finish time and live forecast (D6) (Wave V4, group V4-B)
 
-**Status: pending** · **Schema migration: YES** (small, additive: `Match.estimatedMinutesOverride`, `Match.finishedAt`, `EventSessionTable.delayMinutes`)
+**Status: done on v4/04b 6496186, awaiting review** · **Schema migration: YES** (small, additive: `Match.estimatedMinutesOverride`, `Match.finishedAt`, `EventSessionTable.delayMinutes`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04b-schedule-session-presets-match-duration-and-live-forecast.md`
 Blocked by: V4-A (04a, 04c-1): shares `draws-and-matches.prisma`, `match-card.tsx`, client i18n, public contract/serializer, `match-progress.service.ts`, `reopen-apply.ts`. Runs alone in V4-B.
 
@@ -74,7 +74,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_schedule_for
 Before code rollback with overrides set: run "recompute" (any session edit) so `scheduledAt` returns to format estimates.
 
 ## Todo List
-- [ ] finding-patterns · [ ] F tests red · [ ] schema/rollback · [ ] settings · [ ] duration override · [ ] forecast pure+loader · [ ] finish/delay/presets API · [ ] read attach · [ ] admin UI · [ ] client UI · [ ] verifying
+- [x] finding-patterns · [x] F tests red · [x] schema/rollback · [x] settings · [x] duration override · [x] forecast pure+loader · [x] finish/delay/presets API · [x] read attach · [x] admin UI · [x] client UI · [ ] verifying (ui-consistency:verifying: lead browser run)
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `schedule-forecast.test.ts`: on time; previous LIVE overrun → next = now-based; previous finished early (finishedAt) → `early`, at = end + rest; officialAt fallback; delay +15 shifts all scheduled; walkover zero duration; chain never earlier than scheduled+delay after the first.

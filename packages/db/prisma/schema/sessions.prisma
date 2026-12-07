@@ -28,6 +28,8 @@ model EventSessionTable {
   tableId      String
   table        VenueTable   @relation(fields: [tableId], references: [id], onDelete: Restrict)
   order        Int
+  // Desk "trễ +N phút" for this table in this session (0..240). Forecast only; never moves Match.scheduledAt.
+  delayMinutes Int          @default(0)
   // Umpire of this table for the session; its matches inherit it until confirmed.
   umpireUserId String?
   umpire       User?        @relation("SessionTableUmpire", fields: [umpireUserId], references: [id], onDelete: SetNull)

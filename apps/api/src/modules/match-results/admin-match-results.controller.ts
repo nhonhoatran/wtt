@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { saveLineupBody, saveRubberBody, setTieSidesBody } from '@kamito/shared';
 import { parseBody } from '../../common/validation/parse-body.js';
@@ -6,6 +6,7 @@ import { RequirePermission } from '../access-control/access-decorators.js';
 import { RequireStepUp } from '../auth/auth-decorators.js';
 import { requireAuthContext } from '../auth/auth-context.js';
 import { MatchAmendService } from './match-amend.service.js';
+import { MatchFinishService } from './match-finish.service.js';
 import { MatchProgressService } from './match-progress.service.js';
 import { MatchReopenService } from './match-reopen.service.js';
 import { MatchResultService } from './match-result.service.js';
@@ -30,6 +31,7 @@ export class AdminMatchResultsController {
     private readonly lineups: TieLineupService,
     private readonly rubbers: TieRubberService,
     private readonly tieSides: TieSidesService,
+    private readonly finishes: MatchFinishService,
   ) {}
 
   /** Team tie: one side's line-up (W7). */
@@ -58,6 +60,20 @@ export class AdminMatchResultsController {
   @RequirePermission('matches', 'update')
   start(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
     return this.results.start(id, parseBody(versionedMatchBody, body).expectedVersion, actorOf(req));
+  }
+
+  /** "Kết thúc trận": stamps the real end of play (umpire of the match or desk); idempotent, no version bump. */
+  @Post(':id/finish')
+  @HttpCode(200)
+  @RequirePermission('matches', 'update')
+  finish(@Param('id') id: string, @Req() req: Request) {
+    return this.finishes.finish(id, actorOf(req));
+  }
+
+  @Delete(':id/finish')
+  @RequirePermission('matches', 'update')
+  unfinish(@Param('id') id: string, @Req() req: Request) {
+    return this.finishes.unfinish(id, actorOf(req));
   }
 
   @Post(':id/un-start')

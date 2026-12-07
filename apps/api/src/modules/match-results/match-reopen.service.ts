@@ -4,7 +4,8 @@ import type { Prisma } from '@kamito/db';
 import { canForceReopen } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
-import { MATCH_DETAIL_INCLUDE, type MatchDetailRow } from '../matches/match-result-view.js';
+import { appendDeskReset, appendDeskSync } from '../live-scoring/live-desk-sync.js';
+import { MATCH_DETAIL_INCLUDE, resolveMatchFormat, type MatchDetailRow } from '../matches/match-result-view.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ReopenMatchBody } from './match-result-dtos.js';
 import { forceReopenAdminOnly, matchNotFound, matchStateInvalid, reopenBlocked, reopenImpactChanged } from './match-result-errors.js';
@@ -84,9 +85,12 @@ export class MatchReopenService {
       const reset = (await applyReopenCells(tx, impact.cells, matches)).map((r) => ({ ...r, before: { ...r.before, ...clearedTies.get(r.matchId) } }));
       await tx.match.update({
         where: { id: m.id },
-        data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, officialAt: null, officialById: null, amendedAt: null, amendedById: null, umpireUserId: null, version: { increment: 1 } },
+        data: { status: 'LIVE', resultType: null, winnerSide: null, games1: null, games2: null, finishedAt: null, officialAt: null, officialById: null, amendedAt: null, amendedById: null, umpireUserId: null, version: { increment: 1 } },
       });
       if (m.groupId) await this.standings.recompute(tx, m.groupId);
+      // POINT-mode events: the desk reopened and reset results, so phones must resync (no-op in GAME mode).
+      await appendDeskSync(tx, m.id, m.games, m.games, resolveMatchFormat(m), actor.id);
+      for (const r of reset) await appendDeskReset(tx, r.matchId, actor.id);
 
       for (const r of reset) {
         await this.audit.record({ action: 'match.resetByReopen', entity: 'Match', entityId: r.matchId, before: r.before, reason: body.reason, after: { status: 'SCHEDULED', reopenedMatchId: m.id } }, tx);

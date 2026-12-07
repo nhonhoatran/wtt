@@ -87,9 +87,11 @@ describe('reopen a confirmed match (real Postgres)', () => {
       const dirtyBefore = (await kit.prisma.subEvent.findUniqueOrThrow({ where: { id: sub('MS') } })).rankingDirtyAt;
       expect((await reopen(a1, { expectedVersion: before.version + 5 })).status).toBe(409);
       expect((await reopen(a1, { reason: 'x' })).status).toBe(422);
+      // The real end of play (04b) goes with the result: a reopened match is being played again.
+      await kit.prisma.match.update({ where: { id: a1 }, data: { finishedAt: new Date() } });
       const res = await reopen(a1);
       expect(res.status).toBe(200);
-      expect(res.body.data).toMatchObject({ status: 'LIVE', winnerSide: null, version: before.version + 1 });
+      expect(res.body.data).toMatchObject({ status: 'LIVE', winnerSide: null, version: before.version + 1, finishedAt: null });
       expect(res.body.data.games).toHaveLength(3);
 
       const after = await dbMatch(sf);

@@ -4,6 +4,7 @@ import type { Locale } from '../../i18n/locales';
 import { pickLocalizedOrNull } from '../../i18n/pick-localized';
 import { formatMatchTime } from '../../lib/format-date-time';
 import { tableName } from '../../lib/match-display';
+import { MatchForecastText } from './match-forecast-text';
 import styles from './match-meta-row.module.css';
 
 /** Whole minutes between start and result; hidden when either instant is missing or the order makes no sense. */
@@ -22,7 +23,15 @@ export function MatchMetaRow({ match: m, locale, t }: { match: PublicMatchDetail
   const items = [
     { label: t.match.table, value: tableName(m.table, t.schedule.tableCode) },
     { label: t.match.session, value: sessionLabel(m, locale) },
-    { label: t.match.time, value: m.scheduledAt ? formatMatchTime(m.scheduledAt, locale, m.event.timezone) : null },
+    {
+      label: t.match.time,
+      value: m.scheduledAt ? (
+        <>
+          {formatMatchTime(m.scheduledAt, locale, m.event.timezone)}
+          {m.status === 'SCHEDULED' && <MatchForecastText forecast={m.forecast} scheduledAt={m.scheduledAt} locale={locale} timeZone={m.event.timezone} t={t} className={styles.forecast} />}
+        </>
+      ) : null,
+    },
     { label: t.match.duration, value: minutes ? format(t.match.durationMinutes, { n: minutes }) : null },
   ].filter((item) => item.value);
   if (items.length === 0) return null;

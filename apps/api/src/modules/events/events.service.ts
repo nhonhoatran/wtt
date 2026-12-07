@@ -16,6 +16,7 @@ import type { CreateEventBody, UpdateEventBody } from './event-dtos.js';
 import { assertEventReferences } from './event-reference-checks.js';
 import { isSlugTaken, suggestSlug } from './event-slug.js';
 import { EVENT_RELATIONS, toEventView } from './event-view.js';
+import { assertModeSwitchable } from '../live-scoring/live-scoring-mode.js';
 import { diffEventFields, toEventFields } from './event-write-data.js';
 import { issuedQuestionIds } from './registration-question-ids.js';
 
@@ -73,6 +74,8 @@ export class EventsService {
         await this.audit.record({ action: 'event.update', entity: 'Event', entityId: id, ...diff }, tx);
         const dirty = 'endDate' in diff.after || 'eventTypeId' in diff.after ? await markEventRankingDirty(tx, id) : [];
         const retimed = 'timezone' in diff.after ? await reconvertSessionsTimezone(tx, id, current.timezone, row.timezone) : [];
+        // Last, so the lock order stays sub-events then Event, like every match write.
+        if ('liveScoringMode' in diff.after) await assertModeSwitchable(tx, id);
         return {
           data: toEventView(row),
           rankingSubEventIds: dirty,
