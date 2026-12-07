@@ -1,6 +1,6 @@
 # Phase 03c — Membership entry-eligibility gate (Wave V3, group V3-B)
 
-**Status: done on v3/03c SHA_PLACEHOLDER, awaiting review** · **Schema migration: no**
+**Status: done on v3/03c 4387b91, awaiting review** · **Schema migration: no**
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03c-membership-entry-eligibility-gate.md`
 Blocked by: 03b (needs `Membership`, `packages/shared/src/membership.ts`, `membership-settings.ts`). Runs alone in V3-B.
 
