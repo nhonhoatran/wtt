@@ -71,3 +71,11 @@ Flags off / omitted → same draws: the knockout golden and group-fed snapshot a
 - L9: the seeds-step pin-drop effect settles over a few renders.
 - Pin dropping on a params change knows seeds from the draft and the seeds-step rows. What it cannot foresee (an unseen entry, a qualifier count that shrinks the bracket) is caught by the safety net (3a24019): away from the seeds step, a preview INVALID_PIN drops the pins named in `fields` (all if none), previews once more and shows the dropped-pins notice. Final: browser spec 11/11, admin unit 294, engine 476 (swap delta checked against the full unit cost, 4b7dd17).
 - POT_ORDER + separation still keeps pot 1 fixed (owner decision).
+
+## Fix round 3 (F-M1, F-M2)
+- F-M1 (9b1882a): a pin edit on the seeds step clears the dropped-pins notice, so re-pinning a dropped seed and going back no longer shows a stale "Đã bỏ ghim của …".
+- F-M2 (9b1882a): `useDrawPreview` keeps the body waiting for the debounce (`pendingBody`). The safety net builds its retry with `retryWithoutRefusedPins` (in `draw-pin-rules.ts`): the newest pending body, else the refused one, without the refused pins. An edit made while the refused body was in flight now reaches the summary and the commit. Each refused body is still handled once, and the retry never carries a refused pin.
+- F-L6 (48d7ac5): the sweep test replays the accepted swaps on a fresh ledger; each lowers the cost and their deltas add up to the full cost change.
+- F-L1..F-L5 unchanged (accepted).
+- Checks: admin lint and typecheck pass; admin unit 295/295 (+1); engine `group-place-unit-exchange.test.ts` 5/5.
+- Browser spec (not run here; ports busy): new steps in "a lower seed count drops the pins…" (re-pin, back, no notice) and a new case "an edit made while a refused preview is in flight survives the retry…" (12 cases in the file).
