@@ -83,8 +83,8 @@ function StreamForm({ detail }: { detail: MatchDetail }) {
       )}
       <FieldError text={errors.general} />
       <Flex gap="small">
-        <Button size="small" type="primary" loading={busy} disabled={!dirty || url.trim() === ''} onClick={() => void save({ streamUrl: url.trim(), streamLabel: label.trim() || null })}>
-          Lưu
+        <Button size="small" loading={busy} disabled={!dirty || url.trim() === ''} onClick={() => void save({ streamUrl: url.trim(), streamLabel: label.trim() || null })}>
+          Lưu link
         </Button>
         {saved && (
           <Button size="small" disabled={busy} onClick={() => void save({ streamUrl: null, streamLabel: null })}>
