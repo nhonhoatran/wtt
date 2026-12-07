@@ -1,6 +1,6 @@
 # Phase 40e — Invisible-character guard, load coverage, standalone start and docs (Group AG)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** code part (steps 1–4) on main 6e69bd3; docs part (step 5) after 40a–40d are merged. File-disjoint from 40a–40d.
+**Status: done on w8/p40e 94e112e, awaiting review** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** code part (steps 1–4) on main 6e69bd3; docs part (step 5) after 40a–40d are merged. File-disjoint from 40a–40d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40e-invisible-character-guard-load-coverage-and-docs.md`
 Worktree `F:/wtt-wt/p40e`, branch `w8/p40e` from main.
