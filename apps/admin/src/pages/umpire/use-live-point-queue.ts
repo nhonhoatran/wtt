@@ -63,6 +63,7 @@ export function useLivePointQueue(matchId: string) {
         // A background read that started before a send landed must not bring older numbers back.
         const stale = background && (inFlight.current > 0 || queueRef.current.length > 0 || data.lastSeq < (serverRef.current?.lastSeq ?? 0));
         if (alive.current && !stale) setServer(data);
+        if (alive.current) markOffline(false);
       } catch (error) {
         if (alive.current && !serverRef.current) setLoadError(error instanceof Error ? error.message : 'Không tải được trận');
       }

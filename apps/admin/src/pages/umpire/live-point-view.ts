@@ -109,7 +109,6 @@ export interface StatusInput {
 
 export function statusText({ queued, sending, offline }: StatusInput): string {
   if (offline && queued > 0) return `Mất mạng: đã giữ ${queued} điểm trên máy`;
-  if (offline) return 'Mất mạng';
   if (sending || queued > 0) return `Đang gửi ${queued} điểm`;
   return 'Đã lưu';
 }

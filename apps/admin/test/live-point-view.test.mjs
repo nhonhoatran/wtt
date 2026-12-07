@@ -98,6 +98,7 @@ test('status text and side orientation', () => {
   assert.equal(statusText({ queued: 0, sending: false, offline: false }), 'Đã lưu');
   assert.equal(statusText({ queued: 2, sending: true, offline: false }), 'Đang gửi 2 điểm');
   assert.equal(statusText({ queued: 3, sending: false, offline: true }), 'Mất mạng: đã giữ 3 điểm trên máy');
+  assert.equal(statusText({ queued: 0, sending: false, offline: true }), 'Đã lưu');
   assert.deepEqual(orient(true, 'a', 'b'), ['b', 'a']);
   assert.deepEqual(orient(false, 'a', 'b'), ['a', 'b']);
 });
