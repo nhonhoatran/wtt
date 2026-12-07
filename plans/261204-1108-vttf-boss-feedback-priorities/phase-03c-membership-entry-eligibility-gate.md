@@ -1,6 +1,6 @@
 # Phase 03c — Membership entry-eligibility gate (Wave V3, group V3-B)
 
-**Status: pending** · **Schema migration: no**
+**Status: done on v3/03c SHA_PLACEHOLDER, awaiting review** · **Schema migration: no**
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03c-membership-entry-eligibility-gate.md`
 Blocked by: 03b (needs `Membership`, `packages/shared/src/membership.ts`, `membership-settings.ts`). Runs alone in V3-B.
 
@@ -58,7 +58,7 @@ Worker validation-context: required flag + validIds for indexed players → RowE
 8. **ui-consistency:verifying** (copy shows, no override field offered for this issue: the admin override input already keys on `overridable`).
 
 ## Todo List
-- [ ] finding-patterns · [ ] F tests red · [ ] shared code + setting · [ ] API assess/team/submit · [ ] worker validate/commit · [ ] import row revalidation · [ ] client copy · [ ] verifying
+- [x] finding-patterns · [x] F tests red · [x] shared code + setting · [x] API assess/team/submit · [x] worker validate/commit · [x] import row revalidation · [x] client copy · [x] verifying
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `membership-eligibility.test.ts`: one issue per missing player, none when valid, message has year.
