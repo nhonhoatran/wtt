@@ -81,3 +81,41 @@ The core is solid. The pure shared rule throws as non-overridable before the cap
 2. M2: should the account Membership section offer next year once a published event in that year opens registration, or is a year in the copy plus "liên hệ BTC" enough?
 3. L2: should import update rows of already-confirmed entries be gated?
 4. M3: should the approve modal hide or disable "tạo hồ sơ mới" while the switch is on?
+
+## Re-review (fix round 1)
+
+Range `bc5e857..d07eb9b` (fixes in `a6b49f0`), checked against the merged 03b membership code. **Score: 8.5/10.** No High left. Each earlier finding is fixed; three small gaps came in with the fixes or were left behind.
+
+### Earlier findings
+| ID | Result | Notes |
+|---|---|---|
+| H1 | Fixed | `teamReconfirmIssues` reads the roster at re-confirm time under the sub-event lock and throws `ineligible` before capacity, so members added while the team was withdrawn are covered. An override still gets 422 (tested). |
+| M1 | Fixed, no bypass found | `membershipSkipIds` skips only ids not in `ownedPlayerIds` (approved claims), plus the typed partner. Submit still needs at least one owned player, and that player is gated. A partner owned through a pending claim counts as not owned, so it is skipped and checked at approve. If the visitor owns both players, both are gated (tested). Approve runs `createInTx` → `assess` with no skip, so every path still ends at the gate. As expected, the visitor can pay the entry fee and then be refused at approve. |
+| M2 | Fixed, see N1 | The issue carries `year` (public start year). The section lists the current year plus the start years of published, non-cancelled events whose window is open. `{year}` is checked against that list (422 otherwise), so a visitor cannot mint codes for draft, cancelled or closed-window years. One row per (player, year) still holds (`@@unique([playerId, year])`, unique-violation retry unchanged). `amountVnd` is the fee when the code is issued, `paymentCode` is unique across years, and the limiter and ownership check run in the same order as before. The admin list has years −2..+2 and code search ignores the year. "Hủy mã" keys on `{playerId, year}`, so it works for future rows, and the visitor can request a new code while that year is listed. |
+| M3 | Fixed, see N3 | `newPlayerIds` only for a partner CREATED by approval; `new:` ids and that partner get the "chưa có hồ sơ VĐV" message; the review carries `membershipRequired`. |
+| L1 | Mostly fixed, see N2 | `assess`, the roster add, the import decision and the worker validate/commit each make one settings query again. The partner-review GET adds one read for the new field. |
+| L2 | Partly fixed, see N4 | Worker preview (`!existing`, CONFIRMED-only map) and commit (`entry?.status === 'CONFIRMED'`) skip the gate. The API decision path does not. |
+| L3 | Fixed | The new e2e covers team re-confirm, online owned/unowned/created partners, account years and import update rows. A worker unit test covers the gate in `row-evaluator`. |
+| L4 | Fixed | "organizers". |
+
+### New findings (all Low)
+**N1 A future-year row disappears from the account section once no open event points to that year.** `yearsOf` only counts open windows, and `list()` shows only those years. A visitor who got a `NEXT`-year code in December loses the QR and code from view when the window closes or the event is cancelled. A visitor who already paid sees no PAID card until 1 January. The test (`membership-account-years` "drops the year once the event is cancelled") locks this in even with a PENDING coded row. No money is lost: the admin can find the row by code. Fix: in `list()`, also show the owned players' existing rows for years ≥ current (`memberships: { where: { year: { gte: current } } }`), and keep the open-window years only for offering a new code.
+
+**N2 Team re-confirm with the switch off still costs 2 queries more than main.** `team-entry.service.ts:31-33` runs `teamMember.findMany` before `membershipIssues`, which then calls `settings.get`. On main this path read no setting. Fix: read the switch first and return early, or reuse the members already loaded at :23 by adding the player fields to that select.
+
+**N3 The "Duyệt với lý do ghi đè" button is disabled after a link that needs an override.** In `online-registration-approve-modal.tsx`, `createBlocked` disables OK for the whole partner mode. That includes the `resendsLink` case, where OK resends the linked candidate with the reason. The admin can still click the candidate's link button again (it sends `overrideReason` while `asking`), so nothing is blocked, but the main button the prompt points to stays grey. Fix: `createBlocked = partnerMode && membershipRequired && !resendsLink`. The server is authoritative either way.
+
+**N4 The import decision route still gates update rows of CONFIRMED entries.** `import-row-revalidation.ts:87-92` adds the membership messages before it computes `existing` (:105). A row with a pending choice that resolves to an already-CONFIRMED pair becomes ERROR at decide, while preview and commit would accept it. Fix: move the gate below the `existing` lookup and apply it only when `!existing || existing.status !== 'CONFIRMED'`. Found by reading the code; no probe was run.
+
+Nits: `yearsOf` uses `registrationClosesAt: { gte: now }`, while `registrationWindowState` treats `closesAt` as exclusive (a 1 ms difference). If an issue has no year, the client replaces `{year}` with an empty string, but the API always sets it.
+
+### Focus answers
+- payment-code `{year}`: the year must be in the server-computed list, so draft, cancelled and closed-window events are excluded, and the list uses only public event fields. The limiter runs first. One row per player and year, with a new code only when the PENDING row has none. When the event is cancelled after a code was issued, the row stays PENDING with its code: no cleanup, hidden from the visitor (N1), and the admin can still mark it paid or cancel the code.
+- M1 bypass: none found (above).
+- H1 members added while withdrawn: covered, because the gate reads the roster at re-confirm.
+- L1: zero extra queries on every call site except team re-confirm (N2) and the partner-review GET (new field, accepted).
+
+### Tests run (fix round 1)
+- Worker `src/import` 5 files / 35, shared `membership*` 2 / 29, client unit 75 / 433 (with test.env), admin node unit 296 / 296: green.
+- `turbo typecheck lint` for api, worker, client, admin, shared: 14/14 green.
+- API e2e (p36c test env, `_test` guard) `test/membership* public-account-memberships* registration* team* imports* entries*`: 30 files / 229 tests, 228 passed. The one failure was a 5 s timeout in `team-tie-side-lot-and-roster-max` ("reopening a feeder tie"), not related to the gate; that file passed 9/9 when run alone.
