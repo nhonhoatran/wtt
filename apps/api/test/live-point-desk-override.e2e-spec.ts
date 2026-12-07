@@ -109,7 +109,7 @@ describe('desk always wins over the point log (real Postgres)', () => {
     expect((await deskPhone.send(point(need, 2))).body.data.current).toEqual({ gameNo: need, score1: 0, score2: 1 });
   });
 
-it('a forced reopen that resets a later point-scored match appends a SET there too', async () => {
+  it('a forced reopen that resets a later point-scored match appends a SET there too', async () => {
     const win = [target, 4];
     const straight = Array.from({ length: need }, () => ({ score1: win[0]!, score2: win[1]! }));
     for (const id of [tm.matchA, tm.matchB]) expect((await desk(id, 'confirm', { resultType: 'NORMAL', games: straight })).status).toBe(200);

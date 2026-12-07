@@ -29,7 +29,6 @@ describe('point-by-point live scoring (real Postgres)', () => {
 
   const row = (id: string): Promise<Match> => kit.prisma.match.findUniqueOrThrow({ where: { id } });
   const audit = (entityId: string, action: string) => kit.prisma.auditLog.findMany({ where: { entityId, action } });
-  const mode = (value: 'GAME' | 'POINT') => kit.prisma.event.update({ where: { id: sf.fx.eventId }, data: { liveScoringMode: value } });
   const phone = (id: string, cookie = cookieA) => new Phone(kit, cookie, id);
   const live = (id: string) => publicGet(kit, process.env.SSR_INTERNAL_SECRET!, `events/${slug}/matches/${matchNoOf.get(id)}/live`);
   const matchNoOf = new Map<string, number>();
