@@ -106,7 +106,7 @@ wsl -d Ubuntu -- sh -lc 'cd /mnt/d/Project/wtt && docker compose --env-file .env
 
 Để thử storage S3, chạy compose trên với `up -d` không kèm tên service; compose có thêm RustFS và bước tạo bucket. Chuyển `STORAGE_DRIVER=s3` và dùng các biến `S3_*` tương ứng trong `.env`.
 
-Để thử đăng ký tài khoản người xem, thêm service `mailpit` vào lệnh khởi động (SMTP `127.0.0.1:1025`, giao diện thư `http://127.0.0.1:8025`) và chạy worker (`apps/worker`), vì thư chỉ được gửi khi worker xử lý queue `public-mail`. Biến SMTP và `MAIL_FROM` lấy từ [.env.example](.env.example); chi tiết ở [deployment-guide](./docs/deployment-guide.md#biến-môi-trường-theo-service).
+Để thử đăng ký tài khoản người xem, thêm service `mailpit` vào lệnh khởi động (SMTP `127.0.0.1:1025`, giao diện thư `http://127.0.0.1:8025`) và chạy worker (`apps/worker`), vì thư chỉ được gửi khi worker xử lý queue `public-mail`. Biến SMTP và `MAIL_FROM` lấy từ [.env.example](.env.example); chi tiết ở [deployment-env-reference](./docs/deployment-env-reference.md#biến-môi-trường-theo-service).
 
 ### 4. Build, chuẩn bị DB và tạo quản trị viên
 
@@ -214,7 +214,7 @@ Kiểm tra trình duyệt cho website công khai:
 pnpm --filter @kamito/client test:e2e
 ```
 
-Xem [hướng dẫn Playwright](docs/deployment-guide.md#playwright-e2e-client) để chuẩn bị dependency, trình duyệt và cấu hình server kiểm thử.
+Xem [hướng dẫn Playwright](docs/deployment-e2e-testing.md#playwright-e2e-client) để chuẩn bị dependency, trình duyệt và cấu hình server kiểm thử.
 
 ## Tài liệu
 

@@ -33,7 +33,7 @@ Migration theo thứ tự:
 23. `packages/db/prisma/migrations/20261129110000_add_player_claims_and_registrations` (phase 16: `PlayerClaim`, `Registration`, cột cửa sổ đăng ký trên `Event`; chi tiết ở [deployment-guide](./deployment-guide.md#cổng-liên-kết-vđv-và-đăng-ký-trực-tuyến-phase-16))
 24. `packages/db/prisma/migrations/20261129110100_add_account_link_constraints` (phase 16: index duy nhất từng phần và CHECK của liên kết tài khoản)
 25. `packages/db/prisma/migrations/20261129120000_registration_entry_non_unique` (phase 16: bỏ unique `Registration.entryId`; không đổi dữ liệu)
-26. `packages/db/prisma/migrations/20261201100000_add_event_check_ins` (W3, P21: bảng `EventCheckIn`, khóa `(eventId, playerId)`, cột `checkedInAt`, `checkedInById`; chi tiết và rollback ở [deployment-guide](./deployment-guide.md#migration-w3-2026-12-01))
+26. `packages/db/prisma/migrations/20261201100000_add_event_check_ins` (W3, P21: bảng `EventCheckIn`, khóa `(eventId, playerId)`, cột `checkedInAt`, `checkedInById`; chi tiết và rollback ở [deployment-guide](./deployment-migration-runbooks.md#migration-w3-2026-12-01))
 27. `packages/db/prisma/migrations/20261201120000_add_registration_payments` (W4, P23a: 11 cột trên `Registration`, `SubEvent.entryFeeVnd`, `Event.paymentDeadlineHours`, enum `RegistrationCancelReason`, 8 CHECK; chỉ thêm. Chi tiết và rollback ở [registration-payments](./registration-payments.md#vận-hành))
 28. `packages/db/prisma/migrations/20261201130000_add_registration_proposed_partner` (W4, P25a: bốn cột nullable `partnerFullName`, `partnerGender`, `partnerBirthDate`, `partnerClub` trên `Registration`, và CHECK `Registration_partner_shape_check`; không đổi dữ liệu cũ. Rollback: [vận hành thanh toán](./registration-payments.md#rollback))
 29. `packages/db/prisma/migrations/20261201140000_add_registration_questions` (W4, P26a: `Event.registrationQuestions` JSONB `NOT NULL` mặc định `[]`, `Registration.answers` JSONB nullable, và hai CHECK mảng tối đa 10 phần tử. CHECK quét bảng dưới khóa `ACCESS EXCLUSIVE` trên `Event` và `Registration`: chạy ngoài giờ thi đấu. Rollback: [vận hành thanh toán](./registration-payments.md#rollback), mất mọi đáp án đã lưu)
@@ -168,7 +168,7 @@ Response của `GET` và `complete` có `status`, `failureReason`, `url` (biến
 
 | `STORAGE_DRIVER` | Nơi lưu | Dùng cho | Ghi chú |
 |---|---|---|---|
-| `s3` (mặc định) | `public/` ở `S3_BUCKET`. `incoming/` ở `S3_INCOMING_BUCKET` nếu khai, nếu không thì chung `S3_BUCKET`. `private/payment-receipts/` chỉ ở `S3_INCOMING_BUCKET` ([biên lai](#biên-lai-thanh-toán-w4)) | staging, production | Bắt buộc đủ `S3_*`. Xem [bucket công khai](./deployment-guide.md#bucket-công-khai) |
+| `s3` (mặc định) | `public/` ở `S3_BUCKET`. `incoming/` ở `S3_INCOMING_BUCKET` nếu khai, nếu không thì chung `S3_BUCKET`. `private/payment-receipts/` chỉ ở `S3_INCOMING_BUCKET` ([biên lai](#biên-lai-thanh-toán-w4)) | staging, production | Bắt buộc đủ `S3_*`. Xem [bucket công khai](./deployment-env-reference.md#bucket-công-khai) |
 | `local` | Thư mục `UPLOAD_LOCAL_DIR` (mặc định `apps/api/uploads`, tính từ thư mục chứa `pnpm-workspace.yaml`) | dev | Không có trong compose. `apps/api/uploads/` đã nằm trong `.gitignore` |
 
 Phục vụ ảnh công khai:
@@ -219,7 +219,7 @@ Biên lai của đăng ký có lệ phí là ảnh riêng tư của người đ�
 | Import Excel | Vẫn ở `private/imports/` trong `S3_BUCKET`. Không đổi trong W4. Đưa sang bucket riêng là việc của W8 |
 | Lưu giữ | Worker dọn biên lai 30 ngày sau ngày kết thúc giải, chỉ khóa có tiền tố trên. Worker cần cùng `S3_INCOMING_BUCKET` với API |
 
-Cấu hình bucket, lifecycle rule và giới hạn proxy: [deployment-guide](./deployment-guide.md#bucket-công-khai) và [vận hành thanh toán](./registration-payments.md#lưu-trữ-và-proxy).
+Cấu hình bucket, lifecycle rule và giới hạn proxy: [deployment-guide](./deployment-env-reference.md#bucket-công-khai) và [vận hành thanh toán](./registration-payments.md#lưu-trữ-và-proxy).
 
 ## Câu hỏi đăng ký và đáp án (W4, P26a, P26b)
 
@@ -439,7 +439,7 @@ Hai migration, đều chỉ thêm: không `DROP`, không đổi dữ liệu cũ,
 
 - **Thứ tự triển khai:** `migrate deploy` trước, rồi api và worker. API kiểm migration chờ khi khởi động và tự dừng nếu còn (xem [system-architecture](./system-architecture.md)).
 - **Thứ tự lùi:** rollback code trước, rồi SQL. Code cũ không đọc các cột này, nên sau khi lùi code có thể chạy SQL rollback an toàn. Lùi SQL khi code mới còn chạy làm API lỗi.
-- **Dữ liệu đơn vị ban đầu** không đến từ migration mà từ script [backfill](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05), chạy sau khi đã có CSV đã duyệt.
+- **Dữ liệu đơn vị ban đầu** không đến từ migration mà từ script [backfill](./deployment-migration-runbooks.md#migration-v2-nhóm-a-2026-12-05), chạy sau khi đã có CSV đã duyệt.
 
 ## Migration V2 nhóm B (2026-12-06)
 

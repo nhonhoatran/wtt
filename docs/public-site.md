@@ -4,22 +4,23 @@
 > Bổ sung 2026-12-02 (W5, P27e): bảng suất tốt nhất ở cuối trang bảng đấu, trận tranh hạng Ba dưới chung kết trên nhánh (điện thoại: chip riêng; khi in: cùng tờ chung kết), nhãn đường đi của trận và copy vi/en. Xem [mục Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
 > Bổ sung 2026-12-01 (W3, P19–P20): trận kế tiếp và theo dõi VĐV trên hồ sơ và `/players`; lịch thi đấu của tôi và báo đổi giờ/bàn trên `/account`; giờ tiếng Việt in `dd/MM HH:mm`. Xem [mục Trận kế tiếp và theo dõi](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) và [mục Tài khoản: trận của tôi](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
 > Bổ sung 2026-12-01 (W3, P18): tự làm mới trang giải đang diễn ra, bảng TV `/events/:slug/board`, Refresh khi bị giới hạn tốc độ; xem [mục Tự làm mới và bảng TV](#tự-làm-mới-và-bảng-tv-w3-p18). Dải kết quả làm mới khi bắt đầu/lưu/hủy trận (W3, P16).
-> Bổ sung 2026-11-28 (phase 09): tài khoản người xem và sáu trang tài khoản, xem [mục Tài khoản người xem](#tài-khoản-người-xem). Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
+> Bổ sung 2026-11-28 (phase 09): tài khoản người xem và sáu trang tài khoản, xem [mục Tài khoản người xem](./public-site-account-viewer.md#tài-khoản-người-xem). Cập nhật: 2026-11-20 · Target DB test riêng đã xác nhận: 132 API test/21 spec; full public trước sửa metadata 96 đạt/8 skip, focused SEO/axe trên build cuối 27 đạt/5 skip và 36 axe scan không violation. Lát cắt ADMIN API → operator confirm → BullMQ → SSR đã cache đạt 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100; tải nhẹ có packet riêng. Đủ 18 migration trên `localhost:5433/kamito_tt_phase12_test`, không áp migration mới vào dev/staging. Staging, M1/M2 và hạ tầng phát hành chưa được nghiệm thu. Kết quả theo đợt ở [changelog](./project-changelog.md).
 > Bổ sung phase 12: metadata Twitter, JSON-LD `SportsEvent` và header bảo mật đã có trong mã nguồn. CSP vẫn là report-only; chưa có báo cáo vi phạm staging để nghiệm thu chuyển sang enforce.
 > Nguồn đối chiếu: `apps/client/src/app/[locale]/`, `apps/client/src/lib/`, `apps/client/src/proxy.ts`, `apps/client/next.config.ts`, `apps/api/src/modules/{public-events,public-competition,public-rankings,public-players,public-content}/`, `apps/client/tests/e2e/`.
-> Kiến trúc chung xem [system-architecture.md](./architecture-competition-and-public.md#site-công-khai-phase-08). Biến môi trường và chạy Playwright xem [deployment-guide.md](./deployment-guide.md#playwright-e2e-client). Kế hoạch: `plans/261111-1512-kamito-table-tennis-tournament-platform/phase-08-public-site-shell-event-pages-and-bracket-ui.md`.
+> Kiến trúc chung xem [system-architecture.md](./architecture-competition-and-public.md#site-công-khai-phase-08). Biến môi trường và chạy Playwright xem [deployment-e2e-testing.md](./deployment-e2e-testing.md#playwright-e2e-client). Kế hoạch: `plans/261111-1512-kamito-table-tennis-tournament-platform/phase-08-public-site-shell-event-pages-and-bracket-ui.md`.
 
 ## Contents
 - [Tổng quan](#tổng-quan)
 - [Trạng thái](#trạng-thái)
 - [Route](#route)
 - [Tìm kiếm](#tìm-kiếm)
+- [Giao diện theo Figma (2026-11-25)](#giao-diện-theo-figma-2026-11-25) → [public-site-figma-redesign.md](./public-site-figma-redesign.md)
 - [API công khai](#api-công-khai)
 - [Nội dung công khai (phase 11)](#nội-dung-công-khai-phase-11)
 - [Nhãn vòng trên site (phase 05)](#nhãn-vòng-trên-site-phase-05)
 - [Tổng số ván trên site (nhóm C)](#tổng-số-ván-trên-site-nhóm-c)
 - [Xếp hạng và hồ sơ VĐV (phase 10)](#xếp-hạng-và-hồ-sơ-vđv-phase-10)
-- [Tài khoản người xem](#tài-khoản-người-xem)
+- [Tài khoản người xem và đăng ký trực tuyến](#tài-khoản-người-xem-và-đăng-ký-trực-tuyến) → [public-site-account-viewer.md](./public-site-account-viewer.md)
 - [Tự làm mới và bảng TV (W3, P18)](#tự-làm-mới-và-bảng-tv-w3-p18)
 - [Trận kế tiếp và theo dõi VĐV (W3, P19)](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19)
 - [Tài khoản: trận của tôi và báo đổi lịch (W3, P20)](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20)
@@ -27,12 +28,10 @@
 - [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
 - [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
 - [Thương hiệu VTTF (V1, P01b)](#thương-hiệu-vttf-v1-p01b)
-- [Dữ liệu và cache](#dữ-liệu-và-cache)
-- [Proxy: locale, chặn revalidate, rate limit](#proxy-locale-chặn-revalidate-rate-limit)
-- [SEO: metadata, sitemap, robots](#seo-metadata-sitemap-robots)
-- [In ấn](#in-ấn)
-- [Content-Security-Policy](#content-security-policy)
+- [Dữ liệu, cache, proxy, SEO, in ấn và CSP](#dữ-liệu-cache-proxy-seo-in-ấn-và-csp) → [public-site-cache-seo-security.md](./public-site-cache-seo-security.md)
 - [Việc còn mở](#việc-còn-mở)
+
+Tài liệu được tách theo chủ đề: [public-site-figma-redesign.md](./public-site-figma-redesign.md), [public-site-account-viewer.md](./public-site-account-viewer.md), [public-site-cache-seo-security.md](./public-site-cache-seo-security.md).
 
 ## Tổng quan
 
@@ -151,53 +150,7 @@ Dữ liệu tìm dùng `policy: none`/`cache: no-store`, chịu bucket search hi
 
 ## Giao diện theo Figma (2026-11-25)
 
-Nguồn: hai file Figma "Kamito Tournament – Admin/Client" (chỉ có ảnh mockup, màu và khoảng cách đọc bằng mắt). Phase C1–C11 trong [plan](../plans/261125-0951-figma-ui-redesign-admin-client/plan.md). Mọi con số trong ảnh là dữ liệu mẫu; trang chỉ hiện dữ liệu thật từ API, mục nào chưa có dữ liệu thì ẩn.
-
-### Lệch Figma có lý do
-
-| Figma | Thực tế | Lý do |
-|---|---|---|
-| Vòng bảng nằm ngay dưới nhánh | Tab "Bảng đấu" riêng, có link "Xem vòng bảng" trên nhánh và "Xem nhánh đấu" trên bảng | Không lặp dữ liệu; mỗi tab có URL, metadata và tag cache riêng |
-| Ô "Tìm VĐV trong nhánh" | Không có | Ctrl+F đủ trên desktop; YAGNI |
-| Nhãn trận "Tứ kết 1" | "Trận #N" | Số trận là định danh công khai và e2e dùng |
-| Tên VĐV đầy đủ trong ô nhánh | Desktop cắt "…" (đủ ở trang trận và `aria-label` của link "Chi tiết"); mobile đủ chỗ | Giữ ô nhánh gọn như Figma |
-| Chọn nội dung bằng select (mobile 1-34) | Pill cuộn ngang | Không cần nút gửi form |
-| Lọc: select "Trạng thái" cùng pill | Chỉ pill; giữ ô tìm `q` và lọc loại giải | Trùng chức năng; `q`/loại giải là dữ liệu thật mà Figma thiếu |
-| Nhóm tháng "· 2 giải" | Chỉ tên tháng | Số sai khi tháng bị cắt giữa hai trang |
-| Thẻ giải: số VĐV, thưởng, hạn đăng ký | Số nội dung; ẩn thưởng và hạn đăng ký | API chưa có dữ liệu (Q4) |
-| "Trận hôm nay" ở trang chủ | "Trận đang đấu và sắp đấu" | Đúng dữ liệu live + upcoming |
-| Ban tổ chức, Tổng trọng tài, trọng tài trận | Ẩn | Chưa có dữ liệu (Q6) |
-| Hồ sơ: năm sinh, kiểu cầm vợt, lối đánh | Ẩn | Năm sinh theo luật riêng tư; cầm vợt/lối đánh chưa có dữ liệu (Q7) |
-| Hồ sơ: trận sắp tới, thành tích nổi bật, phong độ 10 trận | Ẩn | Cần API mới (Q8); phong độ lặp bảng kết quả |
-| Trang trận: ảnh VĐV, hạng và điểm, "Diễn biến trận đấu" | Ẩn | Cần API mới, không bịa dữ liệu |
-| "Cách tính điểm →" | Link tới trang tĩnh theo setting `ranking.pointsGuidePageSlug`; ẩn khi trống hoặc trang chưa công bố | Nội dung do BTC viết trong CMS (Q9) |
-| Thẻ "Vòng sau" cuối nhánh (mobile 1-34) | Có, chỉ ≤ 640 px: "Vòng sau: Bán kết · 15/03" là link `?round=` tới vòng kế; ẩn ở vòng cuối | Tên vòng và ngày lấy từ trận thật; ngày bỏ khi vòng chưa có giờ |
-
-### Kiểm chứng C11 (2026-11-25)
-
-Lượt kiểm cuối dùng DB `localhost:5433/kamito_tt_phase12_test`, API đã build cổng 3421, Next production cổng 3422, CSP `enforce`, workers 1, retries 0. Lượt Next dev trước đó (cổng 3413/3414) đạt 113/21; số sau đây là lượt production riêng, không cộng trùng.
-
-| Hạng mục | Kết quả |
-|---|---|
-| Build production | Root `pnpm build`: 9/9 task đạt, 8 task cache, client build mới; 18,372 giây |
-| Playwright toàn bộ (desktop 1440 + mobile 390) | 134 ca liệt kê: 119 đạt, 15 bỏ qua theo điều kiện môi trường/viewport, 0 lỗi, 0 flaky; 229,031 giây (desktop 57 đạt/10 bỏ qua, mobile 62 đạt/5 bỏ qua). Sáu ca CSP enforce được thực thi ở production |
-| Axe (`accessibility.spec.ts`) | 18 route × vi/en × 2 viewport = 72 lượt, 0 vi phạm ở mọi mức. Route: trang chủ, danh sách giải (có và không `q`), lịch, giải, tab trận, nhánh (có `?round=2`), bảng đấu, hai trang trận (nhánh, bảng), `/rankings`, bảng xếp hạng, hồ sơ VĐV, tin, video, trang tĩnh, liên hệ |
-| 390 px không tràn ngang | 10 route: danh sách giải, giải, tab trận, nhánh, nhánh có `?round=2`, bảng đấu, trận, `/rankings`, bảng xếp hạng, hồ sơ VĐV |
-| Canonical | `?round=…` và `?ranking=…` không có trong canonical |
-| Client unit / in | 188/188; `test:print` 9/9 |
-| Root typecheck / lint | 14/14 và 9/9 task đạt; lượt kiểm tiếp sau dọn i18n/token, exit 0 |
-| Lighthouse r01 (Performance/Accessibility/SEO) | Home 98/100/100; giải 100/100/100; nhánh 100/100/100; BXH 98/100/100. Bốn route bắt buộc đạt ngưỡng 85/90/95. Danh sách giải tham khảo 99/100/100; trang trận tham khảo 100/100/92, thiếu `meta-description` nên runner sáu route chưa đạt |
-| Sau sửa metadata trang trận | Regression mới: trước sửa 3 lỗi/12 đạt; sau sửa metadata + i18n parity 16/16 đạt. Client typecheck/lint/build exit 0, build mới `9vBGS8wTDm5ESGhYCFyEg` |
-| Focused trên build cuối | Hai spec `event-pages`, `site-chrome-and-seo`, hai viewport: 68 ca liệt kê, 56 đạt/12 bỏ qua theo điều kiện môi trường/viewport/0 lỗi/0 flaky; 44,023 giây. Có kiểm description/OG/Twitter trang trận vi/en |
-| Lighthouse cuối | Home, giải, nhánh, BXH đều 100/100/100; danh sách giải và trang trận tham khảo 99/100/100. Cả sáu đạt ngưỡng 85/90/95, `runtimeError=null` |
-
-Thông báo validation và lỗi gửi liên hệ lấy từ dictionary vi/en; nhãn tin/video dùng lại khóa hiện có. Hai màu cứng cũ của form liên hệ và nút phát video đã đổi sang token. Giữ nguyên kiểm locale, validation, honeypot và luồng gọi API.
-
-Raw: `test-results/261125-c11-public-bedb9d04-2764-4475-8884-842af5e96167/{playwright.log,qa-summary.json}`, `test-results/261125-c11-production-build.log`, `test-results/261125-c11-{client-unit,client-print,root-typecheck,root-lint}.log`. Báo cáo cuối: [tester C11](../plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md). Axe có mục incomplete cần kiểm tay, không phải chứng nhận WCAG đầy đủ.
-
-Trang trận đã bổ sung mô tả theo dictionary từ tên công khai, giải, nội dung, vòng và trạng thái; giữ TBD khi chưa có người đấu, canonical và luồng đọc API. Full suite 119/15 và unit 188 là trên build trước sửa metadata; sau sửa chỉ chạy tập trung như bảng, không gọi đó là full suite mới. Lighthouse 13.6.0 mobile/simulated; raw r01 ở artifact đầu, lượt cuối tại `test-results/261125-c11-public-07f833ec-9bb3-4401-8e02-abcb6df3b3fe/{playwright-results.json,lighthouse/summary.json}`.
-
-Log focused có assertion native Windows `UV_HANDLE_CLOSING` sau test cuối; Playwright exit 0, JSON không có errors/flaky nhưng chưa xác định tiến trình con gây ra. Không gọi log sạch; tiếp tục theo dõi T2. Đã có 28 ảnh 1440/390 tại `reports/screenshots-client/`; mới mở đối chiếu 7 ảnh chính với 10 frame Figma, chưa mở riêng mọi ảnh/PDF. A8 kéo bàn phím/lưới 6 bàn đã đạt ([báo cáo](../plans/reports/tester-261125-a8-browser-gates.md)); `admin-full-flow` sau redesign đạt ngày 2026-11-26 (desktop 8/8 một lượt, mobile 8/8 hai lượt; [báo cáo](../plans/reports/tester-261126-1620-admin-full-flow-after-redesign.md)). C11 giữ `in-progress` vì còn đối chiếu ảnh/PDF và review diff cuối.
+Lệch Figma có lý do và kiểm chứng C11 nằm ở [public-site-figma-redesign.md](./public-site-figma-redesign.md).
 
 ## API công khai
 
@@ -308,134 +261,9 @@ Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đ�
 - **Bảng điểm giải:** tab Thông tin dùng quy tắc mới nhất cho mỗi `(competitorKind, drawKind, stageCode)` có hiệu lực tại `endDate`; chỉ nội dung gắn bảng đang bật mới hiện. Tab vẫn có khi chưa có rich text hoặc lịch.
 - **Ngân sách truyền tải:** mốc 80 KiB là số byte body HTTP đã gzip, không phải JSON thô. `sendPublicJson` dùng gzip của Node cho `/rankings` và `/rankings/:listCode` khi client chấp nhận; SSR gửi `Accept-Encoding: gzip`. Kiểm HTTP thật 50 dòng × 20 khoản = 1.000 khoản giữ đầy đủ: JSON 377.129 byte, gzip 9.307 byte. JSON thô vượt mốc 80 KiB; không cắt điểm để đạt mốc. Bằng chứng: `apps/api/test-results/public-ranking-payload-budget.json`, suite `public-ranking-payload.e2e-spec.ts`.
 
-## Tài khoản người xem
+## Tài khoản người xem và đăng ký trực tuyến
 
-Sáu trang của tài khoản người xem (phase 09) nằm dưới `app/[locale]/`: `account`, `sign-in`, `sign-up`, `verify-email`, `forgot-password`, `reset-password`. Quy tắc API, phiên và giới hạn tốc độ: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public). Nguồn: `apps/client/src/lib/public-auth/`, `apps/client/src/components/auth/`.
-
-### Luồng
-
-| Trang | Người dùng làm gì | Server Action | API (`/public-auth`) |
-|---|---|---|---|
-| `sign-up` | Nhập tên, email, mật khẩu, tick checkbox quyền riêng tư | `signUpAction` (`auth-actions.ts`) | `POST sign-up`, trả 202 |
-| `verify-email` | Mở link trong thư, bấm nút xác minh | `verifyEmailAction` (`email-token-actions.ts`) | `POST verify-email`, nhận cookie và tự đăng nhập |
-| `sign-in` | Email và mật khẩu. Chưa xác minh thì có nút gửi lại thư | `signInAction`, `resendVerificationAction` | `POST sign-in`, `POST resend-verification` |
-| `account` | Xem email và tên, sửa tên, đăng xuất | `updateNameAction` (`account-actions.ts`), `signOutAction` | `GET me`, `PATCH me`, `POST sign-out` |
-| `forgot-password` | Nhập email | `forgotPasswordAction` | `POST forgot-password`, trả 202 |
-| `reset-password` | Mở link, đặt mật khẩu mới | `resetPasswordAction` | `POST reset-password` |
-
-Quy tắc:
-- **Chỉ Server Action, trình duyệt không gọi API.** Mỗi action gọi `callPublicAuth()` (`public-auth-api.ts`) trên server, kèm secret nội bộ và IP đã xác minh. Không dùng `publicGet()`, không đưa dữ liệu tài khoản vào cache công khai.
-- **Đọc phiên.** `getPublicSession()` (`public-session.ts`) lấy cookie `__Secure-kamito-public.session_token` của request và gọi `GET me` chỉ với cookie đó, `no-store`. Memo trong một request bằng `React.cache`. API lỗi thì trang báo lỗi, không coi là đã đăng xuất.
-- **Cookie.** API trả Set-Cookie. Action chuyển cho trình duyệt qua `relaySetCookies()` (`relay-set-cookie.ts`). Cookie là host-only.
-- **Nút tài khoản trên header.** Hiện "Đăng nhập" hoặc "Tài khoản" theo sự có mặt của cookie, không gọi API mỗi trang (`site-header.tsx`). Cookie cũ không hợp lệ thì `/account` chuyển về `sign-in`.
-- **Token trong link.** `useFragmentToken()` đọc `#token=` một lần sau khi mount, rồi xóa khỏi thanh địa chỉ bằng `history.replaceState`. Trang xác minh chỉ gửi khi người dùng bấm nút, không tự submit, để trình quét thư không xác minh thay người dùng.
-- **Honeypot.** `HoneypotField` là ô `website` ẩn. Có giá trị thì API trả 202 và bỏ qua.
-- **Thông báo.** Action trả `AuthActionState` (`auth-action-state.ts`), có mã field và chuỗi i18n `vi`/`en`. Lỗi mạng hoặc 5xx hiện thông báo chung. Form đăng ký và quên mật khẩu không xác nhận email có tồn tại.
-
-### Công tắc tổng `publicAccounts.enabled`
-
-Setting boolean, nhóm `publicAccounts`, mặc định **bật** (không đổi gì khi triển khai). Tắt ở `/settings` thì mọi tính năng của tài khoản người xem đóng cùng lúc. VĐV do BTC tạo, hộp thư duyệt hồ sơ và đăng ký của BTC, trang kết quả công khai và "theo dõi VĐV" trên trình duyệt không bị ảnh hưởng.
-
-| Phía | Khi tắt |
-|---|---|
-| API | Mọi route khách trả `403 { code: "PUBLIC_ACCOUNTS_CLOSED" }`: đăng ký, đăng nhập, xác minh email, gửi lại, quên và đặt lại mật khẩu, `me`, tìm VĐV, yêu cầu nhận hồ sơ, hồ sơ mới, đăng ký thi đấu (ngữ cảnh, danh sách, gửi, hủy), tải ảnh chuyển khoản, trận của tôi. Kiểm tra `PublicAccountsOpenGuard` chạy **trước** khi đọc phiên, kiểm tra dữ liệu gửi lên và gọi thư viện đăng nhập (JSON hỏng vẫn bị 400 từ bộ đọc nội dung). `sign-out` luôn được phép. |
-| Phiên đang có | **Giữ nguyên, không thu hồi**: bị chặn trong lúc tắt, bật lại thì dùng tiếp đến khi hết hạn bình thường (`PUBLIC_SESSION_SECONDS`). Không xóa dữ liệu nào. |
-| Client | `GET /site` trả `publicAccountsEnabled`. Header không còn "Đăng nhập"/"Tài khoản"; trang giải ẩn nút đăng ký thi đấu; bảy trang (`sign-up`, `sign-in`, `verify-email`, `forgot-password`, `reset-password`, `account`, `account/register/[eventSlug]`) hiện thông báo "Tài khoản người xem đang tạm đóng" (HTTP 200, vẫn noindex), kèm nút "Đăng xuất" nếu trình duyệt còn cookie phiên. |
-
-Quy tắc vận hành: **chỉ tắt khi không còn đăng ký trực tuyến nào đang chờ chuyển khoản.** Tải ảnh chuyển khoản cũng bị đóng (không có ngoại lệ), nên người đã đăng ký nhưng chưa nộp ảnh sẽ không nộp được; BTC xử lý các đăng ký đó ở hộp thư đăng ký của admin hoặc tắt sau khi hết hạn đăng ký. Hoàn tác: bật lại (hoặc xóa giá trị để về mặc định). Mỗi request khách đọc thêm một dòng setting theo khóa chính.
-
-### Index, robots và sitemap
-
-| Thành phần | Quy tắc |
-|---|---|
-| `X-Robots-Tag: noindex, nofollow` | `proxy.ts` gắn cho GET và HEAD của sáu trang, cả `vi` và `en` |
-| `Cache-Control` | `private, no-store` (trang theo từng khách) |
-| `robots.txt` | `app/robots.ts` chặn `/{locale}/{account,sign-in,…}` cho cả hai locale, cùng `/api` |
-| Sitemap | Không có sáu trang tài khoản |
-
-### Giới hạn ở proxy
-
-- Bucket `auth` (`PUBLIC_AUTH_PAGE_POST_LIMIT`): tối đa 30 POST mỗi IP trong 60 giây tới sáu trang tài khoản. Dùng `contactRateLimitRetryAfter()` (`lib/public-contact-rate-limit.ts`) với Redis dùng chung, fallback cục bộ khi Redis lỗi. Vượt ngưỡng thì 429 kèm `Retry-After`; `/vi` có thông báo tiếng Việt.
-- Đây là trần kỹ thuật của trang, không phải setting. Giới hạn nghiệp vụ theo IP và theo địa chỉ email nằm ở API, xem [auth-and-rbac](./auth-and-rbac.md#giới-hạn-tốc-độ).
-
-### Liên kết VĐV và đăng ký (phase 16)
-
-Quy tắc API và dữ liệu: [online-registration](./online-registration.md). Thành phần nằm trong `apps/client/src/components/account/` và `components/events/event-registration-cta.tsx`.
-
-| Thành phần | Vai trò |
-|---|---|
-| `PlayerLookupForm` | Tìm VĐV công khai theo tên, chọn để xin nhận hồ sơ hoặc chọn bạn đánh đôi |
-| `MyPlayersSection` | VĐV đã liên kết và yêu cầu nhận hồ sơ, theo trạng thái |
-| `NewProfileRequestForm` | Gửi hồ sơ VĐV mới: họ tên, giới tính, ngày sinh đủ (`YYYY-MM-DD`), CLB không bắt buộc |
-| `registration-form.tsx` | Chọn nội dung và 1 hoặc 2 VĐV để đăng ký |
-| `MyRegistrationsSection` | Đăng ký của tôi, nút hủy khi còn `PENDING` |
-| `EventRegistrationCta` | Nút đăng ký trên trang giải |
-
-Quy tắc:
-- **Hồ sơ mới chỉ hiện giá trị của chính người gửi.** Không có trường ghi chú tự do.
-- **Tìm VĐV chỉ thấy người đã công khai.** Kết quả gồm `id`, tên, CLB. Không có giới tính hay năm sinh.
-- **Thông báo không nói về tư cách.** Người xem chỉ thấy trạng thái "cần BTC xem xét", không thấy lý do đủ tuổi hay trùng.
-- **CTA theo cửa sổ đăng ký** (`registrationCtaState`, `shared/registration-window.ts`). Không có cửa sổ hoặc `DISABLED`: ẩn. Chưa mở: hiện giờ mở. Đã đóng: hiện đã đóng. Đang mở: chỉ hiện khi có nội dung còn nhận đăng ký (chưa có nhánh hoặc bảng công bố). Tính trên payload đã cache, không gọi API theo phiên.
-- **Trang đăng ký** `/{locale}/account/register/{slug}`: đăng nhập rồi quay lại theo `next`. `safeRegisterNext` (`lib/public-account/safe-next-path.ts`) chỉ cho đường dẫn đăng ký cùng locale, còn lại trả `null`. Form đăng nhập giữ `next` qua trường ẩn; sau khi đăng nhập, action redirect về `next` đã kiểm, không có thì về `/account`. Trang đăng ký có `noindex` trong metadata và header.
-- **Proxy:** đường dẫn đăng ký khớp `AUTH_PAGE_PATH` nên có `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, no-store`, và POST bị giới hạn bucket `auth` như các trang tài khoản.
-- **Header** vẫn đọc `site.registrationUrl` (link ngoài, mở tab mới). Không liên quan tới trang đăng ký trực tuyến.
-
-Trạng thái tại 2026-11-29: đã gắn vào trang. `account/page.tsx` có `MyPlayersSection` và `MyRegistrationsSection` dưới `AccountPanel`. `account/register/[eventSlug]/page.tsx` dựng `RegistrationForm`. `EventRegistrationCta` nằm trên trang giải, sau `SubEventCards`.
-
-### Thanh toán đăng ký (W4, P24a)
-
-Thẻ thanh toán nằm dưới mỗi đăng ký có lệ phí trong `MyRegistrationsSection` (`components/account/registration-payment-panel.tsx`). Đăng ký miễn phí không có khối này. Quy tắc API và trạng thái: [registration-payments](./registration-payments.md#giao-diện-người-xem-p24a).
-
-**Nội dung theo trạng thái** (`payment.state`, và `cancelReason`):
-
-| Trạng thái | Hiển thị |
-|---|---|
-| Mọi đăng ký có lệ phí | "Lệ phí: {số tiền}" kèm nhãn: Chờ chuyển khoản, Đã thanh toán, Chờ hoàn tiền, Đã hoàn tiền |
-| `AWAITING`, còn hạn | "Chuyển khoản trước {giờ}", khối chuyển khoản, mã QR, form ảnh biên lai. "Đã gửi ảnh lúc {giờ}" nếu đã gửi |
-| `AWAITING`, quá hạn, chưa gửi ảnh | "Đã hết hạn chuyển khoản." |
-| `AWAITING`, quá hạn, đã gửi ảnh | "Đã gửi ảnh lúc {giờ}. BTC sẽ đối chiếu và xác nhận." |
-| `AWAITING`, không có `transfer` | "Chưa có thông tin chuyển khoản. Hãy liên hệ ban tổ chức." |
-| `PAID` | "Đã thanh toán lúc {giờ}" |
-| `REFUND_NEEDED` | "BTC sẽ hoàn lại {số tiền}." |
-| `REFUNDED` | "BTC đã hoàn tiền." |
-| `cancelReason` = `PAYMENT_EXPIRED` | "Đã hủy vì hết hạn chuyển khoản." |
-
-"Quá hạn" được tính trên màn hình theo `dueAt` và giờ hiện tại, cùng với cờ của API, nên hai đồng hồ không lệch nhau.
-
-**Khối chuyển khoản:** `<dl>` gồm Ngân hàng, Số tài khoản, Chủ tài khoản và Nội dung chuyển khoản. Số tài khoản và nội dung có nút "Sao chép". Bấm thì thử Clipboard API trước, rồi `execCommand('copy')` trên một textarea tạm. Thành công hiện "Đã sao chép" trong 3 giây. Cả hai cách đều lỗi thì hiện cảnh báo "Không sao chép được. Hãy sao chép thủ công.".
-
-**Mã QR:** VietQR được vẽ trên server bằng `lean-qr` (phiên bản pin chính xác, `apps/client/package.json`), thành SVG nội tuyến. Không gọi dịch vụ ảnh bên ngoài. Dưới 768 px có gợi ý "Chụp màn hình mã QR rồi mở trong ứng dụng ngân hàng."; từ 768 px QR nằm cạnh phần chi tiết và gợi ý được ẩn.
-
-**Form biên lai:** "Ảnh chuyển khoản (không bắt buộc)", chỉ JPEG, PNG hoặc WEBP. Nút "Gửi ảnh" tắt tới khi chọn ảnh. Trình duyệt vẽ lại ảnh trước khi gửi:
-- cạnh dài tối đa 1600 px, JPEG chất lượng 0,82; nếu vẫn trên 900 000 byte thì thử 1280 px và chất lượng 0,70;
-- xoay theo hướng ảnh (EXIF) và bỏ hết EXIF, kể cả vị trí chụp;
-- ảnh không giải mã được (ví dụ HEIC) thì báo lỗi, không gửi.
-
-Ảnh được gửi một lần, `Content-Length` do trình duyệt đặt. Ảnh mới thay ảnh cũ. Sau khi gửi thành công, form được xóa và trang làm mới. Gợi ý dưới ô chọn ảnh: "Chỉ BTC xem ảnh này. Gửi ảnh trước hạn để giữ đăng ký trong lúc BTC đối chiếu."
-
-**Hộp xác nhận hủy:** đã thanh toán thì cảnh báo BTC sẽ hoàn tiền sau. Đã gửi ảnh (còn `AWAITING`) thì hướng dẫn liên hệ BTC để được hoàn tiền. Còn lại là hộp thường.
-
-**Dòng lệ phí trong form đăng ký:** "Lệ phí: {số tiền} / VĐV" hoặc "/ cặp", kèm "chuyển khoản trong {giờ} giờ". Chỉ hiện khi nội dung đã chọn có phí. Giải không hiện lệ phí ở trang công khai.
-
-**Thẻ yêu cầu nhận hồ sơ** ghi các giá trị đã gửi dưới dạng `<dl>`, giống khối thanh toán.
-
-### Đối tác tự nhập và câu hỏi đăng ký (W4, P25b, P26b)
-
-Quy tắc API và quyết định của BTC: [online-registration](./online-registration.md#giao-diện-đối-tác-và-quyết-định-p25b) và [giao diện câu hỏi](./online-registration.md#giao-diện-câu-hỏi-và-xuất-excel-p26b). Thành phần nằm trong `components/account/` (`new-partner-fields.tsx`, `registration-question-fields.tsx`, `registration-form.tsx`, `my-registrations-section.tsx`).
-
-| Vị trí | Hiển thị |
-|---|---|
-| Form đăng ký, nội dung đôi | Mục "Đồng đội chưa có hồ sơ? Gửi thông tin đồng đội" (`<details>`), mở ra là bốn trường hồ sơ mới, dòng riêng tư và ô tick đồng ý |
-| Form đăng ký, sau đồng đội | Câu hỏi của giải, theo thứ tự BTC đặt. Câu không bắt buộc ghi "(không bắt buộc)" |
-| `/account`, thẻ đăng ký `PENDING` | Tên đối tác tự nhập: "{tên} (chờ BTC tạo hồ sơ)" (chỉ người gửi thấy) |
-| `/account`, thẻ đăng ký | Khối "Câu trả lời" dạng `<dl>`: "Có" / "Không" cho ô tick, xuống dòng giữ nguyên. Chỉ người đăng ký thấy |
-
-Quy tắc:
-- **Đối tác tự nhập không lộ ra ngoài.** Chỉ người gửi và BTC thấy. Không vào trang công khai, tìm VĐV hay thư.
-- **Gửi sai thì giữ dữ liệu đã nhập.** Ô tick và các trường không mất khi API từ chối. Lỗi đối tác hiện một dòng dưới mục; lỗi đáp án hiện đúng ô.
-- **Đáp án bị từ chối làm mới trang đúng một lần**, để lấy câu hỏi hiện hành (BTC có thể vừa đổi câu hỏi). Đây là hành vi có chủ đích.
-- **Câu bắt buộc còn trống** chỉ tắt nút gửi, không hiện lỗi cho tới khi gửi hoặc gõ.
-- **Nội dung chỉ nam hoặc chỉ nữ** khóa giới tính của đối tác theo nội dung.
+Sáu trang tài khoản người xem, công tắc `publicAccounts.enabled`, quy tắc index/robots, liên kết VĐV, thanh toán và đăng ký đối tác/câu hỏi nằm ở [public-site-account-viewer.md](./public-site-account-viewer.md) (mục [Tài khoản người xem](./public-site-account-viewer.md#tài-khoản-người-xem)).
 
 ## Tự làm mới và bảng TV (W3, P18)
 
@@ -645,139 +473,15 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 
 **Đổi tên site (vận hành, không cần deploy).** `/settings` → nhóm "Hiển thị site công khai" → đặt tên site tiếng Việt và tiếng Anh là "VTTF" (setting `site.name`). Logo thật: tải ảnh ở "Logo site". Về header cũ: đặt "Kiểu logo đầu trang" = "Tên site (chữ)" và xóa ảnh logo. Hoàn tác: xóa ảnh, khôi phục mặc định; các file icon là file tĩnh.
 
-## Dữ liệu và cache
+## Dữ liệu, cache, proxy, SEO, in ấn và CSP
 
-Luồng:
+Luồng đọc dữ liệu và cache theo tag, proxy và rate limit, metadata/sitemap/robots, bản in và Content-Security-Policy nằm ở [public-site-cache-seo-security.md](./public-site-cache-seo-security.md):
 
-```
-Trình duyệt ──> proxy.ts (locale, rate limit, chặn /api/revalidate)
-             ──> trang Server Component (SSR)
-                   └─ publicGet()  (lib/api-client.ts, chỉ server)
-                        header x-internal-secret, Redis response cache + tag versions
-                   ──> api: /api/v1/public/* (API_INTERNAL_URL)
-```
-
-`publicGet()` là điểm đọc API công khai. Nó dùng Redis response cache với tag và TTL theo `policy`; request upstream đặt `cache: 'no-store'` và timeout trực tiếp, không còn stale revalidation do Next bỏ signal. Server Action liên hệ là luồng ghi riêng, không cache:
-
-| `policy` | TTL | Dùng cho |
-|---|---|---|
-| `standard` | `PUBLIC_REVALIDATE_SECONDS` | Danh sách, lịch, thông tin, VĐV, site; loader bảng xếp hạng trong sitemap vẫn dùng cache riêng |
-| `matchday` | `MATCHDAY_REVALIDATE_SECONDS` | Trang giải đang đấu: trang giải, trận, nhánh, bảng, dải kết quả; lịch theo session/bàn; sitemap (phase 40d) |
-| `none` | không cache | Trang có `q` (tìm kiếm tự do) |
-
-TTL chỉ là dự phòng. Làm mới chính là revalidate theo tag khi có thay đổi (xem [system-architecture](./cache-revalidation.md)).
-
-Tag (`packages/shared/src/public-cache-tags.ts`, không dùng wildcard):
-
-| Tag | Trang dùng | Mutation gửi tag (api) |
-|---|---|---|
-| `events` | Danh sách giải, lịch giải, sitemap | `event.*`, và đổi thông tin hiển thị trên thẻ giải: `tier.write`, `eventType.write`, `venue.write`, `media.update`, `discipline.write`, `category.write` |
-| `settings` | Danh sách, dải kết quả, VĐV, site | `settings.update` |
-| `event-<slug>` | Tổng quan, thông tin, VĐV | Hầu hết mutation có ngữ cảnh giải: `event.*`, `subEvent.*`, nhánh, trận, lịch, đăng ký |
-| `schedule-<slug>` | Danh sách trận, lịch | Trận, lịch (`schedule.update`, `session.*`), nhánh, giải |
-| `draw-<slug>-<code>` | Nhánh | Trận, nhánh, lịch, đăng ký của nội dung |
-| `groups-<slug>-<code>` | Bảng đấu | Trận bảng, nhánh có bảng, `group.standings`, đăng ký |
-| `match-<slug>-<matchNo>` | Trang trận | Trận, lịch (trận có giờ đổi), `event.refresh` |
-| `results-strip` | Dải kết quả | `match.start`, `match.unStart`, `match.saveProgress` (W3, P16), `match.confirm`, `match.amend`, `match.reopen`, `event.publish`, `event.unpublish`, `event.cancel`, `event.uncancel`, `event.refresh` |
-| `players`, `player-<slug>` | Danh sách VĐV, hồ sơ, tên/link trên nhánh và trận | `player.*`, `ranking.publish`; trận/nhánh/entry gửi tag hồ sơ liên quan. Import cũng gửi khi có VĐV mới |
-| `players-list` | Danh sách VĐV `/players` (cùng `players`) | `player.create` và import có VĐV mới (W3, P16) |
-| `rankings`, `ranking-<code>` | Tổng quan, từng bảng, hạng hiện tại trong danh sách/hồ sơ, sitemap bảng | Công bố kỳ, đổi bảng, sửa/gộp VĐV; đổi ảnh/nhóm tuổi cũng làm mới |
-| `articles`, `article-<slug>`, `videos`, `video-<slug>`, `pages`, `page-<slug>`, `sponsors`, `home` | CMS, trang chủ, footer và nội dung liên quan giải | `content.write`; worker đăng bài gửi lại tag tin và trang chủ |
-
-Bảng này tóm tắt. Mutation đầy đủ và route không gửi tag: [cache-revalidation](./cache-revalidation.md#mutation-và-tag). Thay đổi nào chưa có tag thì chỉ hiện trên trang sau khi cache hết TTL. Tính đến 2026-11-14, xếp suất vòng loại và nhất, nhì bảng đã có tag.
-
-Cache JSON dùng chung Redis (`public-response-cache.ts`), khóa có `QUEUE_PREFIX`. Lua kiểm phiên bản tag và generation nguyên tử để phản hồi tải trước invalidation không ghi dữ liệu cũ trở lại. Redis lỗi thì đọc thẳng API; route invalidation trả 503 để worker thử lại. Hai tiến trình Next production local đã kiểm cùng cache và invalidation; không suy ra đã deploy production.
-
-Lịch đọc `getSchedule(slug, query)` có cả tag `schedule-<slug>` và `event-<slug>`: thay lịch/kết quả, tên địa điểm hoặc thông tin entry đều làm mới dữ liệu. Đổi tên/mã bàn gửi lại tag lịch + giải; đổi tên địa điểm chỉ dùng riêng cho session cũng tìm đúng giải để vô hiệu cache. Danh sách mã lọc chỉ gồm session/bàn có trận công khai; query cache chỉ giữ các mã thuộc danh sách này.
-
-Bảng xếp hạng và hồ sơ dùng thêm các tag chung `players`, `rankings`, `events`, `settings` phù hợp với dữ liệu: gỡ giải làm mới phần breakdown, ẩn VĐV gỡ link/ảnh, sửa setting làm mới tuổi và top N. Loader tag của trận, nhánh, entry, import và công bố kỳ gửi cả slug cũ lẫn `p-<UUID>`. `rankingRules.write` sau khi lưu ma trận gửi `events` và tag các giải bị ảnh hưởng để tab Thông tin đổi ngay, không chờ TTL.
-
-## Proxy: locale, chặn revalidate, rate limit
-
-File `apps/client/src/proxy.ts`. Thứ tự xử lý:
-
-1. Path `/api/revalidate`: nếu `Host` không nằm trong `REVALIDATE_ALLOWED_HOSTS` thì trả 404. Đây là lớp thứ hai, lớp chính là quy tắc Traefik (chưa kiểm trên staging).
-2. Locale: nếu thiếu `vi` hoặc `en` thì chuyển 307 theo cookie `locale`, header `Accept-Language`, mặc định `vi`.
-3. Rate limit trang theo IP; bỏ qua route framework/API và request prefetch theo matcher trong code.
-4. Route hồ sơ đọc kết quả tra cứu an toàn; khi API trả `redirectTo`, proxy gửi 301, `Cache-Control: private, no-store`, giữ locale và query. RSC navigation có fallback `permanentRedirect` của Next (308).
-
-### Rate limit
-
-Cơ chế (`apps/client/src/lib/public-rate-limit.ts`):
-
-| Mục | Quy định |
-|---|---|
-| Bộ đếm | Cửa sổ cố định, Lua atomic trong Redis dùng chung; fallback RAM cục bộ khi Redis lỗi |
-| Khóa | IP. IPv6 gom theo `/64` (một người dùng không đếm thành nhiều IP) |
-| IP thật | Header `X-Real-Ip`; nếu không có thì phần tử cuối của `X-Forwarded-For` |
-| Hai bucket | `page` (mọi trang) và `search` (thêm khi có `q`) |
-| Vượt ngưỡng | 429, header `Retry-After` (giây), `Cache-Control: no-store`. Với GET trang, thêm `Refresh: <Retry-After>` để trang tự tải lại khi hết cửa sổ (W3, P18) |
-| Bộ nhớ | Trần `maxTrackedIps` dùng chung; fallback cục bộ cũng có trần. Khi Redis lỗi fallback không bảo đảm tổng hạn mức toàn cụm |
-| Cấu hình | Lấy từ `GET /public/site`, giữ trong bộ nhớ một chu kỳ `MATCHDAY_REVALIDATE_SECONDS` |
-
-Thông số nằm ở `/settings`, nhóm **Truy cập site công khai** (`packages/shared/src/public-site-settings.ts`):
-
-| Key | Mặc định | Khoảng hợp lệ |
-|---|---|---|
-| `public.rateLimit.windowSeconds` | 60 | 10 đến 3600 |
-| `public.rateLimit.maxRequests` | 600 | 30 đến 100 000 |
-| `public.rateLimit.searchMaxRequests` | 60 | 5 đến 10 000 |
-| `public.rateLimit.maxTrackedIps` | 100 000 | 1 000 đến 1 000 000 |
-
-Lưu ý:
-- Sáu trang tài khoản người xem có thêm bucket `auth` riêng cho POST, cố định trong code. Xem [Tài khoản người xem](#tài-khoản-người-xem).
-- Client đọc IP từ header do Traefik đặt. Nếu Traefik tin `X-Forwarded-For` do client gửi (`forwardedHeaders` trusted) thì client giả được IP. Chưa kiểm trên staging.
-- Khi có CDN phía trước, phải kiểm lại chuỗi header.
-
-## SEO: metadata, sitemap, robots
-
-| Thành phần | Vị trí | Nội dung |
-|---|---|---|
-| `pageMetadata()` | `lib/page-metadata.ts` | Title, description, canonical, `alternates.languages` gồm `vi`, `en`, `x-default`, Open Graph và Twitter `summary_large_image` |
-| `eventPageMetadata()` | `lib/page-metadata.ts` | Như trên, cho trang thuộc giải (dùng banner giải làm ảnh OG) |
-| `metadataBase` | `app/[locale]/layout.tsx` | Lấy từ `PUBLIC_SITE_URL` |
-| `app/sitemap.xml/route.ts`, `app/sitemap/[id]/route.ts` | Route | `dynamic = 'force-dynamic'`. Dữ liệu giải/tab/trận, tin, video và trang tĩnh từ `GET /public/sitemap`, bảng đang bật từ `GET /public/rankings`. Root trả URL set hoặc index khi cần chia file; không chứa URL hồ sơ VĐV |
-| `app/robots.ts` | Route | `dynamic = 'force-dynamic'`. Cho phép `/`, chặn `/api` và `/api/`, trỏ tới `sitemap.xml` |
-| JSON-LD | `lib/json-ld.ts`, trang giải/tin/video | Trang tổng quan giải dùng `SportsEvent`; trang tin có `NewsArticle`, trang video có `VideoObject`. Không sinh `Person` cho hồ sơ VĐV |
-
-Sitemap xuất riêng URL `vi` và `en` cho mỗi nội dung, cùng alternate `vi`, `en`, `x-default`. Phạm vi gồm các trang tổng quan tĩnh, giải và tab khả dụng (`info`, `matches`, nhánh chính/vòng loại, bảng, danh sách đăng ký theo nội dung), trận `OFFICIAL` công khai chưa void/không BYE, tin, video, trang tĩnh CMS và bảng xếp hạng đang bật. Không sinh route tab chỉ để chuyển hướng. API kiểm trạng thái công bố và trả khả năng hiển thị từng tab; `getSitemap` đọc với `policy: 'matchday'` và tag `events`, `articles`, `videos`, `pages`, `rankings`, `settings` (phase 40d, chờ merge): chỉ số sitemap và mọi chunk dùng chung một bản cache trong một TTL matchday, và tag revalidate vẫn làm mới khi công bố. Trước đó mỗi chunk tải lại toàn bộ dữ liệu. Dữ liệu bảng xếp hạng vẫn dùng loader/cache riêng.
-
-`lib/sitemap-xml.ts` sắp xếp URL ổn định, escape XML và chia theo hai giới hạn giao thức: tối đa 50.000 URL và 50 MiB XML UTF-8 chưa nén trong mỗi file, gồm cả wrapper/alternate. `/sitemap.xml` giữ nguyên URL đã khai trong robots: một file thì trả `urlset`, nhiều file thì trả `sitemapindex` trỏ tới `/sitemap/0.xml`, `/sitemap/1.xml`… Cả URL set lẫn index đều kiểm giới hạn; không cắt bỏ URL âm thầm. Response XML có `Cache-Control: no-store`. Chunk không tồn tại hoặc ID sai dạng nhận 404, không bị proxy chuyển sang locale hay tính vào hạn mức trang. Đây là giới hạn kỹ thuật của định dạng, không phải giá trị nghiệp vụ cấu hình trên admin.
-
-`SportsEvent` lấy tên/tóm tắt theo locale, ngày bắt đầu/kết thúc từ dữ liệu giải, URL canonical theo `PUBLIC_SITE_URL`, banner, địa điểm và thành phố khi có. `pageMetadata()` chuyển cùng title/description/ảnh sang Twitter; trang video thay ảnh OG/Twitter bằng thumbnail công khai. Các script JSON-LD dùng component `StructuredData` để escape ký tự `<` trước khi nhúng vào HTML.
-
-Quy ước: mọi trang hiển thị nội dung gọi `pageMetadata` hoặc `eventPageMetadata`. Trang chỉ chuyển hướng (`draws`, `groups`, `players` ở cấp giải) và `not-found` được miễn.
-
-Tên site (`getSiteName`, `lib/site-name.ts`): lấy từ `GET /public/site`. Nếu API lỗi thì dùng default của `appSettingRegistry.siteName`. Logo chính thức chưa có, header dùng wordmark chữ theo token.
-
-Metadata bảng có tên và ngày kỳ chốt. Hồ sơ lấy ảnh công khai làm OG, `noindex` quyết định `robots.index`; quy trình được duyệt ngày 2026-11-27 vẫn giữ noindex, không JSON-LD `Person` và không URL VĐV trong sitemap. Bằng chứng đồng ý từng người do BTC đối chiếu ngoài ứng dụng, tách biệt phê duyệt quy trình. Next.js đã ghim 16.4.5 trong phase 10; đây là bản vá được [advisory chính chủ GHSA-mfr8-8qww-v76h](https://github.com/vercel/next.js/security/advisories/GHSA-mfr8-8qww-v76h) chỉ định.
-
-## In ấn
-
-| Phạm vi | Vị trí | Nội dung |
-|---|---|---|
-| Toàn site | `app/[locale]/global.css`, `@media print` | Ẩn header, footer, nav, form. Giữ màu nền (`print-color-adjust: exact`) để bảng navy và điểm vẫn đọc được. `@page` lề 10 mm |
-| Nhánh đấu | `components/bracket/bracket.module.css`, `print-bracket-pages.ts`, `@page bracket` | Khổ ngang; nhánh lớn chia phần in riêng, giữ nguyên grid màn hình. Tên đầy đủ xuống dòng; mỗi tờ nhắc lại giải/nội dung/loại/phần nhánh và giữ số trận gốc; trận 3P nằm trên tờ có chung kết |
-| Lịch theo session/bàn | `components/schedule/session-table-schedule.module.css`, `@page schedule` | Khổ dọc; mỗi session/bàn bắt đầu trang mới. `thead` lặp tên giải, session, bàn, múi giờ khi bảng dài; tên VĐV xuống dòng. In lịch đang lọc, ẩn rich text và hero khi có lịch |
-
-Nút `PrintScheduleButton` chỉ gọi `window.print()`; lịch và bộ lọc hoạt động bằng HTML server khi tắt JavaScript. Có thể dùng lệnh In của trình duyệt. Tên session/địa điểm có fallback vi/en; giờ hiển thị theo múi giờ của giải.
-
-Kiểm bổ sung 2026-11-20: **9/9 test offline**, tám PDF nhánh 64 (đơn/đôi × vi/en × A4/A3), mỗi PDF năm trang ngang. Trình đọc `pypdf` xác nhận đủ 63 trận duy nhất, 64/128 tên và ngữ cảnh trên mọi trang; đã mở ảnh trang PDF. Bộ kiểm render React component/CSS/font thật nhưng không chạy API/DB, không thay staging hoặc kiểm toàn site. Chạy `pnpm --filter @kamito/client test:print` sau build; xem [hướng dẫn](../apps/client/tests/offline/README.md), [báo cáo](../plans/reports/tester-261120-phase08-print64-desktop1440.md).
-
-Fixture cuối dùng `EventShell`/`EventHero` thật có đủ thông tin và tiêu đề nhánh/chooser. Đã tái hiện A4 bị đẩy thành sáu trang khi hero chiếm riêng một tờ; bản sửa cuối chỉ ẩn hero/tiêu đề dư khi in nhánh chia nhiều tờ. Screen và print nhánh nhỏ giữ hero/tiêu đề.
-
-Kiểm chứng 2026-11-15: API tích hợp hồi quy 24 ca đạt; lịch/cache 18 ca đạt; sau cập nhật mutation map 11 ca đạt. Client build/typecheck/lint đạt. Playwright lịch với DB/API thật: 5 đạt/1 bỏ qua (PDF chỉ chạy desktop), kiểm SSR không JavaScript, form GET, vi/en, lịch rỗng, múi giờ, phạm vi riêng tư, 390/1280 px. PDF lịch thường 1 trang; lịch dài 3 trang đều lặp ngữ cảnh giải/buổi/bàn/múi giờ. Lượt toàn bộ trước sửa locator có 37 đạt/5 bỏ qua/2 lỗi mới; đã sửa locator và kiểm lại riêng lịch đạt, chưa chạy lại toàn bộ suite sau sửa. Báo cáo: [kiểm thử](../plans/reports/tester-261115-phase08-public-schedule.md), [review](../plans/reports/reviewer-261115-phase08-public-schedule.md) (9,5/10, không còn critical/high/medium).
-
-## Content-Security-Policy
-
-- Proxy sinh CSP theo request qua `src/lib/content-security-policy.ts`. `CSP_MODE=report-only` là mặc định; `enforce` xuất `Content-Security-Policy`, giá trị khác bị từ chối. Nonce CSPRNG 128-bit được chuyển vào request Next.js và JSON-LD; header CSP/nonce do người gọi gửi bị ghi đè.
-- Production dùng nonce + `strict-dynamic`, không cho script `unsafe-inline` hoặc `unsafe-eval`; `script-src-attr 'none'`. Development giữ `unsafe-eval` cho công cụ phát triển. `style-src 'unsafe-inline'` còn được giữ cho màu tier/honeypot hiện hành; ảnh cho phép `'self'`, `data:` và HTTPS.
-- Iframe origin được suy từ provider hợp lệ trong `VIDEO_EMBED_HOSTS`, hiện hỗ trợ YouTube nocookie và Facebook; không chèn raw host hoặc wildcard vào policy. Giữ `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`.
-- Layout dùng `connection()` để HTML có nonce mới theo request; response trang là `private, no-store`. Dữ liệu API công khai vẫn dùng Redis `PublicResponseCache`, không chứa nonce trong key. Prefetch qua proxy để có CSP nhưng GET/HEAD prefetch không bị tính là lượt xem; POST contact vẫn bị giới hạn. `skipProxyUrlNormalize: true` giữ header prefetch của Next 16.4.5, đã kiểm lại canonical/RSC/locale/redirect.
-- Báo cáo gửi về `POST /api/csp-report` (`app/api/csp-report/route.ts`): tối đa 8 KB mỗi báo cáo, tối đa 30 bản ghi log mỗi phút. Log chỉ giữ origin hoặc dấu loại scheme và directive trong allowlist; bỏ credentials, path, query và nội dung thô của báo cáo.
-- Phase 12 đã thêm header cho mọi path qua `next.config.ts`: `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`. Chưa bật `includeSubDomains` hoặc preload vì phạm vi TLS của các subdomain chưa được xác nhận.
-- API giữ CORP `same-origin` mặc định của Helmet cho response thông thường; riêng ảnh đã tái mã hóa ở `/api/v1/media/public/*` xuất `Cross-Origin-Resource-Policy: cross-origin` để client khác origin vẫn nhúng được ảnh công khai. Route này tiếp tục chặn `incoming/`, giới hạn dạng đường dẫn và giữ `nosniff`.
-- Enforce production local đã kiểm **104 ca đạt / 8 skip theo viewport / 0 lỗi**, gồm negative/positive nonce control, hydration, client navigation và 36 axe scan không violation. Cần rà báo cáo staging cùng media/CDN/proxy thực trước khi bật env enforce ở môi trường phát hành; local không thay cổng đó. `frame-ancestors` trong report-only không chặn nhúng; `X-Frame-Options: DENY` vẫn được xuất riêng. [Bằng chứng và giới hạn CSP](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/execution-261120-csp-local.md).
+- [Dữ liệu và cache](./public-site-cache-seo-security.md#dữ-liệu-và-cache)
+- [Proxy: locale, chặn revalidate, rate limit](./public-site-cache-seo-security.md#proxy-locale-chặn-revalidate-rate-limit)
+- [SEO: metadata, sitemap, robots](./public-site-cache-seo-security.md#seo-metadata-sitemap-robots)
+- [In ấn](./public-site-cache-seo-security.md#in-ấn)
+- [Content-Security-Policy](./public-site-cache-seo-security.md#content-security-policy)
 
 ## Việc còn mở
 
@@ -814,3 +518,4 @@ Snapshot 2026-11-15 chạy toàn bộ trên Next production và API đã build, 
 - [auth-and-rbac.md](./auth-and-rbac.md#tài-khoản-người-xem-public): API, phiên, giới hạn tốc độ và thư của tài khoản người xem.
 - [match-results.md](./match-results.md): nguồn dữ liệu trận và tag revalidate.
 - [development-roadmap.md](./development-roadmap.md), [project-changelog.md](./project-changelog.md): trạng thái và lịch sử.
+- [public-site-figma-redesign.md](./public-site-figma-redesign.md), [public-site-account-viewer.md](./public-site-account-viewer.md), [public-site-cache-seo-security.md](./public-site-cache-seo-security.md): các mục đã tách khỏi trang này.

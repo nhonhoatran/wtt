@@ -456,7 +456,7 @@ Thông báo dùng chung: "Chứa ký tự không hợp lệ" (`UNSAFE_TEXT_MESSA
 - [registration-payments.md](./registration-payments.md): lệ phí, mã chuyển khoản, biên lai, quét hết hạn, vận hành thanh toán
 - [architecture-data-and-media.md](./architecture-data-and-media.md#dữ-liệu): ba migration W4 (`20261201120000`, `20261201130000`, `20261201140000`)
 - [auth-and-rbac.md](./auth-and-rbac.md#liên-kết-vđv-của-người-xem-phase-16): route, bucket, quyền, audit actor
-- [public-site.md](./public-site.md#liên-kết-vđv-và-đăng-ký-phase-16): thành phần client, CTA, proxy
+- [public-site.md](./public-site-account-viewer.md#liên-kết-vđv-và-đăng-ký-phase-16): thành phần client, CTA, proxy
 - [draws-and-groups.md](./draws-and-groups.md#khóa-và-đồng-thời): thứ tự khóa chung
 - [cache-revalidation.md](./cache-revalidation.md#bảng-phủ-route): tag của duyệt đăng ký và `create-player`
 - [code-standards.md](./code-standards.md#database-và-migration): ràng buộc SQL và cảnh báo `migrate dev`

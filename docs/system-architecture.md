@@ -187,7 +187,7 @@ Dừng worker: compose đặt `stop_grace_period: 30s`; deadline mặc định 2
 - **Timeout phía Postgres** gửi như tham số khởi động: `lock_timeout`, `idle_in_transaction_session_timeout`, `statement_timeout`. Giá trị `0` thì không gửi.
 - **Ngân sách.** Tổng kết nối = replica API × `API_DB_POOL_MAX` + `WORKER_DB_POOL_MAX` + migrate, phải dưới `max_connections`.
 - **Ánh xạ lỗi** (503 `DB_BUSY_RETRY`, 409 `CONCURRENT_UPDATE_RETRY`, fallback 404/409): [code-standards](./code-standards.md#lỗi-database-phase-03).
-- **Bảng biến và checklist trước deploy:** [deployment-guide](./deployment-guide.md#kết-nối-database-api-và-worker), [checklist](./deployment-guide.md#checklist-kết-nối-database).
+- **Bảng biến và checklist trước deploy:** [deployment-guide](./deployment-env-reference.md#kết-nối-database-api-và-worker), [checklist](./deployment-guide.md#checklist-kết-nối-database).
 
 ## Queue producer và request admin (phase 04, 06)
 
@@ -272,7 +272,7 @@ Quy tắc chung:
 
 ## Tài khoản người xem (public)
 
-Hệ xác thực thứ hai cho khách truy cập, tách khỏi admin (Better Auth riêng, bảng `Public*`, queue `public-mail`). Sơ đồ và chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public), [public-site](./public-site.md#tài-khoản-người-xem).
+Hệ xác thực thứ hai cho khách truy cập, tách khỏi admin (Better Auth riêng, bảng `Public*`, queue `public-mail`). Sơ đồ và chi tiết: [auth-and-rbac](./auth-and-rbac.md#tài-khoản-người-xem-public), [public-site](./public-site-account-viewer.md#tài-khoản-người-xem).
 
 Liên kết VĐV, hồ sơ mới và đăng ký trực tuyến (phase 16): [online-registration](./online-registration.md).
 

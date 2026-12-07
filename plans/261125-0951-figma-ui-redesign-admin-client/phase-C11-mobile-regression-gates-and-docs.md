@@ -11,7 +11,7 @@ depends_on: [C3, C4, C5, C6, C7, C8, C9, C10]
 
 ## Context links
 - Gap: [research/client-figma-gap.md](./research/client-figma-gap.md) mục "Kiểm thử hiện có bị ảnh hưởng"
-- `docs/public-site.md` (Trạng thái, Route, Lighthouse, axe), `docs/cache-revalidation.md`, `docs/deployment-guide.md#playwright-e2e-client`
+- `docs/public-site.md` (Trạng thái, Route, Lighthouse, axe), `docs/cache-revalidation.md`, `docs/deployment-e2e-testing.md#playwright-e2e-client`
 - Figma mobile: `figma/client/1-31.png`, `1-34.png`, `1-37.png`
 
 ## Overview

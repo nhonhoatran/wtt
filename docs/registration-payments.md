@@ -244,7 +244,7 @@ Job dọn media (`cleanup-expired-intents`, chạy theo `MEDIA_CLEANUP_INTERVAL_
 
 ## Giao diện người xem (P24a)
 
-Thẻ thanh toán nằm trong thẻ mỗi đăng ký có lệ phí ở `/account`. Mọi chi tiết giao diện (trạng thái, nội dung, sao chép, QR, biên lai, hộp hủy) ở [public-site](./public-site.md#thanh-toán-đăng-ký-w4-p24a). Phần do API quyết định:
+Thẻ thanh toán nằm trong thẻ mỗi đăng ký có lệ phí ở `/account`. Mọi chi tiết giao diện (trạng thái, nội dung, sao chép, QR, biên lai, hộp hủy) ở [public-site](./public-site-account-viewer.md#thanh-toán-đăng-ký-w4-p24a). Phần do API quyết định:
 
 - Số tài khoản, chủ tài khoản, nội dung chuyển khoản và QR chỉ có khi `payment.transfer` khác `null` (đang `AWAITING`, còn trước `paymentDueAt`, người xem là người đăng ký hoặc chủ VĐV).
 - Ảnh biên lai gửi từ trình duyệt đã thu nhỏ (cạnh dài tối đa 1600 px, JPEG, dưới 900 000 byte), nên luôn dưới giới hạn 1 MiB của API. Trình duyệt không giải mã được ảnh (ví dụ HEIC) thì không gửi.
@@ -304,7 +304,7 @@ Tab "Đăng ký trực tuyến" trong hub giải. Chỉ có cột, bộ lọc v�
 - [ ] Nhập `payment.bank.bin`, `payment.bank.accountNumber`, `payment.bank.accountName` trên `/settings` (ADMIN).
 - [ ] Quét mã QR bằng **ba** ứng dụng ngân hàng trên staging. Số tiền, nội dung `KMT…` và tên người nhận phải hiện đúng. Nếu không quét được, xem [Mã chuyển khoản và QR](#mã-chuyển-khoản-và-qr-vietqr).
 - [ ] Đối chiếu **12 BIN** trong `VIETQR_BANKS` (`packages/shared/src/payment-settings.ts`) với danh sách NAPAS hiện hành. Code ghi nguồn là danh sách SBV ngày 2023-12-31. Danh sách là dữ liệu, không phải logic, nên sửa được trong code.
-- [ ] Cấu hình `S3_INCOMING_BUCKET` là bucket riêng tư, khác `S3_BUCKET`, cho cả api và worker. Xem [deployment-guide](./deployment-guide.md#bucket-công-khai).
+- [ ] Cấu hình `S3_INCOMING_BUCKET` là bucket riêng tư, khác `S3_BUCKET`, cho cả api và worker. Xem [deployment-guide](./deployment-env-reference.md#bucket-công-khai).
 - [ ] Thử trên staging: gửi đăng ký có phí, tải biên lai, BTC xác nhận, duyệt; và để một đăng ký quá hạn để kiểm quét hủy và thư.
 
 ### Migration
@@ -380,8 +380,8 @@ DROP TYPE "RegistrationCancelReason";
 ## Liên quan
 
 - [online-registration.md](./online-registration.md): luồng đăng ký, duyệt, API và lỗi chung
-- [public-site.md](./public-site.md#thanh-toán-đăng-ký-w4-p24a): thẻ thanh toán và form biên lai trên `/account`
+- [public-site.md](./public-site-account-viewer.md#thanh-toán-đăng-ký-w4-p24a): thẻ thanh toán và form biên lai trên `/account`
 - [auth-and-rbac.md](./auth-and-rbac.md#liên-kết-vđv-của-người-xem-phase-16): route, bucket, quyền và audit
 - [architecture-data-and-media.md](./architecture-data-and-media.md#biên-lai-thanh-toán-w4): prefix biên lai, fail closed, lưu giữ
-- [deployment-guide.md](./deployment-guide.md#migration-w4-2026-12-01): biến môi trường, migration và thứ tự deploy
+- [deployment-guide.md](./deployment-migration-runbooks.md#migration-w4-2026-12-01): biến môi trường, migration và thứ tự deploy
 - [code-standards.md](./code-standards.md#database-và-migration): ràng buộc SQL

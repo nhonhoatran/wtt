@@ -88,7 +88,7 @@ Playwright/axe tích hợp đã đạt ở báo cáo C11. `/search` là tính n�
 
 ## Success criteria
 - `pnpm --filter @kamito/client typecheck lint test build` đạt (gồm `i18n-keys.test.ts`).
-- Playwright (desktop 1440 + mobile 390, production local theo `docs/deployment-guide.md#playwright-e2e-client`): `site-chrome-and-seo.spec.ts`, `accessibility.spec.ts` (36 scan, 0 vi phạm mọi mức), `content-home.spec.ts` đạt.
+- Playwright (desktop 1440 + mobile 390, production local theo `docs/deployment-e2e-testing.md#playwright-e2e-client`): `site-chrome-and-seo.spec.ts`, `accessibility.spec.ts` (36 scan, 0 vi phạm mọi mức), `content-home.spec.ts` đạt.
 - Đổi `site.nav.items` trên `/settings` → header đổi sau revalidate tag `settings` (kiểm tay hoặc thêm ca e2e).
 - Ảnh chụp 1440/390 trang chủ và trang giải lưu `plans/261125-0951-figma-ui-redesign-admin-client/reports/`, đã mở kiểm.
 

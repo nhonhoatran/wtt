@@ -260,6 +260,6 @@ Mutation có thể trả `warnings`. Admin hiện qua `apps/admin/src/api/write-
 ## Liên quan
 
 - [system-architecture](./architecture-competition-and-public.md#nhập-lịch-và-revalidate-phase-07): tổng quan luồng.
-- [public-site](./public-site.md#dữ-liệu-và-cache): cách trang công khai dùng tag và TTL.
+- [public-site](./public-site-cache-seo-security.md#dữ-liệu-và-cache): cách trang công khai dùng tag và TTL.
 - [match-results](./match-results.md#revalidate-cache-công-khai) và [scheduling](./scheduling.md#revalidate): tag theo nhóm chức năng.
 - [code-standards](./code-standards.md#route-ghi-admin-mới-phải-đăng-ký-tag): quy tắc khi thêm route mới.

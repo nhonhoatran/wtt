@@ -373,7 +373,7 @@ Kiểm local: 5 ca API thật xác nhận migration/persistence/quyền/metadata
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
-| Kiểm tích hợp lịch công khai theo session/bàn | Đã triển khai và kiểm local (2026-11-15) | Endpoint `GET /public/events/:slug/schedule?session&table`, trang `/:locale/events/:slug/info`, bản in theo lịch đang lọc. Chỉ dùng mã công khai, không nhận ID nội bộ. Xem [public-site](./public-site.md#in-ấn) |
+| Kiểm tích hợp lịch công khai theo session/bàn | Đã triển khai và kiểm local (2026-11-15) | Endpoint `GET /public/events/:slug/schedule?session&table`, trang `/:locale/events/:slug/info`, bản in theo lịch đang lọc. Chỉ dùng mã công khai, không nhận ID nội bộ. Xem [public-site](./public-site-cache-seo-security.md#in-ấn) |
 | Nhãn session ở màn nhập tỷ số thiếu ngày | Đã sửa (đối chiếu code 2026-11-26) | Bộ lọc dùng `sessionDatedLabel` (`apps/admin/src/pages/results/results-filters.tsx:31`). Nguồn: `ui-verifier-261114-phase-07`, mục F |
 | Panel chưa xếp: thông báo khi lọc không ra kết quả | Đã sửa (đối chiếu code 2026-11-26) | Đang lọc hiện "Không có trận nào", không lọc mới hiện "Đã xếp hết trận" (`unscheduled-panel.tsx:132`). Mục D |
 | Kéo thả chỉ có `PointerSensor` | Đã sửa 2026-11-25 | Space nhấc, mũi tên chuyển ô, Space/Enter thả, Esc hủy (`schedule-keyboard-drag.ts`); đã kiểm trên Chromium, Firefox, WebKit ([báo cáo](../plans/reports/tester-261125-a8-browser-gates.md)). Mục C |

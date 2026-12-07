@@ -459,7 +459,7 @@ Chưa sửa hoặc chưa đối chiếu lại trong lần ghi tài liệu này:
 - Bốn biến `IMPORT_MAX_FILE_BYTES`, `IMPORT_MAX_UNZIPPED_BYTES`, `IMPORT_MAX_ROWS` là bắt buộc khi boot (api và worker). Compose dùng `:?`. Thiếu thì dừng.
 - `IMPORT_RETENTION_DAYS` đã bỏ. Dùng setting `import.retentionDays`.
 - Compose thêm: `IMPORT_WORKER_CONCURRENCY` (1), `IMPORT_CLEANUP_INTERVAL_MINUTES` (60), `WORKER_MAX_OLD_SPACE_MB` (384), `WORKER_MEM_LIMIT` (512m).
-- Nginx admin giới hạn `2m` cho route upload import. File trên 2 MB bị 413. Chưa sửa (xem [deployment-guide](./deployment-guide.md#giới-hạn-import-excel)).
+- Nginx admin giới hạn `2m` cho route upload import. File trên 2 MB bị 413. Chưa sửa (xem [deployment-guide](./deployment-env-reference.md#giới-hạn-import-excel)).
 - Migration chỉ thêm bảng, cột và index. Chưa áp dụng lên staging.
 
 ### Kiểm chứng

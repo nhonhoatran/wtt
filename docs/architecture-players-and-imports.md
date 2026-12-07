@@ -104,7 +104,7 @@ Cột đơn vị (V2 nhóm A, 02a): cột 16 `Mã đơn vị` là cột tùy ch�
 | Định dạng | API so khớp `Content-Type`. Worker kiểm chữ ký zip (`PK\x03\x04`) trước khi đọc | `import-upload-stream.ts`, `xlsx-zip-guard.ts` |
 | Zip bomb | `assertSafeXlsx` giải nén thử theo từng khối và đếm byte thật. Số entry phải khớp central directory. `worksheetsLast` cộng dồn kích thước khai báo của mọi entry trong central directory, nên entry chồng lấn không lọt qua. Trần chung: `IMPORT_MAX_UNZIPPED_BYTES` (chỉ env, không có trên `/settings`) | `xlsx-zip-guard.ts`, `xlsx-row-reader.ts` |
 | Số dòng | `import.maxRows` (kẹp theo `IMPORT_MAX_ROWS`) | `xlsx-row-reader.ts` |
-| Bộ nhớ | Sheet được đọc theo stream của exceljs từ file tạm trong thư mục tạm của hệ điều hành (`node:os` `tmpdir`, thư mục `kamito-import-*`), xóa trong `finally`. Các bước giải nén vẫn giữ dữ liệu trong bộ nhớ, nên RAM của worker được chặn bằng `WORKER_MAX_OLD_SPACE_MB` và `WORKER_MEM_LIMIT` | `xlsx-row-reader.ts`, [deployment-guide](./deployment-guide.md#giới-hạn-import-excel) |
+| Bộ nhớ | Sheet được đọc theo stream của exceljs từ file tạm trong thư mục tạm của hệ điều hành (`node:os` `tmpdir`, thư mục `kamito-import-*`), xóa trong `finally`. Các bước giải nén vẫn giữ dữ liệu trong bộ nhớ, nên RAM của worker được chặn bằng `WORKER_MAX_OLD_SPACE_MB` và `WORKER_MEM_LIMIT` | `xlsx-row-reader.ts`, [deployment-guide](./deployment-env-reference.md#giới-hạn-import-excel) |
 | Lưu giữ | File bị xóa sau `import.retentionDays`. Lượt chưa tải file hết hạn sau `import.uploadTtlHours`. Lịch sử và kết quả import vẫn giữ | `import-file-cleanup-processor.ts` |
 
 Thư viện: `exceljs` 4.4.0 (đọc và ghi xlsx, cả api lẫn worker), `fflate` 0.8.3 (giải nén thử và dựng lại zip tạm).
@@ -204,7 +204,7 @@ Admin: mục "Đơn vị thi đấu" trong hồ sơ VĐV. Đọc cần `players.
 
 ### Backfill từ Player.club
 
-Script `scripts/backfill-units-from-club.mjs`, các bước chạy và thứ tự ở [deployment-guide](./deployment-guide.md#migration-v2-nhóm-a-2026-12-05).
+Script `scripts/backfill-units-from-club.mjs`, các bước chạy và thứ tự ở [deployment-guide](./deployment-migration-runbooks.md#migration-v2-nhóm-a-2026-12-05).
 
 - Không có `--apply`: chỉ chạy thử, in hoặc ghi (`--out`) CSV đề xuất: `key, proposedCode, proposedName, kind, players, variants`. Không ghi DB.
 - `--apply file.csv --from-date YYYY-MM-DD`: tạo đơn vị theo mã và một dòng lịch sử mở cho mỗi VĐV chưa có lịch sử nào mà CLB khớp đơn vị. Không đổi tên đơn vị có sẵn. Một transaction, chạy lại không tạo thêm. Ghi audit `SYSTEM`.

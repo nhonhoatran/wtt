@@ -93,7 +93,7 @@ Không sửa client trong phase này (client chỉ cập nhật type, compile v�
 7. A7: đếm thắng/thua bằng cùng `where` của `public-player-results.query.ts` (tách hàm where dùng chung, không nhân bản điều kiện).
 8. A8: thêm `session` vào select chi tiết trận.
 9. Tag: `subEventTags` thêm `t.events()`; `venueTable.write` đổi context + test (`match-lifecycle-tags.test.ts` kiểu tương tự); chạy test coverage route-tag.
-10. Chạy `pnpm --filter @kamito/shared test`, `pnpm --filter @kamito/api typecheck lint test`, e2e API công khai trên DB `_test` (theo `docs/deployment-guide.md#playwright-e2e-client`; không `prisma db push`, không migration mới).
+10. Chạy `pnpm --filter @kamito/shared test`, `pnpm --filter @kamito/api typecheck lint test`, e2e API công khai trên DB `_test` (theo `docs/deployment-e2e-testing.md#playwright-e2e-client`; không `prisma db push`, không migration mới).
 11. `pnpm --filter @kamito/client typecheck build` để chắc client vẫn compile.
 
 ## Todo

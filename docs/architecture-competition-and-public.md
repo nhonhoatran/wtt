@@ -128,7 +128,7 @@ client ──> api: GET /api/v1/public/*  (API_INTERNAL_URL, không qua Traefik)
 api:   @Public + SsrInternalGuard ──> publicScope ──> serializer whitelist
 ```
 
-Cache: tag chính xác theo mutation (`packages/shared/src/public-cache-tags.ts`), TTL dự phòng (`PUBLIC_REVALIDATE_SECONDS`, `MATCHDAY_REVALIDATE_SECONDS`), trang có `q` không cache. Bảng tag và mutation: [public-site.md](./public-site.md#dữ-liệu-và-cache).
+Cache: tag chính xác theo mutation (`packages/shared/src/public-cache-tags.ts`), TTL dự phòng (`PUBLIC_REVALIDATE_SECONDS`, `MATCHDAY_REVALIDATE_SECONDS`), trang có `q` không cache. Bảng tag và mutation: [public-site.md](./public-site-cache-seo-security.md#dữ-liệu-và-cache).
 
 Lịch công khai: `PublicScheduleQuery` trong `public-competition` đọc lịch phase 07, áp phạm vi công khai, gom session → bàn → trận và lọc bằng mã `session`/`table`. Hợp đồng `packages/shared/src/public-schedule-contract.ts`; client render ở tab Thông tin, gắn tag lịch và giải, in từng session/bàn trên trang riêng. Không thay đổi schema. Kiểm local đạt: API tích hợp, Playwright lịch (5 đạt/1 bỏ qua PDF mobile), client build/typecheck/lint (2026-11-15).
 

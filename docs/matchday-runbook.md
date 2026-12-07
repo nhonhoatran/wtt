@@ -11,7 +11,7 @@
 
 ## Giới hạn tốc độ trang công khai
 
-Giới hạn mặc định của site công khai là `public.rateLimit.maxRequests` = 600 lượt trong cửa sổ 60 giây, theo IP (xem [Rate limit](./public-site.md#rate-limit)). Một địa điểm có nhiều thiết bị sau cùng một NAT dùng chung một IP, nên có thể chạm ngưỡng:
+Giới hạn mặc định của site công khai là `public.rateLimit.maxRequests` = 600 lượt trong cửa sổ 60 giây, theo IP (xem [Rate limit](./public-site-cache-seo-security.md#rate-limit)). Một địa điểm có nhiều thiết bị sau cùng một NAT dùng chung một IP, nên có thể chạm ngưỡng:
 
 | Tình huống | Lượt xem trang mỗi phút (ước lượng) |
 |---|---|

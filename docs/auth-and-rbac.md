@@ -358,7 +358,7 @@ Hai API:
 | `public.entries.showTeamRoster` | display | tắt | bật/tắt | dòng thành viên dưới tên mỗi đội ở tab đăng ký công khai của nội dung đồng đội (38d). Xem [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b) |
 | `site.logoStyle` | display | `WORDMARK` | `WORDMARK` (logo chữ VTTF), `TEXT` (tên site dạng chữ) | chỉ dùng khi chưa có ảnh logo. Mặc định `WORDMARK` là ngoại lệ có chủ đích (quyết định D5): header đổi sang logo chữ sau deploy nếu chưa đặt `TEXT` |
 | `site.logoMediaId` | display | trống (`null`) | id ảnh đã xử lý xong (mục đích `site-logo`), hoặc trống | ảnh logo đầu trang. Có ảnh thì bỏ qua `site.logoStyle` |
-| `publicAccounts.enabled` | publicAccounts | bật | bật/tắt | công tắc tổng tài khoản người xem. Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` (trừ đăng xuất), phiên cũ giữ nguyên. Xem [public-site](./public-site.md#công-tắc-tổng-publicaccountsenabled) |
+| `publicAccounts.enabled` | publicAccounts | bật | bật/tắt | công tắc tổng tài khoản người xem. Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` (trừ đăng xuất), phiên cũ giữ nguyên. Xem [public-site](./public-site-account-viewer.md#công-tắc-tổng-publicaccountsenabled) |
 | `publicAuth.rateLimit.windowSeconds` | publicAccounts | 900 | 60–86400 | giây. Cửa sổ dùng chung cho mọi giới hạn tài khoản người xem |
 | `publicAuth.signIn.ipMaxRequests` | publicAccounts | 20 | 3–1000 | lần mỗi IP. Đăng nhập, xác minh, đặt lại mật khẩu |
 | `publicAuth.signUp.ipMaxRequests` | publicAccounts | 5 | 1–1000 | lần mỗi IP. Đăng ký |
@@ -535,7 +535,7 @@ Cửa sổ cố định, đếm trong Redis dùng chung giữa các replica (`pu
 - Khóa IP: IPv4 giữ nguyên, IPv6 gom theo `/64` (một người dùng không đếm thành nhiều IP). Hàm `rateLimitKey` nằm ở subpath `@kamito/shared/rate-limit-key` (dùng `node:net` nên không có trong barrel browser-safe). API limiter và giới hạn ở client (proxy, form liên hệ) dùng cùng hàm.
 - Cửa sổ dùng chung: `publicAuth.rateLimit.windowSeconds` (mặc định 900 giây). Vượt ngưỡng ở bucket IP thì 429 `RATE_LIMITED` kèm `Retry-After`.
 - `mail-email` là một ngân sách cho cả ba loại thư. Vượt ngưỡng thì thư bị bỏ âm thầm. API không đổi phản hồi, nên người dùng không biết thư bị bỏ.
-- Client (`apps/client/src/proxy.ts`) có thêm bucket `auth`: tối đa 30 POST mỗi IP trong 60 giây tới các trang tài khoản (`PUBLIC_AUTH_PAGE_POST_LIMIT`, hằng số, không phải setting). Redis lỗi thì dùng bộ đếm cục bộ. Chi tiết ở [public-site](./public-site.md#tài-khoản-người-xem).
+- Client (`apps/client/src/proxy.ts`) có thêm bucket `auth`: tối đa 30 POST mỗi IP trong 60 giây tới các trang tài khoản (`PUBLIC_AUTH_PAGE_POST_LIMIT`, hằng số, không phải setting). Redis lỗi thì dùng bộ đếm cục bộ. Chi tiết ở [public-site](./public-site-account-viewer.md#tài-khoản-người-xem).
 
 ### Thư xác minh và đặt lại mật khẩu
 

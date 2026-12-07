@@ -65,7 +65,7 @@
 Quy ước:
 - Phụ thuộc ghim bản chính xác (không `^`, `~`). CI và Docker dùng `pnpm install --frozen-lockfile`.
 - Chọn bản đã phát hành ít nhất khoảng 2 tuần thay vì thêm exclude cho bản mới. Repo chưa có `minimumReleaseAge` trong `pnpm-workspace.yaml` (kiểm 2026-11-12).
-- Build script chỉ được chạy cho package có trong `allowBuilds` của `pnpm-workspace.yaml`: `prisma`, `@prisma/engines`, `@swc/core`. Kiểm lại khi thêm `sharp` lên image: sharp dùng binary prebuilt, chưa kiểm chứng trên Alpine (xem [deployment-guide.md](./deployment-guide.md#biến-môi-trường-theo-service)).
+- Build script chỉ được chạy cho package có trong `allowBuilds` của `pnpm-workspace.yaml`: `prisma`, `@prisma/engines`, `@swc/core`. Kiểm lại khi thêm `sharp` lên image: sharp dùng binary prebuilt, chưa kiểm chứng trên Alpine (xem [deployment-guide.md](./deployment-env-reference.md#biến-môi-trường-theo-service)).
 - TypeScript 7 (native) chưa thử. Lý do: chưa kiểm chứng việc emit decorator metadata cho Nest. Xem lại sau.
 
 ## Cấu trúc thư mục
@@ -164,9 +164,9 @@ Action audit: danh mục dùng `auditPrefix` (`tier`, `eventType`, `matchFormat`
 - **Secret:** tối thiểu 32 ký tự. Giá trị bắt đầu bằng `replace-with` hoặc `change-me` bị từ chối. `AUTH_SECRET`, `PUBLIC_AUTH_SECRET`, `REVALIDATE_SECRET`, `SSR_INTERNAL_SECRET`, `IP_HASH_SALT` phải khác nhau (api kiểm trong `env-schema.ts`).
 - **Giá trị nghiệp vụ không hard-code.** Giá trị admin có thể đổi (tên site, ngưỡng, khung thời gian, múi giờ mặc định...) đi vào bảng `AppSetting`. Mỗi key khai báo trong registry `packages/shared/src/app-setting-registry.ts` với zod schema và default.
 - **Tham số vận hành** (ngưỡng đăng nhập, khóa tạm, phiên, mật khẩu, page size, thời gian chờ tải ảnh, trần kích thước ảnh) cũng đi vào `AppSetting`, sửa ở `/settings`. Key khai báo bằng `defineNumberSetting` (`auth-settings.ts`, `list-settings.ts`, `tournament-settings.ts`) kèm khoảng min/max và mặc định, hoặc `defineAppSetting` với zod schema và `editor`. Danh sách đầy đủ: [auth-and-rbac.md](./auth-and-rbac.md#cài-đặt-vận-hành-settings).
-- **Tham số kỹ thuật** (timeout, concurrency, chu kỳ dọn, trần an toàn của hạ tầng) đi vào env. Giá trị mặc định nằm trong code khi biến là tùy chọn. Pool và timeout DB là env (`API_DB_*`, `WORKER_DB_*`, xem [deployment-guide](./deployment-guide.md#kết-nối-database-api-và-worker)). Env rỗng được coi như không khai.
+- **Tham số kỹ thuật** (timeout, concurrency, chu kỳ dọn, trần an toàn của hạ tầng) đi vào env. Giá trị mặc định nằm trong code khi biến là tùy chọn. Pool và timeout DB là env (`API_DB_*`, `WORKER_DB_*`, xem [deployment-guide](./deployment-env-reference.md#kết-nối-database-api-và-worker)). Env rỗng được coi như không khai.
 - **Đọc nhiều setting:** `AppSettingsService.getMany(defs)` lấy nhiều key trong một truy vấn, trả giá trị đúng thứ tự `defs` và resolve giống `get()`. Trang `/site` dùng cách này: 15 truy vấn còn 1.
-- **Không có giá trị kết nối trong code hay compose.** `.env.example` chỉ chứa placeholder. Danh sách biến theo service xem [deployment-guide.md](./deployment-guide.md#biến-môi-trường-theo-service).
+- **Không có giá trị kết nối trong code hay compose.** `.env.example` chỉ chứa placeholder. Danh sách biến theo service xem [deployment-guide.md](./deployment-env-reference.md#biến-môi-trường-theo-service).
 - **`.env` không được commit** (`.gitignore`). Gitleaks chạy trong CI.
 - **Khi lệnh có đụng database:**
   - Không tự truyền `DATABASE_URL` bịa ra. Để script đọc `.env`.
@@ -599,7 +599,7 @@ return this.committed.run(
   - Danh sách, tìm kiếm, lọc, phân trang: render ở server (Server Component + `searchParams`). Không tải toàn bộ dữ liệu về trình duyệt rồi lọc bằng JS.
   - `next.config.ts` dùng `output: 'standalone'`, `outputFileTracingRoot` là root monorepo.
   - Dữ liệu công khai chỉ đọc qua `publicGet()` (`lib/api-client.ts`, chỉ chạy trên server). Tham số đưa vào URL phải qua regex trước khi gọi API, để `..` hay `/` không đi ra khỏi `/public`.
-  - Dữ liệu tài khoản người xem (phiên, thông tin, thao tác) không đi qua `publicGet()` và không vào cache Redis công khai. Chỉ đi qua `callPublicAuth()` và `getPublicSession()` (`lib/public-auth/`, chỉ server); cookie chuyển cho trình duyệt bằng `relaySetCookies()`. Chi tiết: [public-site](./public-site.md#tài-khoản-người-xem).
+  - Dữ liệu tài khoản người xem (phiên, thông tin, thao tác) không đi qua `publicGet()` và không vào cache Redis công khai. Chỉ đi qua `callPublicAuth()` và `getPublicSession()` (`lib/public-auth/`, chỉ server); cookie chuyển cho trình duyệt bằng `relaySetCookies()`. Chi tiết: [public-site](./public-site-account-viewer.md#tài-khoản-người-xem).
   - Tham số query công khai (lọc, trang, năm) đi qua `toQuery()` (`lib/public-query.ts`) trước khi gọi fetch có cache. Chỉ giá trị được luật của khóa chấp nhận mới vào URL gọi API, theo thứ tự khóa cố định. Cache phản hồi/tag nằm ở Redis dùng chung; query rác không được tạo vô hạn khóa.
   - Mọi trang hiển thị nội dung gọi `pageMetadata()` hoặc `eventPageMetadata()` (`lib/page-metadata.ts`). Trang chỉ chuyển hướng và `not-found` được miễn. Không tự viết `metadata` lẻ trong từng trang.
   - Trang có `q` (tìm kiếm tự do) dùng policy `none`, không cache. Trang còn lại chọn `standard` hoặc `matchday` trong `publicGet()`.
@@ -626,7 +626,7 @@ return this.committed.run(
 - Metadata tập trung ở `page-metadata.ts`, JSON-LD qua helper an toàn, URL canonical/hreflang cùng nguồn dữ liệu. Sitemap runtime phải kiểm public scope và cả giới hạn 50.000 URL lẫn 50 MiB UTF-8 sau escape/wrapper; đây là giới hạn giao thức, không phải tham số nghiệp vụ. Tách index/chunk thay vì truncate; chunk không hợp lệ trả 404 và không cache. Root/chunk bỏ qua thương lượng locale nhưng vẫn dùng ngân sách search động hiện có; header prefetch không bỏ qua giới hạn. Không thêm hồ sơ VĐV vào sitemap/`Person` khi gate đồng ý công khai chưa chốt.
 - Log HTTP dùng allowlist request id, method, route template và status. Không log raw URL/query, headers, body, IP, tokens, email, error message/stack/cause. Dùng `safeErrorSummary` cho loại/mã cho phép; Better Auth và worker giữ ngữ cảnh cố định. Prisma mặc định `log: []`; opt-in chỉ khi có mục đích rõ và không chứa dữ liệu nhạy cảm. Probe SQL lỗi phải có negative control để chứng minh phép kiểm phát hiện được rò rỉ.
 - CSP client mặc định report-only (`CSP_MODE`). Job `client-e2e` chạy `enforce` trên build production nên lỗi CSP bị bắt trước deploy. Bật enforce trên staging hay production vẫn là quyết định vận hành, không chỉ dựa vào test header. Cần nonce/script policy, nguồn media hợp lệ và báo cáo staging sạch. Collector chỉ giữ origin/scheme marker/directive cho phép, không ghi nguyên báo cáo.
-- Fixture CMS/public browser phải nhận `DATABASE_URL` process-only là PostgreSQL local có tên kết thúc `_test` và `MIGRATE_CONFIRM_TARGET` khớp chính xác `host:port/database`; root `.env` trỏ dev bị từ chối có chủ đích. Đặt `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, không sửa root `.env` hoặc chạy fixture ghi đồng thời trên cùng DB. Migrate/seed theo [deployment guide](./deployment-guide.md#playwright-e2e-client), không dùng `prisma db push`.
+- Fixture CMS/public browser phải nhận `DATABASE_URL` process-only là PostgreSQL local có tên kết thúc `_test` và `MIGRATE_CONFIRM_TARGET` khớp chính xác `host:port/database`; root `.env` trỏ dev bị từ chối có chủ đích. Đặt `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, không sửa root `.env` hoặc chạy fixture ghi đồng thời trên cùng DB. Migrate/seed theo [deployment guide](./deployment-e2e-testing.md#playwright-e2e-client), không dùng `prisma db push`.
 - Báo cáo phải tách unit, API tích hợp, browser, mock và staging; không cộng các lượt chạy đè cùng test. Kết quả local không thay cho Lighthouse/axe/load, container, S3/CDN, rollback/restore hoặc luồng giải 8 bước.
 
 ## Theo dõi lỗi và job (nhóm D, E)
@@ -653,7 +653,7 @@ Vận hành và endpoint: [deployment-guide](./deployment-guide.md#theo-dõi-l�
 | admin | `node --test` | `pnpm --filter @kamito/admin test` | Kiểm allowlist của `docker/admin-entrypoint.sh` |
 | scripts | `node --test` | `pnpm test` (root) | `scripts/*.test.mjs` |
 | migration | Prisma CLI | `prisma migrate deploy` trên DB test | CI chạy trên Postgres service container |
-| client e2e | Playwright 1.64.1 | `pnpm --filter @kamito/client test:e2e` | Cần stack local thật; truyền DB PostgreSQL local `*_test` và target xác nhận chính xác bằng env process-only. `.env` root chỉ là nguồn cấu hình, không phải quyền chạy fixture vào DB dev. Chi tiết: [deployment-guide](./deployment-guide.md#playwright-e2e-client) |
+| client e2e | Playwright 1.64.1 | `pnpm --filter @kamito/client test:e2e` | Cần stack local thật; truyền DB PostgreSQL local `*_test` và target xác nhận chính xác bằng env process-only. `.env` root chỉ là nguồn cấu hình, không phải quyền chạy fixture vào DB dev. Chi tiết: [deployment-guide](./deployment-e2e-testing.md#playwright-e2e-client) |
 
 Quy tắc:
 - E2E cần dependency dev đang chạy (`docker-compose.dev.yml`). CI có service container Postgres 17.11, Redis 8.2.11 và RustFS 1.0.4.
