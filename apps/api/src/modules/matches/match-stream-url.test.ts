@@ -27,6 +27,12 @@ describe('parseMatchStream', () => {
       expect(parseMatchStream(value), value).toEqual({ url: value, embed: null });
     }
     expect(parseMatchStream('https://www.youtube.com/@vttf/videos')).toBeNull();
+    const vn = parseMatchStream('https://www.youtube.com/@kênhvttf/live');
+    expect(vn).toEqual({ url: 'https://www.youtube.com/@k%C3%AAnhvttf/live', embed: null });
+    expect(parseMatchStream('https://www.youtube.com/@k%C3%AAnh%2Fx/live')).toBeNull();
+    expect(parseMatchStream('https://www.youtube.com/@%E0%A4%A/live')).toBeNull();
+    expect(parseMatchStream('https://www.vm.tiktok.com/ZS12345/')).toBeNull();
+    expect(parseMatchStream('https://www.vt.tiktok.com/ZS12345/')).toBeNull();
     expect(parseMatchStream('https://www.facebook.com/share/x/1AbCdEfGh/')).toBeNull();
   });
 
