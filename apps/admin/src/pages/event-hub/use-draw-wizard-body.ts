@@ -1,6 +1,6 @@
 import { resolveGroupCount } from '@kamito/competition-engine';
 import { useEffect, useRef, useState } from 'react';
-import { keepFittingPins, pinsDroppedText, refusedPinIds, type DroppedPins, type PinLimits } from './draw-pin-rules';
+import { keepFittingPins, pinsDroppedText, retryWithoutRefusedPins, type DroppedPins, type PinLimits } from './draw-pin-rules';
 import type { DrawKind, DrawPreview, DrawPreviewBody, GroupSeedingMode } from './draw-types';
 import type { SeedPinColumn } from './draw-seeds-step';
 import { toPreviewBody, type DrawParamValues, type DrawPreviewInitial } from './use-draw-preview';
@@ -29,6 +29,8 @@ export function useDrawWizardBody(params: {
   body: DrawPreviewBody;
   preview: DrawPreview | undefined;
   schedule: (body: DrawPreviewBody) => void;
+  /** The body scheduled but not sent yet, or null. */
+  pendingBody: () => DrawPreviewBody | null;
   pinEntries: PinEntries;
   /** The draft's pins were refused on opening: start with none. */
   pinsDropped: DroppedPins | null;
@@ -36,7 +38,7 @@ export function useDrawWizardBody(params: {
   editFailure: unknown;
   pinsEditable: boolean;
 }) {
-  const { kind, groupFed, initial, body, preview, schedule, pinEntries, pinsDropped, editFailure, pinsEditable } = params;
+  const { kind, groupFed, initial, body, preview, schedule, pendingBody, pinEntries, pinsDropped, editFailure, pinsEditable } = params;
   const groupField = useRef<'groupCount' | 'groupSize'>(initial?.groupCount ? 'groupCount' : 'groupSize');
   const { pins, pinOf, setPin, replacePins } = useDrawPins(initial?.pins);
   // The last drop the user did not make (stale draft pins, a params change, a refusal): the wizard always says so.
@@ -51,15 +53,16 @@ export function useDrawWizardBody(params: {
 
   // Safety net behind the pre-check: a body whose pins the preview refused (INVALID_PIN) away from the seeds step loses
   // the refused pins and is previewed once more, so "Tiếp tục" never stays blocked by a pin the step cannot reach.
+  // The retry builds on an edit still waiting for the debounce, so rescheduling never takes that edit back.
   useEffect(() => {
     if (pinsEditable || handled.current === body) return;
-    const refused = refusedPinIds(editFailure, body.pins);
-    if (!refused) return;
+    const retry = retryWithoutRefusedPins(editFailure, body, pendingBody());
+    if (!retry) return;
     handled.current = body;
-    replacePins((current) => current.filter((pin) => !refused.has(pin.entryId)));
-    setDropped({ entryIds: [...refused], seedCountReset: false });
-    schedule(withPins(body, (body.pins ?? []).filter((pin) => !refused.has(pin.entryId)), true));
-  }, [pinsEditable, editFailure, body, replacePins, schedule]);
+    replacePins((current) => current.filter((pin) => !retry.entryIds.has(pin.entryId)));
+    setDropped({ entryIds: [...retry.entryIds], seedCountReset: false });
+    schedule(retry.body);
+  }, [pinsEditable, editFailure, body, pendingBody, replacePins, schedule]);
 
   const onParamsChange = (values: DrawParamValues, changed: keyof DrawParamValues | undefined) => {
     if (changed === 'groupCount' || changed === 'groupSize') groupField.current = changed;
@@ -74,6 +77,8 @@ export function useDrawWizardBody(params: {
 
   const onPin = (entryId: string, target: PinTarget | null) => {
     const next = setPin(entryId, target);
+    // The user now edits the pins by hand (maybe re-pinning a dropped one): an earlier drop notice no longer holds.
+    setDropped(null);
     schedule(withPins(body, next, pinsAllowed(kind, groupFed, body.groupSeedingMode ?? preview?.params.groupSeedingMode)));
   };
 

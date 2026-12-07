@@ -57,6 +57,8 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   const [resetFromDraft, setResetFromDraft] = useState(false);
   const [pinsDropped, setPinsDropped] = useState<DroppedPins | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The body waiting for the debounce, newer than `body` until the timer fires.
+  const pending = useRef<DrawPreviewBody | null>(null);
 
   const defaults = useQuery({
     queryKey: ['admin-draw-preview', subEventId, kind, 'defaults', seed],
@@ -85,9 +87,11 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
   }, [seed, defaults.error]);
 
   const schedule = (next: DrawPreviewBody) => {
+    pending.current = next;
     setDebouncing(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      pending.current = null;
       setBody(next);
       setDebouncing(false);
     }, DRAW_PREVIEW_DEBOUNCE_MS);
@@ -108,6 +112,8 @@ export function useDrawPreview(subEventId: string, kind: DrawKind, initial?: Dra
     /** Refusal of the user's own edit (not the first preview), for the wizard's pin safety net. */
     editFailure: body !== null ? live.error : null,
     schedule,
+    /** The body scheduled but not sent yet (a newer edit than `body`), or null: a reschedule builds on it so the edit is kept. */
+    pendingBody: () => pending.current,
     refetch: () => (body !== null ? live.refetch() : defaults.refetch()),
   };
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { draftPinEntries, drawErrorText, keepFittingPins, pinsDroppedText, refusedPinIds } from '../src/pages/event-hub/draw-pin-rules.ts';
+import { draftPinEntries, drawErrorText, keepFittingPins, pinsDroppedText, refusedPinIds, retryWithoutRefusedPins } from '../src/pages/event-hub/draw-pin-rules.ts';
 import { draftSeedFallback, isDraftSizingFallback, seedWithoutOversizedGroupCount } from '../src/pages/event-hub/draw-preview-fallback.ts';
 
 const known = new Map([
@@ -57,6 +57,30 @@ test('the pins a preview refused are those its fields name, or every pin sent wh
   assert.equal(refusedPinIds(refusal({ 'pins.0': 'x' }), []), null);
   assert.equal(refusedPinIds(Object.assign(new Error('x'), { statusCode: 422, code: 'INVALID_SEED' }), pins), null);
   assert.equal(refusedPinIds(new Error('network'), pins), null);
+});
+
+test('the retry after a pin refusal keeps a newer edit still waiting for the debounce and never carries a refused pin', () => {
+  const refusal = Object.assign(new Error('Có hạt giống được ghim không hợp lệ.'), { statusCode: 422, code: 'INVALID_PIN', errors: { 'pins.0': 'Vị trí ngoài nhánh (1–8)' } });
+  const pins = [{ entryId: 'e1', position: 12 }, { entryId: 'e3', position: 5 }];
+  const refused = { kind: 'MAIN', qualifierCount: 0, seedCount: 4, pins };
+  // Made while the refused body was in flight: its seed count must survive the retry.
+  const newest = { kind: 'MAIN', qualifierCount: 0, seedCount: 2, pins };
+  assert.deepEqual(retryWithoutRefusedPins(refusal, refused, newest), { entryIds: new Set(['e1']), body: { kind: 'MAIN', qualifierCount: 0, seedCount: 2, pins: [pins[1]] } });
+  assert.deepEqual(retryWithoutRefusedPins(refusal, refused, null), { entryIds: new Set(['e1']), body: { kind: 'MAIN', qualifierCount: 0, seedCount: 4, pins: [pins[1]] } });
+  // Every pin refused: the retry has no pins key at all; a newer body that sends no pins is retried as it is.
+  const all = Object.assign(new Error('x'), { statusCode: 422, code: 'INVALID_PIN', errors: {} });
+  assert.deepEqual(retryWithoutRefusedPins(all, refused, newest).body, { kind: 'MAIN', qualifierCount: 0, seedCount: 2 });
+  assert.deepEqual(retryWithoutRefusedPins(refusal, refused, { kind: 'GROUP', groupSeedingMode: 'POT_ORDER' }).body, { kind: 'GROUP', groupSeedingMode: 'POT_ORDER' });
+  // Each retry sends fewer pins than the refused body, so refusals cannot loop.
+  let body = refused;
+  for (let round = 0; round < 3; round++) {
+    const retry = retryWithoutRefusedPins(refusal, body, null);
+    if (!retry) break;
+    assert.ok((retry.body.pins ?? []).length < body.pins.length);
+    body = retry.body;
+  }
+  assert.equal('pins' in body, false);
+  assert.equal(retryWithoutRefusedPins(new Error('network'), refused, newest), null);
 });
 
 test('the dropped-pins notice names the players when all are known, and says when the seed count went back to the default', () => {

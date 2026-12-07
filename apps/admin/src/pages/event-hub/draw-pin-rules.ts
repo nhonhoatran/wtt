@@ -1,5 +1,5 @@
 import type { ApiError } from '../../api/http-client';
-import type { BracketData, GroupsData, SeedPin } from './draw-types';
+import type { BracketData, DrawPreviewBody, GroupsData, SeedPin } from './draw-types';
 
 /** What the wizard knows of a pinned entry: from the draft being redrawn, or from the rows of the seeds step. */
 export interface PinEntry {
@@ -60,6 +60,19 @@ export function refusedPinIds(failure: unknown, pins: readonly SeedPin[] | null 
   const named = Object.keys(failure.errors ?? {}).flatMap((key) => (key.startsWith('pins.') ? [pins[Number(key.slice('pins.'.length))]?.entryId] : []));
   const ids = named.filter((id): id is string => id != null);
   return new Set(ids.length > 0 ? ids : pins.map((pin) => pin.entryId));
+}
+
+/**
+ * The preview to send again after `refused` lost pins (INVALID_PIN): the newest body still waiting for the debounce (an edit made
+ * while the refused one was in flight), else the refused body, without the refused pins. Null for any other failure.
+ * The retry never carries a refused pin, so each refusal leaves fewer pins to send.
+ */
+export function retryWithoutRefusedPins(failure: unknown, refused: DrawPreviewBody, newest: DrawPreviewBody | null): { entryIds: Set<string>; body: DrawPreviewBody } | null {
+  const entryIds = refusedPinIds(failure, refused.pins);
+  if (!entryIds) return null;
+  const { pins, ...rest } = newest ?? refused;
+  const kept = (pins ?? []).filter((pin) => !entryIds.has(pin.entryId));
+  return { entryIds, body: kept.length > 0 ? { ...rest, pins: kept } : rest };
 }
 
 /**
