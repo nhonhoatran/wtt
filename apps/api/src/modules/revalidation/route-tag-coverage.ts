@@ -167,6 +167,7 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'PUT /admin/matches/:id/lineup': tags('match.saveProgress'),
   // A rubber save refreshes like a progress save; the rubber that decides the tie refreshes like a confirm.
   'PUT /admin/matches/:id/rubbers/:number': tags('match.saveProgress', 'match.confirm'),
+  'PUT /admin/matches/:id/stream': tags('match.stream'),
   // Rubber letters (A-B-C / X-Y-Z) are public, so a lot result refreshes like a progress save.
   'PUT /admin/matches/:id/tie-sides': tags('match.saveProgress'),
   'PUT /admin/matches/:id/umpire': none(UMPIRE),

@@ -8,6 +8,7 @@ import { MatchPath } from '../../../../../../components/matches/match-path';
 import { MatchScoreTable } from '../../../../../../components/matches/match-score-table';
 import { MatchScoreboard } from '../../../../../../components/matches/match-scoreboard';
 import { MatchSidebar } from '../../../../../../components/matches/match-sidebar';
+import { MatchStreamPanel } from '../../../../../../components/matches/match-stream-panel';
 import { MatchSummary } from '../../../../../../components/matches/match-summary';
 import { TieLineups } from '../../../../../../components/matches/tie-lineups';
 import { TieRubbersTable } from '../../../../../../components/matches/tie-rubbers-table';
@@ -82,6 +83,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
       )}
       <MatchScoreboard match={m} locale={locale} t={t} />
       <MatchMetaRow match={m} locale={locale} t={t} />
+      {m.stream && <MatchStreamPanel stream={m.stream} status={m.status} title={`${sideName(locale, m.side1) || t.bracket.source.TBD} – ${sideName(locale, m.side2) || t.bracket.source.TBD}`} t={t} />}
 
       <div className={styles.layout}>
         <div className={styles.main}>

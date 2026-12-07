@@ -13,6 +13,7 @@ import type {
   RankingListTagContext,
   TeamTagContext,
 } from './cache-tag-contexts.js';
+import { matchStreamTags } from './match-stream-tags.js';
 
 export type {
   MatchTagContext,
@@ -143,6 +144,8 @@ export const CACHE_TAGS = {
   'match.start': matchLifecycleTags,
   'match.unStart': matchLifecycleTags,
   'match.saveProgress': matchLifecycleTags,
+  // Stream link: tags in match-stream-tags.ts (cards on event, schedule, draw, group, match and player pages).
+  'match.stream': matchStreamTags,
   'match.confirm': matchResultTags,
   'match.amend': matchResultTags,
   'match.reopen': matchResultTags,

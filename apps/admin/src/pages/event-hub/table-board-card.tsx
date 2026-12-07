@@ -1,4 +1,4 @@
-import { EditOutlined, EyeOutlined } from '@ant-design/icons';
+import { EditOutlined, EyeOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { Button, Card, Flex, Tag, Tooltip, Typography, theme } from 'antd';
 import { Link } from 'react-router';
 import { resultsLink } from '../dashboard/pending-match-status';
@@ -32,7 +32,14 @@ function Line({ title, match, timeZone, startable }: { title: string; match: Sch
   const { token } = theme.useToken();
   return (
     <Flex vertical gap={token.marginXS}>
-      <Typography.Text type="secondary">{title}</Typography.Text>
+      <Flex align="center" gap="small">
+        <Typography.Text type="secondary">{title}</Typography.Text>
+        {match.stream && (
+          <Tooltip trigger={['hover', 'focus']} title="Có link trực tiếp">
+            <VideoCameraOutlined tabIndex={0} role="img" aria-label="Có link trực tiếp" />
+          </Tooltip>
+        )}
+      </Flex>
       <MatchBody match={match} timeZone={timeZone} />
       <Flex gap="small" wrap>
         {startable && <MatchStartButton row={match} />}

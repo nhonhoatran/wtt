@@ -10,6 +10,7 @@ import { EmptyState } from '../common/empty-state';
 import { ScrollRegion } from '../common/scroll-region';
 import { LiveBadge } from '../common/live-badge';
 import { matchStageLabel } from '../matches/match-card';
+import { StreamIcon } from '../matches/stream-icon';
 import { sideClubs } from '../matches/side-name';
 import { SidePlayers } from '../players/side-players';
 import { PrintScheduleButton } from './print-schedule-button';
@@ -66,6 +67,7 @@ export function SessionTableSchedule({ schedule, locale, t }: { schedule: Public
                       ))}</td>
                       <td>
                         {match.status === 'LIVE' ? <LiveBadge label={t.match.status.LIVE} variant="schedule" /> : <span>{t.match.status[match.status]}</span>}
+                        {match.hasStream && <StreamIcon label={t.match.stream.available} className={styles.stream} />}
                         {match.status !== 'SCHEDULED' && match.games1 !== null && match.games2 !== null && <strong className={styles.detail}>{match.games1}–{match.games2}</strong>}
                         {match.resultType && match.resultType !== 'NORMAL' && <span className={styles.detail}>{t.bracket.result[match.resultType]}</span>}
                         {match.voided && <span className={styles.detail}>{t.matches.voided}</span>}

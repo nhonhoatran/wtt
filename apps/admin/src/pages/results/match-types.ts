@@ -48,6 +48,8 @@ export interface MatchListItem {
   officialAt?: string | null;
   /** Effective umpire (own choice or the table's); null when none is assigned. */
   umpire: MatchUmpireView | null;
+  /** Livestream or replay link set by the desk; null or missing when none. */
+  stream?: { url: string; label: string | null } | null;
   /** Whether the signed-in user may enter a result on this match (umpires: only their own). */
   canEnter: boolean;
   /** A team tie: its score is the rubbers won. Older cached responses may not carry it. */

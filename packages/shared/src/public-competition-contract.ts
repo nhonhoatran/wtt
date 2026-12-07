@@ -29,6 +29,15 @@ export interface PublicMatchCard extends PublicMatchContext {
   games: PublicGame[];
   /** Result cancelled by a withdrawal (VOID_ALL_RESULTS); shown as history, not counted in standings. */
   voided: boolean;
+  /** A desk-set stream link exists (the link itself is on the match page). Absent when none. */
+  hasStream?: boolean;
+}
+
+/** Livestream or replay link of one match; `embed` is null for link-only hosts (TikTok). */
+export interface PublicMatchStream {
+  url: string;
+  label: string | null;
+  embed: { provider: 'youtube' | 'facebook'; embedId: string } | null;
 }
 
 export interface PublicMatchList {
@@ -46,6 +55,8 @@ export interface PublicMatchDetail extends PublicMatchCard {
   session: { code: string; name: string | null; nameEn: string | null } | null;
   /** Team ties only; null for singles and doubles. */
   tie: PublicTie | null;
+  /** Absent or null: nothing to show. */
+  stream?: PublicMatchStream | null;
 }
 
 /** One rubber of a tie; players stay empty until the tie starts (line-ups are not published before). */

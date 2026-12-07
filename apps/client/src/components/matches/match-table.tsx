@@ -9,6 +9,7 @@ import { MATCH_STATUS_PILL, gamesTotalText, tableName } from '../../lib/match-di
 import { StatusPill } from '../common/status-pill';
 import { SidePlayers } from '../players/side-players';
 import { matchStageLabel } from './match-card';
+import { StreamIcon } from './stream-icon';
 import { sideClubs, sideName } from './side-name';
 import styles from './match-table.module.css';
 
@@ -78,6 +79,7 @@ export function MatchTable({ matches, eventSlug, locale, timeZone, t }: MatchTab
               </td>
               <td>
                 <StatusPill variant={MATCH_STATUS_PILL[m.status]} label={t.bracket.status[m.status]} />
+                {m.hasStream && <StreamIcon label={t.match.stream.available} className={styles.stream} />}
                 {result && <span className={styles.note}>{result}</span>}
                 {m.voided && <span className={styles.note}>{t.matches.voided}</span>}
               </td>
