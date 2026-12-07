@@ -53,7 +53,7 @@ Nguyên tắc:
 | Danh sách giải, lịch giải (theo tháng) | 2 | Xong |
 | Trang giải: `EventShell` (hero + tab) và 6 tab | 2 | Xong. Tab Thông tin hiện lịch session/bàn và `infoBody` khi có; lịch vẫn hiện khi không có rich text |
 | Trang trận | 2 | Xong. Đứng ngoài `EventShell` |
-| Trang chủ (giải nổi bật, đang và sắp diễn ra) | 2 và phase 11 | Đã thay bản tạm bằng các khối CMS, xếp hạng và tài trợ có cấu hình. Khối trận đang và sắp diễn ra dùng chung `loadNowAndNext` với trang giải (phase 40d, chờ merge) |
+| Trang chủ (giải nổi bật, đang và sắp diễn ra) | 2 và phase 11 | Đã thay bản tạm bằng các khối CMS, xếp hạng và tài trợ có cấu hình. Khối trận đang và sắp diễn ra dùng chung `loadNowAndNext` với trang giải (phase 40d, đã merge vào `main`) |
 | Bản in nhánh (`@media print`, `@page bracket`) | 3 | Xong |
 | Metadata, canonical, hreflang, OG, sitemap, robots | 3; bổ sung phase 12 | Đã triển khai; Twitter card và JSON-LD `SportsEvent` bổ sung trong phase 12. Phạm vi sitemap và các mục còn mở xem mục SEO |
 | Rate limit công khai, CSP report-only | 3 + bổ sung | Redis atomic dùng chung; bộ đếm cục bộ dự phòng khi Redis lỗi |

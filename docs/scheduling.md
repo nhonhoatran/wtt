@@ -2,7 +2,7 @@
 
 > Bổ sung 2026-12-03 (W7): thời lượng, xung đột và phiếu của [trận đồng đội](#trận-đồng-đội-w7), fingerprint v4.
 > Cập nhật: 2026-11-30 · Trạng thái: áp dụng xếp tự động một lượt ghi (`239bfa7`, mục [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng)); phase 07 đã commit (`4c7124b`, `a356255`, `f3c78ce`, `07f2500`, `856cac9`), chưa deploy staging. Phase 08 đã bổ sung lịch công khai (`GET /public/events/:slug/schedule`) và bản in lịch trong working tree; API tích hợp 24 test/3 spec đạt; Playwright lịch 5 đạt/1 bỏ qua có chủ đích (PDF mobile).
-> Nguồn đối chiếu: `apps/api/src/modules/{sessions,scheduling,exports}/`, `apps/api/src/modules/matches/match-query.service.ts`, `packages/db/prisma/schema/sessions.prisma`, `packages/shared/src/tournament-settings.ts`, `apps/admin/src/pages/event-hub/` (tab "Lịch & kết quả").
+> Nguồn đối chiếu: `apps/api/src/modules/{sessions,scheduling,exports}/`, `apps/api/src/modules/matches/match-query.service.ts`, `packages/db/prisma/schema/sessions.prisma`, `packages/shared/src/tournament-settings.ts`, `apps/admin/src/pages/event-hub/` (tab "Lịch thi đấu").
 > Hợp đồng API theo màn admin: [plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md). Tài liệu này là bản mô tả hành vi thực tế; khi hai bên lệch thì code thắng.
 > Nhập và mở lại tỷ số: [match-results](./match-results.md). Revalidate cache: [cache-revalidation](./cache-revalidation.md).
 
@@ -333,7 +333,7 @@ Hằng số trong code: `MAX_TABLES` = 200 bàn mỗi session (trần kỹ thu�
 
 ## Màn hình admin
 
-Tab **Lịch & kết quả** trong hub giải (`pages/event-hub/schedule-tab.tsx`). Ngày và session được giữ trong query `?day=` và `?session=`.
+Tab **Lịch thi đấu** trong hub giải (`pages/event-hub/schedule-tab.tsx`). Ngày và session được giữ trong query `?day=` và `?session=`.
 
 - **Session**: nút thêm, sửa, xóa ở hàng tiêu đề. Form `session-form-modal.tsx` dùng `SortableListField` để sắp thứ tự bàn.
 - **Lưới** (`session-grid.tsx`, `session-grid-cell.tsx`): một cột cho mỗi bàn, mỗi ô là một thứ tự. Trận có nút bỏ xếp và cảnh báo trùng lịch. Bấm trận rồi bấm ô trống là xếp (hai cú bấm). Có thể kéo thả bằng chuột (`@dnd-kit`, `PointerSensor`). Đổi chỗ: bấm hoặc kéo trận vào ô đã có trận.

@@ -3,6 +3,22 @@
 > Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-07 — Phase 40e: chặn ký tự ẩn, phủ tải bảng và hồ sơ VĐV, khởi động standalone, rà tài liệu
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40e). Nhánh `w8/p40e` từ `main` `f8b13d7`. Không có migration, không có env hay switch mới.
+
+### Thêm
+- **Chặn ký tự ẩn** (40e): `pnpm check:invisible` và bước CI sau `pnpm install`. Có test cho từng nhóm ký tự, allowlist, bỏ qua `plans/` và file nhị phân.
+- **k6 phủ trang bảng và hồ sơ VĐV** (40e): seed ghi `playerSlugs` vào `world.json`; kịch bản thêm `site_board` và `site_player_profile`. Trang tài khoản chưa phủ (không có đăng nhập công khai trong harness).
+
+### Sửa
+- Bỏ dấu BOM đầu `apps/admin/src/resources/content/content-labels.ts`; không đổi nội dung hiển thị.
+- Tài liệu: bỏ số migration cố định ở mục triển khai staging, thay bằng trỏ tới danh sách; 5 link tới báo cáo C11 không còn trong repo đã bỏ link; tên tab hub giải khớp `event-hub-page.tsx` ("Lịch thi đấu"); đánh dấu 40a, 40b, 40d đã merge; ghi nhận `suppressed` mang số đếm từ đợt trước, dòng log teardown bull-board, và chưa đo bundle từng trang.
+
+### Ghi nhận, chưa làm
+- `prismaListQuery` vẫn đọc trang và tổng ở READ COMMITTED; chuyển sang REPEATABLE READ cần sửa `apps/api/src`, ngoài phạm vi 40e.
+- Đường báo lỗi trình duyệt chưa chạy với DSN thật; kiểm DB AppSetting cuối cổng (không có `psql`) chưa làm; ma trận riêng tư 40c chưa có ảnh L3 và HTTP cho claim/roster.
+
 ## 2026-12-06 — V2 nhóm C: ghim hạt giống, nút số hạt giống, tách đơn vị nhánh chính và chia đều BYE (02c)
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `97c48c8`, nằm trên `main` `3ea1134`. Trạng thái: **đã merge vào `main` `6c35f6b` ngày 2026-12-07** (test sau merge xanh, chỉ đỏ cặp login-limit đã biết). Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy 2026-12-07: **xanh**. Một migration, chỉ thêm; tổng 37 migration.
@@ -88,7 +104,7 @@ Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40a, 4
 - **Thứ tự khi bằng nhau** trong danh sách nội dung admin và nhật ký: các dòng cùng giá trị sắp xếp giờ theo `id` tăng dần, nên thứ tự có thể khác trước.
 - **Danh sách chậm quá 5 giây** nay trả 503 `DB_BUSY_RETRY` (mặc định transaction của Prisma), không trả chậm như trước.
 - **Sitemap có thể cũ tới một TTL matchday** sau khi trận chốt hoặc bị gỡ, nếu tag chưa kịp revalidate. Đổi về `policy: 'none'` là một dòng.
-- **Bundle client** giảm khoảng 103 KB tổng các file `.js` trong `.next/static/chunks` (đo một lần, chưa gzip). Hai chunk vẫn chứa dictionary đầy đủ qua một module khác, chưa xác định.
+- **Bundle client** giảm khoảng 103 KB tổng các file `.js` trong `.next/static/chunks` (đo một lần, chưa gzip). Hai chunk vẫn chứa dictionary đầy đủ qua một module khác, chưa xác định. Con số 103 KB so với bản dựng phase 38, không phải baseline sạch trước phase 40, và chưa đo từng trang hay gzip; chưa nêu mức giảm theo trang cho tới khi đo lại (phase 40e ghi nhận, không đo).
 - Nhãn QF-3 vẫn khác giữa bảng xếp hạng ("Lượt 3") và thẻ trận ("Lượt 1"). Đổi chữ là quyết định của chủ dự án.
 
 ### Kiểm chứng
@@ -453,7 +469,7 @@ Chưa commit. Đổi helper test, tài liệu và một chỗ trong API (E1 bên
 - Lighthouse r01: bốn route bắt buộc đạt (home/BXH Performance 98, giải/nhánh 100; Accessibility/SEO 100). Danh sách giải tham khảo 99/100/100; trang trận 100/100/92 thiếu `meta-description`, runner sáu route chưa đạt. Giữ nguyên ngưỡng và bằng chứng lỗi.
 - Đã bổ sung description/OG/Twitter trang trận từ dictionary vi/en và dữ liệu công khai, TBD khi chưa biết người đấu; regression trước sửa 3 lỗi/12 đạt, sau sửa + parity 16/16 đạt. Client typecheck/lint/build exit 0. Focused hai spec trên build cuối 56/12 đạt, 0 lỗi/flaky; full 119/15 và unit 188 là trước sửa metadata.
 - Lighthouse cuối bốn route bắt buộc đều 100/100/100; danh sách giải và trang trận tham khảo 99/100/100, cả sáu `runtimeError=null`. Log focused vẫn có assertion native Windows `UV_HANDLE_CLOSING` dù Playwright exit 0; giữ T2 mở, không gọi log sạch.
-- A8 L1/L2 đạt trên Chromium/Firefox/WebKit và sáu bàn thật ở 1280 px; các lượt harness thất bại được giữ trong [báo cáo](../plans/reports/tester-261125-a8-browser-gates.md). Đã lưu 28 ảnh client; mới đối chiếu 7 ảnh chính với 10 frame Figma. Chưa chạy admin-full-flow sau redesign, chưa mở đủ ảnh/PDF. [Báo cáo C11](../plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md); [nhật ký](./journals/261125-client-final-gates.md).
+- A8 L1/L2 đạt trên Chromium/Firefox/WebKit và sáu bàn thật ở 1280 px; các lượt harness thất bại được giữ trong [báo cáo](../plans/reports/tester-261125-a8-browser-gates.md). Đã lưu 28 ảnh client; mới đối chiếu 7 ảnh chính với 10 frame Figma. Chưa chạy admin-full-flow sau redesign, chưa mở đủ ảnh/PDF. Báo cáo C11 (file không còn trong repo); [nhật ký](./journals/261125-client-final-gates.md).
 
 ## 2026-11-25 — Redesign theo Figma, đợt 2: admin A2, A7–A9, bảng nháp đổi chỗ; site công khai C6–C10; C11 rà mobile và cổng kiểm
 
