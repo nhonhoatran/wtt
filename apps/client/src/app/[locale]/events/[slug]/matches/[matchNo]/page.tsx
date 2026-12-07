@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sideName } from '../../../../../../components/matches/side-name';
 import { matchStageLabel } from '../../../../../../components/matches/match-card';
+import { LivePointScore } from '../../../../../../components/matches/live-point-score';
+import { showsCurrentGame } from '../../../../../../components/matches/live-point-score-model';
 import { MatchMetaRow } from '../../../../../../components/matches/match-meta-row';
 import { MatchPath } from '../../../../../../components/matches/match-path';
 import { MatchScoreTable } from '../../../../../../components/matches/match-score-table';
@@ -21,7 +23,7 @@ import { pickLocalized } from '../../../../../../i18n/pick-localized';
 import { followUpMatch, locateMatch } from '../../../../../../lib/bracket-derivations';
 import { MATCH_STATUS_PILL } from '../../../../../../lib/match-display';
 import { loadMatchContext } from '../../../../../../lib/load-match-context';
-import { getEvent, getMatch, isUrlPart } from '../../../../../../lib/public-data';
+import { getEvent, getLiveScore, getMatch, isUrlPart } from '../../../../../../lib/public-data';
 import { serverEnv } from '../../../../../../lib/server-env';
 import { pageMetadata } from '../../../../../../lib/page-metadata';
 
@@ -53,7 +55,12 @@ export async function generateMetadata({ params }: MatchPageProps): Promise<Meta
 
 export default async function MatchPage({ params }: MatchPageProps) {
   const { locale, match: m, t } = await load(params);
-  const [context, event] = await Promise.all([loadMatchContext(m), m.status === 'OFFICIAL' ? null : getEvent(m.event.slug)]);
+  // Only a LIVE singles/doubles match can have a point-by-point game; GAME-mode events answer mode GAME and render nothing. A failed read just hides the block.
+  const [context, event, live] = await Promise.all([
+    loadMatchContext(m),
+    m.status === 'OFFICIAL' ? null : getEvent(m.event.slug),
+    m.status === 'LIVE' && !m.tie ? getLiveScore(m.event.slug, m.matchNo).catch(() => null) : null,
+  ]);
   const eventBase = `/${locale}/events/${m.event.slug}`;
   const back = m.drawKind === 'GROUP'
     ? { href: `${eventBase}/groups/${m.subEvent.code}`, label: t.match.toGroups }
@@ -84,6 +91,8 @@ export default async function MatchPage({ params }: MatchPageProps) {
       <MatchScoreboard match={m} locale={locale} t={t} />
       <MatchMetaRow match={m} locale={locale} t={t} />
       {m.stream && <MatchStreamPanel stream={m.stream} status={m.status} title={`${sideName(locale, m.side1) || t.bracket.source.TBD} – ${sideName(locale, m.side2) || t.bracket.source.TBD}`} t={t} />}
+
+      {showsCurrentGame(live) && <LivePointScore slug={m.event.slug} matchNo={m.matchNo} initial={live} labels={t.match.live} />}
 
       <div className={styles.layout}>
         <div className={styles.main}>

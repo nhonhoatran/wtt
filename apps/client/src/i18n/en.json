@@ -362,7 +362,12 @@
     "lineups": "Order of play",
     "doublesSlot": "Doubles",
     "tieScoreCaption": "Rubbers won",
-    "tieTotal": "Rubbers won"
+    "tieTotal": "Rubbers won",
+    "live": {
+      "gameLabel": "Game {n}",
+      "updating": "Updating…",
+      "umpireScoring": "Live point-by-point score"
+    }
   },
   "groups": {
     "title": "Groups",

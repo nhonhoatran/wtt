@@ -3,6 +3,7 @@ import {
   publicCacheTags as tags,
   PUBLIC_URL_PART_PATTERN,
   type PublicBracket,
+  type PublicLiveScore,
   type PublicEntryList,
   type PublicEventCalendar,
   type PublicEventDetail,
@@ -64,6 +65,11 @@ export const getMatches = cache((slug: string, query: string, searching: boolean
 
 export const getMatch = cache((slug: string, matchNo: number) =>
   publicGet<PublicMatchDetail>(`/events/${slug}/matches/${matchNo}`, { tags: [tags.match(slug, matchNo), tags.players()], policy: 'matchday' }),
+);
+
+/** Current game of a point-scored match. No tags and a 2 s TTL ('live'): the poller of every open page shares one read. */
+export const getLiveScore = cache((slug: string, matchNo: number) =>
+  publicGet<PublicLiveScore>(`/events/${slug}/matches/${matchNo}/live`, { tags: [], policy: 'live' }),
 );
 
 export const getBracket = cache((slug: string, code: string, kind: string) =>

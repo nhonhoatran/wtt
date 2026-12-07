@@ -362,7 +362,12 @@
     "lineups": "Thứ tự thi đấu",
     "doublesSlot": "Đôi",
     "tieScoreCaption": "Tính theo số trận thắng",
-    "tieTotal": "Số trận thắng"
+    "tieTotal": "Số trận thắng",
+    "live": {
+      "gameLabel": "Ván {n}",
+      "updating": "Đang cập nhật…",
+      "umpireScoring": "Tỷ số trực tiếp từng điểm"
+    }
   },
   "groups": {
     "title": "Bảng đấu",
