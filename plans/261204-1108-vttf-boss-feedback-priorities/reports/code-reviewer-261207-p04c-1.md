@@ -75,3 +75,50 @@ Fix: `"side" IS NOT NULL AND "side" IN (1,2)`, `"score1" IS NOT NULL AND "score2
 1. H1: should the switch be blocked while matches are LIVE (simpler), or should it sync the log (fits better on match day)?
 2. M1: is "desk wins" meant to cover games the desk did not touch? The proposed fix keeps the live score when the desk sent nothing for the game in play.
 3. Should `GET /admin/matches/:id/live` stay readable by every `matches.read` role (it matches match detail today), or should umpires be limited to their own tables?
+
+## Re-review (fix round 1)
+
+Range `cca4bcf..8cebf4a` (fix commit 8cebf4a). HEAD `eece179` merges the 04a fix round; it touches no 04c-1 file, and the 04c-1 tests stay green after it.
+
+**Score: 8/10.** Every earlier finding is fixed, and the new e2e covers each fix. The new `FOR SHARE` on the Event row brings in one regression: a deadlock with event edits that lock sub-events (N1, reproduced). The other new findings are Low.
+
+### Earlier findings: verified
+| Item | Verdict | Evidence |
+|---|---|---|
+| H1 switch while LIVE | Fixed | `assertModeSwitchable` takes Event `FOR UPDATE`, then counts LIVE matches. All mode readers (points, save-progress, un-start, reopen) read through `readLiveScoringMode` (`FOR SHARE`) after they set LIVE, so either order is safe under READ COMMITTED. The `start` route does not lock the mode. If it races a switch, the result is a LIVE match with no games and an empty log, which is consistent in either mode. Confirm racing a switch only makes the switch refuse more often. The drift guard (a POINT on a game that the log shows as over is refused, and a SET repairs it) is covered by e2e. |
+| M1 desk correction wipes rally | Fixed for the reported case | e2e: 4-2 kept. If the log's game is already finished, the SET is 0-0. See N2 for a stale-score case. |
+| M2 NULL-permissive CHECK | Fixed | `pg_get_constraintdef` on the p37b `_test` DB shows `IS NOT NULL` in each branch. The applied checksum `ee5649c2…` equals sha256 of the file. e2e: raw inserts are refused. |
+| Q3 umpire read scope | Fixed | 403 `MATCH_NOT_ASSIGNED` comes after the 404 check. Every `all`-scope role has `matches.update`, so `mayWrite: true` is unchanged. |
+| L1 | Fixed | `RepeatableRead` for both the admin state read and the public live read. |
+| L2 | Fixed | Ties return `data: null` (e2e). |
+| L3 | Fixed | `initial` is now built before the mode and tie checks. `resolveMatchFormat`/`buildLiveState` on a tie does not throw, and the tie e2e still gives 409 `LIVE_SCORING_UNSUPPORTED`. |
+| L6 | Fixed | The spec is split. Every file is under 200 lines. |
+| L7 | Fixed on the phone path | `isPlayableScore` was brute-forced against "reachable from 0-0 by points" for targets 5..50, winBy 1..5, on a grid up to target+40: **1,119,755 scores, 0 mismatches**. So it neither rejects a legitimate SET nor lets a stuck one through. The desk path is not checked (N4). |
+
+### New findings
+
+**N1 (Medium, regression). Event edits that lock sub-events now deadlock with point and desk writes.** `live-scoring-mode.ts:12` reads the mode `FOR SHARE`, and that conflicts with the `FOR NO KEY UPDATE` that any `tx.event.update` takes. Point, save-progress, un-start and reopen lock SubEvent → Draw → Group → Match and then Event. Event PATCH (`events.service.ts:74-77`) and cancel/uncancel (`:130-132`) update the Event row first and then lock SubEvent rows: `markEventRankingDirty` for `endDate`/`eventTypeId`/cancel, and `reconvertSessionsTimezone` → `lockScheduleScope` for `timezone`. That is a cycle. It affects GAME-mode events too, because `isPointMode` takes the lock in every save-progress. Before this fix, the mode was read with a plain SELECT, so the cycle did not exist. **Reproduced** with a scratch e2e on the real API: an outside tx holds the match row, then a phone POINT (POINT mode) or a desk save-progress (GAME mode) is sent, then `PATCH /events/:id {timezone}`. In both runs Postgres reported `40P01`, the PATCH got 409 `CONCURRENT_UPDATE_RETRY` after about 1 s, and the write went through. With another interleaving, the desk auto-save or the phone batch is the one aborted. It is retryable and loses no data, but every hit costs a 1 s stall, and it can happen on match day whenever someone edits event dates.
+Fix: read the mode with `FOR KEY SHARE`. That lock does not conflict with a plain Event UPDATE, but it does conflict with the switch's `FOR UPDATE`, so H1 serialisation is kept. In PATCH, call `assertModeSwitchable` after the sub-event-locking steps (as the last statement before the audit), so a PATCH that changes the mode and the timezone/dates together cannot form the cycle either. Add a race e2e like the probe.
+
+**N2 (Low). A desk trim can bring back a stale phone score.** `live-desk-sync.ts:24-27` keeps `liveGameState(log, current.gameNo)` even when that game was not the log's game in play before the desk write. Reproduced: the phone has game 2 at 6-4. The desk saves game 2 as 11-5 (SET game 3 0-0). The desk then trims game 2. Phone and public now show **game 2: 6-4**, a score from before the desk took over. The desk deleted that game, so 0-0 is what it means. Fix (the original M1 condition): keep the log score only when the match's finished-game count before the write equals `current.gameNo - 1`, so the in-play game did not change. Otherwise SET 0-0.
+
+**N3 (Low). A voided LIVE match locks the switch for good.** `assertModeSwitchable` counts `{ eventId, status: 'LIVE' }`. A group withdrawal under `VOID_ALL_RESULTS` (`group-withdrawal.service.ts:68`) sets `isVoided` but leaves `status` LIVE, and voided matches refuse writes, so the switch is locked for the rest of the event. Fix: add `isVoided: false`. Same NOT_BYE / published-draw scoping question as other match queries; drafts cannot be LIVE.
+
+**N4 (Low, L7 remainder). The desk can still write a stuck baseline.** `validateProgressGames` accepts an in-play `GAME_MARGIN` game. With win-by-1, a desk partial of 11-11 becomes the SET 11-11 (`appendDeskSync`, `sentPartial`). After that, every point is an overrun that never ends the game (12-11, 13-11, …), and the new drift guard does not catch it because `gameOver` is false. Traced through the code, not run (the fixture uses win-by-2). Fix: check `isPlayableScore` on the desk's in-play game in save-progress (422 `GAME_SCORE_UNREACHABLE`), or skip the SET and keep the log.
+
+**Info**
+- **Edited migration is not detected.** With the old file's checksum (`a08d3ff2…`) put temporarily into `_prisma_migrations` on the p37b `_test` DB, Prisma 7.10 `migrate status` printed "Database schema is up to date!" and `migrate deploy` printed "No pending migrations". The checksum was then restored. Only `migrate dev` (it offers a reset) or a manual sha256 compare notices. **Operational note:** any DB that applied the old file keeps the NULL-permissive CHECK without warning, so it must be cycled (rollback + deploy) or reset. A read-only scan of all 64 local DBs, skipping p39, found the migration only in `kamito_tt_w1p37b_test` with the new checksum. The dev report says p39 was cycled. Per instructions, p39 was not inspected. No non-test DB has it.
+- The drift guard answers `POINT_SEQ_CONFLICT`, but a resync does not clear that state, because only a SET does. 04c-2 must look for `state.current` being a finished score and offer a SET, or the phone's auto-resync loops. A dedicated code (e.g. `POINT_LOG_DRIFT`) would make this explicit.
+- The public live read is now an interactive RR transaction (BEGIN/SET/queries/COMMIT) per poll. That is fine behind the ~2 s per-match revalidate that 04c-2 must keep.
+
+### Tests run (worktree at eece179, `_test` DB `kamito_tt_w1p37b_test`, target checked before each DB command)
+- `prisma migrate deploy` applied `20261207130300_add_live_point_scoring`. Checksum and constraint verified as above.
+- API e2e: cache-tags-coverage, events, events-guards, entries-events-committed-tails, live-point-scoring, live-point-scoring-decide-and-public, live-point-guards, live-point-desk-override, match-progress-auto-start, match-reopen (3 files), draw-placement-reopen-contention, match-stream, public-matches, public-events, public-team-events, match-results, match-concurrency: **23 files / 160 tests passed**.
+- Engine `live-point-state` + `match-score*`: 2 files / 47 passed. Brute-force probe of `isPlayableScore` (above).
+- `turbo lint typecheck` for api, competition-engine, shared, db: 9/9 green.
+- Scratch probes, with no worktree edits and fixtures cleaned up: N1 (two runs, both `40P01`) and N2.
+
+### Recommended actions
+1. N1: `FOR KEY SHARE` for mode reads, `assertModeSwitchable` last in the PATCH, and a race e2e (before merge).
+2. N2, N3: one-line conditions plus an e2e each.
+3. N4: refuse an unreachable desk in-play game in POINT mode, or record it as a 04c-2 drawer rule.
