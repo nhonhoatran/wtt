@@ -21,14 +21,15 @@ describe('schedule settings', () => {
 });
 
 describe('forecast contract', () => {
-  it('shows a forecast when early or 5+ minutes away from the published time', () => {
+  it('shows a forecast (late or early) only when 5+ minutes away from the published time', () => {
     const at = (minutes: number) => new Date(Date.parse('2026-12-07T08:00:00Z') + minutes * 60_000).toISOString();
     const scheduled = '2026-12-07T08:00:00.000Z';
     expect(FORECAST_SHOW_MIN_DIFF_MINUTES).toBe(5);
     expect(isForecastWorthShowing(undefined, scheduled)).toBe(false);
     expect(isForecastWorthShowing({ at: at(4), early: false }, scheduled)).toBe(false);
     expect(isForecastWorthShowing({ at: at(5), early: false }, scheduled)).toBe(true);
-    expect(isForecastWorthShowing({ at: at(-3), early: true }, scheduled)).toBe(true);
+    expect(isForecastWorthShowing({ at: at(-3), early: true }, scheduled)).toBe(false);
+    expect(isForecastWorthShowing({ at: at(-5), early: true }, scheduled)).toBe(true);
   });
 
   it('validates duration (1..600 or null) and delay (0..240)', () => {

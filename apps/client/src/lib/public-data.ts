@@ -53,7 +53,7 @@ export const getEvent = cache((slug: string) => publicGet<PublicEventDetail>(`/e
 export const getEventInfo = cache((slug: string) => publicGet<PublicEventInfo>(`/events/${slug}/info`, { tags: [tags.event(slug)], policy: 'standard' }));
 
 export const getSchedule = cache((slug: string, query = '') =>
-  publicGet<PublicSchedule>(`/events/${slug}/schedule${query}`, { tags: [tags.schedule(slug), tags.event(slug), tags.players()], policy: 'matchday' }),
+  publicGet<PublicSchedule>(`/events/${slug}/schedule${query}`, { tags: [tags.schedule(slug), tags.event(slug), tags.players(), tags.settings()], policy: 'matchday' }),
 );
 
 export const getMatches = cache((slug: string, query: string, searching: boolean) =>
@@ -64,7 +64,7 @@ export const getMatches = cache((slug: string, query: string, searching: boolean
 );
 
 export const getMatch = cache((slug: string, matchNo: number) =>
-  publicGet<PublicMatchDetail>(`/events/${slug}/matches/${matchNo}`, { tags: [tags.match(slug, matchNo), tags.players()], policy: 'matchday' }),
+  publicGet<PublicMatchDetail>(`/events/${slug}/matches/${matchNo}`, { tags: [tags.match(slug, matchNo), tags.players(), tags.settings()], policy: 'matchday' }),
 );
 
 /** Current game of a point-scored match. No tags and a 2 s TTL ('live'): the poller of every open page shares one read. */

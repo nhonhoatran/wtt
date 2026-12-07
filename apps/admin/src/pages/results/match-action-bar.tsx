@@ -19,6 +19,8 @@ interface MatchActionBarProps {
   /** Whether "Trận không đấu đủ…" is offered (an umpire only abandons a match that was started). */
   canAbandon: boolean;
   entered: GameScore[];
+  /** Fresh `finishedAt` of the latest server copy (the base `detail` keeps its old one while the version stays). */
+  finishedAt?: string | null;
   onSubmit: () => void;
   onStarted: () => void;
   onSaved: () => void;
@@ -29,7 +31,7 @@ interface MatchActionBarProps {
 const REASON_ID = 'match-confirm-reason';
 
 /** Sticky drawer footer: what confirming does, the secondary tools, and the primary action with its reason when off. */
-export function MatchActionBar({ detail, liveScoringMode, actions, canEnter, blockReason, canAbandon, entered, onSubmit, onStarted, onSaved, onUnStart, onAbandon }: MatchActionBarProps) {
+export function MatchActionBar({ detail, liveScoringMode, actions, canEnter, blockReason, canAbandon, entered, finishedAt, onSubmit, onStarted, onSaved, onUnStart, onAbandon }: MatchActionBarProps) {
   const { token } = theme.useToken();
   const canStart = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const canConfirm = useCan({ resource: 'matches', action: 'confirm' }).data?.can ?? false;
@@ -52,7 +54,7 @@ export function MatchActionBar({ detail, liveScoringMode, actions, canEnter, blo
               Hủy bắt đầu
             </Button>
           )}
-          <MatchFinishButton row={detail} />
+          <MatchFinishButton row={detail} finishedAt={finishedAt} disabled={actions.busy} />
           {canEnter && <MatchPointScoringLink mode={liveScoringMode} row={detail} />}
           {canConfirm && canEnter && canAbandon && (
             <Button type="text" onClick={onAbandon}>

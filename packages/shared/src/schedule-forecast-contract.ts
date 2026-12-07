@@ -8,7 +8,7 @@ export interface MatchForecast {
   early: boolean;
 }
 
-/** A forecast is shown when the match may start early or the expected start differs from the published time by at least this. */
+/** A forecast (late or "may start early") is shown only when the expected start differs from the published time by at least this. */
 export const FORECAST_SHOW_MIN_DIFF_MINUTES = 5;
 
 export const MATCH_DURATION_MIN_MINUTES = 1;
@@ -18,7 +18,7 @@ export const TABLE_DELAY_MAX_MINUTES = 240;
 /** Whether the screens should print the forecast next to the published time. */
 export function isForecastWorthShowing(forecast: MatchForecast | undefined | null, scheduledAt: string | null): forecast is MatchForecast {
   if (!forecast) return false;
-  if (forecast.early || !scheduledAt) return true;
+  if (!scheduledAt) return true;
   return Math.abs(Date.parse(forecast.at) - Date.parse(scheduledAt)) >= FORECAST_SHOW_MIN_DIFF_MINUTES * 60_000;
 }
 

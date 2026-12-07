@@ -22,13 +22,15 @@ export const quickSessionCode = (date: string, preset: Pick<SessionPresetView, '
 interface Props {
   event: EventRecord;
   defaultDate: string | undefined;
+  /** Sessions the event already has: presets whose start time is taken that day are not offered again. */
+  existing: SessionRecord[];
   onClose: () => void;
   /** Called once with the sessions that were created, when the modal closes. */
   onCreated: (created: SessionRecord[]) => void;
 }
 
 /** "Tạo nhanh 3 buổi": one `POST /sessions` per ticked preset on one day, every active table of the venue; a failed one (code taken) does not stop the others. */
-export function SessionQuickCreateModal({ event, defaultDate, onClose, onCreated }: Props) {
+export function SessionQuickCreateModal({ event, defaultDate, existing, onClose, onCreated }: Props) {
   const presets = useSessionPresets();
   const tables = useVenueTables(event.venueId);
   const [date, setDate] = useState<Dayjs | null>(dayjs(defaultDate ?? event.startDate));
@@ -37,16 +39,20 @@ export function SessionQuickCreateModal({ event, defaultDate, onClose, onCreated
   const [busy, setBusy] = useState(false);
   const created = (results ?? []).flatMap((r) => (r.session ? [r.session] : []));
   const noVenue = !event.venueId;
-  const ready = Boolean(date && picked.length > 0 && presets.data && tables.data && !noVenue);
+  const noTables = tables.data?.length === 0;
+  const day = date?.format(API_DATE_FORMAT);
+  const onDay = existing.filter((item) => item.date === day);
+  const taken = (preset: SessionPresetView) => onDay.some((item) => item.startTime === preset.startTime);
+  const chosen = (presets.data ?? []).filter((p) => picked.includes(p.key) && !taken(p));
+  const ready = Boolean(date && chosen.length > 0 && tables.data && !noVenue && !noTables);
 
   const create = async () => {
     if (!date || !presets.data || !tables.data) return;
     setBusy(true);
-    const day = date.format(API_DATE_FORMAT);
     const out: PresetResult[] = [];
-    for (const preset of presets.data.filter((p) => picked.includes(p.key))) {
+    for (const preset of chosen) {
       try {
-        const body = { date: day, code: quickSessionCode(day, preset), name: preset.name, nameEn: preset.nameEn, startTime: preset.startTime, endTime: null, venueId: event.venueId, tableIds: tables.data.map((t) => t.id) };
+        const body = { date: day, code: quickSessionCode(day!, preset), name: preset.name, nameEn: preset.nameEn, startTime: preset.startTime, endTime: null, venueId: event.venueId, tableIds: tables.data.map((t) => t.id) };
         const res = await apiFetch<{ data: SessionRecord }>(`/admin/events/${event.id}/sessions`, { method: 'POST', body });
         out.push({ preset, session: res.data });
       } catch (error) {
@@ -57,20 +63,28 @@ export function SessionQuickCreateModal({ event, defaultDate, onClose, onCreated
     setBusy(false);
   };
 
-  const close = () => (created.length > 0 ? onCreated(created) : onClose());
+  // Closing mid-loop would leave sessions being created behind a list that never reloads.
+  const close = () => busy ? undefined : (created.length > 0 ? onCreated(created) : onClose());
   return (
     <Modal
       open
       title="Tạo nhanh 3 buổi"
       onCancel={close}
       destroyOnHidden
+      maskClosable={false}
+      keyboard={!busy}
+      closable={!busy}
       width={520}
       footer={results ? <Button type="primary" onClick={close}>Đóng</Button> : [
-        <Button key="cancel" onClick={onClose}>Hủy</Button>,
+        <Button key="cancel" disabled={busy} onClick={onClose}>Hủy</Button>,
         <Button key="ok" type="primary" loading={busy} disabled={!ready} onClick={() => void create()}>Tạo buổi</Button>,
       ]}
     >
       {noVenue && <Alert type="warning" showIcon message="Chọn địa điểm cho giải trước khi tạo buổi nhanh." style={{ marginBottom: 16 }} />}
+      {noTables && <Alert type="error" showIcon message="Địa điểm chưa có bàn nào đang dùng. Thêm bàn cho địa điểm trước khi tạo buổi." style={{ marginBottom: 16 }} />}
+      {!results && onDay.length > 0 && (
+        <Alert type="info" showIcon style={{ marginBottom: 16 }} message={`Ngày này đã có ${onDay.length} buổi: ${onDay.map((item) => `${item.code} ${item.startTime}`).join(', ')}. Buổi trùng giờ bắt đầu không được tạo lại.`} />
+      )}
       {results ? (
         <List
           dataSource={results}
@@ -90,7 +104,7 @@ export function SessionQuickCreateModal({ event, defaultDate, onClose, onCreated
           <Checkbox.Group
             value={picked}
             onChange={(keys) => setPicked(keys as SessionPresetKey[])}
-            options={(presets.data ?? []).map((p) => ({ value: p.key, label: `${p.name} ${p.startTime}` }))}
+            options={(presets.data ?? []).map((p) => ({ value: p.key, label: `${p.name} ${p.startTime}`, disabled: taken(p) }))}
           />
           <Typography.Text type="secondary">
             {tables.data ? `Dùng tất cả ${tables.data.length} bàn của địa điểm. Sửa từng buổi sau nếu cần.` : 'Đang tải bàn...'}

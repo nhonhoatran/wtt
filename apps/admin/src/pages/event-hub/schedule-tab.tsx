@@ -71,6 +71,7 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
     <SessionQuickCreateModal
       event={event}
       defaultDate={day}
+      existing={sessions.data ?? []}
       onClose={closeDialog}
       onCreated={(created) => {
         closeDialog();

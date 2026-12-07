@@ -100,6 +100,15 @@ describe('finish time, per-match duration, table delay and session presets (real
     expect((await duration(w.tm.matchA, { expectedScheduleVersion: a.scheduleVersion, minutes: 30 })).status).toBe(409);
   });
 
+  it('a voided match can neither be finished nor given its own duration', async () => {
+    await w.patch(w.matchD, { status: 'LIVE', startedAt: new Date(), isVoided: true });
+    expect((await finish(w.matchD)).status).toBe(409);
+    await w.patch(w.matchD, { status: 'SCHEDULED', startedAt: null });
+    const d = await row(w.matchD);
+    expect((await duration(w.matchD, { expectedScheduleVersion: d.scheduleVersion, minutes: 30 })).status).toBe(409);
+    await w.patch(w.matchD, { isVoided: false });
+  });
+
   it('table delay: 0..240, desk roles only, table must belong to the session', async () => {
     const bad = await delay(w.tm.tableA, { delayMinutes: 241 });
     expect(bad.status).toBe(422);
