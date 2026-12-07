@@ -114,3 +114,70 @@ A scratch e2e spec (in the scratchpad, not committed) ran against the worktree's
 - M4: does the lead accept "paid = now, no date picker" for v1 (dev deviation), given that bank statements are often reconciled days later?
 - H1: which merge rule does the lead want for a PENDING row with a code: conflict (BTC confirms first) or carry the code to the kept profile?
 - M1: should a PAID row be switchable to WAIVED directly (current) or only after "Hoàn tác"?
+
+## Re-review (fix round 1)
+
+Range `5bfd054..5d630cf` (1 fix commit, 31 files, +517/-146). `5bfd054` is the merge of v3/03a `bb40795`: it merged cleanly (`git show --cc` has no resolved hunks), and the only differences from 03a in the player-merge files are this phase's own membership lines. No import or merge file was changed by the merge resolution.
+
+**Score: 8/10.** Every earlier finding is fixed or explicitly accepted. Nothing is dropped silently any more, and the audit trail is complete. Two new Medium items remain, both small to fix. The first is the lead's dead-end question: the merge guard has no honest exit for an unpaid code. The second is that the bulk bar writes the wrong year during a code search.
+
+### Earlier findings
+| # | Verdict | Evidence |
+|---|---|---|
+| H1 | Fixed | `planMembershipMerge` turns a row that would be dropped while holding a code into a conflict on either side (`side: source/target`). The merge audit stores moved and dropped rows in full (year, status, code, paidAt, amount, note, side). Preview and merge share one plan. e2e plus probe: 409 with the code still present. Residual dead end: see M5. |
+| M1 | Fixed | A switch from a decided status gives 409 `MEMBERSHIP_DECIDED` (e2e). Bulk counts these rows as `skipped`, and the admin sees "bỏ qua n VĐV ...". Row buttons on PAID/WAIVED show only "Hoàn tác". Audit before/after are full snapshots. |
+| M2 | Fixed | Bulk `{maxWait: 10s, timeout: 30s}`, existing rows prefetched with one `findMany`. Writes are still one per row, which is fine at 30 s. |
+| M3 | Fixed in the API, not finished in the UI | A code search ignores the year and answers `year` = the row's year, and the list has a "Năm" column. The UI keeps using the selected year for the bulk bar and the miss text: see M6. |
+| M4 / L2 | Fixed | Paid modal: DatePicker defaults to today, later days are disabled, and there is no `+07:00`. The server compares `YYYY-MM-DD` with today in `tournament.defaultTimezone` (strict regex, so the string compare is safe) and stores noon UTC. A repeat with a different day gives 409 (e2e). Probe: `2026-12-08` sent on 07/12 gives 422. |
+| L1 | Fixed, with a small recall regression (L8) | Right boundary on both matchers. `payment.memoPrefix` cannot end in "HV". |
+| L3, L4, L6 | Fixed | NONE plus a code returns an empty list. `getMany` is used in all three services; the registrations list keeps one read (accepted). The rehearsal also covers 4 more CHECKs. |
+| L5 | Accepted | The rollback note is in the rehearsal script header. Copy it into the runbook when the docs pass happens. |
+| L7 | Mostly fixed | e2e for decided beats a target PENDING without a code, PENDING vs PENDING, and both sides blocked by a code. There is still no client test for the section. |
+| U1-U7 | Fixed | Dialogs show code and amount (NONE uses `feeVnd`). Waive clears the selection. A failed write refetches. Words are aligned, and a PENDING row without a code reads "Chưa đóng" to the visitor (e2e). There is membership-specific `PAYMENT_UNAVAILABLE` copy (vi and en keys match). The date shows without a time. `noTransfer` shows when the fee is above 0 and there is neither a transfer nor a button. |
+| U8 | Acceptable | The section is hidden on a load failure, and `page.tsx:57` logs it. Trade-off: during an API blip a visitor who is about to pay does not see their QR, and nothing on the page says why. That is acceptable for v1 because a reload fixes it. |
+
+**L1 test edit (`KMTKMT7F3K9Q`).** `KMTKMT7F3K9Q` now gives `KMT7F3K9Q` instead of `KMTKMT7F3`. This is the correct parse: the real code is the last 9 characters, and the old answer was a code that does not exist. For this input it is not a regression. The real regression is a code glued to text after it (L8).
+
+**Year boundary (lead question).** It is safe. A row's year is always explicit: the year select, or `row.year` for the row buttons. Nothing derives the membership year from `paidAt` (`membershipYearOf` reads only event start dates). Noon UTC displays on the typed calendar day in any zone from UTC-11 to UTC+11: admin `dayjs` in the browser, and the client `formatInstantDate` in Asia/Ho_Chi_Minh, where it reads 19:00. Probe: `2025-12-31` was stored as `2025-12-31T12:00:00Z`, which is 19:00 on 31/12/2025 in VN. The repeat-day check runs both sides through the same zone. The only wrong-year path is M6, and it does not come from the date.
+
+### New findings
+
+#### M5. Merge dead end: a code that was never paid blocks the merge for good, and the only way out is recording a false payment
+`membership-merge.ts:36-44`. `undo` on a PENDING row is a no-op ("same"), and no admin route clears `paymentCode` (grep: the only writer is `requestCode`). Probe on the `_test` DB, same year on both profiles:
+- **A.** Both profiles hold a PENDING row with a code. The merge gives 409. Undo on the source gives 200, but the row is unchanged and the code is kept. Marking the source PAID gives 409 (`target`). Undoing it brings back the PENDING row with its code, and the merge still gives 409. Marking both PAID gives 409 (`both`). There is no way out.
+- **B.** The target is PAID (cash), and the source holds a PENDING code the visitor never paid. The merge gives 409. Undo on the source is a no-op, so the merge still gives 409. Reversing the merge direction does not help (`target` conflict). The only exit is to mark the source PAID (a false record) and then undo the real PAID on the target.
+- **D.** The target is PENDING without a code (after an admin undo), and the source is PENDING with a code. The merge gives 409, although keeping the coded row and dropping the empty one would lose nothing.
+
+Case B is a normal 03a flow: a visitor claims the duplicate profile, presses "Lấy mã", never transfers, and BTC merges. The conflict message also says "xác nhận hoặc hoàn tác", but no "Hoàn tác" button is shown on PENDING rows and the API ignores an undo there.
+
+Minimal fix:
+1. `undo` on a PENDING row that holds a code cancels the code: `paymentCode = null`, status stays PENDING. Use the existing `membership.undo` audit, whose `before` already stores the code and amount. Show "Hoàn tác" (or "Hủy mã") on PENDING rows with a code. The confirm text names the code and says "chỉ hủy khi chắc chắn chưa nhận tiền với mã này". The visitor then reads "Chưa đóng" and can ask for a new code.
+2. Optional and cheap: when both rows are PENDING and only one holds a code, keep the coded row and drop the other (case D).
+3. e2e: case B, then undo the source code, then the merge returns 200 and the dropped-row audit holds the code.
+
+#### M6. Bulk during a code search writes the selected year, not the matched row's year
+`membership-list.tsx:76` passes `year` from the year filter to `MembershipBulkBar`. A code search now returns a row from another year and shows it in the "Năm" column. Probe: with the list year 2043 and the code row in 2042, a bulk PAID for that player returned `changed:1` and created **2043 PAID** next to the untouched `2042 PENDING KMT...`. This is exactly the renewal-window case M3 was about (a bank line from last year read in January). The confirm title does say "năm 2043", but the table shows 2042. The same applies to `codeMissText(code, year)`: it says "trong năm {year}" for a search that covered every year.
+Fix (pick one): when `code` is set, (a) use the response `year` (`tableQuery.data?.year`) for the bulk bar and drop "trong năm" from the miss text, or (b) hide the bulk bar during a code search, since the row buttons already use `row.year`.
+
+#### Low
+- **L8. The right boundary also drops a registration code glued to text that follows it.** `paymentCodeInText('KMT7F3K9Qchuyen tien')` and `'KMT7F3K9QNGUYENVANA'` now return `null`; before this round they returned the right code. Separators (`space . -`) still work. Recovery is manual: the admin trims the line. If the lead wants the recall back, refuse only a match that is a membership code at the same index, i.e. drop the boundary in `paymentCodeInText` and return null when `membershipCodeInText` matches there. Otherwise accept this as the cost of L1.
+- **L9. The paid modal's "today" is computed once, when the list mounts** (`useState(() => dayjs())`; it resets only `afterClose`). If the page stays open past midnight, the first modal opens on yesterday's date. Fix: set the day when the target opens (`useEffect` on `target`).
+- **L10. The paid day has no lower bound.** `1900-01-01` on a 2043 row returns 200. Optional: refuse days before 1 January of `year - 1`.
+- **L11. Copy and comments.** The client vi text "Đã đóng hội phí lúc {date}" should read "ngày" now that only the date shows. The `membership-contract.ts:11` comment still says "calendar day in Vietnam time".
+
+### Probes (scratch spec in the scratchpad, `_test` DB, cleaned up: 0 probe rows left)
+The matcher outputs listed under L8. Merge cases A, B and D as listed under M5. The bulk wrong year under M6. Year boundary, a future day (422) and 1900-01-01 (200).
+
+### Tests run (p36a `test.env`, `db:print-target` = `kamito_tt_w1p36a_test`)
+- Targeted API run, 13 files and 88 tests, all green: `memberships`, `memberships-prefix-and-merge`, `public-account-memberships`, `player-merge`, `player-merge-account-links`, `player-merge-concurrency`, `registration-payment-foundation`, `public-account-registration-payments`, `admin-registration-payments`, `admin-registration-payment-filters`, `permission-coverage`, `cache-tags-coverage`, and the unit `memberships.service.test.ts`. The single `INTERNAL_ERROR` log comes from the deliberate broken-receipt case in `admin-registration-payment-filters:116`.
+- `turbo lint typecheck test` for shared, admin and client: 11 of 11 tasks green (shared 401 tests, client 433, admin node tests all pass). API lint and typecheck green.
+- Full suite not run: nothing suspicious. No browser suites were run, per instruction.
+
+### Recommended actions
+1. M5: undo cancels the code on a PENDING row with a code, plus the button and the e2e; optionally keep the coded row in a PENDING vs PENDING merge.
+2. M6: use the response year (or hide the bulk bar) during a code search, and fix the miss text.
+3. L8: lead decision. L9-L11 when convenient.
+
+### Unresolved questions
+- M5: should cancelling a code reuse "Hoàn tác" or be a separate "Hủy mã" action with its own audit action name?
+- L8: is a code glued to the text after it common enough in VTTF's real bank lines to need the narrower rule?
