@@ -25,12 +25,12 @@ test('a LIVE point-scored match shows its current game and follows the umpire wi
   const block = page.getByTestId('live-point-score');
   await expect(block).toBeVisible();
   await expect(block).toContainText('Ván 1');
-  await expect(block.locator('[aria-live="polite"]')).toHaveText('3–1');
+  await expect(block.locator('[aria-live="polite"]')).toContainText('3 đến 1');
   await page.evaluate(() => { (window as unknown as { keep: string }).keep = 'same document'; });
 
   await addPoints(cms.db, seeded.liveId, 4, [2]);
   // 2 s shared cache + a 3 s (+-20 %) poll.
-  await expect(block.locator('[aria-live="polite"]')).toHaveText('3–2', { timeout: 15_000 });
+  await expect(block.locator('[aria-live="polite"]')).toContainText('3 đến 2', { timeout: 15_000 });
   expect(await page.evaluate(() => (window as unknown as { keep?: string }).keep)).toBe('same document');
 });
 

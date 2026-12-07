@@ -95,4 +95,18 @@ describe('live point scoring guards: switch lock, drift, desk correction, scope 
       await w.mode('POINT');
     }
   });
+
+  it('the live state and the 409 state list the recent phone clientKeys, desk rows left out', async () => {
+    const p = phone(w.matchD);
+    const gameNo = (await p.sync()).current!.gameNo;
+    const sent = p.items(point(gameNo, 2, 2));
+    expect((await p.sendItems(sent)).status).toBe(200);
+    const keys = sent.map((item) => item.clientKey);
+    const live = await p.sync();
+    expect(live.recentKeys.slice(-2)).toEqual(keys);
+    expect(live.recentKeys.every((key) => !key.startsWith('desk:'))).toBe(true);
+    const stale = await p.sendItems(p.items(point(gameNo, 1), p.seq - 1));
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.state.recentKeys.slice(-2)).toEqual(keys);
+  });
 });

@@ -1,59 +1,57 @@
 import { LIVE_POINT_BATCH_MAX, type AdminLiveState } from '@kamito/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, apiFetch, MATCH_DAY_WRITE_TIMEOUT_MS } from '../../api/http-client';
-import { backoffMs, planAfterError, type FailedCall } from './live-point-flush-plan';
-import { appendItem, clearQueue, dropSent, loadQueue, newClientKey, saveQueue, type QueuedPoint, type QueueStorage } from './live-point-queue-storage';
-import { foldView, pointItem, setItem, tapBlock, undoItem, undoMode } from './live-point-view';
+import { isOlder, isStopStatus, planAfterError, retryDelayMs } from './live-point-flush-plan';
+import { appendItem, clearQueue, dropSent, loadQueue, newClientKey, saveQueue, type QueuedPoint } from './live-point-queue-storage';
+import { BLOCK_TEXT, foldView, pointItem, pruneApplied, setItem, tapBlock, undoItem, undoMode } from './live-point-view';
+import { extraOf, failedCall, storage } from './live-point-queue-helpers';
 import { useScreenWakeLock } from './use-screen-wake-lock';
 
 const IDLE_REFRESH_MS = 8000;
 const OFFLINE_UNDO_NOTICE = 'Cần có mạng để hoàn tác điểm đã gửi. Điểm chưa gửi vẫn hoàn tác được.';
 
-const storage = (): QueueStorage | null => {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-};
-
-const failedCall = (error: unknown): FailedCall =>
-  error instanceof ApiError ? { statusCode: error.statusCode, code: error.code, message: error.message, state: error.state } : { statusCode: 0, code: 'NETWORK_ERROR', message: 'Không kết nối được máy chủ.' };
-
 /**
  * Point scoring for one match. Every tap is stored on the phone first, then sent in order (one request at a time, up to 50 items);
  * the screen shows the server state with the queue applied by the engine's own reducer, so it never waits for the network.
- * A conflict drops the queue (taps are never rebased onto a new score) and shows the server's numbers.
+ * Items the server lists in `recentKeys` count as done. A conflict drops the queue (taps are never rebased onto a new score).
  */
 export function useLivePointQueue(matchId: string) {
   const [server, setServerState] = useState<AdminLiveState | null>(null);
   const [queue, setQueueState] = useState<QueuedPoint[]>(() => loadQueue(storage(), matchId));
   const [sending, setSending] = useState(false);
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState<'network' | 'server' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [stopped, setStopped] = useState(false);
   const serverRef = useRef(server);
   const queueRef = useRef(queue);
+  /** Keys that were ever put on the wire (or restored after a reload): they may be on the server whatever the answer was. */
+  const sentKeys = useRef(new Set(queue.map((item) => item.clientKey)));
   const inFlight = useRef(0);
   const failures = useRef(0);
-  const offlineRef = useRef(false);
+  const retryPending = useRef(false);
+  const stoppedRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const alive = useRef(true);
 
-  const setServer = (next: AdminLiveState) => {
-    serverRef.current = next;
-    setServerState(next);
-    setLoadError(null);
-  };
   const setQueue = (next: QueuedPoint[]) => {
     queueRef.current = next;
     if (next.length === 0) clearQueue(storage(), matchId);
     else saveQueue(storage(), matchId, next);
     setQueueState(next);
   };
-  const markOffline = (value: boolean) => {
-    offlineRef.current = value;
-    setOffline(value);
+  /** The newest answer wins; one the phone is already past is ignored unless the server just said so itself. */
+  const adopt = (next: AdminLiveState, force = false) => {
+    if (!force && isOlder(next, serverRef.current)) return;
+    serverRef.current = next;
+    setServerState(next);
+    setLoadError(null);
+    setQueue(pruneApplied(queueRef.current, next));
+  };
+  const stop = (message: string) => {
+    stoppedRef.current = true;
+    setStopped(true);
+    setNotice(message);
   };
 
   const refresh = useCallback(
@@ -61,11 +59,13 @@ export function useLivePointQueue(matchId: string) {
       try {
         const { data } = await apiFetch<{ data: AdminLiveState }>(`/admin/matches/${encodeURIComponent(matchId)}/live`, { background });
         // A background read that started before a send landed must not bring older numbers back.
-        const stale = background && (inFlight.current > 0 || queueRef.current.length > 0 || data.lastSeq < (serverRef.current?.lastSeq ?? 0));
-        if (alive.current && !stale) setServer(data);
-        if (alive.current) markOffline(false);
+        if (!alive.current || (background && (inFlight.current > 0 || queueRef.current.length > 0))) return;
+        adopt(data);
+        setProblem(null);
       } catch (error) {
-        if (alive.current && !serverRef.current) setLoadError(error instanceof Error ? error.message : 'Không tải được trận');
+        if (!alive.current) return;
+        if (error instanceof ApiError && isStopStatus(error.statusCode)) stop(error.message);
+        if (!serverRef.current) setLoadError(error instanceof Error ? error.message : 'Không tải được trận');
       }
     },
     [matchId],
@@ -74,33 +74,41 @@ export function useLivePointQueue(matchId: string) {
   const flush = useCallback(async () => {
     if (inFlight.current > 0) return;
     clearTimeout(timer.current);
+    retryPending.current = false;
     while (alive.current && queueRef.current.length > 0) {
       const batch = queueRef.current.slice(0, LIVE_POINT_BATCH_MAX);
       inFlight.current = batch.length;
+      for (const item of batch) sentKeys.current.add(item.clientKey);
       setSending(true);
       try {
         const { data } = await apiFetch<{ data: AdminLiveState }>(`/admin/matches/${encodeURIComponent(matchId)}/points`, { method: 'POST', body: { items: batch }, timeoutMs: MATCH_DAY_WRITE_TIMEOUT_MS });
         inFlight.current = 0;
         failures.current = 0;
-        markOffline(false);
+        setProblem(null);
         setQueue(dropSent(queueRef.current, batch.length));
-        setServer(data);
+        adopt(data);
       } catch (error) {
         inFlight.current = 0;
         const failed = failedCall(error);
-        const outcome = planAfterError(failed, queueRef.current.length);
+        const outcome = planAfterError(failed, queueRef.current, batch.length);
         if (outcome.kind === 'retry') {
-          markOffline(failed.statusCode === 0 || failed.statusCode >= 500);
-          timer.current = setTimeout(() => void flush(), backoffMs(failures.current));
+          setProblem(failed.statusCode === 0 ? 'network' : 'server');
+          retryPending.current = true;
+          timer.current = setTimeout(() => void flush(), retryDelayMs(failures.current, failed.retryAfterSeconds));
           failures.current += 1;
-        } else {
-          failures.current = 0;
-          markOffline(false);
-          setQueue([]);
-          setNotice(outcome.notice);
-          if (outcome.state) setServer(outcome.state);
-          else void refresh(false);
+          break;
         }
+        failures.current = 0;
+        setProblem(null);
+        setNotice(outcome.notice);
+        if (outcome.kind === 'trim') {
+          setQueue(queueRef.current.slice(0, outcome.keep));
+          continue;
+        }
+        setQueue([]);
+        if (outcome.kind === 'stop') stop(outcome.notice);
+        if (outcome.state) adopt(outcome.state, true);
+        else void refresh(false);
         break;
       }
     }
@@ -108,16 +116,18 @@ export function useLivePointQueue(matchId: string) {
   }, [matchId, refresh]);
 
   const enqueue = (item: QueuedPoint | null) => {
-    if (!item) return;
+    if (!item || stoppedRef.current) return;
+    if (extraOf(false, queueRef.current.length)) return setNotice(BLOCK_TEXT['queue-full']);
     setQueue(appendItem(queueRef.current, item));
-    void flush();
+    // While a retry timer runs the taps only wait: the back-off (and a 429 Retry-After) is not skipped by a tap.
+    if (!retryPending.current) void flush();
   };
   const currentView = () => (serverRef.current ? foldView(serverRef.current, queueRef.current) : null);
 
   const tap = (side: 1 | 2) => {
     const state = serverRef.current;
     const view = currentView();
-    if (state && view && tapBlock(state, view) === null) enqueue(pointItem(view, side, newClientKey()));
+    if (state && view && tapBlock(state, view, extraOf(stoppedRef.current, queueRef.current.length)) === null) enqueue(pointItem(view, side, newClientKey()));
   };
   const setGame = (score1: number, score2: number) => {
     const view = currentView();
@@ -125,23 +135,25 @@ export function useLivePointQueue(matchId: string) {
   };
   const undo = () => {
     const view = currentView();
-    if (!view || view.uncertain) return;
-    if (undoMode(queueRef.current, inFlight.current) === 'remove-last') return setQueue(queueRef.current.slice(0, -1));
-    if (offlineRef.current && queueRef.current.length === 0) return setNotice(OFFLINE_UNDO_NOTICE);
+    if (!view || view.uncertain || stoppedRef.current) return;
+    if (undoMode(queueRef.current, sentKeys.current) === 'remove-last') return setQueue(queueRef.current.slice(0, -1));
+    if (problem === 'network' && queueRef.current.length === 0) return setNotice(OFFLINE_UNDO_NOTICE);
     enqueue(undoItem(view, newClientKey()));
   };
 
   useEffect(() => {
     alive.current = true;
-    void (queueRef.current.length > 0 ? flush().then(() => (serverRef.current ? undefined : refresh(false))) : refresh(false));
+    void refresh(false);
+    if (queueRef.current.length > 0) void flush();
     const wake = () => {
       clearTimeout(timer.current);
+      retryPending.current = false;
       failures.current = 0;
       void (queueRef.current.length > 0 ? flush() : refresh(true));
     };
     const onVisible = () => document.hidden || wake();
     const idle = setInterval(() => {
-      if (!document.hidden && inFlight.current === 0 && queueRef.current.length === 0) void refresh(true);
+      if (!document.hidden && !stoppedRef.current && inFlight.current === 0 && queueRef.current.length === 0) void refresh(true);
     }, IDLE_REFRESH_MS);
     window.addEventListener('online', wake);
     document.addEventListener('visibilitychange', onVisible);
@@ -156,15 +168,17 @@ export function useLivePointQueue(matchId: string) {
   useScreenWakeLock();
 
   const view = useMemo(() => (server ? foldView(server, queue) : null), [server, queue]);
-  const block = server && view ? tapBlock(server, view) : null;
+  const block = server && view ? tapBlock(server, view, extraOf(stopped, queue.length)) : null;
   return {
     server,
     view,
     block,
-    queued: queue.length,
+    pending: queue.length,
+    points: queue.filter((item) => item.action === 'POINT').length,
     unsentCount: () => queueRef.current.length,
     sending,
-    offline,
+    offline: problem === 'network',
+    serverError: problem === 'server',
     notice,
     dismissNotice: () => setNotice(null),
     loadError,

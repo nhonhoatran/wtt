@@ -67,23 +67,50 @@ for (const width of [360, 390]) {
       await context.close();
     });
 
-    it('undo removes an unsent tap on the phone and sends an UNDO for a saved one', async () => {
+    it('undo removes a tap that waits behind a failed send, and sends an UNDO for a saved one', async () => {
       const server = fakeServer();
       const { page, context } = await openUmpire(server, width);
       await expect(left(page)).toBeVisible();
       await context.setOffline(true);
       await left(page).click();
       await expect(page.getByText('Mất mạng: đã giữ 1 điểm trên máy')).toBeVisible();
+      await left(page).click();
+      await page.getByRole('button', { name: 'Hoàn tác' }).click();
+      await score(page, 'Ván 1: An Nguyễn 1, Bình Trần 0');
+      await context.setOffline(false);
+      await expect.poll(() => server.lastSeq(), { timeout: 20_000 }).toBe(1);
+      expect(server.s.posts.flat()).toHaveLength(1);
+      await page.getByRole('button', { name: 'Hoàn tác' }).click();
+      await expect.poll(() => server.state().current?.score1).toBe(0);
+      await context.close();
+    });
+
+    it('a send whose answer was lost, then undo: the UNDO is sent and the score ends right (no tap coming back)', async () => {
+      const server = fakeServer();
+      const { page, context } = await openUmpire(server, width);
+      await expect(left(page)).toBeVisible();
+      server.s.loseAnswers = 1;
+      await left(page).click();
+      await expect.poll(() => server.lastSeq()).toBe(1);
       await page.getByRole('button', { name: 'Hoàn tác' }).click();
       await score(page, 'Ván 1: An Nguyễn 0, Bình Trần 0');
-      await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
-      await context.setOffline(false);
-      expect(server.s.posts).toEqual([]);
-      await tapTimes(right(page), 2);
-      await expect.poll(() => server.lastSeq()).toBe(2);
-      await page.getByRole('button', { name: 'Hoàn tác' }).click();
-      await expect.poll(() => server.state().current?.score2).toBe(1);
-      await score(page, 'Ván 1: An Nguyễn 0, Bình Trần 1');
+      await expect.poll(() => server.lastSeq(), { timeout: 20_000 }).toBe(2);
+      expect(server.state().current).toMatchObject({ score1: 0, score2: 0 });
+      await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible({ timeout: 20_000 });
+      await score(page, 'Ván 1: An Nguyễn 0, Bình Trần 0');
+      await context.close();
+    });
+
+    it('an umpire who is unassigned mid-match: the next send stops, taps are blocked with the server message', async () => {
+      const server = fakeServer();
+      const { page, context } = await openUmpire(server, width);
+      await expect(left(page)).toBeVisible();
+      server.s.forbid = true;
+      await left(page).click();
+      await expect(page.getByText('Trận này không được phân cho bạn')).toBeVisible();
+      await expect(left(page)).toBeDisabled();
+      await expect(right(page)).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Hoàn tác' })).toBeDisabled();
       await context.close();
     });
 

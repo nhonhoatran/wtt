@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCK_TEXT, editScoreProblem, foldView, orient, pointItem, setItem, statusText, tapBlock, undoItem, undoMode } from '../src/pages/umpire/live-point-view.ts';
+import { BLOCK_TEXT, editScoreProblem, foldView, orient, pointItem, pruneApplied, setItem, statusText, tapBlock, undoItem, undoMode } from '../src/pages/umpire/live-point-view.ts';
 
 const format = { bestOf: 3, pointsPerGame: 11, winBy: 2 };
-const server = (over = {}) => ({ mode: 'POINT', status: 'LIVE', version: 3, format, games: [], current: { gameNo: 1, score1: 0, score2: 0 }, lastSeq: 0, decided: false, canEnter: true, ...over });
+const server = (over = {}) => ({ mode: 'POINT', status: 'LIVE', version: 3, format, games: [], current: { gameNo: 1, score1: 0, score2: 0 }, lastSeq: 0, decided: false, recentKeys: [], canEnter: true, ...over });
 const tap = (seq, side, gameNo = 1) => ({ clientKey: `k${seq}-${side}-${gameNo}`, expectedSeq: seq, gameNo, action: 'POINT', side });
 const run = (state, sides) => sides.reduce((q, side) => [...q, tap(state.lastSeq + q.length, side)], []);
 
@@ -87,18 +87,66 @@ test('a long run of taps folds to the expected score', () => {
   assert.deepEqual(view.current, { gameNo: 2, score1: 0, score2: 0 });
 });
 
-test('undo removes a tap that is not on its way, else sends an UNDO', () => {
-  assert.equal(undoMode([], 0), 'send');
-  assert.equal(undoMode([tap(1, 1)], 1), 'send');
-  assert.equal(undoMode([tap(1, 1), tap(2, 1)], 1), 'remove-last');
-  assert.equal(undoMode([tap(1, 1), { ...tap(2, 1), action: 'UNDO' }], 0), 'send');
+test('undo removes a tap never sent, but sends an UNDO for one that was ever on the wire (timeout then undo)', () => {
+  assert.equal(undoMode([], new Set()), 'send');
+  assert.equal(undoMode([tap(1, 1)], new Set()), 'remove-last');
+  // The batch timed out after the server committed it: the key is known to have been sent, so removing it locally would bring it back.
+  assert.equal(undoMode([tap(1, 1)], new Set([tap(1, 1).clientKey])), 'send');
+  assert.equal(undoMode([tap(1, 1), tap(2, 1)], new Set([tap(1, 1).clientKey])), 'remove-last');
+  assert.equal(undoMode([tap(1, 1), { ...tap(2, 1), action: 'UNDO' }], new Set()), 'send');
 });
 
-test('status text and side orientation', () => {
-  assert.equal(statusText({ queued: 0, sending: false, offline: false }), 'Đã lưu');
-  assert.equal(statusText({ queued: 2, sending: true, offline: false }), 'Đang gửi 2 điểm');
-  assert.equal(statusText({ queued: 3, sending: false, offline: true }), 'Mất mạng: đã giữ 3 điểm trên máy');
-  assert.equal(statusText({ queued: 0, sending: false, offline: true }), 'Đã lưu');
+test('timeout then undo folds to the score without the tap and keeps the seq in step with the server', () => {
+  const state = server();
+  const queue = [tap(0, 1), { clientKey: 'u', expectedSeq: 1, gameNo: 1, action: 'UNDO' }];
+  const view = foldView(state, queue);
+  assert.deepEqual(view.current, { gameNo: 1, score1: 0, score2: 0 });
+  assert.equal(view.lastSeq, 2);
+  // The server applied the tap before the answer was lost, then took the UNDO: its seq is 2 too.
+  const after = foldView(server({ lastSeq: 2, recentKeys: [tap(0, 1).clientKey, 'u'] }), queue);
+  assert.deepEqual(after.current, { gameNo: 1, score1: 0, score2: 0 });
+  assert.equal(after.lastSeq, 2);
+});
+
+test('reload with taps the server already saved: they are not counted twice and the next tap uses the right seq', () => {
+  const saved = tap(0, 1);
+  const state = server({ current: { gameNo: 1, score1: 1, score2: 0 }, lastSeq: 1, recentKeys: [saved.clientKey] });
+  const view = foldView(state, [saved]);
+  assert.deepEqual(view.current, { gameNo: 1, score1: 1, score2: 0 });
+  assert.equal(view.lastSeq, 1);
+  assert.equal(pointItem(view, 2, 'n').expectedSeq, 1);
+  assert.deepEqual(pruneApplied([saved, tap(1, 2)], state), [tap(1, 2)]);
+  assert.equal(pruneApplied([tap(1, 2)], state).length, 1);
+});
+
+test('reload with taps the server never got: they are applied once on top of the server score', () => {
+  const state = server({ current: { gameNo: 1, score1: 1, score2: 0 }, lastSeq: 1, recentKeys: ['other'] });
+  const unsaved = tap(1, 1);
+  const view = foldView(state, [unsaved]);
+  assert.deepEqual(view.current, { gameNo: 1, score1: 2, score2: 0 });
+  assert.equal(view.lastSeq, 2);
+  // An undo of a restored tap is an UNDO row, whether or not the earlier attempt landed.
+  assert.equal(undoMode([unsaved], new Set([unsaved.clientKey])), 'send');
+  assert.equal(foldView(state, [unsaved, { clientKey: 'u', expectedSeq: 2, gameNo: 1, action: 'UNDO' }]).current.score1, 1);
+});
+
+test('a stopped page and a full queue refuse taps with their own block', () => {
+  const state = server();
+  const view = foldView(state, []);
+  assert.equal(tapBlock(state, view, 'stopped'), 'stopped');
+  assert.equal(tapBlock(state, view, 'queue-full'), 'queue-full');
+  assert.equal(tapBlock(server({ canEnter: false }), view, 'queue-full'), 'closed');
+  assert.ok(BLOCK_TEXT.stopped && BLOCK_TEXT['queue-full']);
+});
+
+test('status text counts point taps only and tells a network loss from a server error', () => {
+  const s = (over) => statusText({ points: 0, pending: 0, sending: false, offline: false, serverError: false, ...over });
+  assert.equal(s({}), 'Đã lưu');
+  assert.equal(s({ points: 2, pending: 3, sending: true }), 'Đang gửi 2 điểm');
+  assert.equal(s({ points: 0, pending: 1, sending: true }), 'Đang gửi');
+  assert.equal(s({ points: 3, pending: 3, offline: true }), 'Mất mạng: đã giữ 3 điểm trên máy');
+  assert.equal(s({ points: 3, pending: 3, serverError: true }), 'Máy chủ lỗi, đang thử lại');
+  assert.equal(s({ offline: true }), 'Đã lưu');
   assert.deepEqual(orient(true, 'a', 'b'), ['b', 'a']);
   assert.deepEqual(orient(false, 'a', 'b'), ['a', 'b']);
 });

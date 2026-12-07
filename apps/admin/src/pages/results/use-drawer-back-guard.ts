@@ -17,7 +17,15 @@ export const TIE_BOTH_DISCARD_CONTENT = 'Thứ tự thi đấu hoặc tỷ số 
  * `isDirty` is read when it matters (navigation, prompt, unload), so the drawer can keep its dirty flag in a ref.
  * `content` is read the same way: the drawer knows whether it shows a tie only once its detail has loaded.
  */
-export function useDrawerBackGuard(isDirty: () => boolean, onLeave: () => void, content: () => string = () => DISCARD_CONTENT): void {
+export interface BackGuardTexts {
+  title?: string;
+  okText?: string;
+  cancelText?: string;
+  /** The leave button is red only when leaving throws something away. */
+  danger?: boolean;
+}
+
+export function useDrawerBackGuard(isDirty: () => boolean, onLeave: () => void, content: () => string = () => DISCARD_CONTENT, texts: BackGuardTexts = {}): void {
   const { modal } = App.useApp();
   const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => isDirty() && (historyAction === 'POP' || currentLocation.pathname !== nextLocation.pathname));
 
@@ -26,11 +34,11 @@ export function useDrawerBackGuard(isDirty: () => boolean, onLeave: () => void, 
     // The draft was saved or dropped while the navigation waited: nothing to ask.
     if (!isDirty()) return blocker.proceed();
     const dialog = modal.confirm({
-      title: DISCARD_TITLE,
+      title: texts.title ?? DISCARD_TITLE,
       content: content(),
-      okText: 'Bỏ và rời đi',
-      okButtonProps: { danger: true },
-      cancelText: 'Hủy',
+      okText: texts.okText ?? 'Bỏ và rời đi',
+      okButtonProps: { danger: texts.danger ?? true },
+      cancelText: texts.cancelText ?? 'Hủy',
       onOk: () => {
         onLeave();
         blocker.proceed();

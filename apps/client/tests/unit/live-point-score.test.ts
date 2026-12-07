@@ -5,7 +5,7 @@ import { LIVE_POLL_SECONDS, needsPageRefresh, nextPollDelayMs, parseLiveScore, s
 import { LIVE_POLL_MAX_PER_WINDOW, LIVE_POLL_WINDOW_MS, livePollRetryAfter, resetLivePollRateLimit } from '../../src/lib/live-poll-rate-limit';
 import { LIVE_SCORE_TTL_SECONDS, revalidateSeconds } from '../../src/lib/cache-policy';
 
-const labels = { gameLabel: 'Ván {n}', updating: 'Đang cập nhật…', umpireScoring: 'Tỷ số trực tiếp từng điểm' };
+const labels = { gameLabel: 'Ván {n}', updating: 'Đang cập nhật…', umpireScoring: 'Tỷ số trực tiếp từng điểm', scoreTo: '{a} đến {b}' };
 const score = (over = {}) => ({ matchNo: 7, status: 'LIVE', mode: 'POINT', games1: 1, games2: 0, games: [{ number: 1, score1: 11, score2: 4 }], current: { gameNo: 2, score1: 6, score2: 3 }, seq: 12, updatedAt: '2026-12-07T03:00:00.000Z', ...over }) as never;
 
 describe('LivePointScoreView', () => {
@@ -14,7 +14,8 @@ describe('LivePointScoreView', () => {
     expect(html).toContain('Ván 2');
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('aria-atomic="true"');
-    expect(html).toMatch(/<span>6<\/span>.*<span>3<\/span>/);
+    expect(html).toContain('6 đến 3');
+    expect(html).toContain('aria-hidden="true">–</span>');
     expect(html).not.toContain('Đang cập nhật');
   });
 

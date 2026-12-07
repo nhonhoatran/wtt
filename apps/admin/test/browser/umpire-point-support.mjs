@@ -9,7 +9,8 @@ const side = (id, displayName) => ({ id, displayName, players: [] });
 const MATCH = { id: 'm1', matchNo: 7, eventId: 'e1', subEventId: 's1', subEventCode: 'MS', subEventName: 'Đơn nam', tableId: 't1', tableCode: 'T1', tableName: 'Bàn 1', drawKind: 'MAIN', roundCode: 'R1', groupCode: null, resultType: null, winnerSide: null, games1: null, games2: null, side1: side('a', 'An Nguyễn'), side2: side('b', 'Bình Trần'), ready: true, canEnter: true, format: { name: 'BO3', ...FORMAT } };
 
 export function fakeServer() {
-  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [] };
+  // `loseAnswers`: the next n POSTs are applied but their answer never arrives (a timeout after the commit). `forbid`: the umpire was unassigned.
+  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false };
   const lastSeq = () => s.log.reduce((max, e) => Math.max(max, e.seq), 0);
   const games = () => {
     const out = [];
@@ -24,7 +25,7 @@ export function fakeServer() {
     const done = games();
     const isDecided = decided(done, FORMAT).decided;
     const current = isDecided ? null : liveGameState(s.log, done.length + 1, FORMAT);
-    return { mode: 'POINT', status: s.status, version: s.version, format: FORMAT, games: done, current: current && { gameNo: current.gameNo, score1: current.score1, score2: current.score2 }, lastSeq: lastSeq(), decided: isDecided, canEnter: s.status !== 'OFFICIAL' };
+    return { mode: 'POINT', status: s.status, version: s.version, format: FORMAT, games: done, current: current && { gameNo: current.gameNo, score1: current.score1, score2: current.score2 }, lastSeq: lastSeq(), decided: isDecided, recentKeys: s.log.filter((e) => !e.clientKey.startsWith('desk:')).map((e) => e.clientKey), canEnter: s.status !== 'OFFICIAL' };
   };
   const conflict = () => ({ status: 409, json: { error: { code: 'POINT_SEQ_CONFLICT', message: 'Tỷ số đã thay đổi', state: state() } } });
   const post = (items) => {
@@ -61,8 +62,17 @@ export async function openUmpire(server, width = 390, { url = '/umpire/matches/m
     const request = route.request();
     const endpoint = new URL(request.url()).pathname.replace('/api/v1', '');
     if (endpoint === '/auth/me') return route.fulfill({ json: { data: ME } });
-    if (endpoint === '/admin/matches/m1/live') return route.fulfill({ json: { data: server.state() } });
-    if (endpoint === '/admin/matches/m1/points') return route.fulfill(server.post(request.postDataJSON().items));
+    const denied = { status: 403, json: { error: { code: 'MATCH_NOT_ASSIGNED', message: 'Trận này không được phân cho bạn' } } };
+    if (endpoint === '/admin/matches/m1/live') return server.s.forbid ? route.fulfill(denied) : route.fulfill({ json: { data: server.state() } });
+    if (endpoint === '/admin/matches/m1/points') {
+      if (server.s.forbid) return route.fulfill(denied);
+      const answer = server.post(request.postDataJSON().items);
+      if (server.s.loseAnswers > 0) {
+        server.s.loseAnswers -= 1;
+        return route.abort('failed');
+      }
+      return route.fulfill(answer);
+    }
     if (endpoint === '/admin/matches/m1/confirm') {
       const body = request.postDataJSON();
       server.s.confirms.push(body);

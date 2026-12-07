@@ -41,7 +41,10 @@ export function foldView(state: AdminLiveState, queue: readonly QueuedPoint[]): 
   let seq = state.lastSeq;
   let uncertain = false;
   const history: Snapshot[] = [];
+  const applied = new Set(state.recentKeys ?? []);
   for (const item of queue) {
+    // The server already holds this tap (its answer was lost, or the page was reloaded): counting it again would double it.
+    if (applied.has(item.clientKey)) continue;
     if (item.action === 'UNDO') {
       seq += 1;
       const before = history.pop();
@@ -72,15 +75,16 @@ export function foldView(state: AdminLiveState, queue: readonly QueuedPoint[]): 
   };
 }
 
-export type TapBlock = 'closed' | 'decided' | 'needs-set' | 'uncertain';
+export type TapBlock = 'closed' | 'decided' | 'needs-set' | 'uncertain' | 'stopped' | 'queue-full';
 
-/** Why a tap would be refused, or null when the buttons may work. */
-export function tapBlock(state: AdminLiveState, view: LiveView): TapBlock | null {
+/** Why a tap would be refused, or null when the buttons may work. `extra` is what only the hook knows. */
+export function tapBlock(state: AdminLiveState, view: LiveView, extra: 'stopped' | 'queue-full' | null = null): TapBlock | null {
+  if (extra === 'stopped') return 'stopped';
   if (!state.canEnter || state.status === 'OFFICIAL') return 'closed';
   if (view.decided) return 'decided';
   if (view.needsSet) return 'needs-set';
   if (view.uncertain) return 'uncertain';
-  return null;
+  return extra;
 }
 
 export function pointItem(view: LiveView, side: 1 | 2, clientKey: string): QueuedPoint | null {
@@ -95,21 +99,37 @@ export function undoItem(view: LiveView, clientKey: string): QueuedPoint {
   return { clientKey, expectedSeq: view.lastSeq, gameNo: Math.max(1, view.current?.gameNo ?? view.games.length), action: 'UNDO' };
 }
 
-/** A tap not yet on its way is simply removed; anything else needs an UNDO row on the server. */
-export function undoMode(queue: readonly QueuedPoint[], inFlight: number): 'remove-last' | 'send' {
+/**
+ * A tap that was never put on the wire is simply removed. One that was ever sent (in flight, timed out, or restored after a reload)
+ * may already be on the server, so it needs an UNDO row: the server takes the queue in order, so the UNDO hits that tap either way.
+ */
+export function undoMode(queue: readonly QueuedPoint[], sentKeys: ReadonlySet<string>): 'remove-last' | 'send' {
   const last = queue[queue.length - 1];
-  return last && queue.length > inFlight && last.action !== 'UNDO' ? 'remove-last' : 'send';
+  return last && last.action !== 'UNDO' && !sentKeys.has(last.clientKey) ? 'remove-last' : 'send';
+}
+
+/** Queued items the server already lists in `recentKeys` are done; the rest stay. */
+export function pruneApplied(queue: readonly QueuedPoint[], state: Pick<AdminLiveState, 'recentKeys'>): QueuedPoint[] {
+  const applied = new Set(state.recentKeys ?? []);
+  return queue.some((item) => applied.has(item.clientKey)) ? queue.filter((item) => !applied.has(item.clientKey)) : (queue as QueuedPoint[]);
 }
 
 export interface StatusInput {
-  queued: number;
+  /** Queued point taps (UNDO and SET rows are not points). */
+  points: number;
+  /** Everything waiting to be sent. */
+  pending: number;
   sending: boolean;
+  /** The last send never reached the server. */
   offline: boolean;
+  /** The server answered with an error and the send is being retried. */
+  serverError: boolean;
 }
 
-export function statusText({ queued, sending, offline }: StatusInput): string {
-  if (offline && queued > 0) return `Mất mạng: đã giữ ${queued} điểm trên máy`;
-  if (sending || queued > 0) return `Đang gửi ${queued} điểm`;
+export function statusText({ points, pending, sending, offline, serverError }: StatusInput): string {
+  if (offline && pending > 0) return points > 0 ? `Mất mạng: đã giữ ${points} điểm trên máy` : 'Mất mạng: thao tác được giữ trên máy';
+  if (serverError && pending > 0) return 'Máy chủ lỗi, đang thử lại';
+  if (sending || pending > 0) return points > 0 ? `Đang gửi ${points} điểm` : 'Đang gửi';
   return 'Đã lưu';
 }
 
@@ -121,6 +141,8 @@ export const BLOCK_TEXT: Record<TapBlock, string> = {
   decided: 'Trận đã đủ ván thắng.',
   'needs-set': 'Ván này đã đủ điểm nhưng chưa được lưu. Bấm "Sửa tỷ số ván" để lưu lại.',
   uncertain: 'Đang hoàn tác, chờ máy chủ…',
+  stopped: 'Không bấm điểm được cho trận này nữa. Nhờ BĐH kiểm tra phân công.',
+  'queue-full': 'Hàng đợi trên máy đã đầy. Chờ có mạng để gửi bớt rồi bấm tiếp.',
 };
 
 /** Why the score cannot be set by points, or null. A finished game is fine; a score that points could never finish is not. */

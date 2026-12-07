@@ -5,26 +5,42 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { useConfirmAction } from '../../components/confirm-action-button';
+import { resultsLink } from '../dashboard/pending-match-status';
 import { browserStorage } from '../results/match-draft-storage';
 import { matchDetailKey, sideName, type MatchDetail } from '../results/match-types';
-import { resultsLink } from '../dashboard/pending-match-status';
-import { useMatchActions } from '../results/use-match-actions';
 import { useDrawerBackGuard } from '../results/use-drawer-back-guard';
+import { useMatchActions } from '../results/use-match-actions';
 import { readSwapped, writeSwapped } from './live-point-queue-storage';
-import { BLOCK_TEXT, orient } from './live-point-view';
+import { orient } from './live-point-view';
+import { UmpireAlertSlot } from './umpire-alert-slot';
 import { UmpireEditGameModal } from './umpire-edit-game-modal';
 import { UmpireGamesStrip } from './umpire-games-strip';
 import { UmpireScoreToolbar } from './umpire-score-toolbar';
 import { UmpireSideColumn } from './umpire-side-column';
 import { UmpireStatusLine } from './umpire-status-line';
 import { useLivePointQueue } from './use-live-point-queue';
+import { useUmpireTabOwner } from './use-umpire-tab-owner';
 import styles from './umpire-scoring.module.css';
 
 const matchTitle = (m: MatchDetail) => [`Trận #${m.matchNo}`, m.subEventName ?? m.subEventCode, m.tableName ?? m.tableCode].filter(Boolean).join(' · ');
+const LEAVE_TEXTS = { title: 'Còn điểm chưa gửi', okText: 'Rời trang', cancelText: 'Ở lại', danger: false };
 
-/** Full-screen point scoring for one match on the umpire's phone (Event.liveScoringMode = POINT). */
+/** Full-screen point scoring for one match on the umpire's phone (Event.liveScoringMode = POINT). One tab per match may tap. */
 export function UmpireScoringPage() {
   const { id = '' } = useParams();
+  const owner = useUmpireTabOwner(id);
+  if (owner === 'checking') return <div className={styles.page}><Skeleton active /></div>;
+  if (owner === 'other') {
+    return (
+      <div className={styles.page}>
+        <Result status="info" title="Trận này đang mở ở tab khác" subTitle="Chỉ một tab được bấm điểm để không mất điểm. Đóng tab kia hoặc quay lại tab đó; trang này sẽ tự mở lại khi tab kia đóng." extra={<Link to="/results"><Button size="large">Màn nhập tỷ số</Button></Link>} />
+      </div>
+    );
+  }
+  return <UmpireScoringBody key={id} id={id} />;
+}
+
+function UmpireScoringBody({ id }: { id: string }) {
   const { token } = theme.useToken();
   const confirmAction = useConfirmAction();
   const canConfirm = useCan({ resource: 'matches', action: 'confirm' }).data?.can ?? false;
@@ -33,7 +49,7 @@ export function UmpireScoringPage() {
   const detail = useQuery({ queryKey: matchDetailKey(id), queryFn: async () => (await apiFetch<{ data: MatchDetail }>(`/admin/matches/${encodeURIComponent(id)}`)).data });
   const [swapped, setSwapped] = useState(() => readSwapped(browserStorage(), id));
   const [editing, setEditing] = useState(false);
-  useDrawerBackGuard(() => live.unsentCount() > 0, () => undefined, () => `Còn ${live.unsentCount()} điểm chưa gửi, đã giữ trên máy và sẽ gửi khi bạn mở lại trang này. Rời trang?`);
+  useDrawerBackGuard(() => live.unsentCount() > 0, () => undefined, () => `Còn ${live.unsentCount()} thao tác chưa gửi. Chúng được giữ trên máy và sẽ gửi khi bạn mở lại trang này.`, LEAVE_TEXTS);
   // A confirm that lost to the desk (version moved): read the match again instead of showing a stale banner.
   useEffect(() => {
     if (actions.problem?.kind === 'conflict') void live.reload();
@@ -41,8 +57,9 @@ export function UmpireScoringPage() {
 
   const { server, view } = live;
   const match = detail.data;
-  if (live.loadError && !server) {
-    return <Result status="warning" title="Không tải được trận" subTitle={live.loadError} extra={<Button size="large" type="primary" onClick={() => void live.reload()}>Thử lại</Button>} />;
+  const retry = () => void Promise.all([live.reload(), detail.refetch()]);
+  if ((live.loadError && !server) || (detail.isError && !match)) {
+    return <Result status="warning" title="Không tải được trận" subTitle={live.loadError ?? 'Kiểm tra mạng rồi thử lại.'} extra={<Button size="large" type="primary" onClick={retry}>Thử lại</Button>} />;
   }
   if (!server || !view || !match) return <div className={styles.page}><Skeleton active /></div>;
 
@@ -52,7 +69,8 @@ export function UmpireScoringPage() {
   const won = orient(swapped, view.gamesWon[0], view.gamesWon[1]);
   const official = server.status === 'OFFICIAL';
   const winnerName = view.gamesWon[0] > view.gamesWon[1] ? sideName(match.side1) : sideName(match.side2);
-  const idle = live.queued === 0 && !live.sending;
+  const idle = live.pending === 0 && !live.sending;
+  const open = server.canEnter && !official && !view.uncertain && live.block !== 'stopped';
   const vars = {
     '--u-page': token.colorBgLayout, '--u-text': token.colorText, '--u-muted': token.colorTextSecondary, '--u-warn': token.colorWarningText, '--u-focus': token.colorPrimary,
     '--u-a': token.colorPrimary, '--u-a-bg': token.colorPrimaryBg, '--u-a-active': token.colorPrimaryBgHover,
@@ -78,7 +96,7 @@ export function UmpireScoringPage() {
     <div className={styles.page} style={vars}>
       <header className={styles.header}>
         <div className={styles.headerTop}>
-          <Link to={resultsLink(match)}>← Màn nhập tỷ số</Link>
+          <Link to={resultsLink(match)} className={styles.back}>← Màn nhập tỷ số</Link>
           <span className={styles.gamesWon}>
             <span className={styles.srOnly}>Ván thắng: </span>
             {won[0]}–{won[1]}
@@ -108,11 +126,9 @@ export function UmpireScoringPage() {
         {shown ? `Ván ${shown.gameNo}: ${names[0]} ${points[0]}, ${names[1]} ${points[1]}` : ''}
       </div>
       <UmpireGamesStrip games={view.games} swapped={swapped} />
-      <UmpireScoreToolbar canUndo={server.canEnter && !official && !view.uncertain && view.lastSeq > 0} canEdit={server.canEnter && !official && !view.uncertain && view.current !== null} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
-      <UmpireStatusLine queued={live.queued} sending={live.sending} offline={live.offline} />
-      {live.block && live.block !== 'decided' && <Alert type={live.block === 'closed' ? 'info' : 'warning'} showIcon message={BLOCK_TEXT[live.block]} />}
-      {live.notice && <Alert type="warning" showIcon closable message={live.notice} onClose={live.dismissNotice} />}
-      {actions.problem && <Alert type="error" showIcon closable message={actions.problem.text} onClose={actions.clearProblem} />}
+      <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
+      <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
+      <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
       {view.current && (
         <UmpireEditGameModal open={editing} gameNo={view.current.gameNo} names={names} initial={[points[0] ?? 0, points[1] ?? 0]} format={server.format} swapped={swapped} onCancel={() => setEditing(false)} onSave={(a, b) => { setEditing(false); live.setGame(a, b); }} />
       )}

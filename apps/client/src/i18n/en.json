@@ -365,6 +365,7 @@
     "tieTotal": "Rubbers won",
     "live": {
       "gameLabel": "Game {n}",
+      "scoreTo": "{a} to {b}",
       "updating": "Updating…",
       "umpireScoring": "Live point-by-point score"
     }

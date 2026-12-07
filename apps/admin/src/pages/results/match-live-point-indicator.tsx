@@ -30,7 +30,8 @@ export function MatchLivePointIndicator({ matchId, status, mode }: { matchId: st
   const live = useQuery({
     queryKey: ['admin-match-live', matchId],
     enabled,
-    refetchInterval: DESK_REFRESH_MS,
+    // An error (403, 404, a down server) ends the polling instead of hammering it every 5 s.
+    refetchInterval: (query) => (query.state.status === 'error' ? false : DESK_REFRESH_MS),
     retry: false,
     queryFn: async () => (await apiFetch<{ data: AdminLiveState }>(`/admin/matches/${encodeURIComponent(matchId)}/live`, { background: true })).data,
   });

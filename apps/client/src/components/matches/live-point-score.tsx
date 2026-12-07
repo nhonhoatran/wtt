@@ -12,6 +12,8 @@ export interface LivePointScoreLabels {
   /** Dictionary text with an `{n}` placeholder ("Ván {n}"). */
   gameLabel: string;
   updating: string;
+  /** Spoken score, with `{a}` and `{b}` placeholders ("{a} đến {b}"): the dash alone reads as nothing. */
+  scoreTo: string;
   umpireScoring: string;
 }
 
@@ -31,9 +33,10 @@ export function LivePointScoreView({ score, labels, updating = false }: { score:
       <p className={styles.eyebrow}>{labels.umpireScoring}</p>
       <p className={styles.game}>{labels.gameLabel.replace('{n}', String(gameNo))}</p>
       <p className={styles.score} aria-live="polite" aria-atomic="true">
-        <span>{score1}</span>
+        <span className="visually-hidden">{labels.scoreTo.replace('{a}', String(score1)).replace('{b}', String(score2))}</span>
+        <span aria-hidden="true">{score1}</span>
         <span aria-hidden="true">–</span>
-        <span>{score2}</span>
+        <span aria-hidden="true">{score2}</span>
       </p>
       <p className={styles.status}>{updating ? labels.updating : ''}</p>
     </section>

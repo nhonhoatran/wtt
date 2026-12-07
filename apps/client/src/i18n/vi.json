@@ -365,6 +365,7 @@
     "tieTotal": "Số trận thắng",
     "live": {
       "gameLabel": "Ván {n}",
+      "scoreTo": "{a} đến {b}",
       "updating": "Đang cập nhật…",
       "umpireScoring": "Tỷ số trực tiếp từng điểm"
     }

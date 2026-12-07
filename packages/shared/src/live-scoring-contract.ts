@@ -8,6 +8,8 @@ export type LiveScoringMode = (typeof LIVE_SCORING_MODES)[number];
 export const LIVE_POINT_BATCH_MAX = 50;
 export const LIVE_POINT_MAX_GAME_NO = 15;
 export const LIVE_POINT_MAX_SCORE = 99;
+/** How many of the newest phone clientKeys the live state lists (`recentKeys`). */
+export const LIVE_RECENT_KEYS_MAX = 200;
 
 export const LIVE_POINT_ERROR_CODES = ['LIVE_SCORING_OFF', 'LIVE_SCORING_UNSUPPORTED', 'POINT_SEQ_CONFLICT', 'MATCH_ALREADY_DECIDED', 'NOTHING_TO_UNDO'] as const;
 export type LivePointErrorCode = (typeof LIVE_POINT_ERROR_CODES)[number];
@@ -57,6 +59,8 @@ export interface AdminLiveState {
   current: LiveCurrentGame | null;
   lastSeq: number;
   decided: boolean;
+  /** clientKeys of the last LIVE_RECENT_KEYS_MAX phone rows (POINT/UNDO/SET) in seq order; desk rows are left out. */
+  recentKeys: string[];
   /** The caller may send points now (POINT mode, SCHEDULED or LIVE, not decided). */
   canEnter: boolean;
 }

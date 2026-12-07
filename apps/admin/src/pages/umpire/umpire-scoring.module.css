@@ -153,3 +153,14 @@
   --u-side-bg: var(--u-b-bg);
   --u-side-active: var(--u-b-active);
 }
+
+/* Always reserved: a message appearing here must not move the columns or the toolbar above it. */
+.alertSlot {
+  min-height: 88px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
