@@ -122,7 +122,11 @@ model Match {
   scheduledAt     DateTime?
   orderInSession  Int?
   scheduleVersion Int           @default(0)
+  // Planning input (minutes, 1..600): replaces the format estimate for this match only; null = format estimate.
+  estimatedMinutesOverride Int?
   startedAt       DateTime?
+  // Real end of play (desk or umpire pressed "Kết thúc trận", or the deciding game was saved); cleared by un-start and reopen. Never bumps version.
+  finishedAt      DateTime?
   officialAt      DateTime?
   // User id of the official; plain column so deleting a user never touches results.
   officialById    String?
