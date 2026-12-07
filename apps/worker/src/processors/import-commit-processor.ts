@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { playerSettings } from '@kamito/shared';
+import { membershipSettings, membershipYearOf, playerSettings } from '@kamito/shared';
 import { assertNoLockedDraw, commitBatch, committableWhere } from '../import/commit-batch.js';
 import type { BatchState, CommitSettings, CreatedEntities } from '../import/commit-types.js';
 import type { ImportDeps } from '../import/import-deps.js';
@@ -60,18 +60,19 @@ export async function commitImport(deps: ImportDeps, jobId: string, attemptNo?: 
 
   try {
     await assertFileUnchanged(deps, job);
-    const [event, subEvents, codePrefix, codeDigits, countryCode, ageMethod] = await Promise.all([
+    const [event, subEvents, codePrefix, codeDigits, countryCode, ageMethod, membershipRequired] = await Promise.all([
       deps.prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { startDate: true } }),
       loadSubEventInfos(deps.prisma, eventId),
       readSetting(deps.prisma, playerSettings.codePrefix),
       readSetting(deps.prisma, playerSettings.codeDigits),
       readSetting(deps.prisma, playerSettings.defaultCountryCode),
       readSetting(deps.prisma, playerSettings.ageCalculation),
+      readSetting(deps.prisma, membershipSettings.membershipRequiredForEntry),
     ]);
     const subEventsById = new Map([...subEvents.values()].map((subEvent) => [subEvent.id, subEvent]));
     if (!override) await assertNoLockedDrawUpFront(deps, jobId, new Map([...subEventsById].map(([id, subEvent]) => [id, subEvent.code])));
 
-    const settings: CommitSettings = { jobId, actorId: job.createdById, overrideReason: job.overrideReason, ageMethod, codeFormat: { prefix: codePrefix, digits: codeDigits }, countryCode, eventStartDate: event.startDate, subEventsById };
+    const settings: CommitSettings = { jobId, actorId: job.createdById, overrideReason: job.overrideReason, ageMethod, codeFormat: { prefix: codePrefix, digits: codeDigits }, countryCode, eventStartDate: event.startDate, membership: { required: membershipRequired, year: membershipYearOf(event.startDate) }, subEventsById };
     const earlier = await deps.prisma.importRow.findMany({ where: { importJobId: jobId, status: 'COMMITTED' }, select: { createdEntityIds: true } });
     const createdByKey = new Map<string, string>();
     const touchedEntries = new Set<string>();

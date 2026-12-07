@@ -16,7 +16,7 @@ const slot: RowPlayer = {
 const data: RowData = { subEventCode: 'MS', subEventId: 'sub-event', stage: 'MAIN', quotaType: 'DIRECT', seed: null, notes: null, players: [slot] };
 const settings: CommitSettings = {
   jobId: 'job-1', actorId: 'admin-1', overrideReason: null, ageMethod: 'BIRTH_YEAR',
-  codeFormat: { prefix: 'TEST', digits: 3 }, countryCode: 'VIE', eventStartDate: new Date('2026-11-27'), subEventsById: new Map(),
+  codeFormat: { prefix: 'TEST', digits: 3 }, countryCode: 'VIE', eventStartDate: new Date('2026-11-27'), membership: { required: false, year: 2026 }, subEventsById: new Map(),
 };
 const state = (): BatchState => ({ createdByKey: new Map(), touchedEntries: new Set(), known: new Map(), audits: [] });
 const transaction = () => ({

@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { confirmedEntryCount, lockPlayersForShare, playersAlreadyEntered, type Prisma } from '@kamito/db';
-import { checkEntryEligibility, checkTeamMemberEligibility, playerSettings, type EligibilityIssue, type UserRoleName } from '@kamito/shared';
+import { checkEntryEligibility, checkTeamMemberEligibility, membershipIssues, membershipSettings, membershipYearOf, playerSettings, type EligibilityIssue, type UserRoleName } from '@kamito/shared';
 import { fieldError } from '../../common/validation/parse-body.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 
@@ -64,13 +64,12 @@ export class EntryEligibilityService {
    * Rule + database checks for one entry. Structural problems and duplicates throw at once;
    * the returned issues are the ones an ADMIN may override.
    */
-  async assess(tx: Tx, subEvent: SubEventRules, players: EligiblePlayer[], excludeEntryId?: string): Promise<EntryIssue[]> {
+  async assess(tx: Tx, subEvent: SubEventRules, players: EligiblePlayer[], excludeEntryId?: string, opts?: { membershipSkipIds?: string[] }): Promise<EntryIssue[]> {
     const method = await this.settings.get(playerSettings.ageCalculation);
-    const issues: EntryIssue[] = checkEntryEligibility(
-      players,
-      { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate },
-      method,
-    );
+    const issues: EntryIssue[] = [
+      ...checkEntryEligibility(players, { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate }, method),
+      ...(await this.membershipIssues(tx, subEvent, players, opts?.membershipSkipIds)),
+    ];
     if (issues.some((issue) => !issue.overridable)) throw ineligible(issues);
 
     const taken = await playersAlreadyEntered(tx, subEvent.id, players.map((player) => player.id), excludeEntryId);
@@ -86,6 +85,23 @@ export class EntryEligibilityService {
   async capacityIssues(tx: Tx, subEvent: SubEventRules, excludeEntryId?: string): Promise<EntryIssue[]> {
     if (subEvent.maxEntries === null || (await confirmedEntryCount(tx, subEvent.id, excludeEntryId)) < subEvent.maxEntries) return [];
     return [{ code: 'CAPACITY', message: `Nội dung đã đủ ${subEvent.maxEntries} đăng ký`, overridable: true }];
+  }
+
+  /**
+   * Switch `membership.requiredForEntry` (default off: no query). On: every player without a PAID/WAIVED
+   * membership for the year of the event's start date gets a non-overridable MEMBERSHIP_REQUIRED issue.
+   * `skipIds` are people with no Player row yet (a typed online partner), checked at approval instead.
+   */
+  async membershipIssues(tx: Tx, subEvent: SubEventRules, players: EligiblePlayer[], skipIds: string[] = []): Promise<EntryIssue[]> {
+    if (!(await this.settings.get(membershipSettings.membershipRequiredForEntry))) return [];
+    const year = membershipYearOf(subEvent.event.startDate);
+    const checked = players.filter((player) => !skipIds.includes(player.id));
+    if (!checked.length) return [];
+    const valid = await tx.membership.findMany({
+      where: { year, status: { in: ['PAID', 'WAIVED'] }, playerId: { in: checked.map((player) => player.id) } },
+      select: { playerId: true },
+    });
+    return membershipIssues(checked, new Set(valid.map((row) => row.playerId)), year);
   }
 
   /** One team member against the discipline (gender) and category (age) rules; every issue is overridable. */

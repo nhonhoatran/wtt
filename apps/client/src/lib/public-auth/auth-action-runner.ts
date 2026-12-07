@@ -40,7 +40,13 @@ export interface AuthActionSpec<T> {
   onSuccess(response: Response, context: AuthActionContext): Promise<AuthActionState> | AuthActionState;
 }
 
-interface ApiErrorBody { error?: { code?: unknown; fields?: unknown } }
+interface ApiErrorBody { error?: { code?: unknown; fields?: unknown; issues?: unknown } }
+
+/** The membership gate answers ENTRY_INELIGIBLE with issue codes only; that issue has its own visitor copy. */
+function ownCopyCode(error: ApiErrorBody['error']): unknown {
+  const issues = Array.isArray(error?.issues) ? (error.issues as { code?: unknown }[]) : [];
+  return error?.code === 'ENTRY_INELIGIBLE' && issues.some((issue) => issue?.code === 'MEMBERSHIP_REQUIRED') ? 'MEMBERSHIP_REQUIRED' : error?.code;
+}
 
 /** Maps a failed API answer to the form state; exported for its unit test. */
 export async function failureState(response: Response, copy: AuthCopy, spec: Pick<AuthActionSpec<unknown>, 'invalidToken' | 'unauthorized' | 'errorCopy' | 'ownErrorCopy'>): Promise<AuthActionState> {
@@ -55,7 +61,8 @@ export async function failureState(response: Response, copy: AuthCopy, spec: Pic
   if (response.status === 422) {
     const fields = body?.error?.fields;
     const keys = Array.isArray(fields) ? fields.map(String) : fields && typeof fields === 'object' ? Object.keys(fields) : [];
-    const own = keys.length === 0 && typeof code === 'string' ? spec.ownErrorCopy?.(code) : undefined;
+    const ownCode = ownCopyCode(body?.error);
+    const own = keys.length === 0 && typeof ownCode === 'string' ? spec.ownErrorCopy?.(ownCode) : undefined;
     return own ? { status: 'error', message: own } : validationState(keys, copy);
   }
   const specific = typeof code === 'string' ? spec.errorCopy?.(code) : undefined;

@@ -67,7 +67,7 @@ export class RegistrationSubmitService {
       const duplicatePending = await this.assertRoom(tx, userId, subEvent.id, ids, feeVnd > 0 ? owned : null);
       // The typed partner has no Player row: it is assessed as a plain object under a throwaway id, and its issues are stored without a playerId.
       const typed = body.partner ? typedPartnerAsPlayer(body.partner) : null;
-      const issues: EntryIssue[] = await this.eligibility.assess(tx, subEvent, typed ? [...players, typed] : players).catch(rethrowEligibilityForVisitor);
+      const issues: EntryIssue[] = await this.eligibility.assess(tx, subEvent, typed ? [...players, typed] : players, undefined, { membershipSkipIds: typed ? [typed.id] : [] }).catch(rethrowEligibilityForVisitor);
       const flags: { code: string; playerId?: string }[] = issues.map(({ code, playerId }) => ({ code, ...(playerId && playerId !== typed?.id ? { playerId } : {}) }));
       if (typed) flags.push({ code: REGISTRATION_FLAG_PROPOSED_PARTNER });
       if (duplicatePending) flags.push({ code: REGISTRATION_FLAG_DUPLICATE_PENDING });

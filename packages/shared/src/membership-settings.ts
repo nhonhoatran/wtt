@@ -1,4 +1,5 @@
-import { defineNumberSetting } from './app-setting-definition.js';
+import { z } from 'zod';
+import { defineAppSetting, defineNumberSetting } from './app-setting-definition.js';
 import { ENTRY_FEE_MAX_VND } from './registration-payment.js';
 
 export const membershipSettings = {
@@ -11,5 +12,15 @@ export const membershipSettings = {
     min: 0,
     max: ENTRY_FEE_MAX_VND,
     defaultValue: 0,
+  }),
+  membershipRequiredForEntry: defineAppSetting({
+    key: 'membership.requiredForEntry',
+    group: 'membership',
+    label: 'Bắt buộc hội viên khi đăng ký dự giải',
+    description:
+      'Bật: mọi VĐV trong đăng ký (đơn, cả hai VĐV đôi, mọi thành viên đội) phải có hội viên năm của ngày khai mạc ở trạng thái Đã đóng hoặc Miễn. Áp cho nhập tay, import Excel, đăng ký trực tuyến và thêm thành viên đội. Đăng ký đã có không bị kiểm lại.',
+    schema: z.boolean(),
+    defaultValue: false,
+    editor: { kind: 'boolean' },
   }),
 } as const;

@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ImportStatus, Prisma, type ImportRow } from '@kamito/db';
-import { can, playerSettings, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
+import { can, membershipSettings, playerSettings, type PaginationQueryShape, type UserRoleName } from '@kamito/shared';
 import { buildListWhere, enumFilter, listRules, type ListSpec } from '../../common/crud/prisma-list-query.js';
 import { toPaginatedResult } from '../../common/pagination/pagination-query.js';
 import { fieldError } from '../../common/validation/parse-body.js';
@@ -63,6 +63,7 @@ export class ImportRowsService {
   async decide(importJobId: string, rowNo: number, body: DecisionBody, role: UserRoleName) {
     const job = await this.requireJob(importJobId, role, 'create');
     const ageMethod = await this.settings.get(playerSettings.ageCalculation);
+    const membershipRequired = await this.settings.get(membershipSettings.membershipRequiredForEntry);
     const updated = await this.prisma.$transaction(async (tx) => {
       // Locking the job row makes a concurrent commit wait, so a choice is never saved once the commit has started.
       const [locked] = await tx.$queryRaw<Array<{ status: ImportStatus }>>`SELECT "status" FROM "ImportJob" WHERE "id" = ${importJobId} FOR UPDATE`;
@@ -85,7 +86,7 @@ export class ImportRowsService {
         // Player-only rows have no entry rules to re-check; commit re-matches and refuses conflicts per row.
         outcome = { decisions: next, status: 'VALID', messages: [] };
       } else if (!undecided) {
-        const check = await revalidateDecidedRow(tx, { row, decisions: next, ageMethod });
+        const check = await revalidateDecidedRow(tx, { row, decisions: next, ageMethod, membershipRequired });
         const data = { ...(row.data as object), overridable: check.messages.length > 0 && check.overridable } as Prisma.InputJsonValue;
         outcome = { decisions: next, status: check.messages.length ? 'ERROR' : 'VALID', messages: check.messages, data };
       }

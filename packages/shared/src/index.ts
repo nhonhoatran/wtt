@@ -60,6 +60,7 @@ export * from './registration-questions.js';
 export * from './vietqr-payload.js';
 export * from './payment-settings.js';
 export * from './membership.js';
+export * from './membership-eligibility.js';
 export * from './membership-settings.js';
 export * from './membership-contract.js';
 export * from './account-notice-job.js';

@@ -26,7 +26,8 @@ export type EligibilityIssueCode =
   | 'MIXED_PAIR'
   | 'AGE_UNKNOWN'
   | 'AGE_ABOVE'
-  | 'AGE_BELOW';
+  | 'AGE_BELOW'
+  | 'MEMBERSHIP_REQUIRED';
 
 export interface EligibilityIssue {
   code: EligibilityIssueCode;

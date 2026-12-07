@@ -1,5 +1,5 @@
 import { orderPairIds, playersAlreadyEntered, type ImportRow, type Prisma } from '@kamito/db';
-import { checkEntryEligibility, type AgeCalculation, type EligibilityPlayer } from '@kamito/shared';
+import { checkEntryEligibility, membershipIssues, membershipYearOf, type AgeCalculation, type EligibilityPlayer } from '@kamito/shared';
 
 type Tx = Prisma.TransactionClient;
 type Decisions = Record<string, string>;
@@ -57,8 +57,8 @@ async function existingEntry(tx: Tx, subEventId: string, realIds: string[]) {
 }
 
 /** Checks a row whose last pending choice was just made with the same rules the worker applied to resolved rows. */
-export async function revalidateDecidedRow(tx: Tx, input: { row: ImportRow; decisions: Decisions; ageMethod: AgeCalculation }): Promise<RevalidationResult> {
-  const { row, decisions, ageMethod } = input;
+export async function revalidateDecidedRow(tx: Tx, input: { row: ImportRow; decisions: Decisions; ageMethod: AgeCalculation; membershipRequired?: boolean }): Promise<RevalidationResult> {
+  const { row, decisions, ageMethod, membershipRequired = false } = input;
   const data = dataOf(row);
   const ids = resolvedIds(data, decisions);
   const subEventId = data.subEventId;
@@ -84,6 +84,12 @@ export async function revalidateDecidedRow(tx: Tx, input: { row: ImportRow; deci
   }
   const issues = checkEntryEligibility(eligible, { ...subEvent.discipline, category: subEvent.category, eventStartDate: subEvent.event.startDate }, ageMethod);
   const messages = issues.map((issue) => issue.message);
+  // Membership gate: a person who does not exist yet has no membership; any hit makes the row a plain (non-overridable) error.
+  if (membershipRequired) {
+    const year = membershipYearOf(subEvent.event.startDate);
+    const valid = await tx.membership.findMany({ where: { year, status: { in: ['PAID', 'WAIVED'] }, playerId: { in: realIds } }, select: { playerId: true } });
+    messages.push(...membershipIssues(eligible, new Set(valid.map((row) => row.playerId)), year).map((issue) => issue.message));
+  }
   const label = (id: string) => eligible.find((player) => player.id === id)?.fullName ?? id;
   const key = [...ids].sort().join(',');
 
