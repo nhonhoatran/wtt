@@ -26,11 +26,13 @@ export interface ApiErrorBody {
     /** BEST_PLACED_SHORT: reserved best-placed slots and the entries left to fill them. */
     slots?: number;
     candidates?: number;
+    /** IDENTITY_DUPLICATE: code of the profile that already holds the national ID. */
+    playerCode?: string;
   };
 }
 
 /** Machine-readable details some conflicts carry so the admin UI can react without parsing the message. */
-const DETAIL_KEYS = ['currentVersion', 'pendingSections', 'pendingGroups', 'groups', 'entryIds', 'withdrawnEntryIds', 'missingEntryIds', 'dirtySubEvents', 'preview', 'slots', 'candidates'] as const;
+const DETAIL_KEYS = ['currentVersion', 'pendingSections', 'pendingGroups', 'groups', 'entryIds', 'withdrawnEntryIds', 'missingEntryIds', 'dirtySubEvents', 'preview', 'slots', 'candidates', 'playerCode'] as const;
 
 const STATUS_CODES: Record<number, string> = {
   400: 'BAD_REQUEST',
