@@ -77,7 +77,7 @@ describe('player-only import (real Postgres)', () => {
   it('serves a one-sheet template with the exact headers and a fake sample row', async () => {
     const res = await kit.get(`${API}/imports/template?kind=PLAYERS`, admin).buffer(true).parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (c: Buffer) => chunks.push(c)); r.on('end', () => cb(null, Buffer.concat(chunks))); }).expect(200);
     const book = new ExcelJS.Workbook();
-    await book.xlsx.load(res.body as Buffer);
+    await book.xlsx.load(res.body as never);
     const sheet = book.worksheets[0]!;
     expect((sheet.getRow(1).values as string[]).slice(1)).toEqual(PLAYER_IMPORT_COLUMNS.map((c) => c.header));
     expect(String(sheet.getRow(2).getCell(5).value)).toBe('000000000000');
@@ -160,8 +160,8 @@ describe('player-only import (real Postgres)', () => {
     await worker.validateImport(deps(), id);
     const rows = await rowsOf(id);
     expect(rows.map((row) => row.status)).toEqual(['ERROR', 'ERROR', 'VALID']);
-    expect(rows[0]!.messages[0]).toContain('Ngày sinh khác');
-    expect(rows[1]!.messages[0]).toContain('Đơn vị khác hệ thống');
+    expect((rows[0]!.messages as string[])[0]).toContain('Ngày sinh khác');
+    expect((rows[1]!.messages as string[])[0]).toContain('Đơn vị khác hệ thống');
     await commit(id);
     expect((await prisma().player.findUniqueOrThrow({ where: { id: p.id } })).phone).toBe('0900000001');
     expect(await prisma().playerUnitHistory.count({ where: { playerId: p.id } })).toBe(1);
