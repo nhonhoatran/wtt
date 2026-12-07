@@ -3,13 +3,15 @@
 import { describe, it } from 'node:test';
 import { expect } from './request-foundation-support.mjs';
 import { useHarness } from './phone-score-entry-support.mjs';
-import { fakeServer, openUmpire } from './umpire-point-support.mjs';
+import { fakeServer, openUmpire, setNetwork } from './umpire-point-support.mjs';
 
 useHarness();
 
 const left = (page) => page.getByRole('button', { name: 'Cộng 1 điểm cho An Nguyễn' });
 const right = (page) => page.getByRole('button', { name: 'Cộng 1 điểm cho Bình Trần' });
 const score = (page, text) => expect(page.getByRole('status').filter({ hasText: 'Ván' })).toHaveText(text);
+// The status text is also mirrored into a screen-reader-only live region, so read the visible line only.
+const held = (page, text) => page.locator('p', { hasText: text });
 const tapTimes = async (button, n) => { for (let i = 0; i < n; i += 1) await button.click(); };
 
 for (const width of [360, 390]) {
@@ -24,7 +26,7 @@ for (const width of [360, 390]) {
       await tapTimes(left(page), 11);
       await expect.poll(() => server.state().games.length).toBe(1);
       expect(server.state().games[0]).toMatchObject({ score1: 11, score2: 0 });
-      await expect(page.getByText('11–0', { exact: true })).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Các ván đã xong' })).toHaveText('Ván 1: 11–0');
       await score(page, 'Ván 2: An Nguyễn 0, Bình Trần 0');
       await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
       expect(errors).toEqual([]);
@@ -35,13 +37,13 @@ for (const width of [360, 390]) {
       const server = fakeServer();
       const { page, context } = await openUmpire(server, width);
       await expect(left(page)).toBeVisible();
-      await context.setOffline(true);
+      await setNetwork(context, server, false);
       await tapTimes(left(page), 2);
       await right(page).click();
-      await expect(page.getByText('Mất mạng: đã giữ 3 điểm trên máy')).toBeVisible();
+      await expect(held(page, 'Mất mạng: đã giữ 3 điểm trên máy')).toBeVisible();
       await score(page, 'Ván 1: An Nguyễn 2, Bình Trần 1');
       expect(server.lastSeq()).toBe(0);
-      await context.setOffline(false);
+      await setNetwork(context, server, true);
       await expect.poll(() => server.lastSeq(), { timeout: 20_000 }).toBe(3);
       await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
       expect(server.s.posts.filter((keys) => keys.length === 3)).toHaveLength(1);
@@ -55,11 +57,11 @@ for (const width of [360, 390]) {
       await expect(left(page)).toBeVisible();
       await tapTimes(left(page), 2);
       await expect.poll(() => server.lastSeq()).toBe(2);
-      await context.setOffline(true);
+      await setNetwork(context, server, false);
       await right(page).click();
-      await expect(page.getByText('Mất mạng: đã giữ 1 điểm trên máy')).toBeVisible();
+      await expect(held(page, 'Mất mạng: đã giữ 1 điểm trên máy')).toBeVisible();
       server.deskSet(1, 6, 2);
-      await context.setOffline(false);
+      await setNetwork(context, server, true);
       await expect(page.getByText(/Đã bỏ 1 điểm chưa gửi/)).toBeVisible({ timeout: 20_000 });
       await score(page, 'Ván 1: An Nguyễn 6, Bình Trần 2');
       await tapTimes(left(page), 1);
@@ -71,13 +73,13 @@ for (const width of [360, 390]) {
       const server = fakeServer();
       const { page, context } = await openUmpire(server, width);
       await expect(left(page)).toBeVisible();
-      await context.setOffline(true);
+      await setNetwork(context, server, false);
       await left(page).click();
-      await expect(page.getByText('Mất mạng: đã giữ 1 điểm trên máy')).toBeVisible();
+      await expect(held(page, 'Mất mạng: đã giữ 1 điểm trên máy')).toBeVisible();
       await left(page).click();
       await page.getByRole('button', { name: 'Hoàn tác' }).click();
       await score(page, 'Ván 1: An Nguyễn 1, Bình Trần 0');
-      await context.setOffline(false);
+      await setNetwork(context, server, true);
       await expect.poll(() => server.lastSeq(), { timeout: 20_000 }).toBe(1);
       expect(server.s.posts.flat()).toHaveLength(1);
       await page.getByRole('button', { name: 'Hoàn tác' }).click();

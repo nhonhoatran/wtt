@@ -10,7 +10,7 @@ const MATCH = { id: 'm1', matchNo: 7, eventId: 'e1', subEventId: 's1', subEventC
 
 export function fakeServer() {
   // `loseAnswers`: the next n POSTs are applied but their answer never arrives (a timeout after the commit). `forbid`: the umpire was unassigned.
-  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false };
+  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false };
   const lastSeq = () => s.log.reduce((max, e) => Math.max(max, e.seq), 0);
   const games = () => {
     const out = [];
@@ -52,6 +52,12 @@ export function fakeServer() {
   return { s, state, post, deskSet, lastSeq, matchDetail: () => ({ ...MATCH, status: s.status, version: s.version, games: games() }) };
 }
 
+/** Cuts (or restores) the phone's network: the browser flag for the page itself, the fake for the routed API. */
+export async function setNetwork(context, server, online) {
+  server.s.offline = !online;
+  await context.setOffline(!online);
+}
+
 export async function openUmpire(server, width = 390, { url = '/umpire/matches/m1' } = {}) {
   const context = await phoneHarness.browser.newContext({ viewport: { width, height: width === 360 ? 640 : 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
@@ -61,6 +67,8 @@ export async function openUmpire(server, width = 390, { url = '/umpire/matches/m
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const endpoint = new URL(request.url()).pathname.replace('/api/v1', '');
+    // A fulfilled route never reaches the network, so context.setOffline alone would not fail it: the fake drops the request itself.
+    if (server.s.offline) return route.abort('internetdisconnected');
     if (endpoint === '/auth/me') return route.fulfill({ json: { data: ME } });
     const denied = { status: 403, json: { error: { code: 'MATCH_NOT_ASSIGNED', message: 'Trận này không được phân cho bạn' } } };
     if (endpoint === '/admin/matches/m1/live') return server.s.forbid ? route.fulfill(denied) : route.fulfill({ json: { data: server.state() } });
