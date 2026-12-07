@@ -44,4 +44,22 @@ describe('membership entry gate: team roster (real Postgres)', () => {
     await addMember(entry.id, { playerId: paid! }).expect(201);
     expect(await kit.prisma.teamMember.count({ where: { team: { competitor: { entries: { some: { id: entry.id } } } } } })).toBe(1);
   });
+
+  it('re-confirming a withdrawn team checks every member (not overridable)', async () => {
+    await gate.setSwitch(false);
+    const entry = (await kit.write('post', `${API}/sub-events/${world.subEventId}/team-entries`, admin, { name: `Gate back ${world.tag}` }).expect(201)).body.data;
+    const [a, b] = await createTeamPlayers(kit, world, 2);
+    await addMember(entry.id, { playerId: a! }).expect(201);
+    await addMember(entry.id, { playerId: b! }).expect(201);
+    const patch = (body: object) => kit.write('patch', `${API}/entries/${entry.id}`, admin, body);
+    await patch({ status: 'WITHDRAWN' }).expect(200);
+
+    await gate.setSwitch(true);
+    await gate.give(a!, 'PAID');
+    const refused = await patch({ status: 'CONFIRMED' }).expect(422);
+    expect(refused.body.error).toMatchObject({ code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED', playerId: b!, overridable: false }] });
+    await patch({ status: 'CONFIRMED', overrideReason: 'BTC đặc cách' }).expect(422);
+    await gate.give(b!, 'WAIVED');
+    await patch({ status: 'CONFIRMED' }).expect(200);
+  });
 });

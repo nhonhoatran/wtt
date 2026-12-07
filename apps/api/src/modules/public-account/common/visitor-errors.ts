@@ -58,8 +58,11 @@ export function rethrowEligibilityForVisitor(error: unknown): never {
   const body = bodyOf(error);
   switch (body?.code) {
     case 'ENTRY_INELIGIBLE': {
-      const issues = Array.isArray(body.issues) ? (body.issues as { code?: unknown }[]) : [];
-      throw visitorError('ENTRY_INELIGIBLE', { issues: issues.filter((issue) => typeof issue.code === 'string').map((issue) => ({ code: issue.code })) });
+      const issues = Array.isArray(body.issues) ? (body.issues as { code?: unknown; year?: unknown }[]) : [];
+      // The membership year is the event start year (public), so the visitor can be told which year to pay for.
+      throw visitorError('ENTRY_INELIGIBLE', {
+        issues: issues.filter((issue) => typeof issue.code === 'string').map((issue) => ({ code: issue.code, ...(issue.code === 'MEMBERSHIP_REQUIRED' && typeof issue.year === 'number' ? { year: issue.year } : {}) })),
+      });
     }
     case 'ALREADY_ENTERED':
       throw visitorError('ALREADY_ENTERED');

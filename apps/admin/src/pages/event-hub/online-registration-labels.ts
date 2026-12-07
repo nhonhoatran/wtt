@@ -59,6 +59,7 @@ export const REGISTRATION_FIELD_LABELS = {
   btcNote: 'Ghi chú gửi người đăng ký (hiển thị trong email và trang tài khoản)',
   overrideReason: 'Lý do ghi đè (nội bộ)',
   partnerBlock: 'Đồng đội đề xuất',
+  partnerNeedsProfile: 'Đang bắt buộc hội viên: không tạo hồ sơ mới khi duyệt được. Hãy tạo hồ sơ ở mục Người chơi, ghi nhận hội viên, rồi chọn hồ sơ đó trong danh sách bên phải.',
 } as const;
 
 /** Same minimum as the API's `overrideReason`. */

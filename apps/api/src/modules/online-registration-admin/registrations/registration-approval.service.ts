@@ -64,6 +64,8 @@ export class RegistrationApprovalService {
           probe.subEventId,
           { playerIds: pair, stage: 'MAIN', quotaType: 'DIRECT', seed: null, notes: null, overrideReason: body.overrideReason },
           admin.role,
+          // A profile created by this approval cannot hold a membership yet: the gate says so instead of "pay or get waived".
+          { newPlayerIds: partner?.via === 'CREATED' ? [partner.playerId] : [] },
         );
         await tx.registration.update({
           where: { id },

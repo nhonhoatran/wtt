@@ -28,6 +28,10 @@ export async function teamReconfirmIssues(tx: Tx, eligibility: EntryEligibilityS
   if (taken) {
     throw new ConflictException({ code: 'TEAM_MEMBER_TAKEN', message: `${taken.player.fullName} đã có trong đội ${taken.team.name} của nội dung này` });
   }
+  // Membership gate (D3 covers the whole roster): not overridable, so it refuses before capacity like `assess` does.
+  const members = await tx.teamMember.findMany({ where: { teamId: team.id }, select: { player: { select: { id: true, fullName: true, gender: true, birthDate: true, birthYear: true } } } });
+  const gate = await eligibility.membershipIssues(tx, subEvent, members.map((member) => member.player));
+  if (gate.length > 0) throw ineligible(gate);
   return eligibility.capacityIssues(tx, subEvent, entryId);
 }
 

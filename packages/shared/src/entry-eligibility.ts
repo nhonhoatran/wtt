@@ -33,6 +33,8 @@ export interface EligibilityIssue {
   code: EligibilityIssueCode;
   message: string;
   playerId?: string;
+  /** Only MEMBERSHIP_REQUIRED: the membership year the entry needs (public: it is the start year of the event). */
+  year?: number;
   /** Structural problems can never be overridden; rule problems can (ADMIN + reason). */
   overridable: boolean;
 }

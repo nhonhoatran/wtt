@@ -42,6 +42,12 @@ export interface AuthActionSpec<T> {
 
 interface ApiErrorBody { error?: { code?: unknown; fields?: unknown; issues?: unknown } }
 
+const yearOf = (error: ApiErrorBody['error']): string => {
+  const issues = Array.isArray(error?.issues) ? (error.issues as { code?: unknown; year?: unknown }[]) : [];
+  const year = issues.find((issue) => issue?.code === 'MEMBERSHIP_REQUIRED')?.year;
+  return typeof year === 'number' ? String(year) : '';
+};
+
 /** The membership gate answers ENTRY_INELIGIBLE with issue codes only; that issue has its own visitor copy. */
 function ownCopyCode(error: ApiErrorBody['error']): unknown {
   const issues = Array.isArray(error?.issues) ? (error.issues as { code?: unknown }[]) : [];
@@ -63,7 +69,8 @@ export async function failureState(response: Response, copy: AuthCopy, spec: Pic
     const keys = Array.isArray(fields) ? fields.map(String) : fields && typeof fields === 'object' ? Object.keys(fields) : [];
     const ownCode = ownCopyCode(body?.error);
     const own = keys.length === 0 && typeof ownCode === 'string' ? spec.ownErrorCopy?.(ownCode) : undefined;
-    return own ? { status: 'error', message: own } : validationState(keys, copy);
+    // Copy of the membership gate names the year the player needs.
+    return own ? { status: 'error', message: own.replaceAll('{year}', yearOf(body?.error)) } : validationState(keys, copy);
   }
   const specific = typeof code === 'string' ? spec.errorCopy?.(code) : undefined;
   if (specific) return { status: 'error', message: specific };

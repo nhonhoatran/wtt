@@ -63,8 +63,7 @@ export class ImportRowsService {
 
   async decide(importJobId: string, rowNo: number, body: DecisionBody, role: UserRoleName) {
     const job = await this.requireJob(importJobId, role, 'create');
-    const ageMethod = await this.settings.get(playerSettings.ageCalculation);
-    const membershipRequired = await this.settings.get(membershipSettings.membershipRequiredForEntry);
+    const [ageMethod, membershipRequired] = await this.settings.getMany([playerSettings.ageCalculation, membershipSettings.membershipRequiredForEntry]);
     const updated = await this.prisma.$transaction(async (tx) => {
       // Locking the job row makes a concurrent commit wait, so a choice is never saved once the commit has started.
       const [locked] = await tx.$queryRaw<Array<{ status: ImportStatus }>>`SELECT "status" FROM "ImportJob" WHERE "id" = ${importJobId} FOR UPDATE`;

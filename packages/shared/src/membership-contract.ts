@@ -44,3 +44,6 @@ export interface AdminMembershipBulkResult {
   /** Rows already decided the other way (PAID vs WAIVED): left alone, "Hoàn tác" first. */
   skipped: number;
 }
+
+/** Visitor code request: the year defaults to the current one; the API only accepts the years the account section lists. */
+export const membershipCodeRequestBody = z.object({ year: year.optional() });

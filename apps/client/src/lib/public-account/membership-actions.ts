@@ -9,11 +9,13 @@ import { accountTransport } from './account-action-transport';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The id travels in the path; the body is empty. A malformed id never reaches the API. */
-const membershipCodeSchema: FormSchema<Record<string, never>> = {
+/** The id travels in the path; the body is empty or carries the year to pay for. A malformed id never reaches the API. */
+const membershipCodeSchema: FormSchema<{ year?: number }> = {
   safeParse: (value) => {
-    const id = (value as { playerId?: unknown }).playerId;
-    return typeof id === 'string' && UUID.test(id) ? { success: true, data: {} } : { success: false, error: { issues: [{ path: ['playerId'] }] } };
+    const { playerId, year } = value as { playerId?: unknown; year?: unknown };
+    if (typeof playerId !== 'string' || !UUID.test(playerId)) return { success: false, error: { issues: [{ path: ['playerId'] }] } };
+    if (year === undefined) return { success: true, data: {} };
+    return typeof year === 'number' && Number.isInteger(year) ? { success: true, data: { year } } : { success: false, error: { issues: [{ path: ['year'] }] } };
   },
 };
 
@@ -26,7 +28,7 @@ export const requestMembershipCodeAction: MembershipCodeAction = async (_previou
     ...transport,
     errorCopy: (code: string) => (code === 'PAYMENT_UNAVAILABLE' ? getDictionary(locale).account.membership.paymentUnavailable : transport.errorCopy(code)),
     schema: membershipCodeSchema,
-    raw: (data) => ({ playerId: formText(data, 'playerId') }),
+    raw: (data) => ({ playerId: formText(data, 'playerId'), year: formText(data, 'year') ? Number(formText(data, 'year')) : undefined }),
     onSuccess: (_response, { locale }) => ({ status: 'success', message: getDictionary(locale).account.membership.pendingHint }),
   });
 };

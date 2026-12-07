@@ -15,4 +15,6 @@ export interface AdminPartnerReview {
   proposed: { fullName: string; gender: 'MALE' | 'FEMALE'; birthDate: string; club: string | null };
   /** At most 10. */
   candidates: AdminPlayerCandidate[];
+  /** Switch membership.requiredForEntry: a profile created inside the approval has no membership, so BTC creates it first and links it. */
+  membershipRequired: boolean;
 }

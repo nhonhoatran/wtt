@@ -34,7 +34,7 @@ export function MyMembershipSection({ locale, copy, authCopy, memberships, reque
           <p className={styles.meta}>{t.intro}</p>
           <ul className={styles.list}>
             {memberships.map((m) => (
-              <li key={m.player.id}>
+              <li key={`${m.player.id}-${m.year}`}>
                 <article className={styles.card}>
                   <div className={styles.head}>
                     <h3 className={styles.name}>{m.player.name}</h3>
@@ -46,7 +46,7 @@ export function MyMembershipSection({ locale, copy, authCopy, memberships, reque
                   {m.status === 'WAIVED' && <p className={styles.meta}>{t.waived}</p>}
                   {m.transfer && m.code && <TransferDetails transfer={m.transfer} code={m.code} t={copy.registrations.payment} />}
                   {m.status !== 'PAID' && m.status !== 'WAIVED' && m.amountVnd > 0 && !m.transfer && !m.canRequestCode && <p className={styles.meta}>{t.noTransfer}</p>}
-                  {m.canRequestCode && <MembershipCodeForm locale={locale} copy={copy} authCopy={authCopy} playerId={m.player.id} action={requestCodeAction} />}
+                  {m.canRequestCode && <MembershipCodeForm locale={locale} copy={copy} authCopy={authCopy} playerId={m.player.id} year={m.year} action={requestCodeAction} />}
                 </article>
               </li>
             ))}

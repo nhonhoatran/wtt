@@ -25,4 +25,15 @@ describe('membershipIssues', () => {
   it('treats a not-yet-created player as having no membership', () => {
     expect(membershipIssues([{ id: 'new:k1', fullName: 'Mới' }], new Set(['a']), 2026)).toHaveLength(1);
   });
+
+  it('says to create the profile first for someone without a profile', () => {
+    const [byPrefix] = membershipIssues([{ id: 'new:k1', fullName: 'Mới' }], new Set(), 2026);
+    expect(byPrefix!.message).toBe('Mới chưa có hồ sơ VĐV nên chưa có hội viên năm 2026 — tạo hồ sơ, ghi nhận hội viên rồi đăng ký lại');
+    const [byId] = membershipIssues([{ id: 'p1', fullName: 'Vừa tạo' }], new Set(), 2026, new Set(['p1']));
+    expect(byId!.message).toContain('chưa có hồ sơ VĐV');
+  });
+
+  it('carries the year on the issue', () => {
+    expect(membershipIssues(players, new Set(), 2027)[0]!.year).toBe(2027);
+  });
 });

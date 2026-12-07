@@ -18,7 +18,7 @@ export const membershipSettings = {
     group: 'membership',
     label: 'Bắt buộc hội viên khi đăng ký dự giải',
     description:
-      'Bật: mọi VĐV trong đăng ký (đơn, cả hai VĐV đôi, mọi thành viên đội) phải có hội viên năm của ngày khai mạc ở trạng thái Đã đóng hoặc Miễn. Áp cho nhập tay, import Excel, đăng ký trực tuyến và thêm thành viên đội. Đăng ký đã có không bị kiểm lại.',
+      'Bật: mọi VĐV trong đăng ký (đơn, cả hai VĐV đôi, mọi thành viên đội) phải có hội viên năm của ngày khai mạc ở trạng thái Đã đóng hoặc Miễn. Áp cho nhập tay, import Excel, đăng ký trực tuyến và thêm thành viên đội. Đăng ký đã có không bị kiểm lại. VĐV chưa có hồ sơ (VĐV mới trong file import, bạn đánh đôi nhập tay khi duyệt) chưa thể có hội viên: tạo hồ sơ và ghi nhận hội viên trước, rồi đăng ký hoặc liên kết hồ sơ.',
     schema: z.boolean(),
     defaultValue: false,
     editor: { kind: 'boolean' },

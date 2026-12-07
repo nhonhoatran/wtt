@@ -100,13 +100,14 @@ export async function commitRow(
     return { id: player.id, fullName: player.fullName, gender: player.gender, birthDate: player.birthDate, birthYear: player.birthYear };
   });
   const issues = checkEntryEligibility(eligible, { ...subEvent, eventStartDate: settings.eventStartDate }, settings.ageMethod);
+  const realIds = resolved.flatMap((item) => ('playerId' in item ? [item.playerId] : []));
+  const entry = realIds.length === resolved.length ? await existingEntry(tx, subEvent.id, realIds) : null;
   // Same rule as the preview, re-read inside the batch transaction (a membership may have changed since).
-  const gate = await membershipGate(tx, eligible, settings);
+  // An update of an already CONFIRMED entry is not re-checked, like the API edit of such an entry.
+  const gate = entry?.status === 'CONFIRMED' ? [] : await membershipGate(tx, eligible, settings);
   const blocking = [...issues, ...gate].filter((issue) => !issue.overridable || !settings.overrideReason);
   if (blocking.length) return fail(...blocking.map((issue) => issue.message));
 
-  const realIds = resolved.flatMap((item) => ('playerId' in item ? [item.playerId] : []));
-  const entry = realIds.length === resolved.length ? await existingEntry(tx, subEvent.id, realIds) : null;
   if (entry?.status === 'CONFIRMED' && state.touchedEntries.has(entry.id)) return fail('Trùng với một dòng khác trong file (cùng nội dung, cùng VĐV)');
   if (entry?.status !== 'CONFIRMED') {
     if ((await playersAlreadyEntered(tx, subEvent.id, realIds, entry?.id)).length) return fail(`VĐV đã đăng ký nội dung ${subEvent.code} (cặp/đơn khác)`);

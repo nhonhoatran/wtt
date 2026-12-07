@@ -61,10 +61,9 @@ export class TeamRosterService {
       if ((await tx.teamMember.count({ where: { teamId: team.id } })) >= limit) {
         throw new ConflictException({ code: 'TEAM_FULL', message: `Đội đã đủ ${limit} VĐV, tối đa của ${subEvent.teamRosterMax === null ? 'thể thức' : 'nội dung'} này` });
       }
-      // Not overridable (even by ADMIN): waive the year on /memberships instead.
-      const gate = await this.eligibility.membershipIssues(tx, subEvent, [player!]);
+      // The membership gate is not overridable (even by ADMIN): waive the year on /memberships instead.
+      const { gate, issues } = await this.eligibility.assessTeamMemberWithGate(tx, subEvent, player!);
       if (gate.length > 0) throw new UnprocessableEntityException({ code: 'TEAM_MEMBER_NOT_ELIGIBLE', message: gate[0]!.message, issues: gate.map((issue) => ({ ...issueSummary([issue])[0], overridable: false })) });
-      const issues = await this.eligibility.assessTeamMember(subEvent, player!);
       if (issues.length > 0 && body.overrideReason === undefined) {
         throw new UnprocessableEntityException({ code: 'TEAM_MEMBER_NOT_ELIGIBLE', message: issues[0]!.message, issues: issueSummary(issues) });
       }

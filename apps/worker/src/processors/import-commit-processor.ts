@@ -4,7 +4,7 @@ import { assertNoLockedDraw, commitBatch, committableWhere } from '../import/com
 import type { BatchState, CommitSettings, CreatedEntities } from '../import/commit-types.js';
 import type { ImportDeps } from '../import/import-deps.js';
 import { refreshPublicAfterImport } from '../import/import-revalidate-tags.js';
-import { readSetting } from '../read-setting.js';
+import { readSettings } from '../read-setting.js';
 import { failImportJob } from '../import/import-job-state.js';
 import { ImportFailure, type RowData } from '../import/import-row-types.js';
 import { commitPlayerImport } from '../import/player-import-commit.js';
@@ -60,14 +60,10 @@ export async function commitImport(deps: ImportDeps, jobId: string, attemptNo?: 
 
   try {
     await assertFileUnchanged(deps, job);
-    const [event, subEvents, codePrefix, codeDigits, countryCode, ageMethod, membershipRequired] = await Promise.all([
+    const [event, subEvents, [codePrefix, codeDigits, countryCode, ageMethod, membershipRequired]] = await Promise.all([
       deps.prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { startDate: true } }),
       loadSubEventInfos(deps.prisma, eventId),
-      readSetting(deps.prisma, playerSettings.codePrefix),
-      readSetting(deps.prisma, playerSettings.codeDigits),
-      readSetting(deps.prisma, playerSettings.defaultCountryCode),
-      readSetting(deps.prisma, playerSettings.ageCalculation),
-      readSetting(deps.prisma, membershipSettings.membershipRequiredForEntry),
+      readSettings(deps.prisma, [playerSettings.codePrefix, playerSettings.codeDigits, playerSettings.defaultCountryCode, playerSettings.ageCalculation, membershipSettings.membershipRequiredForEntry]),
     ]);
     const subEventsById = new Map([...subEvents.values()].map((subEvent) => [subEvent.id, subEvent]));
     if (!override) await assertNoLockedDrawUpFront(deps, jobId, new Map([...subEventsById].map(([id, subEvent]) => [id, subEvent.code])));

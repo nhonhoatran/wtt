@@ -43,6 +43,7 @@ export function RegistrationPartnerReview({ review, onLink, disabled }: Props) {
   return (
     <Flex vertical gap="small">
       <Typography.Text strong>{REGISTRATION_FIELD_LABELS.partnerBlock}</Typography.Text>
+      {data.membershipRequired && <Alert type="info" showIcon message={REGISTRATION_FIELD_LABELS.partnerNeedsProfile} />}
       <Row gutter={[token.margin, token.margin]}>
         <Col xs={24} md={10}>
           <NewProfileFormFields last />

@@ -105,4 +105,30 @@ describe('membership entry gate: Excel import (real Postgres + local storage)', 
     const again = await kit.write('patch', url, adminCookie, { slot: 1, choice: twin.id }).expect(200);
     expect(again.body.data.status).toBe('VALID');
   });
+
+  it('a membership marked PAID between validate and commit lets the row commit', async () => {
+    await gate.setSwitch(false);
+    const player = await seedPlayer(kit.prisma, tag, 'Dong Phi Sau');
+    const id = await submit([{ subEventCode: 'MS', player1Code: player.code }]);
+    expect(await row(id)).toMatchObject({ status: 'VALID' });
+    await gate.setSwitch(true);
+    await gate.give(player.id, 'PAID');
+    expect(await commit(id)).toBe('done');
+    expect(await row(id)).toMatchObject({ status: 'COMMITTED' });
+    expect(await kit.prisma.entry.count({ where: { competitor: { playerId: player.id } } })).toBe(1);
+  });
+
+  it('an update of an already confirmed entry is not gated, a new entry still is', async () => {
+    await gate.setSwitch(false);
+    const player = await seedPlayer(kit.prisma, tag, 'Da Co Suat');
+    const competitor = await kit.prisma.competitor.create({ data: { type: 'PLAYER', playerId: player.id, displayName: player.fullName } });
+    await kit.prisma.entry.create({ data: { subEventId: fixture.subEvents.MS!, competitorId: competitor.id } });
+    await gate.setSwitch(true);
+    const id = await submit([{ subEventCode: 'MS', player1Code: player.code, seed: 4 }]);
+    expect(await row(id)).toMatchObject({ status: 'VALID', plannedAction: 'UPDATE_ENTRY' });
+    expect(await commit(id)).toBe('done');
+    expect(await kit.prisma.entry.findFirstOrThrow({ where: { competitorId: competitor.id } })).toMatchObject({ seed: 4 });
+    const fresh = await seedPlayer(kit.prisma, tag, 'Moi Vao');
+    expect(await row(await submit([{ subEventCode: 'MS', player1Code: fresh.code }]))).toMatchObject({ status: 'ERROR', messages: [expect.stringContaining('chưa có hội viên')] });
+  });
 });

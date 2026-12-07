@@ -24,6 +24,11 @@ describe('membership entry gate: online registration (real Postgres + Redis)', (
   };
   const submit = (v: Visitor, code: string, playerIds: string[], partner?: object) =>
     kit.post(R.registrations, { subEventId: fx.subEvents[code], playerIds, partner, locale: 'vi' }, v.cookie);
+  const stranger = async (label: string) => {
+    const created = await createPlayer(kit.admin, admin, fx, { fullName: `Gate ${label} ${fx.tag}`, gender: 'MALE' });
+    await kit.prisma.player.update({ where: { id: created.id }, data: { isPublicProfile: true } });
+    return created;
+  };
   const approve = (id: string, body: object = {}) => kit.admin.write('post', `${API}/registrations/${id}/approve`, admin, body);
 
   beforeAll(async () => {
@@ -60,7 +65,8 @@ describe('membership entry gate: online registration (real Postgres + Redis)', (
     const refused = await submit(v, 'MS', [p.id]).expect(422);
     expect(refused.body.error).toMatchObject({ code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED' }] });
     expect(JSON.stringify(refused.body)).not.toContain(p.fullName);
-    expect(refused.body.error.issues[0]).toEqual({ code: 'MEMBERSHIP_REQUIRED' });
+    // The year is public (the start year of the event): the visitor needs it to pay for the right year.
+    expect(refused.body.error.issues[0]).toEqual({ code: 'MEMBERSHIP_REQUIRED', year: await gate.year() });
 
     await gate.give(p.id, 'PAID');
     regIds.push((await submit(v, 'MS', [p.id]).expect(201)).body.data.id);
@@ -75,6 +81,8 @@ describe('membership entry gate: online registration (real Postgres + Redis)', (
     regIds.push(reg.id);
     const refused = await approve(reg.id, { partner: { create: { fullName: `Typed ${fx.tag}`, gender: 'MALE', birthDate: '2011-03-09' } } }).expect(422);
     expect(refused.body.error).toMatchObject({ code: 'ENTRY_INELIGIBLE', issues: [{ code: 'MEMBERSHIP_REQUIRED' }] });
+    expect(refused.body.error.message).toContain('chưa có hồ sơ VĐV');
+    expect((await kit.admin.http.get(`${API}/registrations/${reg.id}/partner-review`).set('Cookie', admin).expect(200)).body.data.membershipRequired).toBe(true);
     expect((await kit.prisma.registration.findUniqueOrThrow({ where: { id: reg.id } })).status).toBe('PENDING');
     expect(await kit.prisma.entry.count({ where: { subEvent: { eventId: fx.eventId }, competitor: { pair: { playerAId: p.id } } } })).toBe(0);
   });
@@ -89,5 +97,34 @@ describe('membership entry gate: online registration (real Postgres + Redis)', (
     expect((await approve(reg.id).expect(422)).body.error.issues[0].code).toBe('MEMBERSHIP_REQUIRED');
     await gate.give(p.id, 'WAIVED');
     await approve(reg.id).expect(200);
+  });
+
+  it('doubles: a partner the visitor does not own is not checked at submit (no yes/no answer), but at approve', async () => {
+    await gate.setSwitch(true);
+    const { v, p } = await owned('o1');
+    await gate.give(p.id, 'PAID');
+    const [without, paid] = [await stranger('x1'), await stranger('x2')];
+    await gate.give(paid.id, 'PAID');
+    const first = (await submit(v, 'MD', [p.id, without.id]).expect(201)).body.data;
+    regIds.push(first.id);
+    await kit.post(R.cancel(first.id), {}, v.cookie).expect(200);
+    const second = (await submit(v, 'MD', [p.id, paid.id]).expect(201)).body.data;
+    regIds.push(second.id);
+    // Same answer (201) whether or not the stranger has a membership; the gate bites at approve, where BTC sees the names.
+    await kit.post(R.cancel(second.id), {}, v.cookie).expect(200);
+    const third = (await submit(v, 'MD', [p.id, without.id]).expect(201)).body.data;
+    regIds.push(third.id);
+    const refused = await approve(third.id).expect(422);
+    expect(refused.body.error.issues).toMatchObject([{ code: 'MEMBERSHIP_REQUIRED', playerId: without.id }]);
+  });
+
+  it('a partner the visitor owns is still checked at submit', async () => {
+    await gate.setSwitch(true);
+    const { v, p } = await owned('o2');
+    const mate = await createPlayer(kit.admin, admin, fx, { fullName: `Gate mate ${fx.tag}`, gender: 'MALE' });
+    await createClaim(kit.prisma, { publicUserId: v.id, playerId: mate.id, status: 'APPROVED' });
+    await gate.give(p.id, 'PAID');
+    const res = await submit(v, 'MD', [p.id, mate.id]).expect(422);
+    expect(res.body.error.issues).toEqual([{ code: 'MEMBERSHIP_REQUIRED', year: await gate.year() }]);
   });
 });

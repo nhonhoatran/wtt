@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { lockApprovedClaimsForShare, lockPlayersForShare, ownedPlayerIds } from '@kamito/db';
-import { currentMembershipYear, membershipSettings, paymentSettings, tournamentSettings, type PublicMembershipView } from '@kamito/shared';
+import { currentMembershipYear, membershipSettings, membershipYearOf, paymentSettings, tournamentSettings, type PublicMembershipView } from '@kamito/shared';
 import { AuditService } from '../../../common/audit/audit.service.js';
 import { isUniqueViolation } from '../../../common/crud/delete-guard.js';
 import { allocateMembershipCode } from '../../memberships/membership-code.js';
@@ -25,22 +25,38 @@ export class AccountMembershipsService {
       this.settings.getMany([membershipSettings.membershipFeeVnd, tournamentSettings.defaultTimezone, paymentSettings.paymentMemoPrefix]),
       this.paymentContext.load(),
     ]);
-    return { fee, prefix, year: currentMembershipYear(new Date(), zone), bank: payment.bank };
+    const now = new Date();
+    const year = currentMembershipYear(now, zone);
+    return { fee, prefix, year, years: await this.yearsOf(year, now), bank: payment.bank };
   }
 
-  /** The caller's owned players for the current year. With no fee set, only players that already hold a row show (nothing to pay or ask). */
+  /**
+   * The current year plus the start years of published events whose registration is open now (the gate asks for the start year),
+   * so a visitor in December can pay for the year of a January event. Sorted, no duplicates.
+   */
+  private async yearsOf(current: number, now: Date): Promise<number[]> {
+    const events = await this.prisma.event.findMany({
+      where: { publishStatus: 'PUBLISHED', isCancelled: false, registrationOpensAt: { lte: now }, registrationClosesAt: { gte: now } },
+      select: { startDate: true },
+    });
+    return [...new Set([current, ...events.map((event) => membershipYearOf(event.startDate))])].sort((a, b) => a - b);
+  }
+
+  /** The caller's owned players for the current year and the years of events open for registration (see yearsOf). With no fee set, only players that already hold a row show (nothing to pay or ask). */
   async list(userId: string): Promise<{ data: PublicMembershipView[] }> {
-    const { fee, year, bank } = await this.inputs();
+    const { fee, years, bank } = await this.inputs();
     const owned = await ownedPlayerIds(this.prisma, userId);
     const players = await this.prisma.player.findMany({
       where: { id: { in: owned }, mergedIntoId: null, isActive: true },
-      select: { ...PLAYER_BRIEF_SELECT, memberships: { where: { year }, select: { status: true, amountVnd: true, paidAt: true, paymentCode: true } } },
+      select: { ...PLAYER_BRIEF_SELECT, memberships: { where: { year: { in: years } }, select: { year: true, status: true, amountVnd: true, paidAt: true, paymentCode: true } } },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
     });
-    const views = players.flatMap((player) => {
-      const row = player.memberships[0] ?? null;
-      return row || fee > 0 ? [buildMembershipView(toPlayerBrief(player), year, row, fee, bank)] : [];
-    });
+    const views = years.flatMap((year) =>
+      players.flatMap((player) => {
+        const row = player.memberships.find((membership) => membership.year === year) ?? null;
+        return row || fee > 0 ? [buildMembershipView(toPlayerBrief(player), year, row, fee, bank)] : [];
+      }),
+    );
     return { data: views };
   }
 
@@ -49,8 +65,11 @@ export class AccountMembershipsService {
    * Lock order: Player (share), the caller's approved claims, then the row. A concurrent first request from a second owner of the same
    * player loses on the unique key, and one retry re-reads the winner's row.
    */
-  async requestCode(userId: string, playerId: string): Promise<{ data: PublicMembershipView }> {
-    const inputs = await this.inputs();
+  async requestCode(userId: string, playerId: string, requestedYear?: number): Promise<{ data: PublicMembershipView }> {
+    const { years, ...base } = await this.inputs();
+    const year = requestedYear ?? base.year;
+    if (!years.includes(year)) throw visitorError('VALIDATION_FAILED', { fields: { year: 'invalid' } });
+    const inputs = { ...base, year };
     try {
       return await this.issue(userId, playerId, inputs);
     } catch (error) {
@@ -59,7 +78,7 @@ export class AccountMembershipsService {
     }
   }
 
-  private issue(userId: string, playerId: string, { fee, year, bank, prefix }: Awaited<ReturnType<AccountMembershipsService['inputs']>>) {
+  private issue(userId: string, playerId: string, { fee, year, bank, prefix }: { fee: number; year: number; bank: Awaited<ReturnType<AccountMembershipsService['inputs']>>['bank']; prefix: string }) {
     return this.prisma.$transaction(async (tx) => {
       const [locked] = await lockPlayersForShare(tx, [playerId]);
       await lockApprovedClaimsForShare(tx, userId);

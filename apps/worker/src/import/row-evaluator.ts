@@ -107,8 +107,6 @@ export class RowEvaluator {
       context.ageMethod,
     );
     messages.push(...issues.map((issue) => issue.message));
-    // New-player slots carry a `new:` id that is never in validIds, so they fail while the gate is on.
-    if (context.membership?.required) messages.push(...membershipIssues(eligible, context.membership.validIds, context.membership.year).map((issue) => issue.message));
     const overridable = issues.length > 0 && issues.every((issue) => issue.overridable);
 
     const ids = eligible.map((player) => player.id);
@@ -125,6 +123,9 @@ export class RowEvaluator {
       }
     }
     const existing = context.existingEntries.get(key);
+    // New-player slots carry a `new:` id that is never in validIds, so they fail while the gate is on.
+    // An update of an already CONFIRMED entry is not re-checked (the API edit of such an entry is not gated either).
+    if (context.membership?.required && !existing) messages.push(...membershipIssues(eligible, context.membership.validIds, context.membership.year).map((issue) => issue.message));
     if (!existing) {
       for (const player of players) {
         if (player.playerId && context.enteredPlayers.has(`${subEvent.id}|${player.playerId}`)) {

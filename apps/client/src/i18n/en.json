@@ -849,7 +849,7 @@
       "REGISTRATION_LIMIT": "You have reached the maximum number of registrations.",
       "REGISTRATION_NOT_FOUND": "Registration not found.",
       "REGISTRATION_NOT_PENDING": "This registration has already been processed.",
-      "MEMBERSHIP_REQUIRED": "This player has no membership for the event year. Pay the membership fee in the Membership section of your account, or contact the organisers.",
+      "MEMBERSHIP_REQUIRED": "This player has no membership for {year}. Pay the {year} membership fee in the Membership section of your account, or contact the organizers.",
       "TEAM_REGISTRATION_UNSUPPORTED": "Team competitions do not take online registration. Please contact the organizers.",
       "SUB_EVENT_NOT_FOUND": "Competition not found.",
       "EVENT_NOT_FOUND": "Event not found.",

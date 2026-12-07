@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@kamito/db';
 import { membershipSettings, membershipYearOf, playerSettings, type EntryImportRawRow } from '@kamito/shared';
 import type { SubEventInfo } from './entry-row-mapper.js';
-import { readSetting } from '../read-setting.js';
+import { readSettings } from '../read-setting.js';
 import { loadValidMemberIds } from './membership-lookup.js';
 import { loadPlayerIndex } from './player-lookup.js';
 import { competitorKey, type EvaluationContext } from './row-evaluator.js';
@@ -40,12 +40,11 @@ export async function loadEvaluationContext(
   rows: EntryImportRawRow[],
   currentYear: number,
 ): Promise<EvaluationContext> {
-  const [event, subEvents, ageMethod, units, membershipRequired] = await Promise.all([
+  const [event, subEvents, [ageMethod, membershipRequired], units] = await Promise.all([
     prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { startDate: true } }),
     loadSubEventInfos(prisma, eventId),
-    readSetting(prisma, playerSettings.ageCalculation),
+    readSettings(prisma, [playerSettings.ageCalculation, membershipSettings.membershipRequiredForEntry]),
     prisma.unit.findMany({ select: { id: true, code: true, isActive: true } }),
-    readSetting(prisma, membershipSettings.membershipRequiredForEntry),
   ]);
   const wanted = rows.flatMap((row) => [
     { code: row.player1Code || null, fullName: row.player1Name ?? '' },
