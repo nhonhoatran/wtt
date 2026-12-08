@@ -154,6 +154,17 @@ Biên lai thanh toán (`private/payment-receipts/`) luôn nằm ở `S3_INCOMING
 - Import Excel mặc định vẫn ở `private/imports/` trong `S3_BUCKET` (không phải ranh giới riêng tư). Để chuyển sang bucket riêng: [Chuyển file import sang bucket riêng](#chuyển-file-import-sang-bucket-riêng).
 - Worker còn quét biên lai mồ côi mỗi lần chạy job dọn media: xem [registration-payments.md](./registration-payments.md#lưu-giữ-biên-lai).
 
+### Tự đóng hồ sơ chờ quá hạn
+
+Tắt mặc định. Việc làm: đóng (không xóa dòng) đăng ký miễn phí chưa ai duyệt của giải đã kết thúc quá số ngày đã chọn, và hồ sơ VĐV mới chưa duyệt quá số ngày kể từ lúc gửi; ngày sinh và giới tính bị xóa cùng lúc, không gửi email. Đăng ký có lệ phí (đã đóng tiền, đã gửi biên lai, hoặc biên lai đã được dọn) không bị đụng tới. Job `pending-registration-retention` của worker public-mail chạy mỗi 6 giờ.
+
+1. Trang Cài đặt, nhóm Tài khoản công khai: đặt **Số ngày giữ hồ sơ chờ** (30 đến 3650, mặc định 365 chỉ là giá trị tạm; BTC chọn).
+2. Đặt **Tự đóng đăng ký và hồ sơ chờ quá hạn** thành **Chạy thử**. Sau tối đa 6 giờ, xem kết quả trong Bull Board hoặc log worker (`pending retention dry run`): số đăng ký, số hồ sơ và tối đa 50 mã mẫu. Chạy thử không sửa gì.
+3. Hài lòng thì đặt **Bật**. Mỗi lần đóng tối đa 200 đăng ký và 200 hồ sơ; phần còn lại ở lần sau. Mỗi dòng được ghi nhật ký hệ thống (`registration.retentionClose`, `playerClaim.retentionClose`).
+4. Dừng: đặt **Tắt** (có hiệu lực ngay, không cần triển khai lại).
+
+Không hoàn tác được: dòng đã đóng không mở lại, ngày sinh và giới tính đã xóa không khôi phục. Đăng ký bị đóng hiện là "Đã hủy" không kèm lý do.
+
 ### Chuyển file import sang bucket riêng
 
 Chỉ cần khi `STORAGE_DRIVER=s3`, `S3_BUCKET` cho đọc công khai và `S3_INCOMING_BUCKET` đã có. Khóa không đổi (`private/imports/<id>.xlsx`); bucket suy ra từ cấu hình, nên "con trỏ" là cờ `S3_IMPORTS_PRIVATE`, không có cột DB nào cần sửa.

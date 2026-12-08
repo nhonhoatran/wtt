@@ -407,6 +407,7 @@ Ban tổ chức dán link livestream vào từng trận. Trận chưa có link t
 - Trọng tài chỉ đánh dấu được trận của bàn mình (403 `MATCH_NOT_ASSIGNED` nếu không); các vai trò bàn điều hành giữ nguyên. Trang bấm điểm của trọng tài (`/umpire/matches/:id`) có nút này dưới hàng nút, dùng đúng hai route trên; nút mờ khi còn điểm chưa gửi (hàng đợi phải rỗng, tránh đóng dấu trước khi điểm cuối được lưu).
 - `finishedAt` cũng được đặt khi ván quyết định được lưu (save-progress hoặc chấm điểm). Nó bị xóa khi `un-start`, khi mở lại trận, và khi thao tác hoàn tác hay sửa khiến trận không còn quyết định.
 - Admin hỏi xác nhận trước khi đánh dấu, vì bàn sẽ hiện trống trên trang công khai. Trận vẫn chờ chốt kết quả.
+- Khóa điểm sau khi kết thúc (tùy chọn): `AppSetting` `liveScoring.refuseTapsAfterFinish`, mặc định tắt (vẫn ghi điểm được như trước). Bật thì `POST /matches/:id/points` với `POINT` hoặc `SET` trên trận chưa đủ ván thắng mà `finishedAt` đã đặt trả 409 `MATCH_FINISHED` (kèm `state`, cả lô bị hủy). `UNDO` vẫn nhận. Điện thoại hiện thông báo và tắt +1 cùng nút sửa ván tới khi bấm **Hủy kết thúc**.
 
 ## Chấm điểm từng quả (V4, 04c-1 và 04c-2)
 
@@ -441,7 +442,7 @@ Chế độ thay thế cho việc nhập tỷ số theo ván. Trọng tài bấm
 
 Một lần gửi có `clientKey` trùng nhau thì 422 `VALIDATION_FAILED`.
 
-**`GET /matches/:id/live`** trả `AdminLiveState`: `mode`, `status`, `version`, `format` (`bestOf`, `pointsPerGame`, `winBy`), `games` (ván đã lưu), `current` (`gameNo`, `score1`, `score2`; `null` khi trận đã quyết định hoặc không mở để chấm điểm), `lastSeq`, `decided`, `canEnter`, `recentKeys`.
+**`GET /matches/:id/live`** trả `AdminLiveState`: `mode`, `status`, `version`, `format` (`bestOf`, `pointsPerGame`, `winBy`), `games` (ván đã lưu), `current` (`gameNo`, `score1`, `score2`; `null` khi trận đã quyết định hoặc không mở để chấm điểm), `lastSeq`, `decided`, `canEnter`, `recentKeys`, `finishedAt` (dấu `Match.finishedAt`, `null` nếu chưa có; điện thoại dùng nó để nút kết thúc luôn đúng khi BĐH kết thúc hoặc hủy), `lockedAfterFinish` (chỉ có và bằng `true` khi khóa ở trên đang bật).
 
 **`recentKeys`** là danh sách tối đa 200 `clientKey` mới nhất của dòng do điện thoại ghi (`POINT`, `UNDO`, `SET`), theo thứ tự `seq`. Dòng của BĐH (khóa `desk:…`) không nằm trong danh sách. Danh sách có trong mọi phản hồi của GET, POST và trong `state` của mọi 409. Điện thoại dùng nó để không cộng một điểm hai lần sau khi tải lại trang. Hằng số: `LIVE_RECENT_KEYS_MAX` (`packages/shared/src/live-scoring-contract.ts`).
 
@@ -456,8 +457,11 @@ Một lần gửi có `clientKey` trùng nhau thì 422 `VALIDATION_FAILED`.
 | `POINT_SEQ_CONFLICT` | 409 | `expectedSeq` cũ, hoặc `gameNo` không khớp ván đang đấu, hoặc điểm sau khi ván đã kết thúc theo nhật ký. Kèm `state` |
 | `MATCH_ALREADY_DECIDED` | 409 | Điểm sau khi trận đã đủ ván thắng. Kèm `state` |
 | `NOTHING_TO_UNDO` | 409 | `UNDO` không còn dòng để hủy, hoặc dòng gần nhất là SET của BĐH. Kèm `state` |
+| `MATCH_FINISHED` | 409 | Chỉ khi `liveScoring.refuseTapsAfterFinish` bật: `POINT` hoặc `SET` sau "Kết thúc trận" khi trận chưa đủ ván thắng. Kèm `state` |
 | `SCORE_INVALID` | 422 | `SET` sai, hoặc ván không thể đạt bằng từng điểm. `issues[0].code` là `GAME_SCORE_INVALID`, `GAME_OVERRUN` hoặc `GAME_SCORE_UNREACHABLE` |
 | `MATCH_NOT_ASSIGNED` | 403 | Trọng tài gọi điểm hoặc `GET live` cho trận không được phân |
+
+Sau khi mở lại một trận đã quyết định, điện thoại không hoàn tác được điểm quyết định; BĐH sửa ván ở màn nhập tỷ số.
 
 Không có mã `POINT_GAME_MISMATCH`. Ván không khớp dùng chung `POINT_SEQ_CONFLICT`.
 
