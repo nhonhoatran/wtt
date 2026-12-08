@@ -10,6 +10,15 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-08-owner-decisions-
 - Đổi: `liveScoring.refuseTapsAfterFinish` mặc định **bật** (quyết định BTC). Sau "Kết thúc trận", điện thoại trọng tài không ghi thêm điểm cho tới khi bấm "Hủy kết thúc"; tắt công tắc thì vẫn ghi điểm như trước. Cập nhật [hướng dẫn trọng tài](./huong-dan-trong-tai-bam-diem.md) và [match-results](./match-results.md).
 - Fix: trang bấm điểm của trọng tài không còn bị tràn 38px theo chiều dọc trên màn 360×640 ở mọi trạng thái (bình thường, giữ điểm khi mất mạng, trận đã báo kết thúc, banner đủ ván thắng). Máy cao hơn 700px giữ nguyên giao diện. Có test trình duyệt kiểm tra.
 
+## 2026-12-08 — Phase 08 (F): tùy chọn luật bảng xếp hạng đơn vị
+
+Nhánh `v8/08f`. Migration `20261208140000_add_ranking_unit_rule_options` (chỉ thêm, đã diễn tập lùi trên DB `_test`).
+
+- Feat: từng bảng có `unitPairCounting` (`PER_PLAYER` mặc định | `ONCE_PER_UNIT`: đôi cùng đơn vị chỉ tính một lần, lấy điểm cao hơn, bằng nhau thì xếp trước theo tên; VĐV còn lại hiện "Không tính"), `unitKindFallback` (mặc định tắt: lọc loại đơn vị thì lấy đơn vị đúng loại theo lịch sử tại ngày đạt điểm), `unitIncludeHidden` (mặc định bật; tắt thì đơn vị ẩn không vào bản nháp mới). Mặc định giống hệt hành vi cũ.
+- Form bảng xếp hạng: ba tùy chọn chỉ hiện khi bật bảng đơn vị (tùy chọn dự phòng chỉ hiện khi đã chọn loại đơn vị); chọn "Top N" tự điền gợi ý N = 5.
+- Luật đóng băng trên kỳ cùng `unitAggregation`; trang công khai và trang xem kỳ trong admin đọc từ kỳ và nêu thêm tùy chọn khác mặc định.
+- Test: engine từng tùy chọn, e2e API (dựng, đóng băng, kiểm tra đầu vào, luật công khai), trình duyệt admin.
+
 ## 2026-12-08 — V5a: màn hình bốc thăm trực quan
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-draw-reveal.md`. Nhánh `v5/05a`, gộp `v5/int` `db40fe6` (review sẵn sàng). Chưa gộp `main`, gate chờ. Không có migration.

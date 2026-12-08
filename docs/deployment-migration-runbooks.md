@@ -107,6 +107,16 @@ Hai migration, chỉ thêm, chạy ngoài giờ thi đấu: `20261205130000_add_
 
 **Lưu ý cho DB đã áp dụng bản cũ của `20261207130300`:** file này được sửa trong nhánh trước khi gộp (ràng buộc `MatchPoint_shape_check` chặt hơn). Prisma không báo đổi checksum. DB nào đã áp dụng bản cũ thì phải lùi và áp lại (cycle). Hiện chỉ có DB `_test` cần làm việc này.
 
+### Migration phase 08 (2026-12-08)
+
+Một migration, chỉ thêm: `20261208140000_add_ranking_unit_rule_options` (enum `UnitPairCounting`; `RankingList.unitPairCounting` mặc định `PER_PLAYER`, `unitKindFallback` mặc định `false`, `unitIncludeHidden` mặc định `true`; 3 cột null tương ứng trên `RankingSnapshot`). Mặc định giữ nguyên hành vi cũ nên deploy không đổi số liệu bảng đơn vị đang có.
+
+| Migration | Thay đổi | Rollback |
+|---|---|---|
+| `20261208140000_add_ranking_unit_rule_options` | 3 cột có mặc định trên `RankingList`, 3 cột null trên `RankingSnapshot`, enum | Mất lựa chọn luật đã đặt và luật đóng băng phase 08 của các kỳ; số liệu đã dựng không đổi. Lùi code trước, rồi chạy SQL ghi ở cuối file migration (xóa 3 cột `RankingSnapshot`, 3 cột `RankingList`, `DROP TYPE "UnitPairCounting"`, xóa dòng `_prisma_migrations`). Đã diễn tập lùi rồi áp lại trên DB `_test` 2026-12-08 |
+
+Trước deploy: `pnpm db:backup`; `migrate deploy` rồi `migrate status` phải báo không còn chờ. Thứ tự: migration, api và worker, admin, client.
+
 ### Migration V5 (2026-12-08)
 
 **Trên nhánh tích hợp `v5/int` `8490cc3` (gốc `main` `db43521`), chưa gộp `main`, gate chờ.** Hai migration, chỉ thêm, theo thứ tự: `20261208130100_add_ranking_unit_table` (06a: enum `UnitAggregation`, cột `RankingList.unitTableEnabled`, `unitAggregation`, `unitTopN`, `unitTableKind`, bảng `RankingSnapshotUnitRow` có trigger bất biến), rồi `20261208130101_add_ranking_snapshot_unit_rule` (06a: cột null `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind`, đóng băng luật khi dựng bản nháp). Tổng sau V5: 44. Mốc `20261208130000` (05a) và `20261208130200` (07) để trống, không có file.

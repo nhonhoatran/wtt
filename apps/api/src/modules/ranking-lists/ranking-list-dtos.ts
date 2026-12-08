@@ -1,4 +1,4 @@
-import { UNIT_AGGREGATIONS, UNIT_KINDS, UNIT_TOP_N_MAX, UNIT_TOP_N_MIN } from '@kamito/shared';
+import { UNIT_AGGREGATIONS, UNIT_KINDS, UNIT_PAIR_COUNTINGS, UNIT_TOP_N_MAX, UNIT_TOP_N_MIN } from '@kamito/shared';
 import { z } from 'zod';
 import { codeField, nameField, optionalText, orderField } from '../../common/crud/catalog-fields.js';
 
@@ -26,6 +26,10 @@ export const createRankingListBody = z.object({
     .nullable()
     .optional(),
   unitTableKind: z.enum(UNIT_KINDS).nullable().optional(),
+  // Phase 08 options; omitted = keep (create: defaults PER_PLAYER / false / true).
+  unitPairCounting: z.enum(UNIT_PAIR_COUNTINGS).optional(),
+  unitKindFallback: z.boolean().optional(),
+  unitIncludeHidden: z.boolean().optional(),
   order: orderField.optional(),
   isActive: z.boolean().optional(),
 });

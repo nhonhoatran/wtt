@@ -178,4 +178,9 @@ export interface PublicUnitRankingList extends Omit<PublicRankingTop, 'items'> {
   total: number;
   aggregation: 'ALL' | 'TOP_N';
   topN: number | null;
+  /** Other rule options, frozen on the snapshot (06a + phase 08). */
+  unitKind: 'PROVINCE' | 'SECTOR' | 'CLUB' | null;
+  pairCounting: 'PER_PLAYER' | 'ONCE_PER_UNIT';
+  kindFallback: boolean;
+  includeHidden: boolean;
 }

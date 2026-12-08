@@ -20,6 +20,9 @@ export interface RankingListRecord {
   unitAggregation?: 'ALL' | 'TOP_N';
   unitTopN?: number | null;
   unitTableKind?: 'PROVINCE' | 'SECTOR' | 'CLUB' | null;
+  unitPairCounting?: 'PER_PLAYER' | 'ONCE_PER_UNIT';
+  unitKindFallback?: boolean;
+  unitIncludeHidden?: boolean;
   order: number;
   isActive: boolean;
 }
@@ -82,7 +85,7 @@ export function RankingListCreate() {
       resource="ranking-lists"
       title="Thêm bảng xếp hạng"
       saveText="Tạo bảng xếp hạng"
-      initialValues={{ competitorKind: 'SINGLES', groupStageByRank: false, unitTableEnabled: false, unitAggregation: 'ALL' }}
+      initialValues={{ competitorKind: 'SINGLES', groupStageByRank: false, unitTableEnabled: false, unitAggregation: 'ALL', unitPairCounting: 'PER_PLAYER', unitKindFallback: false, unitIncludeHidden: true }}
       onSaved={(response) => showWarnings(message, warningsOf(response))}
     >
       <RankingListFields editing={false} />
