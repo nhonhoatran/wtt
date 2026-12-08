@@ -72,8 +72,9 @@ BĐH cũng có thể gửi cho bạn đường link của trận. Mở link đó
 |---|---|
 | Đầu trang | **← Màn nhập tỷ số** (quay lại), số ván thắng của hai bên dạng "2–1", và tên trận: "Trận #số · nội dung · bàn" |
 | Hai nửa lớn | Tên từng bên, điểm của ván đang đấu, và nút **+1** |
-| Hàng nút | **Hoàn tác**, **Sửa tỷ số ván**, **Đổi bên** |
 | Hàng ván đã xong | Các ván đã đấu, ví dụ "11–7 · 9–11" |
+| Hàng nút | **Hoàn tác**, **Sửa tỷ số ván**, **Đổi bên** |
+| Nút **Kết thúc trận** | Một nút rộng ngay dưới hàng nút trên, hiện khi trận đang đấu (mục 6) |
 | Dòng dưới cùng | Trạng thái lưu (xem mục 7) |
 
 Hai tab trình duyệt không thể cùng bấm một trận. Nếu tab khác đang mở trận này, máy hiện:
@@ -133,6 +134,20 @@ Bấm **Chốt kết quả** sẽ hiện hộp xác nhận:
 Sau khi chốt, banner đổi thành **Kết quả đã được chốt**. Kết quả chính thức hiện trên trang công khai.
 
 Nút **Chốt kết quả** chỉ bấm được khi không còn điểm nào đang chờ gửi. Nếu vẫn đang "Đang gửi", đợi dòng trạng thái báo "Đã lưu" rồi mới chốt.
+
+### Kết thúc trận khi đã đấu xong
+
+Dùng khi trận đã đấu xong nhưng kết quả chưa được chốt ngay (ví dụ chờ BĐH chốt). Bấm **Kết thúc trận** để báo bàn đã xong, lịch sẽ tính giờ cho trận sau sớm hơn.
+
+1. Bấm **Kết thúc trận** (nút viền đỏ, dưới hàng nút **Hoàn tác**).
+2. Hộp xác nhận hiện: **Kết thúc trận này?** với nội dung "Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả." Bấm **Kết thúc trận** để xác nhận, hoặc **Hủy**.
+3. Máy báo **Đã kết thúc trận**. Nút đổi thành **Hủy kết thúc**; bấm nút này nếu bạn bấm nhầm hoặc trận còn đấu tiếp.
+
+Lưu ý:
+
+- Kết thúc trận không chốt kết quả. Kết quả vẫn phải chốt riêng (**Chốt kết quả** ở trên, hoặc BĐH chốt).
+- Chỉ bấm được khi không còn điểm nào chờ gửi. Nếu nút bị mờ, xem dòng trạng thái và đợi báo "Đã lưu".
+- Bạn chỉ kết thúc được trận được phân cho bạn. Khi ván quyết định được lưu, trận cũng tự được đánh dấu kết thúc.
 
 ## 7. Dòng trạng thái và thông báo
 

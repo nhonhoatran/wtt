@@ -404,7 +404,7 @@ Ban tổ chức dán link livestream vào từng trận. Trận chưa có link t
 
 - `POST /matches/:id/finish` đặt `Match.finishedAt`. `DELETE` xóa. Chỉ áp dụng cho trận `LIVE`, không voided. Gọi lại không đổi gì (idempotent).
 - Không tăng `version`. Audit `match.finish` và `match.unfinish`. Tag `match.finish` (vòng đời trận).
-- Trọng tài chỉ đánh dấu được trận của bàn mình (403 `MATCH_NOT_ASSIGNED` nếu không).
+- Trọng tài chỉ đánh dấu được trận của bàn mình (403 `MATCH_NOT_ASSIGNED` nếu không); các vai trò bàn điều hành giữ nguyên. Trang bấm điểm của trọng tài (`/umpire/matches/:id`) có nút này dưới hàng nút, dùng đúng hai route trên; nút mờ khi còn điểm chưa gửi (hàng đợi phải rỗng, tránh đóng dấu trước khi điểm cuối được lưu).
 - `finishedAt` cũng được đặt khi ván quyết định được lưu (save-progress hoặc chấm điểm). Nó bị xóa khi `un-start`, khi mở lại trận, và khi thao tác hoàn tác hay sửa khiến trận không còn quyết định.
 - Admin hỏi xác nhận trước khi đánh dấu, vì bàn sẽ hiện trống trên trang công khai. Trận vẫn chờ chốt kết quả.
 

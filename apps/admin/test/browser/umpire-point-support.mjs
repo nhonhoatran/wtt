@@ -10,7 +10,7 @@ const MATCH = { id: 'm1', matchNo: 7, eventId: 'e1', subEventId: 's1', subEventC
 
 export function fakeServer() {
   // `loseAnswers`: the next n POSTs are applied but their answer never arrives (a timeout after the commit). `forbid`: the umpire was unassigned.
-  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false };
+  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false, finishedAt: null, finishCalls: [] };
   const lastSeq = () => s.log.reduce((max, e) => Math.max(max, e.seq), 0);
   const games = () => {
     const out = [];
@@ -49,7 +49,7 @@ export function fakeServer() {
   };
   /** The desk saves a score meanwhile: a SET row, like the API's desk sync. */
   const deskSet = (gameNo, score1, score2) => s.log.push({ seq: lastSeq() + 1, gameNo, kind: 'SET', score1, score2, clientKey: `desk:${lastSeq() + 1}` });
-  return { s, state, post, deskSet, lastSeq, matchDetail: () => ({ ...MATCH, status: s.status, version: s.version, games: games() }) };
+  return { s, state, post, deskSet, lastSeq, matchDetail: () => ({ ...MATCH, status: s.status, version: s.version, finishedAt: s.finishedAt, games: games() }) };
 }
 
 /** Cuts (or restores) the phone's network: the browser flag for the page itself, the fake for the routed API. */
@@ -80,6 +80,11 @@ export async function openUmpire(server, width = 390, { url = '/umpire/matches/m
         return route.abort('failed');
       }
       return route.fulfill(answer);
+    }
+    if (endpoint === '/admin/matches/m1/finish') {
+      server.s.finishCalls.push(request.method());
+      server.s.finishedAt = request.method() === 'POST' ? '2026-12-08T09:00:00.000Z' : null;
+      return route.fulfill({ json: { data: server.matchDetail() } });
     }
     if (endpoint === '/admin/matches/m1/confirm') {
       const body = request.postDataJSON();

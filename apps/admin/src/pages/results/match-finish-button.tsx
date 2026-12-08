@@ -1,9 +1,7 @@
 import { useCan } from '@refinedev/core';
 import { Button, Popconfirm } from 'antd';
-import { MATCH_DAY_WRITE_TIMEOUT_MS, apiFetch } from '../../api/http-client';
-import { useApiMutation } from '../../api/use-api-mutation';
-import { scheduleKey } from '../event-hub/schedule-types';
-import { matchDetailKey, matchesKey, type MatchListItem, type MatchWriteResponse } from './match-types';
+import type { MatchListItem } from './match-types';
+import { useMatchFinish } from './use-match-finish';
 
 interface MatchFinishButtonProps {
   row: Pick<MatchListItem, 'id' | 'eventId' | 'status' | 'finishedAt' | 'canEnter'>;
@@ -20,11 +18,7 @@ interface MatchFinishButtonProps {
 export function MatchFinishButton({ row, finishedAt: freshFinishedAt, disabled }: MatchFinishButtonProps) {
   const canWrite = useCan({ resource: 'matches', action: 'update' }).data?.can ?? false;
   const finished = Boolean(freshFinishedAt !== undefined ? freshFinishedAt : row.finishedAt);
-  const { run, busy } = useApiMutation<void, MatchWriteResponse>({
-    call: () => apiFetch<MatchWriteResponse>(`/admin/matches/${row.id}/finish`, { method: finished ? 'DELETE' : 'POST', body: finished ? undefined : {}, timeoutMs: MATCH_DAY_WRITE_TIMEOUT_MS }),
-    successText: finished ? 'Đã hủy kết thúc trận' : 'Đã kết thúc trận',
-    invalidate: [matchesKey(row.eventId), matchDetailKey(row.id), scheduleKey(row.eventId)],
-  });
+  const { run, busy } = useMatchFinish(row, finished);
   if (!canWrite || row.status !== 'LIVE' || row.canEnter === false) return null;
   const stop = { onClick: (event: { stopPropagation: () => void }) => event.stopPropagation(), onKeyDown: (event: { stopPropagation: () => void }) => event.stopPropagation() };
   if (finished) {
