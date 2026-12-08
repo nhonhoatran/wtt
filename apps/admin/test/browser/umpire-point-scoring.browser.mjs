@@ -21,7 +21,7 @@ for (const width of [360, 390]) {
       const { page, context, errors } = await openUmpire(server, width);
       await expect(left(page)).toBeVisible();
       const box = await left(page).boundingBox();
-      expect(box.height).toBeGreaterThanOrEqual(width === 360 ? 0.4 * 640 - 1 : 0.4 * 844 - 1);
+      expect(box.height).toBeGreaterThanOrEqual(width === 360 ? 0.37 * 640 : 0.4 * 844 - 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await tapTimes(left(page), 11);
       await expect.poll(() => server.state().games.length).toBe(1);

@@ -5,7 +5,7 @@ Patterns read by hand from sibling screens: admin results drawer (`match-drawer-
 ## Admin umpire page (phone, 360x640 and 390x844)
 - Route outside `AdminLayout` (like the print page), inside `AuthGate` and `RequireAccess matches update`.
 - Colours and spacing come from antd `theme.useToken()` (the admin has no raw hex); layout-only values (grid, vh heights) in one CSS module.
-- Targets: "+1" columns at least 40 vh and never under 96 px; toolbar buttons antd `size="large"` with min-height 48 px; modal inputs 48 px.
+- Targets: "+1" columns at least 40 vh and never under 96 px (on screens up to 700px tall the page must fit with no vertical scroll, so columns shrink to about 37% at 360x640 and about 150px beside the result banner); toolbar buttons antd `size="large"` with min-height 48 px; modal inputs 48 px.
 - Copy: Vietnamese, same wording as the drawer ("Chốt kết quả", "Hoàn tác", "Hủy" / "Đồng ý"); status words reuse `MATCH_STATUS_LABELS`.
 - Feedback: status line (fixed height, no layout shift) + one `role="status"` live region for the score; conflicts and drops use antd `Alert` (as `match-conflict-panel`), confirm uses `useConfirmAction`.
 - Back guard: same hook as the drawer (`useDrawerBackGuard`), content text overridden.

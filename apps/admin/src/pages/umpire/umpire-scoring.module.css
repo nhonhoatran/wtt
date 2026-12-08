@@ -136,6 +136,51 @@
   white-space: nowrap;
 }
 
+/* Short phones (360x640): tighter gaps, a smaller reserved alert slot and columns that may shrink, so the page needs no vertical scroll.
+   Placed before the landscape rule so that one still wins. Targets stay at least 48px and the columns stay the biggest ones. */
+@media (max-height: 700px) {
+  .page {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .sides {
+    gap: 8px;
+  }
+
+  .side {
+    min-height: 0;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .sideName {
+    min-height: 2.5em;
+  }
+
+  .points {
+    font-size: clamp(3.5rem, 16vw, 9rem);
+  }
+
+  .plus {
+    font-size: 1.75rem;
+  }
+
+  /* A closed column shows no "+" hint (it cannot be tapped), which frees room for the banner. */
+  .side:disabled .plus {
+    display: none;
+  }
+
+  .alertSlot {
+    min-height: 56px;
+  }
+
+  /* The green "đủ ván thắng" banner takes the room that the (empty) reserved slot held; scoring is closed then, so nothing below moves under a thumb. */
+  .alertSlotSpare:empty {
+    min-height: 0;
+  }
+}
+
 @media (max-height: 520px) and (orientation: landscape) {
   .side {
     min-height: 60vh;
@@ -168,4 +213,9 @@
 /* Own row below the toolbar: 56px like the toolbar buttons, never shares its columns. */
 .finishBar > button {
   min-height: 56px;
+}
+
+/* Banner buttons: same 48px minimum as the other targets. */
+.bannerButtons button {
+  min-height: 48px;
 }

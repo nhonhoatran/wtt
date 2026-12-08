@@ -3,6 +3,13 @@
 > Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-08 — Phase 08 (làn E): khóa điểm sau kết thúc mặc định bật, trang trọng tài vừa màn 360×640
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md`. Nhánh `v8/08e`. Không có migration.
+
+- Đổi: `liveScoring.refuseTapsAfterFinish` mặc định **bật** (quyết định BTC). Sau "Kết thúc trận", điện thoại trọng tài không ghi thêm điểm cho tới khi bấm "Hủy kết thúc"; tắt công tắc thì vẫn ghi điểm như trước. Cập nhật [hướng dẫn trọng tài](./huong-dan-trong-tai-bam-diem.md) và [match-results](./match-results.md).
+- Fix: trang bấm điểm của trọng tài không còn bị tràn 38px theo chiều dọc trên màn 360×640 ở mọi trạng thái (bình thường, giữ điểm khi mất mạng, trận đã báo kết thúc, banner đủ ván thắng). Máy cao hơn 700px giữ nguyên giao diện. Có test trình duyệt kiểm tra.
+
 ## 2026-12-08 — V5a: màn hình bốc thăm trực quan
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-draw-reveal.md`. Nhánh `v5/05a`, gộp `v5/int` `db40fe6` (review sẵn sàng). Chưa gộp `main`, gate chờ. Không có migration.

@@ -112,7 +112,7 @@ function UmpireScoringBody({ id }: { id: string }) {
           message={official ? 'Kết quả đã được chốt' : 'Trận đã đủ ván thắng'}
           // Under the message, not beside it: two large buttons in the action slot squeezed the message to zero width on a 360px phone.
           description={
-            <Flex gap="small" wrap>
+            <Flex gap="small" wrap className={styles.bannerButtons}>
               {!official && canConfirm && <Button type="primary" size="large" disabled={!idle} onClick={finish}>Chốt kết quả</Button>}
               <Link to={resultsLink(match)}><Button size="large">Mở màn nhập tỷ số</Button></Link>
             </Flex>
@@ -131,7 +131,7 @@ function UmpireScoringBody({ id }: { id: string }) {
       <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null && live.block !== 'finished'} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
       {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped' && <UmpireFinishBar match={match} finishedAt={server.finishedAt !== undefined ? server.finishedAt : match.finishedAt} idle={idle} onDone={() => void live.reload()} />}
       <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
-      <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
+      <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} spare={view.decided || official} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
       {view.current && (
         <UmpireEditGameModal open={editing} gameNo={view.current.gameNo} names={names} initial={[points[0] ?? 0, points[1] ?? 0]} format={server.format} swapped={swapped} onCancel={() => setEditing(false)} onSave={(a, b) => { setEditing(false); live.setGame(a, b); }} />
       )}

@@ -145,7 +145,7 @@ Dùng khi trận đã đấu xong nhưng kết quả chưa được chốt ngay 
 
 Lưu ý:
 
-- Nếu BTC bật chế độ khóa sau khi kết thúc, điện thoại sẽ không cho cộng điểm nữa và hiện dòng "Trận đã được báo kết thúc. Bấm "Hủy kết thúc" nếu còn đấu tiếp." Nút **Hoàn tác** vẫn dùng được. Bấm **Hủy kết thúc** để tiếp tục bấm điểm.
+- Sau khi bấm **Kết thúc trận**, điện thoại không cho cộng điểm nữa (đây là cài đặt mặc định; BTC có thể tắt để vẫn ghi điểm được) và hiện dòng "Trận đã được báo kết thúc. Bấm "Hủy kết thúc" nếu còn đấu tiếp." Nút **Hoàn tác** vẫn dùng được. Bấm **Hủy kết thúc** để tiếp tục bấm điểm.
 - Kết thúc trận không chốt kết quả. Kết quả vẫn phải chốt riêng (**Chốt kết quả** ở trên, hoặc BĐH chốt).
 - Chỉ bấm được khi không còn điểm nào chờ gửi. Nếu nút bị mờ, xem dòng trạng thái và đợi báo "Đã lưu".
 - Bạn chỉ kết thúc được trận được phân cho bạn. Khi ván quyết định được lưu, trận cũng tự được đánh dấu kết thúc.
