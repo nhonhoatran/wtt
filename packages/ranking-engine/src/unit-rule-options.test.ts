@@ -41,6 +41,22 @@ describe('unit rule: pairCounting', () => {
     expect(rows[0]!.contributors.filter((c) => c.counted).map((c) => c.playerId)).toEqual(['p2']);
   });
 
+  it('equal points: Vietnamese alphabetical order of the full name decides', () => {
+    const ledger = [led('1', 'p1', 50, 'a', { entryId: 'e1' }), led('2', 'p2', 50, 'a', { entryId: 'e1' })];
+    const rule = { aggregation: 'ALL' as const, topN: null, kind: null, pairCounting: 'ONCE_PER_UNIT' as const };
+    // vi collation puts Đ and Ă after the whole D and A runs, so Dz < Đa and Az < Ăn (default localeCompare disagrees).
+    const dz = build({ ledger, rule, playerNames: new Map([['p1', 'Đa'], ['p2', 'Dz']]) });
+    expect(dz.rows[0]!.contributors.find((c) => c.counted)!.playerId).toBe('p2');
+    const an = build({ ledger, rule, playerNames: new Map([['p1', 'Ăn'], ['p2', 'Az']]) });
+    expect(an.rows[0]!.contributors.find((c) => c.counted)!.playerId).toBe('p2');
+  });
+
+  it('on equal points the counted player is listed above the not-counted one', () => {
+    const ledger = [led('1', 'p1', 50, 'a', { entryId: 'e1' }), led('2', 'p2', 50, 'a', { entryId: 'e1' })];
+    const { rows } = build({ ledger, rule: { aggregation: 'ALL', topN: null, kind: null, pairCounting: 'ONCE_PER_UNIT' }, playerNames: new Map([['p1', 'Zed'], ['p2', 'Ann']]) });
+    expect(rows[0]!.contributors.map((c) => [c.playerId, c.counted])).toEqual([['p2', true], ['p1', false]]);
+  });
+
   it('pair split across two units counts for each unit; singles and manual rows are untouched', () => {
     const ledger = [led('1', 'p1', 40, 'a', { entryId: 'e1' }), led('2', 'p2', 30, 'b', { entryId: 'e1' }), led('3', 'p3', 5, 'a')];
     const { rows } = build({ ledger, rule: { aggregation: 'ALL', topN: null, kind: null, pairCounting: 'ONCE_PER_UNIT' } });
@@ -81,6 +97,14 @@ describe('unit rule: kindFallback', () => {
   it('on: no stint of that kind at that date stays unattributed', () => {
     const late = new Map<string, UnitStint[]>([['p1', [{ unitId: 'prov', fromDate: '2026-05-02', toDate: null }]]]);
     const r = build({ ledger, stints: late, rule: { aggregation: 'ALL', topN: null, kind: 'PROVINCE', kindFallback: true } });
+    expect(r.unattributed).toBe(1);
+  });
+
+  it('on: a hidden entry unit of the right kind stays unattributed when hidden units are off', () => {
+    const hiddenClub = new Map(units).set('hx', unit('hx', 'Hidden club', 'CLUB', false));
+    const st = new Map<string, UnitStint[]>([['p1', [{ unitId: 'a', fromDate: '2025-01-01', toDate: null }]]]);
+    const r = build({ units: hiddenClub, stints: st, ledger: [led('1', 'p1', 40, 'hx')], rule: { aggregation: 'ALL', topN: null, kind: 'CLUB', kindFallback: true, includeHidden: false } });
+    expect(r.rows).toEqual([]);
     expect(r.unattributed).toBe(1);
   });
 

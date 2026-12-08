@@ -19,7 +19,6 @@ import { StatusTag } from '../../components/status-tag';
 
 const snapshotKey = (id: string) => ['admin-ranking-snapshot', id];
 
-/** Keyed by id so a different snapshot never shows the previous one's data or job state. */
 /** Non-default unit options frozen on the snapshot (null columns = built with the defaults). */
 function unitRuleNotes(snapshot: SnapshotRecord): string[] {
   return describeUnitRuleOptions({
@@ -30,6 +29,7 @@ function unitRuleNotes(snapshot: SnapshotRecord): string[] {
   });
 }
 
+/** Keyed by id so a different snapshot never shows the previous one's data or job state. */
 export function SnapshotPreviewPage() {
   const { id = '' } = useParams();
   return <SnapshotPreview key={id} id={id} />;
@@ -85,6 +85,7 @@ function SnapshotPreview({ id }: { id: string }) {
   const title = `${snapshot.rankingList.name} · ${formatSnapshotDate(snapshot.asOfDate)}`;
   const dirty = snapshot.dirtySubEvents;
   const unitRowCount = snapshot._count.unitRows ?? 0;
+  const ruleNotes = unitRuleNotes(snapshot);
 
   // The recompute endpoint needs a sub-event or event type id; the draft job recomputes dirty sub-events itself before building.
   const rebuild = async () => {
@@ -161,8 +162,8 @@ function SnapshotPreview({ id }: { id: string }) {
             {snapshot.unitAggregation === 'TOP_N' ? `Cộng điểm ${snapshot.unitTopN} VĐV cao nhất` : UNIT_AGGREGATION_LABELS[snapshot.unitAggregation]}
           </Descriptions.Item>
         )}
-        {unitRowCount > 0 && snapshot.unitAggregation && unitRuleNotes(snapshot).length > 0 && (
-          <Descriptions.Item label="Quy tắc đơn vị khác mặc định">{unitRuleNotes(snapshot).join(' ')}</Descriptions.Item>
+        {unitRowCount > 0 && snapshot.unitAggregation && ruleNotes.length > 0 && (
+          <Descriptions.Item label="Quy tắc đơn vị khác mặc định">{ruleNotes.join(' ')}</Descriptions.Item>
         )}
         <Descriptions.Item label="Nội dung chưa tính lại">{dirty}</Descriptions.Item>
         <Descriptions.Item label="Công bố">{snapshot.publishedAt ? `Đã công bố lúc ${dayjs(snapshot.publishedAt).format('HH:mm DD/MM/YYYY')}${snapshot.publishedBy ? ` bởi ${snapshot.publishedBy.name}` : ''}` : '—'}</Descriptions.Item>

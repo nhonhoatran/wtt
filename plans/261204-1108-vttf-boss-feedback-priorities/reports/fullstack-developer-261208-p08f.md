@@ -25,3 +25,14 @@ Branch `v8/08f` from main `8fa2cf2`. Migration `20261208140000_add_ranking_unit_
 - "Không tính" reason reuses `counted:false`; no new contributor field, so stored JSON and public payload shape for contributors unchanged.
 - Files <200 lines except none over; `snapshot-preview-page.tsx` ~193.
 - Client Playwright `rankings-unit-table.spec.ts` unchanged; intro text now has an extra (empty) option slot, whitespace-normalized.
+
+## Fix round (review 8.5/10)
+- M1: kind fallback now fires only when the entry unit exists and its kind differs from the filter; hidden right-kind unit with includeHidden=false stays unattributed (engine test added).
+- M2: pair tie-break uses `Intl.Collator('vi')` on the full name, then id (tests: Đa vs Dz, Ăn vs Az).
+- L1: after marking counted, contributors re-sorted points desc then counted first (test added).
+- L2: client prints the hidden-units sentence only when `includeHidden === false`.
+- L3: JSDoc restored to `SnapshotPreviewPage`; `unitRuleNotes` computed once.
+- L4: vi sentence reworded ("khác loại với bộ lọc ... thuộc loại của bộ lọc").
+- L6: clearing "Loại đơn vị" sets `unitKindFallback` to false in the form.
+- L5 kept as is.
+- Results: engine vitest 72/72, shared 5/5, API e2e (rule-options, unit-table, public-unit-rankings) 28/28, admin browser ranking-unit-table 7/7, lint + typecheck clean (engine, admin, client, worker, api).

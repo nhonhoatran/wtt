@@ -1,5 +1,7 @@
 import type { UnitLedgerRow } from './unit-table.js';
 
+const nameCollator = new Intl.Collator('vi');
+
 export interface AttributedRow {
   row: UnitLedgerRow;
   unitId: string;
@@ -8,7 +10,7 @@ export interface AttributedRow {
 /**
  * ONCE_PER_UNIT: ids of ledger rows that must not add to the unit total because the player is the weaker half of a
  * same-unit doubles pair (same entry, same unit, two or more players). The player with the higher points of that entry
- * counts; equal points -> first by name (then by id). Rows without an entry are never skipped.
+ * counts; equal points -> first by Vietnamese alphabetical order of the full name (then by id). Rows without an entry are never skipped.
  */
 export function pairPartnerRowIds(rows: readonly AttributedRow[], playerNames: ReadonlyMap<string, string> | undefined): Set<string> {
   // `entryId|unitId` -> playerId -> points of that entry
@@ -24,7 +26,7 @@ export function pairPartnerRowIds(rows: readonly AttributedRow[], playerNames: R
   const losers = new Map<string, Set<string>>();
   for (const [key, players] of groups) {
     if (players.size < 2) continue;
-    const ordered = [...players].sort(([aId, a], [bId, b]) => b - a || nameOf(aId).localeCompare(nameOf(bId)) || (aId < bId ? -1 : 1));
+    const ordered = [...players].sort(([aId, a], [bId, b]) => b - a || nameCollator.compare(nameOf(aId), nameOf(bId)) || (aId < bId ? -1 : 1));
     losers.set(key, new Set(ordered.slice(1).map(([playerId]) => playerId)));
   }
   const skipped = new Set<string>();

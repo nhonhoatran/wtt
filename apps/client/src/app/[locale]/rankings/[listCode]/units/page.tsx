@@ -47,7 +47,7 @@ export default async function UnitRankingPage({ params, searchParams }: UnitRank
   const options = [
     data.pairCounting === 'ONCE_PER_UNIT' ? r.units.ruleOncePerUnit : null,
     data.unitKind !== null && data.kindFallback ? r.units.ruleKindFallback : null,
-    data.includeHidden ? null : r.units.ruleHiddenExcluded,
+    data.includeHidden === false ? r.units.ruleHiddenExcluded : null,
   ].filter(Boolean).join(' ');
   return (
     <main id="content" className="container">

@@ -40,7 +40,7 @@ export function RankingListUnitTableFields({ editing }: { editing: boolean }) {
             </Form.Item>
           )}
           <Form.Item name="unitTableKind" label="Loại đơn vị" getValueFromEvent={(value: string | undefined) => value ?? null}>
-            <Select options={UNIT_KIND_OPTIONS} allowClear placeholder="Mọi loại" />
+            <Select options={UNIT_KIND_OPTIONS} allowClear placeholder="Mọi loại" onChange={(value?: string) => { if (!value) form.setFieldValue('unitKindFallback', false); }} />
           </Form.Item>
           <Form.Item name="unitPairCounting" label="Đôi cùng đơn vị" extra="Chỉ tính một lần: lấy điểm cao hơn của hai VĐV (bằng nhau thì VĐV xếp trước theo tên); VĐV còn lại hiện là “Không tính”.">
             <Radio.Group options={PAIR_OPTIONS} />

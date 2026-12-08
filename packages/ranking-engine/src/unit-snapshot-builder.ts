@@ -56,7 +56,9 @@ export function buildUnitSnapshotRows(input: BuildUnitSnapshotInput): BuildUnitS
     if (row.earnedAt > input.asOf || row.expiresAt <= input.asOf) continue;
     const stints = input.stints.get(row.playerId) ?? [];
     let unitId = attributeLedgerUnit(row, stints);
-    if (unitId && !usableUnit(input.units.get(unitId), rule) && rule.kindFallback && rule.kind !== null && row.entryUnitId) {
+    const entryUnit = unitId ? input.units.get(unitId) : undefined;
+    // Only an entry unit of another kind falls back; a hidden unit of the right kind stays unattributed.
+    if (unitId && entryUnit && entryUnit.kind !== rule.kind && rule.kindFallback && rule.kind !== null && row.entryUnitId) {
       // Entry unit is another kind: use the player's stint of the filtered kind at the points date.
       const fallbackId = stintUnitAt(stints.filter((s) => input.units.get(s.unitId)?.kind === rule.kind), row.earnedAt);
       if (fallbackId) unitId = fallbackId;
@@ -99,6 +101,8 @@ export function buildUnitSnapshotRows(input: BuildUnitSnapshotInput): BuildUnitS
       c.counted = eligible < limit;
       eligible += 1;
     }
+    // Equal points: a counted player is listed above one marked "Không tính".
+    contributors.sort((a, b) => b.points - a.points || Number(b.counted) - Number(a.counted));
     const counted = contributors.filter((c) => c.counted);
     return { unitId, contributors, total: counted.reduce((sum, c) => sum + c.points, 0), counted: counted.length };
   });
