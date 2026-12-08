@@ -40,7 +40,11 @@ export async function startRankingWorker(env: WorkerEnv, redis: Redis, prisma: P
       }
       if (job.name === RANKING_SNAPSHOT_JOB) {
         if (!job.data.listId || !job.data.asOf) throw new UnrecoverableError('snapshot job needs listId and asOf');
-        return buildSnapshot(deps, { listId: job.data.listId, asOf: job.data.asOf });
+        const result = await buildSnapshot(deps, { listId: job.data.listId, asOf: job.data.asOf });
+        if (result.outcome === 'built' && result.unitUnattributed > 0) {
+          logger.info({ listId: job.data.listId, unitRows: result.unitRows, unitUnattributed: result.unitUnattributed }, 'unit table: ledger rows without a unit were left out');
+        }
+        return result;
       }
       throw new UnrecoverableError(`unknown ranking job: ${job.name}`);
     },

@@ -45,6 +45,7 @@ export class UnitsService extends CatalogCrudService<Unit> {
     return {
       entries: () => tx.entry.count({ where: { unitId: row.id } }),
       teams: () => tx.team.count({ where: { unitId: row.id } }),
+      snapshotUnitRows: () => tx.rankingSnapshotUnitRow.count({ where: { unitId: row.id } }),
       history: () => tx.playerUnitHistory.count({ where: { unitId: row.id } }),
     };
   }

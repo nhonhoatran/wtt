@@ -8,6 +8,7 @@ export const PUBLIC_RANKING_LIST_SELECT = {
   nameEn: true,
   competitorKind: true,
   genderRule: true,
+  unitTableEnabled: true,
   category: { select: { code: true, name: true, nameEn: true } },
 } satisfies Prisma.RankingListSelect;
 
@@ -32,6 +33,7 @@ export function toPublicRankingList(list: ListRow): PublicRankingListInfo {
     // Ranking lists are SINGLES or DOUBLES only (team events earn no ranking points).
     competitorKind: list.competitorKind as PublicRankingListInfo['competitorKind'],
     genderRule: list.genderRule,
+    hasUnitTable: list.unitTableEnabled,
     category: list.category ? { code: list.category.code, name: list.category.name, nameEn: list.category.nameEn } : null,
   };
 }

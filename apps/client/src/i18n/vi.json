@@ -538,7 +538,33 @@
     "pointsGuide": "Cách tính điểm",
     "listsNav": "Chọn bảng xếp hạng",
     "kindsNav": "Chọn loại bảng xếp hạng",
-    "expiresOn": "hết hạn {date}"
+    "expiresOn": "hết hạn {date}",
+    "views": {
+      "label": "Chọn cách xem",
+      "players": "Vận động viên",
+      "units": "Đơn vị"
+    },
+    "units": {
+      "title": "Bảng xếp hạng đơn vị",
+      "unit": "Đơn vị",
+      "kind": "Loại",
+      "kinds": {
+        "PROVINCE": "Tỉnh/Thành phố",
+        "SECTOR": "Ngành",
+        "CLUB": "Câu lạc bộ"
+      },
+      "players": "Số VĐV tính",
+      "ruleAll": "Điểm đơn vị là tổng điểm của mọi VĐV.",
+      "ruleTopN": "Điểm đơn vị là tổng điểm của {n} VĐV cao nhất.",
+      "attribution": "Điểm được tính cho đơn vị mà VĐV đăng ký ở từng giải.",
+      "contributorsTitle": "VĐV đóng góp – {name}",
+      "counted": "Tính",
+      "notCounted": "Không tính",
+      "results": "Số lần có điểm",
+      "resultsCount": "{n} lần có điểm",
+      "more": "và {n} VĐV khác",
+      "empty": "Kỳ chốt này chưa có bảng đơn vị."
+    }
   },
   "info": {
     "title": "Thông tin giải"

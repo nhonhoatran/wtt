@@ -14,7 +14,7 @@ export const RANKING_SNAPSHOT_SPEC = {
 
 export const RANKING_ROWS_RULES = { sortable: ['rank', 'points', 'movement', 'resultsCounted'], filterable: ['changed'] } as const;
 
-const INCLUDE = { rankingList: { select: { id: true, code: true, name: true } }, _count: { select: { rows: true } } } as const;
+const INCLUDE = { rankingList: { select: { id: true, code: true, name: true } }, _count: { select: { rows: true, unitRows: true } } } as const;
 
 type Publisher = { id: string; name: string };
 

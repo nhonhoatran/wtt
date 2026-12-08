@@ -1,6 +1,7 @@
 import { App, Form, Input, InputNumber, Radio, Select, Switch } from 'antd';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { RANKING_KIND_OPTIONS, GENDER_RULE_OPTIONS, type RankingKind } from '../../pages/ranking/ranking-labels';
+import { RankingListUnitTableFields } from './ranking-list-unit-table-fields';
 import { CatalogCreatePage, CatalogEditPage, IsActiveField } from '../catalog-common/catalog-form-pages';
 import { useCatalogSelect } from '../events/use-catalog-options';
 
@@ -15,6 +16,10 @@ export interface RankingListRecord {
   category: { id: string; code: string; name: string } | null;
   validityDays: number;
   groupStageByRank: boolean;
+  unitTableEnabled?: boolean;
+  unitAggregation?: 'ALL' | 'TOP_N';
+  unitTopN?: number | null;
+  unitTableKind?: 'PROVINCE' | 'SECTOR' | 'CLUB' | null;
   order: number;
   isActive: boolean;
 }
@@ -61,6 +66,7 @@ function RankingListFields({ editing, categoryId }: { editing: boolean; category
       >
         <Switch />
       </Form.Item>
+      <RankingListUnitTableFields editing={editing} />
       <Form.Item name="order" normalize={(value: number | null) => value ?? undefined} label="Thứ tự hiển thị" extra="Số nhỏ hiện trước. Bỏ trống để xếp cuối.">
         <InputNumber min={0} precision={0} />
       </Form.Item>
@@ -76,7 +82,7 @@ export function RankingListCreate() {
       resource="ranking-lists"
       title="Thêm bảng xếp hạng"
       saveText="Tạo bảng xếp hạng"
-      initialValues={{ competitorKind: 'SINGLES', groupStageByRank: false }}
+      initialValues={{ competitorKind: 'SINGLES', groupStageByRank: false, unitTableEnabled: false, unitAggregation: 'ALL' }}
       onSaved={(response) => showWarnings(message, warningsOf(response))}
     >
       <RankingListFields editing={false} />

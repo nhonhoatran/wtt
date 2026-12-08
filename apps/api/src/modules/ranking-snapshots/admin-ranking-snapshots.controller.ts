@@ -9,6 +9,7 @@ import { requireAuthContext } from '../auth/auth-context.js';
 import { RequireStepUp } from '../auth/auth-decorators.js';
 import { RankingSnapshotDraftsService } from './ranking-snapshot-drafts.service.js';
 import { createDraftsBody } from './ranking-snapshot-dtos.js';
+import { RANKING_UNIT_ROWS_RULES, RankingSnapshotUnitRowsQuery } from './ranking-snapshot-unit-rows.query.js';
 import { RankingSnapshotPublishService } from './ranking-snapshot-publish.service.js';
 import { RankingSnapshotSummaryService } from './ranking-snapshot-summary.service.js';
 import { RANKING_ROWS_RULES, RANKING_SNAPSHOT_SPEC, RankingSnapshotsQueryService } from './ranking-snapshots-query.service.js';
@@ -20,6 +21,7 @@ export class AdminRankingSnapshotsController {
     private readonly drafts: RankingSnapshotDraftsService,
     private readonly publisher: RankingSnapshotPublishService,
     private readonly summary: RankingSnapshotSummaryService,
+    private readonly unitRows: RankingSnapshotUnitRowsQuery,
     private readonly pagination: PaginationLimitsService,
   ) {}
 
@@ -52,6 +54,12 @@ export class AdminRankingSnapshotsController {
   @RequirePermission('rankings', 'read')
   async rows(@Param('id') id: string, @Query() raw: Record<string, unknown>) {
     return this.queries.rows(id, parsePaginationQuery(raw, RANKING_ROWS_RULES, await this.pagination.limits()));
+  }
+
+  @Get(':id/unit-rows')
+  @RequirePermission('rankings', 'read')
+  async unitRowsOf(@Param('id') id: string, @Query() raw: Record<string, unknown>) {
+    return this.unitRows.rows(id, parsePaginationQuery(raw, RANKING_UNIT_ROWS_RULES, await this.pagination.limits()));
   }
 
   @Post(':id/publish')

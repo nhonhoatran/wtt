@@ -22,7 +22,7 @@ export interface RankingProcessors {
   buildSnapshot(
     deps: RankingDeps,
     input: { listId: string; asOf: string },
-  ): Promise<{ outcome: 'built'; snapshotId: string; rows: number } | { outcome: 'missing' }>;
+  ): Promise<{ outcome: 'built'; snapshotId: string; rows: number; unitRows: number; unitUnattributed: number } | { outcome: 'missing' }>;
   sweepDirtySubEvents(deps: RankingDeps): Promise<{ found: number; enqueued: number; failed: number }>;
   SnapshotBlockedError: new (listId: string, subEventIds: string[]) => SnapshotBlockedErrorLike;
 }
@@ -167,9 +167,11 @@ export async function addEntries(kit: AuthTestKit, world: RankingWorld, count: n
 export async function deleteSnapshotsOfLists(kit: AuthTestKit, listIds: string[]): Promise<void> {
   await kit.prisma.$transaction(async (tx) => {
     await tx.$executeRawUnsafe('ALTER TABLE "RankingSnapshotRow" DISABLE TRIGGER USER');
+    await tx.$executeRawUnsafe('ALTER TABLE "RankingSnapshotUnitRow" DISABLE TRIGGER USER');
     await tx.$executeRawUnsafe('ALTER TABLE "RankingSnapshot" DISABLE TRIGGER USER');
     await tx.rankingSnapshot.deleteMany({ where: { rankingListId: { in: listIds } } });
     await tx.$executeRawUnsafe('ALTER TABLE "RankingSnapshotRow" ENABLE TRIGGER USER');
+    await tx.$executeRawUnsafe('ALTER TABLE "RankingSnapshotUnitRow" ENABLE TRIGGER USER');
     await tx.$executeRawUnsafe('ALTER TABLE "RankingSnapshot" ENABLE TRIGGER USER');
   });
 }

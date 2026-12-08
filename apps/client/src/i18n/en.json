@@ -538,7 +538,33 @@
     "pointsGuide": "How points work",
     "listsNav": "Choose a ranking",
     "kindsNav": "Choose a ranking type",
-    "expiresOn": "expires {date}"
+    "expiresOn": "expires {date}",
+    "views": {
+      "label": "Choose view",
+      "players": "Players",
+      "units": "Units"
+    },
+    "units": {
+      "title": "Unit rankings",
+      "unit": "Unit",
+      "kind": "Type",
+      "kinds": {
+        "PROVINCE": "Province",
+        "SECTOR": "Sector",
+        "CLUB": "Club"
+      },
+      "players": "Players counted",
+      "ruleAll": "Unit points are the total of all players.",
+      "ruleTopN": "Unit points are the total of the top {n} players.",
+      "attribution": "Points count for the unit the player registered with at each event.",
+      "contributorsTitle": "Contributing players – {name}",
+      "counted": "Counted",
+      "notCounted": "Not counted",
+      "results": "Scoring results",
+      "resultsCount": "{n} scoring results",
+      "more": "and {n} more players",
+      "empty": "This period has no unit table yet."
+    }
   },
   "info": {
     "title": "Event information"
