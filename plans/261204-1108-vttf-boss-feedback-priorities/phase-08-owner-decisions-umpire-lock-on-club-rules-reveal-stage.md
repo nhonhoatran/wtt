@@ -1,6 +1,6 @@
 # Phase 08 — Quyết định owner 2026-12-08: khóa điểm sau kết thúc, 38px trang trọng tài, quy tắc BXH CLB, nền tối + logo màn bốc thăm
 
-**Status:** in progress (2026-12-08)
+**Status:** done on v8/int (2026-12-08); reviews E 7.5→ready (+ follow-up 8→ready), F 8.5→ready, G 8→ready; gate xanh ([báo cáo](reports/tester-261208-v8-integration-gate.md)); chờ duyệt merge
 **Priority:** P2 · **Size:** S–M · **Migration:** 1 (lane F, slot `20261208140000`)
 
 ## Context Links

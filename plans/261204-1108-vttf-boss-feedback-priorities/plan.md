@@ -1,6 +1,6 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0, V1, V2 đã gộp main; V3 + V4 + 40e gộp main e7870f5; nút kết thúc trận gộp main db43521; V5 + BXH CLB + đuôi việc (05a, 05c, 06a, 07) xong và review trên v5/int 8490cc3, chưa gộp main, gate chờ; 05b và phần còn lại của P3 chưa làm)
+status: in-progress (V0–V4, 40e, nút kết thúc trận, V5 (05a, 05c), BXH CLB (06a) và đuôi việc (07) đã gộp main 1ae447c và push; phase 08 (quyết định owner 2026-12-08) xong trên v8/int, gate xanh, chờ duyệt merge; 05b và phần còn lại của P3 chưa làm)
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d · V3 ~7d · V4 ~10d · V5 (05a, 05c, 07) + 06a ~8d"
 created: 2026-12-04
@@ -43,11 +43,12 @@ blocks: []
 | P1 | 04b | [Buổi Sáng/Chiều/Tối, thời lượng, giờ dự kiến](phase-04b-schedule-session-presets-match-duration-and-live-forecast.md) 🗄 | M | `schedule.liveForecast` (false) | 04c-1 | **merged main** (e7870f5) |
 | P1 | 04c-2 | [Màn hình trọng tài + tỷ số live công khai](phase-04c-2-umpire-point-scoring-ui-and-public-live-score.md) | M | như 04c-1 | 04c-1, 04b | **merged main** (e7870f5) |
 | — | UF | Nút "Kết thúc trận" trên điện thoại trọng tài | S | — | 04c-2 | **merged main** (db43521) |
-| P2 | 05a | [Màn hình bốc thăm trực quan](phase-05a-visual-lottery-draw-reveal.md) | M | `draw.revealScreen.enabled` (false) | 02b, 02c, 02e | **xong, review → ready** (v5/int `db40fe6`); gate chờ; không migration |
-| P2 | 05c | [Site cài được như ứng dụng (PWA)](phase-05c-progressive-web-app.md) | M | `site.pwa.enabled` (false), `site.pwa.shortName` | 01b | **xong, review 8.5** (v5/int `8490cc3`); gate chờ; không migration |
-| P2 | 07 | [Đuôi việc: khóa kết thúc, dọn hồ sơ chờ, sửa test](phase-07-tail-fixes-umpire-lock-live-lows-and-retention-purge.md) | M | `liveScoring.refuseTapsAfterFinish` (false), `dataRetention.pendingPurge.mode` (off) | — | **xong, review 8.5** (v5/int `967a75c`); gate chờ; không migration |
+| P2 | 05a | [Màn hình bốc thăm trực quan](phase-05a-visual-lottery-draw-reveal.md) | M | `draw.revealScreen.enabled` (false) | 02b, 02c, 02e | **merged main** (1ae447c); không migration |
+| P2 | 05c | [Site cài được như ứng dụng (PWA)](phase-05c-progressive-web-app.md) | M | `site.pwa.enabled` (false), `site.pwa.shortName` | 01b | **merged main** (1ae447c); không migration |
+| P2 | 07 | [Đuôi việc: khóa kết thúc, dọn hồ sơ chờ, sửa test](phase-07-tail-fixes-umpire-lock-live-lows-and-retention-purge.md) | M | `liveScoring.refuseTapsAfterFinish` (false), `dataRetention.pendingPurge.mode` (off) | — | **merged main** (1ae447c) |
 | P2 | 5b | Redesign giao diện (theme) | M–L | — | 01b | chưa viết chi tiết |
-| P3 | 06a | [BXH CLB / đơn vị](phase-06a-club-unit-ranking-table.md) 🗄 | M | `RankingList.unitTableEnabled` (false) | 02a | **xong, review 8.5** (v5/int `ac3c407`, 2 migration); gate chờ |
+| P2 | 08 | [Quyết định owner: khóa điểm bật sẵn, giữ điểm chưa gửi, 360×640, luật BXH CLB, nền tối + logo](phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md) 🗄 | M | `liveScoring.refuseTapsAfterFinish` (**true**), `draw.revealScreen.theme` (light), `showLogo` (true), 3 tùy chọn BXH CLB (mặc định = cũ) | 06a, 05a, 07 | **xong, gate xanh** trên v8/int; chờ duyệt merge (migration `20261208140000`) |
+| P3 | 06a | [BXH CLB / đơn vị](phase-06a-club-unit-ranking-table.md) 🗄 | M | `RankingList.unitTableEnabled` (false) | 02a | **merged main** (1ae447c, 2 migration) |
 | P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) · admin EN · ELO (`RankingList.method`) · trường `sport` | L | `RankingList.method` (PLACEMENT) | GĐ1 ổn định | outline |
 
 🗄 = có migration. Phase 40 của plan 261130 chạy song song với V2 và đã gộp.
@@ -55,7 +56,7 @@ blocks: []
 ## Thứ tự chạy
 - **V0, V1, V2** đã gộp main (xem bảng). Migration theo thứ tự: 02a → 02d → 02b → 02e → 02c.
 - **V3 + V4 + 40e** gộp main `e7870f5` (từ `v34/int`). Migration: `20261207130000` (03a), `130100` (03b), `130200` (04a), `130300` (04c-1), `130400` (04b). Runbook: [V3](../../docs/deployment-migration-runbooks.md#migration-v3-2026-12-07), [V4](../../docs/deployment-migration-runbooks.md#migration-v4-2026-12-07).
-- **V5 + BXH CLB + đuôi việc** tích hợp trên `v5/int` `8490cc3` = main `db43521` + `v5/05a` (`db40fe6`) + `v7/07-tail` (`967a75c`) + `v6/06a` (`ac3c407`) + `v5/05c` (`8490cc3`). Chưa gộp main, chưa gate hợp nhất. Migration: `20261208130100` (06a), `20261208130101` (06a, rule đóng băng trên snapshot). Mốc `20261208130000` (05a) và `20261208130200` (07) dự trữ, không dùng. Runbook: [V5](../../docs/deployment-migration-runbooks.md#migration-v5-2026-12-08). Nhật ký: [journal](../../docs/journals/261208-1238-v5-wave-draw-reveal-pwa-club-ranking-tail-fixes.md).
+- **V5 + BXH CLB + đuôi việc** gộp main `1ae447c` (từ `v5/int`, [gate](reports/tester-261208-v5-integration-gate.md)). Migration: `20261208130100`, `130101`. **Phase 08** trên `v8/int` ([gate](reports/tester-261208-v8-integration-gate.md)); migration `20261208140000`.
 - **Gate** sau mỗi wave: lint, typecheck, build, toàn bộ test, admin browser, client Playwright. Wave có migration thì tập dượt rollback.
 
 ## Việc của người vận hành
@@ -66,18 +67,16 @@ blocks: []
 - Thử bấm từng điểm trên 2 bàn trước khi bật cho cả giải.
 - **PWA (05c):** triển khai API trước client; bật `site.pwa.enabled`, đặt `site.pwa.shortName` = `VTTF`; kiểm trên Android Chrome và iPhone Safari thật (chưa làm).
 - **BXH CLB (06a):** chạy backfill đơn vị (02a) với `--from-date` đã chọn và CSV đã duyệt; bấm "Điền đơn vị" cho từng nội dung; rồi mới bật `unitTableEnabled`.
-- **Dọn hồ sơ chờ (07.4):** giữ `dataRetention.pendingPurge.mode` = `off` tới khi owner chọn số ngày; chạy thử (dry-run) trước khi bật.
+- **Dọn hồ sơ chờ (07.4):** chọn số ngày trong Cài đặt → Tài khoản công khai ("Số ngày giữ hồ sơ chờ", 30–3650); chạy thử (dry-run) rồi mới bật.
+- **Khóa điểm sau kết thúc (08):** mặc định bật. Nếu DB prod có dòng lưu `liveScoring.refuseTapsAfterFinish` = false thì xóa để nhận mặc định mới ([runbook](../../docs/matchday-runbook.md)).
 - **Màn hình bốc thăm (05a):** bật `draw.revealScreen.enabled` sau khi BĐH xem thử.
 - Báo sếp: bảng vòng tròn 5 đội trong PDF in sai (cặp 2–4 lặp, thiếu cặp 2–3 và 4–5); code đúng.
 
-## Việc owner còn mở (cập nhật 2026-12-08)
-1. **Dọn hồ sơ chờ:** số ngày giữ (tạm 365) và mốc bắt đầu. Xác nhận rule: đăng ký có lệ phí (đã thu hoặc có biên lai) và hồ sơ có phí không bị đụng; hiện chỉ áp dụng cho đăng ký miễn phí.
-2. **`liveScoring.refuseTapsAfterFinish`:** bật hay giữ tắt (mặc định tắt).
-3. **Trang trọng tài 360×640:** trang cao 678 px, thừa 38 px so với màn hình (có sẵn trên main). Test đã so vị trí tuyệt đối để không đỏ. Chọn: giảm `min-height` của `.alertSlot` hoặc `.side` ở chiều cao 640 px, hoặc để nguyên.
-4. **BXH CLB:** (a) đôi cùng đơn vị đang tính cả hai VĐV, mặc định N (giữ, chờ xác nhận); (b) L2: lọc theo loại đơn vị không lấy lịch sử đơn vị đúng loại khi đơn vị đăng ký khác loại; (c) L6: đơn vị đang ẩn vẫn vào bản nháp.
-5. **Màn hình bốc thăm (V5a):** nền sân khấu tối, logo trên màn hình, phát lại công khai (V5a-2) để sau.
-6. **Gate hợp nhất v5/int** (chưa chạy): lint, typecheck, toàn bộ test; admin browser `draw-reveal*`, `umpire-finish-lock`, `umpire-point-scoring`, `score-drawer-hardening` (360/390/1440), `ranking-unit-table`; client PWA spec và `rankings-unit-table`; tập dượt rollback `20261208130101` rồi `130100`.
-7. Duyệt merge `v5/int` vào main; push khi nào.
-8. Còn từ trước: 2 test login-limit (`auth`, `login-hardening`) trên DB gate; dry run drift trước deploy W8; bật CSP `enforce` ở prod; veto P37a 0/0 = 0 (đang giữ); xóa nhánh `w8/*`, `v*/*` và worktree `F:/wtt-wt/*` sau khi merge.
+## Việc owner còn mở (cập nhật 2026-12-08 chiều)
+Đã chốt 2026-12-08: số ngày dọn hồ sơ chỉnh trong Cài đặt; khóa điểm sau kết thúc **bật**; điện thoại **giữ** điểm chưa gửi khi trận đã báo kết thúc; nút đóng thông báo ≥48 px; trang trọng tài vừa 360×640; luật BXH CLB thành tùy chọn từng bảng; màn bốc thăm có nền tối + logo (phase 08).
+1. **Dọn hồ sơ chờ:** đăng ký có lệ phí còn "chờ" sau giải giữ giới tính, ngày sinh mãi — cần quy tắc.
+2. Màn bốc thăm: bản xem công khai cho khán giả (V5a-2) để sau.
+3. Duyệt merge `v8/int` vào main và push.
+4. Còn từ trước: dry run drift trước deploy; bật CSP `enforce` ở prod; veto P37a 0/0 = 0 (đang giữ).
 
-**Người điều phối:** V5 và BXH CLB đã code và review trên `v5/int`. Gate hợp nhất XANH ([báo cáo](reports/tester-261208-v5-integration-gate.md)). Việc kế: owner duyệt merge vào main và push. Không bỏ dở 05b và phần còn lại của P3.
+**Người điều phối:** phase 08 xong, gate xanh trên `v8/int`. Việc kế: owner duyệt merge. Sau đó: 05b (cần chọn theme), phần còn lại của P3.
