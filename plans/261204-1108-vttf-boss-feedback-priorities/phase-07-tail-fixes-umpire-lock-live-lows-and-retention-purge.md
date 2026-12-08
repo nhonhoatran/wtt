@@ -1,6 +1,6 @@
 # Phase 07 — Tail fixes: red API test, umpire finish lock, 04c-2 Lows, retention purge switch
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `967a75c` (fix `f834d64`), base `main` `db43521`; review 8.5; 360/390/1440 browser specs need the gate run; gate pending, not in main** · **Schema migration: none** (reserved if ever needed: `20261208130200`) · **Risk: medium (07.4 touches personal data; ships switched off)**
+**Status: implemented + reviewed (2026-12-08) on `v5/int` `967a75c` (fix `f834d64`), base `main` `db43521`; review 8.5; 360/390/1440 browser specs need the gate run; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main** · **Schema migration: none** (reserved if ever needed: `20261208130200`) · **Risk: medium (07.4 touches personal data; ships switched off)**
 Cook: `/ck:cook --auto f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-07-tail-fixes-umpire-lock-live-lows-and-retention-purge.md`
 Branch: `v5/tail-fixes` from `main`. Runs beside V5a (draw pages), V5c (client PWA shell), club ranking (ranking-engine/API/public). Sub-items 07.1–07.4 own disjoint files; one developer can run them in order, or 07.1 / 07.2+07.3 / 07.4 as three lanes (07.2 and 07.3 share `use-live-point-queue.ts`, `live-point-flush-plan.ts` → same lane).
 

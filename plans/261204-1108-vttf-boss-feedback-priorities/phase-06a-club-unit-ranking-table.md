@@ -1,6 +1,6 @@
 # Phase 06a — Club / unit ranking table (BXH CLB / đơn vị) (P3)
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `ac3c407` (fix `2da7694`; migrations `20261208130100` + `20261208130101`); review 8.5; client Playwright not run; gate pending, not in main** · **Priority P3** (row "BXH CLB" of plan.md P3) · **Effort ~3 d** · **Schema migration: YES** (additive, reserved timestamp `20261208130100`)
+**Status: implemented + reviewed (2026-12-08) on `v5/int` `ac3c407` (fix `2da7694`; migrations `20261208130100` + `20261208130101`); review 8.5; client Playwright not run; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main** · **Priority P3** (row "BXH CLB" of plan.md P3) · **Effort ~3 d** · **Schema migration: YES** (additive, reserved timestamp `20261208130100`)
 Cook: `/ck:cook f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-06a-club-unit-ranking-table.md`
 Blocked by: 02a (units, `Entry.unitId`, `PlayerUnitHistory`; on `main` 78045be). Runs in parallel with V5a (visual draw reveal), V5c (PWA), tail-fix bundle: see "Shared files" below.
 

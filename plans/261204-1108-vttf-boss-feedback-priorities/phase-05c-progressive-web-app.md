@@ -1,6 +1,6 @@
 # Phase 05c — Public site as an installable app (PWA) (Wave V5, item 5c)
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `8490cc3` (fix `be64994`); review 8.5; client Playwright PWA spec not run; gate pending, not in main**
+**Status: implemented + reviewed (2026-12-08) on `v5/int` `8490cc3` (fix `be64994`); review 8.5; client Playwright PWA spec not run; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main**
 
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-05c-progressive-web-app.md`
 Blocked by: 01b on `main` (brand mark, icon generator, proxy icon exclusions). Worktree `F:/wtt-wt/v5-p05c`, branch `v5/p05c`. No migration.

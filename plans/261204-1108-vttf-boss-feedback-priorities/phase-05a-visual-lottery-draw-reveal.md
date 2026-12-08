@@ -1,6 +1,6 @@
 # Phase 05a — Visual lottery-style draw reveal screen (Wave V5, row 5a)
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `db40fe6` (fix rounds `48b5576`, `aeb58af`); review 7.5 → 8 → ready; gate pending, not in main** · **Priority P2** · **Effort ~2 d** · **Schema migration: NO** (timestamp `20261208130000` stays reserved and unused)
+**Status: implemented + reviewed (2026-12-08) on `v5/int` `db40fe6` (fix rounds `48b5576`, `aeb58af`); review 7.5 → 8 → ready; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main** · **Priority P2** · **Effort ~2 d** · **Schema migration: NO** (timestamp `20261208130000` stays reserved and unused)
 Cook: `/ck:cook --auto f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-05a-visual-lottery-draw-reveal.md`
 Blocked by: 02b, 02c, 02e on `main` (done). Develop in worktree `F:/wtt-wt/v5-p05a`, branch `v5/p05a`.
 Parallel with: V5c PWA (client app shell), club ranking table (ranking engine/API/public), tail-fix bundle. **This phase touches no file in `apps/client`, no i18n message file and no `app-setting-registry.ts`** (see Related Code Files, shared-file notes).
