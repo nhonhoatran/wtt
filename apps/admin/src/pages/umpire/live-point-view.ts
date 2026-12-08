@@ -75,13 +75,15 @@ export function foldView(state: AdminLiveState, queue: readonly QueuedPoint[]): 
   };
 }
 
-export type TapBlock = 'closed' | 'decided' | 'needs-set' | 'uncertain' | 'stopped' | 'queue-full';
+export type TapBlock = 'closed' | 'decided' | 'finished' | 'needs-set' | 'uncertain' | 'stopped' | 'queue-full';
 
 /** Why a tap would be refused, or null when the buttons may work. `extra` is what only the hook knows. */
 export function tapBlock(state: AdminLiveState, view: LiveView, extra: 'stopped' | 'queue-full' | null = null): TapBlock | null {
   if (extra === 'stopped') return 'stopped';
   if (!state.canEnter || state.status === 'OFFICIAL') return 'closed';
   if (view.decided) return 'decided';
+  // Only when the server refuses taps after "Kết thúc trận" (setting on); with it off the phone keeps scoring as before.
+  if (state.lockedAfterFinish && state.finishedAt) return 'finished';
   if (view.needsSet) return 'needs-set';
   if (view.uncertain) return 'uncertain';
   return extra;
@@ -139,6 +141,7 @@ export const orient = <T>(swapped: boolean, side1: T, side2: T): [T, T] => (swap
 export const BLOCK_TEXT: Record<TapBlock, string> = {
   closed: 'Trận không còn nhận điểm.',
   decided: 'Trận đã đủ ván thắng.',
+  finished: 'Trận đã được báo kết thúc. Bấm "Hủy kết thúc" nếu còn đấu tiếp.',
   'needs-set': 'Ván này đã đủ điểm nhưng chưa được lưu. Bấm "Sửa tỷ số ván" để lưu lại.',
   uncertain: 'Đang hoàn tác, chờ máy chủ…',
   stopped: 'Không bấm điểm được cho trận này nữa. Nhờ BĐH kiểm tra phân công.',

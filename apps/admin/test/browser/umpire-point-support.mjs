@@ -10,7 +10,7 @@ const MATCH = { id: 'm1', matchNo: 7, eventId: 'e1', subEventId: 's1', subEventC
 
 export function fakeServer() {
   // `loseAnswers`: the next n POSTs are applied but their answer never arrives (a timeout after the commit). `forbid`: the umpire was unassigned.
-  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false, finishedAt: null, finishCalls: [] };
+  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false, finishedAt: null, finishCalls: [], lockAfterFinish: false };
   const lastSeq = () => s.log.reduce((max, e) => Math.max(max, e.seq), 0);
   const games = () => {
     const out = [];
@@ -25,7 +25,7 @@ export function fakeServer() {
     const done = games();
     const isDecided = decided(done, FORMAT).decided;
     const current = isDecided ? null : liveGameState(s.log, done.length + 1, FORMAT);
-    return { mode: 'POINT', status: s.status, version: s.version, format: FORMAT, games: done, current: current && { gameNo: current.gameNo, score1: current.score1, score2: current.score2 }, lastSeq: lastSeq(), decided: isDecided, recentKeys: s.log.filter((e) => !e.clientKey.startsWith('desk:')).map((e) => e.clientKey), canEnter: s.status !== 'OFFICIAL' };
+    return { mode: 'POINT', status: s.status, version: s.version, format: FORMAT, games: done, current: current && { gameNo: current.gameNo, score1: current.score1, score2: current.score2 }, lastSeq: lastSeq(), decided: isDecided, recentKeys: s.log.filter((e) => !e.clientKey.startsWith('desk:')).map((e) => e.clientKey), canEnter: s.status !== 'OFFICIAL', finishedAt: s.finishedAt, ...(s.lockAfterFinish && { lockedAfterFinish: true }) };
   };
   const conflict = () => ({ status: 409, json: { error: { code: 'POINT_SEQ_CONFLICT', message: 'Tỷ số đã thay đổi', state: state() } } });
   const post = (items) => {
@@ -33,6 +33,7 @@ export function fakeServer() {
     for (const item of items) {
       if (s.keys.has(item.clientKey)) continue;
       if (item.expectedSeq !== lastSeq()) return conflict();
+      if (item.action !== 'UNDO' && s.lockAfterFinish && s.finishedAt && !decided(games(), FORMAT).decided) return { status: 409, json: { error: { code: 'MATCH_FINISHED', message: 'Trận đã được báo kết thúc', state: state() } } };
       if (item.action !== 'UNDO' && item.gameNo !== games().length + 1) return conflict();
       const seq = lastSeq() + 1;
       s.keys.add(item.clientKey);

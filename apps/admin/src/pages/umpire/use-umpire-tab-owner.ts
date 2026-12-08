@@ -54,8 +54,16 @@ function useHeartbeatOwner(matchId: string, enabled: boolean, set: (value: TabOw
     };
     beat();
     const timer = setInterval(beat, OWNER_HEARTBEAT_MS);
+    // A woken background tab must not tap before its next 2 s beat: beat at once on wake and when another tab writes the key.
+    // The server stays safe either way (clientKey + expectedSeq); this only narrows the two-owner window.
+    const onWake = () => document.hidden || beat();
+    const onStorage = (e: StorageEvent) => e.key === key && beat();
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('storage', onStorage);
     return () => {
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('storage', onStorage);
       try {
         if (heartbeatOwner(localStorage.getItem(key), tab, Date.now()) === 'mine') localStorage.removeItem(key);
       } catch {
