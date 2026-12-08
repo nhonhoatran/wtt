@@ -23,6 +23,7 @@ import { accessControlProvider } from './providers/access-control-provider';
 import { authProvider } from './providers/auth-provider';
 import { dataProvider } from './providers/data-provider';
 import { AuditLogList } from './resources/audit-logs/audit-log-list';
+import { DrawRevealPage } from './pages/draw-reveal/draw-reveal-page';
 import { EventHubPage } from './pages/event-hub/event-hub-page';
 import { MatchSheetsPrintPage } from './pages/event-hub/match-sheets-print-page';
 import { UmpireScoringPage } from './pages/umpire/umpire-scoring-page';
@@ -103,6 +104,7 @@ function AdminApplication() {
                   <Route element={<AuthGate />}>
                     <Route path="/change-password" element={<ChangePasswordPage />} />
                     <Route path="/events/:id/print/match-sheets" element={<RequireAccess resource="tournaments" action="read"><MatchSheetsPrintPage /></RequireAccess>} />
+                    <Route path="/events/:eventId/draws/:drawId/reveal" element={<RequireAccess resource="tournaments" action="read"><DrawRevealPage /></RequireAccess>} />
                     <Route path="/umpire/matches/:id" element={<RequireAccess resource="matches" action="update"><UmpireScoringPage /></RequireAccess>} />
                     <Route element={<AdminLayout />}>
                       <Route index element={<RoleHomePage />} />

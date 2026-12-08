@@ -24,6 +24,7 @@
 - [Tách đơn vị và hạt giống rắn (V2, 02b)](#tách-đơn-vị-và-hạt-giống-rắn-v2-02b)
 - [Ghim hạt giống và tách đơn vị nhánh chính (V2, 02c)](#ghim-hạt-giống-và-tách-đơn-vị-nhánh-chính-v2-02c)
 - [Thể thức đi tiếp và trận tranh hạng Ba (W5)](#thể-thức-đi-tiếp-và-trận-tranh-hạng-ba-w5)
+- [Màn hình bốc thăm trực quan (V5a)](#màn-hình-bốc-thăm-trực-quan-v5a)
 - [Mã lỗi](#mã-lỗi)
 - [Chưa làm](#chưa-làm)
 
@@ -563,6 +564,15 @@ Các mục dưới đây chưa khắc phục trên `main`. Theo dõi ở [develo
 - Màn admin (`apps/admin/src/api/http-client.ts`) chưa giữ các khóa chi tiết `groups`, `slots`, `candidates` của phản hồi lỗi; chưa có màn nào dùng chúng.
 
 Thứ tự khóa (đã kiểm, không đổi mã): mọi đường ghi nhánh đều mở bằng khóa SubEvent. Xếp người đi tiếp khóa SubEvent, nhánh MAIN, rồi các dòng `Group` (không khóa dòng nhánh GROUP). Mở lại trận bảng khóa SubEvent, rồi lần lượt nhánh vòng loại, nhánh bảng (cùng các bảng) và MAIN (`loadMatchLockedAcrossDraws`). Vì cả hai bắt đầu bằng khóa SubEvent nên bên đến sau chờ ở khóa đầu mà chưa giữ khóa nào, không có chu trình. `apps/api/test/draw-placement-reopen-contention.e2e-spec.ts` chạy hai giao dịch chồng nhau theo cả hai chiều với `lock_timeout`, và dùng `pg_stat_activity` để thấy bên chờ bị chặn ở câu lệnh khóa SubEvent. `DrawParamsError` mang chi tiết có cấu trúc (`details.groups`, `advancePerGroup`, `bestPlacedCount`).
+
+## Màn hình bốc thăm trực quan (V5a)
+
+Hướng dẫn cho BĐH: [huong-dan-boc-tham-truc-quan](./huong-dan-boc-tham-truc-quan.md). Không có migration.
+
+- Công tắc `draw.revealScreen.enabled` (AppSetting, nhóm `draw`, mặc định `false`). `GET /admin/draws/:id/groups` và `/bracket` trả thêm `revealScreen: boolean` (chỉ thêm trường; `toDrawSummary` và các phản hồi sinh, công bố không đổi). Tắt thì nút ẩn và trang `/events/:eventId/draws/:drawId/reveal` báo "đang tắt".
+- Trang chỉ đọc, ngoài `AdminLayout`, quyền `tournaments.read`. Công bố kết quả đã lưu: không chạy lại engine, không dùng `randomSeed`. Nhóm bốc = `GroupMember.slot` (vòng bảng) hoặc bậc hạt giống (nhánh). Thứ tự trong nhóm: hạt giống tăng dần, VĐV không hạt giống xáo theo khóa `{draw.id}:{draw.version}:reveal`, nên chỉ phụ thuộc bản bốc. Code: `apps/admin/src/pages/draw-reveal/` (`draw-reveal-plan.ts` dựng kế hoạch, thuần).
+- Bước hiện tại nằm ở `?step=n`. Trang ghim `version` và `status` lúc mở; version khác thì hiện cảnh báo và chỉ đổi dữ liệu khi bấm "Tải lại".
+- Chưa làm: phát lại công khai cho người xem (V5a-2), ceremony bốc cạnh đội 02e.
 
 ## Mã lỗi
 

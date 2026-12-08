@@ -168,6 +168,15 @@ export const tournamentSettings = {
     max: 64,
     defaultValue: 4,
   }),
+  drawRevealScreen: defineAppSetting({
+    key: 'draw.revealScreen.enabled',
+    group: 'draw',
+    label: 'Bật màn hình bốc thăm trực quan',
+    description: 'Thêm nút "Bốc thăm trực quan" ở tab Bốc thăm: công bố lần lượt từng nhóm, từng VĐV của kết quả đã bốc, để chiếu lên màn hình lớn hoặc phát trực tiếp. Tắt thì ẩn nút.',
+    schema: z.boolean(),
+    defaultValue: false,
+    editor: { kind: 'boolean' },
+  }),
   teamNamesIgnoreAccents: defineAppSetting({
     key: 'teams.accentInsensitiveNames',
     group: 'event',
