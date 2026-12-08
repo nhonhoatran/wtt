@@ -16,10 +16,11 @@ export function revealedUpTo(plan: RevealPlan, step: number): Map<string, Reveal
   return placed;
 }
 
-/** The pot the stage shows: the one of the ball just placed, or the first pot before anything is drawn. */
+/** The pot the stage shows: the one of the ball just placed, or the next pot once that one is empty; the first pot before anything is drawn. */
 export function potIndexAt(plan: RevealPlan, step: number): number {
   const at = clampStep(plan, step);
-  return at === 0 ? 0 : (plan.steps[at - 1]?.pot ?? 0);
+  if (at === 0) return 0;
+  return plan.steps[at]?.pot ?? plan.steps[at - 1]?.pot ?? 0;
 }
 
 /** Step after the last ball of the pot the next ball belongs to ("Hiện hết nhóm này"); the total when everything is shown. */

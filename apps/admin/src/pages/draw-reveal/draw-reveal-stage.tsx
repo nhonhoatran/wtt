@@ -17,6 +17,7 @@ export function DrawRevealStage({ plan, step }: DrawRevealStageProps) {
   const pot = plan.pots[potIndex];
   const current: RevealBall | undefined = step > 0 ? plan.steps[step - 1] : undefined;
   const left = remainingInPot(plan, potIndex, step);
+  const leftIds = new Set(left.map((ball) => ball.entryId));
   const done = step >= plan.steps.length;
   return (
     <section className={styles.stage} aria-label="Sân khấu bốc thăm">
@@ -26,10 +27,12 @@ export function DrawRevealStage({ plan, step }: DrawRevealStageProps) {
           <Typography.Text className={styles.muted}>
             {done ? `Đã công bố xong ${plan.steps.length} VĐV` : `Còn ${left.length}/${pot.balls.length} VĐV trong nhóm này`}
           </Typography.Text>
-          {left.length > 0 && left.length <= LIST_LIMIT && (
-            <ul className={styles.potBalls} aria-label="Còn trong nhóm bốc">
-              {left.map((ball) => (
-                <li key={ball.entryId}>{ball.name}</li>
+          {pot.balls.length <= LIST_LIMIT && (
+            <ul className={styles.potBalls} aria-label="Các VĐV của nhóm bốc">
+              {pot.balls.map((ball) => (
+                <li key={ball.entryId} className={leftIds.has(ball.entryId) ? undefined : styles.drawn}>
+                  {ball.name}
+                </li>
               ))}
             </ul>
           )}

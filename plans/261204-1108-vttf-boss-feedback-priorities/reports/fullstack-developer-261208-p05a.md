@@ -33,3 +33,17 @@ See `git log db43521..v5/05a` (3 commits: api+shared, admin page+tests, docs+rep
 - Draw `version` on swap/replace: stale guard assumes it bumps (swap uses expectedVersion); not verified in browser.
 - Bracket (MAIN) with a pin set: KO pins shown via `Đã ghim` using `draw.pins` only.
 - Browser spec selectors (tooltip on disabled button, visibilitychange refetch) unverified by a run.
+
+## Fix round (after review 7.5/10)
+Root causes of the two red browser cases:
+- B7: spec bug. The spec dispatched a non-bubbling `visibilitychange` on `document`; React Query listens on `window`, so no refetch. Fixed with `bubbles: true`.
+- B8: spec bug. `Space` was pressed before the page had mounted its key listener. Spec now waits for "Lượt 0/16".
+Real bug found while re-running: the step was re-read from the URL on every render, so fast key presses (clicker) could be lost. Step is now state, mirrored to `?step=` (read from the URL once at open). Key hook also subscribes once (handlers via refs).
+
+Review items:
+- H1: a seat with `sourceRef` (group finisher, qualifier, best-placed) is fixed, not a ball; board shows name plus origin ("Nhất bảng A", "Suất vòng loại 1"). 3 new unit cases.
+- M1: errors only block when nothing is pinned; a failed refetch shows a "Mất kết nối" warning Alert and keeps the board. M2: `data = pinned ?? view.data ?? null`.
+- L2 rows = max slot. L3 untitled sub-event is titled with `subEventTitle` from the sub-event list. L4 CSS split (`draw-reveal-board.module.css`), browser spec split (`draw-reveal.browser.mjs`, `draw-reveal-hub.browser.mjs`, `draw-reveal-support.mjs`), all under 200 lines. L5 stage lists the whole pot with drawn names struck. L6 stage moves to the next pot when the current one is empty. L7 keys ignored while a modal/dialog is open. L8 cursor hidden after idle in fullscreen. Guide: one sentence on seated players.
+- L1 (reopen does not bump `Draw.version`): skipped, known.
+
+Results: admin unit 355/355, typecheck, lint, build pass; `draw-reveal*.browser.mjs` 9/9, run twice.

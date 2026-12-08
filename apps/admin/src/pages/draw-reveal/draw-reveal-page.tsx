@@ -10,6 +10,8 @@ import { StatusTag } from '../../components/status-tag';
 import type { CurrentUser } from '../../providers/current-user';
 import { DRAW_STATUS_COLORS, DRAW_STATUS_LABELS, drawSectionTitle, drawsOverviewKey, drawViewKey } from '../event-hub/draw-labels';
 import type { BracketData, DrawOverviewRow, GroupsData } from '../event-hub/draw-types';
+import type { EntrySubEvent } from '../event-hub/entry-labels';
+import { subEventsKey, subEventTitle } from '../event-hub/sub-event-labels';
 import { useScreenWakeLock } from '../umpire/use-screen-wake-lock';
 import { DrawRevealBracketBoard } from './draw-reveal-bracket-board';
 import { DrawRevealControls } from './draw-reveal-controls';
@@ -33,6 +35,9 @@ export function DrawRevealPage() {
   const overview = useQuery({ queryKey: drawsOverviewKey(eventId), queryFn: async () => (await apiFetch<{ data: DrawOverviewRow[] }>(`/admin/events/${eventId}/draws`)).data });
   const event = useQuery({ queryKey: ['admin-event', eventId], queryFn: async () => (await apiFetch<{ data: { name: string } }>(`/admin/events/${encodeURIComponent(eventId)}`)).data });
   const subEvent = overview.data?.find((row) => row.draws.some((draw) => draw.id === drawId));
+  // The overview has no discipline, so a sub-event without its own name is titled from the sub-event list.
+  const subEvents = useQuery({ queryKey: subEventsKey(eventId), enabled: Boolean(subEvent && !subEvent.name), queryFn: async () => (await apiFetch<{ data: EntrySubEvent[] }>(`/admin/events/${eventId}/sub-events`)).data });
+  const fullSub = subEvents.data?.find((row) => row.id === subEvent?.subEventId);
   const kind = subEvent?.draws.find((draw) => draw.id === drawId)?.kind;
   const view = useQuery({
     queryKey: drawViewKey(drawId),
@@ -46,7 +51,7 @@ export function DrawRevealPage() {
   useEffect(() => {
     if (!pinned && view.data) setPinned(view.data);
   }, [pinned, view.data]);
-  const data = pinned;
+  const data = pinned ?? view.data ?? null;
   const stale = Boolean(data && view.data && (view.data.version !== data.version || view.data.status !== data.status));
 
   const built = useMemo<{ plan: RevealPlan } | { error: true } | null>(() => {
@@ -63,14 +68,17 @@ export function DrawRevealPage() {
   const [speed, setSpeed] = useState<AutoplaySpeed>(4);
   const fullscreen = useDrawRevealFullscreen();
   useScreenWakeLock();
-  const step = plan ? parseStep(plan, params.get('step')) : 0;
+  // The step lives in state (read from ?step= once) and is mirrored to the URL; reading it back from the URL on every render would drop fast key presses.
+  const [chosen, setChosen] = useState<number | null>(null);
+  const step = chosen ?? (plan ? parseStep(plan, params.get('step')) : 0);
   const stepRef = useRef(step);
-  stepRef.current = step;
+  if (chosen === null) stepRef.current = step;
   const total = plan?.steps.length ?? 0;
   const goTo = useCallback(
     (next: number) => {
       const bounded = Math.min(Math.max(next, 0), total);
       stepRef.current = bounded;
+      setChosen(bounded);
       setParams((current) => {
         const copy = new URLSearchParams(current);
         if (bounded === 0) copy.delete('step');
@@ -89,12 +97,12 @@ export function DrawRevealPage() {
 
   const vars = { '--r-page': token.colorBgLayout, '--r-card': token.colorBgContainer, '--r-text': token.colorText, '--r-muted': token.colorTextSecondary, '--r-border': token.colorBorderSecondary, '--r-accent': token.colorPrimary, '--r-accent-bg': token.colorPrimaryBg } as CSSProperties;
   const hub = <BackLink to={`/events/${eventId}/draws`}>Về tab Bốc thăm</BackLink>;
-  const shell = (body: ReactNode) => <div className={styles.page} style={vars}>{body}</div>;
+  const shell = (body: ReactNode) => <div className={styles.page} style={vars} data-idle={fullscreen.idle || undefined}>{body}</div>;
 
-  if (overview.isLoading || (kind && view.isLoading)) return shell(<Skeleton active />);
-  if (overview.isError) return shell(<LoadError title="Không tải được trạng thái bốc thăm" onRetry={() => overview.refetch()} />);
+  if (!overview.data && overview.isLoading) return shell(<Skeleton active />);
+  if (!overview.data && overview.isError) return shell(<LoadError title="Không tải được trạng thái bốc thăm" onRetry={() => overview.refetch()} />);
   if (!kind) return shell(<Result status="404" title="Không tìm thấy nhánh bốc thăm" extra={hub} />);
-  if (view.isError || !data) return shell(<LoadError title="Không tải được kết quả bốc thăm" onRetry={() => view.refetch()} />);
+  if (!data) return shell(view.isError ? <LoadError title="Không tải được kết quả bốc thăm" onRetry={() => view.refetch()} /> : <Skeleton active />);
   if ((view.data?.revealScreen ?? data.revealScreen) !== true) {
     return shell(<Result status="info" title="Màn hình bốc thăm trực quan đang tắt" subTitle="Bật ở Cài đặt, nhóm Bốc thăm: Bật màn hình bốc thăm trực quan." extra={hub} />);
   }
@@ -103,7 +111,7 @@ export function DrawRevealPage() {
 
   const placed = revealedUpTo(plan, step);
   const latest = step > 0 ? plan.steps[step - 1] : undefined;
-  const title = subEvent ? `${subEvent.name ?? subEvent.code} · ${drawSectionTitle(kind, subEvent.format)}` : '';
+  const title = subEvent ? `${subEvent.name ?? (fullSub ? subEventTitle(fullSub) : subEvent.code)} · ${drawSectionTitle(kind, subEvent.format)}` : '';
   return shell(
     <>
       <header className={styles.header}>
@@ -113,6 +121,7 @@ export function DrawRevealPage() {
         </div>
         <Typography.Text strong aria-label="Tiến độ">Lượt {step}/{total}</Typography.Text>
       </header>
+      {(view.isError || overview.isError) && <Alert type="warning" showIcon message="Mất kết nối, đang thử lại. Màn hình giữ kết quả đang công bố." />}
       {stale && (
         <Alert type="warning" showIcon message="Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu." action={<Button size="small" type="primary" onClick={reload}>Tải lại</Button>} />
       )}

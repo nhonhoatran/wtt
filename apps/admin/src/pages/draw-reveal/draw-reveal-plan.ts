@@ -1,6 +1,6 @@
 import { createRng } from '@kamito/competition-engine';
 import { sideSourceLabel } from '../event-hub/draw-labels.ts';
-import type { BracketData, DrawSummary, EntryBrief, GroupsData } from '../event-hub/draw-types';
+import type { BracketData, DrawSummary, EntryBrief, GroupsData, SideSource } from '../event-hub/draw-types';
 
 /** Draw view as the two admin draw endpoints return it; `revealScreen` is the global switch (missing in older cached payloads = off). */
 export type RevealSwitch = { revealScreen?: boolean };
@@ -28,7 +28,10 @@ export interface RevealPot {
 export interface FixedSlot {
   section: string;
   position: number;
+  /** Where the seat comes from ("BYE", "Nhất bảng A") or, when the seat is already filled, the origin shown under the name. */
   label: string;
+  /** A seat filled from groups / qualifying / best-placed: fixed by the main draw, shown with its name from the start. */
+  seated?: { name: string; subLine: string; seed: number | null };
 }
 
 export type RevealBoard =
@@ -111,7 +114,7 @@ export function buildGroupReveal(data: GroupsData): RevealPlan {
       potOrder: member.slot,
     })),
   );
-  const board: RevealBoard = { kind: 'groups', groups: groups.map((group) => ({ code: group.code, rows: group.members.length })) };
+  const board: RevealBoard = { kind: 'groups', groups: groups.map((group) => ({ code: group.code, rows: Math.max(0, ...group.members.map((member) => member.slot)) })) };
   return assemble(drafts, data, [], board);
 }
 
@@ -140,6 +143,13 @@ function firstRoundLabels(data: BracketData): Map<string, string> {
   return labels;
 }
 
+/** Origin text of a position that is not a lottery outcome: its own placeholder when the seat is filled, else the bracket wording. */
+function labelOf(position: BracketData['positions'][number], labels: Map<string, string>): string {
+  if (position.source === 'BYE') return 'BYE';
+  if (position.sourceRef && typeof position.sourceRef === 'object') return sideSourceLabel(position.sourceRef as unknown as SideSource);
+  return labels.get(`${position.section}:${position.position}`) ?? 'Chờ xác định';
+}
+
 /** KO draw: entry slots are the balls, tiered by seed; BYE / qualifier / group-place slots stay fixed labels from the start. */
 export function buildBracketReveal(data: BracketData): RevealPlan {
   const seedCount = data.seedCount ?? 0;
@@ -147,10 +157,12 @@ export function buildBracketReveal(data: BracketData): RevealPlan {
   const drafts: Draft[] = [];
   const fixed: FixedSlot[] = [];
   for (const position of data.positions) {
-    if (position.source === 'ENTRY' && position.entry) {
+    const origin = labelOf(position, labels);
+    if (position.source === 'ENTRY' && position.entry && !position.sourceRef) {
       drafts.push({ entry: position.entry, target: { kind: 'slot', section: position.section, position: position.position }, ...seedPotOf(position.entry.seed, seedCount) });
     } else {
-      fixed.push({ section: position.section, position: position.position, label: position.source === 'BYE' ? 'BYE' : (labels.get(`${position.section}:${position.position}`) ?? 'Chờ xác định') });
+      const seated = position.entry ? { name: position.entry.displayName, subLine: subLineOf(position.entry), seed: position.entry.seed } : undefined;
+      fixed.push({ section: position.section, position: position.position, label: origin, ...(seated && { seated }) });
     }
   }
   const bySection = new Map<string, number[]>();

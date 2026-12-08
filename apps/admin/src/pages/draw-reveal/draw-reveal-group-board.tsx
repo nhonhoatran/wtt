@@ -1,5 +1,5 @@
 import type { RevealBall, RevealBoard } from './draw-reveal-plan';
-import styles from './draw-reveal.module.css';
+import styles from './draw-reveal-board.module.css';
 
 interface BoardProps {
   board: Extract<RevealBoard, { kind: 'groups' }>;

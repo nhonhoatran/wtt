@@ -43,7 +43,7 @@ Người có quyền xem giải cũng mở được màn hình này.
 Bút trình chiếu (clicker) thường gửi Page Down và Page Up nên dùng được ngay.
 
 - **Vòng bảng:** công bố theo từng "Nhóm bốc" (hàng 1 của mọi bảng, rồi hàng 2...). Hạt giống ra trước, theo thứ tự hạt giống.
-- **Nhánh đấu:** công bố theo bậc hạt giống (hạt giống số 1, số 2, 3–4...), cuối cùng là "Không hạt giống". Ô BYE và ô chờ người đi tiếp hiện sẵn từ đầu.
+- **Nhánh đấu:** công bố theo bậc hạt giống (hạt giống số 1, số 2, 3–4...), cuối cùng là "Không hạt giống". Ô BYE và ô chờ người đi tiếp hiện sẵn từ đầu; người đã được đưa vào từ vòng bảng hoặc vòng loại cũng hiện sẵn tên kèm nơi đi tiếp, không bốc lại.
 - Góc trên bên phải ghi "Lượt 12/48". Cuối cùng màn hình ghi "Đã công bố xong N VĐV".
 - Muốn mở lại đúng chỗ đang dừng, tải lại trang: vị trí được giữ trong địa chỉ trang.
 - Khi bật chế độ giảm chuyển động của máy, VĐV hiện thẳng vào vị trí, không có hiệu ứng.

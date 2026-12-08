@@ -139,7 +139,39 @@ test('progress: end of pot and the pot shown on the stage', () => {
   assert.equal(endOfPot(plan, 4), 8);
   assert.equal(endOfPot(plan, 12), 12);
   assert.equal(potIndexAt(plan, 0), 0);
-  assert.equal(potIndexAt(plan, 4), 0);
+  assert.equal(potIndexAt(plan, 3), 0);
+  assert.equal(potIndexAt(plan, 4), 1);
   assert.equal(potIndexAt(plan, 5), 1);
   assert.equal(targetKey(plan.steps[0].target), 'g:A:1');
+});
+
+test('group finishers seated in the main draw are fixed seats with a name and origin, not balls', () => {
+  const matches = [1, 2].map((i) => ({
+    id: `m${i}`, roundId: 'r1', orderInRound: i,
+    side1Source: { type: 'GROUP_PLACE', group: 'A', place: i }, side2Source: { type: 'GROUP_PLACE', group: 'B', place: i },
+  }));
+  const refs = [['A', 1], ['B', 1], ['A', 2], ['B', 2]];
+  const positions = refs.map(([group, place], i) => ({
+    section: '1', position: i + 1, source: 'ENTRY', sourceRef: { type: 'GROUP_PLACE', group, place }, entry: entryBrief(`f${i}`, `Người ${i + 1}`, { seed: null, club: 'CLB' }),
+  }));
+  const plan = buildBracketReveal(bracketData(positions, { rounds: [{ id: 'r1', section: '1', number: 1 }], matches }));
+  assert.equal(plan.steps.length, 0);
+  assert.deepEqual(plan.fixed.map((f) => `${f.seated.name} / ${f.label}`), ['Người 1 / Nhất bảng A', 'Người 2 / Nhất bảng B', 'Người 3 / Nhì bảng A', 'Người 4 / Nhì bảng B']);
+});
+
+test('qualifier winners stay fixed seats while directly drawn players are still balls', () => {
+  const positions = [
+    { section: '1', position: 1, source: 'ENTRY', entry: entryBrief('a', 'An', { seed: 1 }) },
+    { section: '1', position: 2, source: 'ENTRY', sourceRef: { type: 'QUALIFIER', index: 1 }, entry: entryBrief('q1', 'Q Một') },
+    { section: '1', position: 3, source: 'ENTRY', entry: entryBrief('b', 'Bình') },
+    { section: '1', position: 4, source: 'ENTRY', sourceRef: { type: 'QUALIFIER', index: 2 }, entry: entryBrief('q2', 'Q Hai') },
+  ];
+  const plan = buildBracketReveal(bracketData(positions, { seedCount: 1 }));
+  assert.deepEqual(plan.steps.map((b) => b.entryId), ['a', 'b']);
+  assert.deepEqual(plan.fixed.map((f) => `${f.position}:${f.seated.name}:${f.label}`), ['2:Q Một:Suất vòng loại 1', '4:Q Hai:Suất vòng loại 2']);
+});
+
+test('a group with a gap in its slots still gets a row for every ball', () => {
+  const plan = buildGroupReveal(groupsData([{ code: 'A', members: [[entryBrief('x', 'X'), 1], [entryBrief('y', 'Y'), 3]] }]));
+  assert.equal(plan.board.groups[0].rows, 3);
 });
