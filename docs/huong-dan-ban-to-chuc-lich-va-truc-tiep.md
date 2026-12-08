@@ -146,7 +146,7 @@ Dùng khi trận đã đấu xong nhưng chưa chốt kết quả. Việc này g
 2. Bấm **Kết thúc trận**.
 3. Hộp xác nhận hiện:
    - Tiêu đề: **Kết thúc trận này?**
-   - Nội dung: "Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả."
+   - Nội dung: "Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả. Điểm trên điện thoại trọng tài chưa kịp gửi sẽ không được ghi."
    - Nút: **Kết thúc trận** (xác nhận) hoặc **Hủy**.
 4. Sau khi xác nhận, máy báo **Đã kết thúc trận**.
 
@@ -157,6 +157,7 @@ Dùng khi trận đã đấu xong nhưng chưa chốt kết quả. Việc này g
 Lưu ý:
 
 - Kết thúc trận không chốt kết quả. Kết quả vẫn phải chốt riêng ở màn nhập tỷ số.
+- Khi trận đã kết thúc, điện thoại trọng tài không ghi thêm điểm cho tới khi bấm **Hủy kết thúc** (đây là cài đặt mặc định). Điểm trọng tài đã bấm nhưng chưa kịp gửi lên máy chủ lúc đó sẽ không được ghi; điện thoại báo "Trận đã được báo kết thúc, không ghi thêm điểm. Đã bỏ N điểm chưa gửi." Vì vậy chỉ bấm **Kết thúc trận** khi trận đã đấu xong.
 - Chỉ có nút này cho trận đang đấu (trạng thái **LIVE**).
 - Trọng tài cũng có nút **Kết thúc trận** và **Hủy kết thúc** ngay trên màn hình bấm điểm, nhưng chỉ cho trận được phân cho mình và chỉ khi không còn điểm chờ gửi (xem hướng dẫn trọng tài).
 

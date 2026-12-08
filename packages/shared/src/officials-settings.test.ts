@@ -14,10 +14,10 @@ describe('exports.umpireColumn setting', () => {
 });
 
 describe('liveScoring.refuseTapsAfterFinish setting', () => {
-  it('is registered, boolean, off by default', () => {
+  it('is registered, boolean, on by default', () => {
     const def = findAppSetting('liveScoring.refuseTapsAfterFinish');
     expect(def).toBe(officialsSettings.liveRefuseTapsAfterFinish);
-    expect(def?.defaultValue).toBe(false);
+    expect(def?.defaultValue).toBe(true);
     expect(def?.editor).toEqual({ kind: 'boolean' });
   });
 });

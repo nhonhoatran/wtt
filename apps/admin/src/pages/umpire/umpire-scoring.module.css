@@ -35,6 +35,7 @@
 }
 
 .sides {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -136,19 +137,61 @@
   white-space: nowrap;
 }
 
+/* Short phones (360x640): tighter gaps, columns that may shrink, so the page needs no vertical scroll.
+   Placed before the landscape rule so that one still wins. Targets stay at least 48px and the columns stay the biggest ones. */
+@media (max-height: 700px) {
+  .page {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .sides {
+    gap: 8px;
+  }
+
+  .side {
+    min-height: 0;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .sideName {
+    min-height: 2.5em;
+  }
+
+  .points {
+    font-size: clamp(3.5rem, 16vw, 9rem);
+  }
+
+  .plus {
+    font-size: 1.75rem;
+  }
+
+  /* A closed column shows no "+" hint (it cannot be tapped), which frees room for the banner. */
+  .side:disabled .plus {
+    display: none;
+  }
+
+  /* While the green "đủ ván thắng" banner shows, the reserved slot is given to the banner (scoring is closed then). A message that
+     arrives meanwhile floats over the closed columns (.alertOverlay) instead of growing the page or moving the buttons. */
+  .alertSlot.alertSlotSpare {
+    min-height: 0;
+  }
+}
+
 @media (max-height: 520px) and (orientation: landscape) {
   .side {
     min-height: 60vh;
   }
 }
 
-.sides > :first-child {
+.sides > button:first-of-type {
   --u-side-border: var(--u-a);
   --u-side-bg: var(--u-a-bg);
   --u-side-active: var(--u-a-active);
 }
 
-.sides > :last-child {
+.sides > button:last-of-type {
   --u-side-border: var(--u-b);
   --u-side-bg: var(--u-b-bg);
   --u-side-active: var(--u-b-active);
@@ -168,4 +211,17 @@
 /* Own row below the toolbar: 56px like the toolbar buttons, never shares its columns. */
 .finishBar > button {
   min-height: 56px;
+}
+
+/* Banner buttons: same 48px minimum as the other targets. */
+.bannerButtons button {
+  min-height: 48px;
+}
+
+.alertOverlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
 }

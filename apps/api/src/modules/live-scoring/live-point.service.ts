@@ -84,7 +84,7 @@ export class LivePointService {
           if (item.expectedSeq !== lastSeq()) throw pointSeqConflict(initial);
           if (item.action !== 'UNDO') {
             if (decided(games, format).decided) throw matchAlreadyDecided(initial);
-            // Opt-in (setting): "Kết thúc trận" stops new points until "Hủy kết thúc"; UNDO stays allowed.
+            // Setting (on by default): "Kết thúc trận" stops new points until "Hủy kết thúc"; UNDO stays allowed.
             if (manualFinish) throw matchFinished(initial);
             if (item.gameNo !== games.length + 1) throw pointSeqConflict(initial);
             // The log says the game in play is over but no Game row holds it: log and rows disagree, a SET must repair it.

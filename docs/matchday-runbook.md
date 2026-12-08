@@ -54,6 +54,10 @@ Khi vượt ngưỡng, trang GET nhận 429 kèm `Retry-After` và `Refresh: <Re
 - **Trước giờ thi đấu:** thử bấm điểm trên hai bàn, kiểm tra màn hình công khai ở 390 px. Đổi chế độ giải không được khi còn trận LIVE (409 `LIVE_SCORING_MODE_LOCKED`), nên đặt chế độ trước giờ bắt đầu.
 - **Nếu tỷ số công khai chậm hơn điện thoại:** chờ khoảng 2 giây (TTL cache). Nếu vẫn lệch, reload trang công khai.
 
+### Khóa điểm sau "Kết thúc trận"
+
+`liveScoring.refuseTapsAfterFinish` mặc định bật. Nếu từng có người lưu công tắc này ở trạng thái tắt thì dòng đã lưu vẫn giữ hành vi cũ. Kiểm tra: `SELECT value FROM "AppSetting" WHERE key = 'liveScoring.refuseTapsAfterFinish';`. Muốn theo mặc định mới thì xóa dòng đó (Cài đặt, nút Đặt lại).
+
 ## Chạy tải matchday
 
 Lệnh: `pnpm test:load:matchday` (script `scripts/load/run-matchday-load.mjs`). Kịch bản k6 đơn lẻ cho trang giải nằm ở `tests/load/` (xem [README](../tests/load/README.md)).

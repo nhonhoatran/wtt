@@ -16,9 +16,9 @@ export const officialsSettings = {
     group: 'event',
     label: 'Không ghi thêm điểm sau khi bấm "Kết thúc trận"',
     description:
-      'Bật để điện thoại trọng tài không ghi thêm điểm khi trận đã được báo kết thúc (muốn đấu tiếp phải bấm "Hủy kết thúc"). Tắt: giữ nguyên như hiện tại, vẫn ghi điểm được.',
+      'Bật (mặc định): điện thoại trọng tài không ghi thêm điểm khi trận đã được báo kết thúc (muốn đấu tiếp phải bấm "Hủy kết thúc"). Tắt: vẫn ghi điểm được sau khi bấm "Kết thúc trận".',
     schema: z.boolean(),
-    defaultValue: false,
+    defaultValue: true,
     editor: { kind: 'boolean' },
   }),
 } as const;

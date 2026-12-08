@@ -59,6 +59,7 @@ for (const width of [360, 390, 1440]) {
 
     it('with the setting off the phone keeps taking points after Kết thúc trận', async () => {
       const server = fakeServer();
+      server.s.lockAfterFinish = false;
       const { page, context } = await openUmpire(server, width);
       await expect(left(page)).toBeVisible();
       await page.locator('button.ant-btn-block', { hasText: 'Kết thúc trận' }).click();
