@@ -10,7 +10,7 @@ export const openForPoints = (m: Pick<MatchDetailRow, 'status' | 'resultType' | 
   (m.status === 'SCHEDULED' || m.status === 'LIVE') && m.resultType !== 'BYE' && !m.isVoided;
 
 /** The phone's view: finished games from the `Game` rows, the game in play from the log. */
-export function buildLiveState(m: MatchDetailRow, mode: LiveScoringMode, log: readonly LoggedPoint[], mayWrite: boolean): AdminLiveState {
+export function buildLiveState(m: MatchDetailRow, mode: LiveScoringMode, log: readonly LoggedPoint[], mayWrite: boolean, lockAfterFinish = false): AdminLiveState {
   const format = resolveMatchFormat(m);
   const games = finishedGames(m.games, format);
   const { decided: isDecided } = decided(games, format);
@@ -31,5 +31,8 @@ export function buildLiveState(m: MatchDetailRow, mode: LiveScoringMode, log: re
     recentKeys: log.filter((e) => !e.clientKey.startsWith('desk:')).slice(-LIVE_RECENT_KEYS_MAX).map((e) => e.clientKey),
     // A decided match still takes UNDO (a mistaken last tap), so `decided` tells the phone to hide the point buttons.
     canEnter: mode === 'POINT' && mayWrite && ready && open,
+    // Live stamp, so the phone follows a finish or undo made elsewhere; the lock flag mirrors the setting (default off = taps still accepted).
+    finishedAt: m.finishedAt?.toISOString() ?? null,
+    ...(lockAfterFinish && { lockedAfterFinish: true }),
   };
 }
