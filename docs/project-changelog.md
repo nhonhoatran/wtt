@@ -1,7 +1,16 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-08 — V5a: màn hình bốc thăm trực quan
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-draw-reveal.md`. Nhánh `v5/05a` (chưa gộp vào `main`). Không có migration.
+
+### Thêm
+- Công tắc `draw.revealScreen.enabled` (mặc định tắt) và trường `revealScreen` trên `GET /admin/draws/:id/groups|bracket`.
+- Trang toàn màn hình `/events/:eventId/draws/:drawId/reveal` công bố kết quả đã bốc theo từng nhóm bốc, từng VĐV; nút "Bốc thăm trực quan" ở tab Bốc thăm. Chi tiết: [draws-and-groups](./draws-and-groups.md#màn-hình-bốc-thăm-trực-quan-v5a), hướng dẫn: [huong-dan-boc-tham-truc-quan](./huong-dan-boc-tham-truc-quan.md).
+- Tắt công tắc thì hành vi như trước.
 
 ## 2026-12-07 — V4: link trực tiếp của trận (04a), giờ dự kiến và buổi nhanh (04b), chấm điểm từng quả và màn hình trọng tài (04c-1, 04c-2)
 
