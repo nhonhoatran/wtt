@@ -107,3 +107,38 @@ No AI/tool names, no dev jargon (no API/setting/version/commit words); "BĐH" ma
 **Status:** DONE_WITH_CONCERNS
 **Summary:** 7.5/10. Reveal faithfully mirrors stored draws pre-placement, no seed leak, stale guard covered by version bumps, switch-off clean; H1 (placed group/qualifier seats shown as lottery balls) and M1/M2 (error screen replacing the live board) need fixes.
 **Concerns:** H1 contradicts spec U4 and the boss guide; M1 can blank the projector mid-show.
+
+## Re-review (fix round 7742870..48b5576), 2026-12-08
+
+**Score: 8/10. NOT READY** — one regression (R1) breaks the "Tải lại starts from 0" contract; one-line fix.
+
+Ran: `node --test apps/admin/test/draw-reveal-plan.test.mjs` 15/15; `node --test apps/admin/test/browser/draw-reveal*.browser.mjs` 9/9. Plus a throw-away probe spec (outside the repo, not committed) that reproduced R1.
+
+### Previous findings
+| ID | Verdict | Notes |
+|---|---|---|
+| H1 | Fixed | `draw-reveal-plan.ts:160` only `source==='ENTRY' && entry && !sourceRef` is a ball; everything else is fixed with `seated` name/seed + origin from `sideSourceLabel(sourceRef)` (`:147-151`). Covers both fill shapes in the code: engine `fillPlaceholderPositions` (source ENTRY + sourceRef kept) and `best-placed-fill.ts:21` (source BEST_PLACED + entry). Unit cases: group-fed (no balls, 4 seated with "Nhất/Nhì bảng"), qualifier mix (balls a,b only; Q seats fixed). Final board = stored draw: every position is either a ball target or a fixed slot, B6 still asserts all ball names land on stored positions. |
+| M1 | Fixed | `draw-reveal-page.tsx:102-105` block only without data; warning Alert `:124` keeps the board. |
+| M2 | Fixed | `:54` `pinned ?? view.data ?? null`. |
+| L2–L8 | Fixed | L2 rows = max slot (+unit). L3 `subEventTitle` fallback, query only when unnamed. L4 CSS/spec split. L5 struck drawn names. L6 `potIndexAt` next pot (unit updated 3→0, 4→1). L7 modal/dialog suppression. L8 `.page[data-idle]{cursor:none}`; timer cleanup in `use-draw-reveal-fullscreen.ts:27-30` correct. |
+| L1 | Accepted known | — |
+
+Browser spec changes are legitimate, not weakened: B7 `bubbles:true` is needed for React Query's window `visibilitychange` listener; B8 waits for "Lượt 0/16" before pressing (listener-mount race, not a product bug); B6 heading now "Hạt giống số 2" reflects intended L6 behaviour.
+
+Key hook via refs (`use-draw-reveal-keys.ts:12-28`): single subscription, handlers read at call time, cleanup on unmount — no stale closures. Fast presses: `goTo` writes `stepRef` synchronously, so N presses between renders give N steps. URL mirror uses `replace:true`, so no history entries, no back/forward or URL→state loop (state is never re-read from the URL after the first press).
+
+### New findings
+**R1 (High, regression) — "Tải lại" keeps the old step.** `draw-reveal-page.tsx:96` `reload` clears `?step` and swaps `pinned`, but `chosen` (`:72`) is only set in `goTo` and never reset; once the operator has pressed any key, `step = chosen` survives. Probe: PageDown x4 → draw changes → Tải lại → screen shows "Lượt 4/13", 4 names of the *new* draw already on the board, URL without `?step` (a browser reload would then jump to 0). If the new draw has fewer balls, `chosen` is also unclamped (header "Lượt 12/8"). B7 misses it because it opens at `?step=4` and never presses a key (chosen stays null). Fix: in `reload` call `setChosen(0)` (or `goTo(0)` after `setPinned`), and extend B7 with one key press before the change.
+
+**R2 (Medium) — a key press before the plan is built wipes the restore position.** Hooks run during loading; `goTo` with `total=0` bounds to 0, sets `chosen=0` and deletes `?step` (`:77-87`). On a slow venue network, reloading at `?step=20` and tapping the clicker while the skeleton shows restarts the ceremony at 0. Not reproducible with instant mocked HTTP. Fix: `if (!plan) return;` at the top of `goTo` (or ignore when `total===0`).
+
+**R3 (Low) — modal check `document.querySelector('.ant-modal-wrap')` (`use-draw-reveal-keys.ts:19`).** antd keeps a hidden `.ant-modal-wrap` after close unless `destroyOnHidden`. Today's global modals (re-login, step-up) use `destroyOnHidden`, so safe; a future modal without it would silently kill the clicker for the rest of the show. Prefer checking a visible wrap (e.g. `[...].some(el => el.offsetParent)`), or `.ant-modal-wrap:not([style*="display: none"])`.
+
+**R4 (Low) — stage header after a pot ends.** With L6 the just-drawn ball card (e.g. seed 1, tag "Hạt giống 1") sits under the next pot's heading "Hạt giống số 2 · Còn 1/1". Intended per L6; mention to owner if it reads oddly on the projector.
+
+**R5 (Low) — warning text "đang thử lại" (`:124`).** React Query only retries on the next focus/visibility/refetch trigger after retries are exhausted; wording promises an active retry. Cosmetic.
+
+**R6 (Low) — `BracketPosition.sourceRef` typed `string | null` (`draw-types.ts:67`)** while the API returns an object; the plan casts through `unknown`. Correct at runtime; type is wrong for other readers.
+
+### Verdict
+NOT READY until R1 is fixed (with a B7 extension); R2 recommended in the same commit. R3–R6 optional.
