@@ -158,3 +158,15 @@ test('the edit-game modal accepts playable scores and refuses ones points could 
   assert.match(editScoreProblem(15, 2, format, 1), /vượt quá/);
   assert.match(editScoreProblem(11, 11, { ...format, winBy: 1 }, 2), /không thể đạt được/);
 });
+
+test('a finished match blocks taps only when the server says it refuses them; undo and decided keep their meaning', () => {
+  const finishedAt = '2026-12-08T10:00:00.000Z';
+  const plain = server({ finishedAt });
+  assert.equal(tapBlock(plain, foldView(plain, [])), null);
+  const locked = server({ finishedAt, lockedAfterFinish: true });
+  assert.equal(tapBlock(locked, foldView(locked, [])), 'finished');
+  assert.equal(tapBlock(server({ lockedAfterFinish: true, finishedAt: null }), foldView(server(), [])), null);
+  assert.match(BLOCK_TEXT.finished, /Hủy kết thúc/);
+  const decidedState = server({ finishedAt, lockedAfterFinish: true, games: [{ number: 1, score1: 11, score2: 0 }, { number: 2, score1: 11, score2: 0 }], current: null, decided: true });
+  assert.equal(tapBlock(decidedState, foldView(decidedState, [])), 'decided');
+});

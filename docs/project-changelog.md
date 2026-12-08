@@ -12,6 +12,14 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-
 - Trang toàn màn hình `/events/:eventId/draws/:drawId/reveal` công bố kết quả đã bốc theo từng nhóm bốc, từng VĐV; nút "Bốc thăm trực quan" ở tab Bốc thăm. Chi tiết: [draws-and-groups](./draws-and-groups.md#màn-hình-bốc-thăm-trực-quan-v5a), hướng dẫn: [huong-dan-boc-tham-truc-quan](./huong-dan-boc-tham-truc-quan.md).
 - Tắt công tắc thì hành vi như trước.
 
+## 2026-12-08 — Phase 07: đuôi việc (khóa điểm sau kết thúc trận, dọn hồ sơ chờ, sửa test)
+
+- Feat: tùy chọn `liveScoring.refuseTapsAfterFinish` (mặc định tắt, hành vi cũ giữ nguyên). Bật thì ghi điểm sau "Kết thúc trận" bị từ chối 409 `MATCH_FINISHED`; điện thoại hiện lý do. `AdminLiveState` thêm `finishedAt` nên nút kết thúc luôn đúng khi BĐH kết thúc hoặc hủy (không còn nhãn cũ).
+- Fix: `applyProgressGames` trả dấu `finishedAt` mới để phản hồi của lô điểm quyết định không mang dấu cũ.
+- Fix (điện thoại trọng tài): tab không có Web Locks gửi nhịp ngay khi thức dậy; chỉ cắt ván SET bị từ chối khi nó thuộc lô lỗi và đúng ván máy chủ nêu; 404 của proxy không còn làm dừng trang (chỉ `MATCH_NOT_FOUND`).
+- Feat: job `pending-registration-retention` (6 giờ/lần), `dataRetention.pendingPurge.mode` mặc định `off` (`dry-run`, `apply`) và `dataRetention.pendingPurge.days` (mặc định 365, tạm). Chỉ đăng ký miễn phí và hồ sơ VĐV mới; không gửi email. Xem [deployment-env-reference.md](./deployment-env-reference.md).
+- Test: `session-lifecycle` không còn phụ thuộc số admin khác trong DB test dùng chung.
+
 ## 2026-12-07 — V4: link trực tiếp của trận (04a), giờ dự kiến và buổi nhanh (04b), chấm điểm từng quả và màn hình trọng tài (04c-1, 04c-2)
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 04a, 04b, 04c-1, 04c-2). Nhánh tích hợp `v34/int` (HEAD `ce97d7e`, nằm trên `main` `f8b13d7`) gộp `v4/04a` (`db73348`), rồi `v4/04b`, `v4/04c-1`, `v4/04c-2` (`ce97d7e`). **Chưa gộp vào `main`. Cổng hồi quy V4 và browser spec chưa chạy.**

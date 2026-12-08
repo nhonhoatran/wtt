@@ -63,6 +63,10 @@ export interface AdminLiveState {
   recentKeys: string[];
   /** The caller may send points now (POINT mode, SCHEDULED or LIVE, not decided). */
   canEnter: boolean;
+  /** `Match.finishedAt`: set by "Kết thúc trận" or the deciding game. Optional for older APIs. */
+  finishedAt?: string | null;
+  /** Setting `liveScoring.refuseTapsAfterFinish` is on: while `finishedAt` is set on an undecided match, POINT/SET get 409 MATCH_FINISHED. */
+  lockedAfterFinish?: boolean;
 }
 
 export interface PublicLiveScore {

@@ -99,8 +99,16 @@ describe('session lifecycle and user management (real Postgres + Redis)', () => 
   it('never leaves zero active admins when two admins demote each other at once', async () => {
     const other = await kit.createUser({ role: 'ADMIN' });
     const otherCookie = await kit.signIn(other);
-    expect(await kit.prisma.user.count({ where: { role: 'ADMIN', isActive: true } })).toBe(2);
+    // The shared test DB may hold fixture admins; park them so exactly two admins remain active.
+    const bystanders = (
+      await kit.prisma.user.findMany({
+        where: { role: 'ADMIN', isActive: true, id: { notIn: [admin.id, other.id] } },
+        select: { id: true },
+      })
+    ).map((u) => u.id);
+    await kit.prisma.user.updateMany({ where: { id: { in: bystanders } }, data: { isActive: false } });
     try {
+      expect(await kit.prisma.user.count({ where: { role: 'ADMIN', isActive: true } })).toBe(2);
       await Promise.allSettled([
         kit.write('patch', `${USERS}/${other.id}`, adminCookie, { role: 'RESULTS_OPERATOR' }),
         kit.write('patch', `${USERS}/${admin.id}`, otherCookie, { role: 'RESULTS_OPERATOR' }),
@@ -110,6 +118,7 @@ describe('session lifecycle and user management (real Postgres + Redis)', () => 
       });
       expect(survivors).toBeGreaterThanOrEqual(1);
     } finally {
+      await kit.prisma.user.updateMany({ where: { id: { in: bystanders } }, data: { isActive: true } });
       await kit.prisma.user.updateMany({ where: { id: admin.id }, data: { role: 'ADMIN' } });
       adminCookie = await kit.signIn(admin);
     }

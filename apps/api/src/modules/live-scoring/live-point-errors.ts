@@ -15,3 +15,5 @@ export const pointSeqConflict = (state: AdminLiveState) => withState('POINT_SEQ_
 export const matchAlreadyDecided = (state: AdminLiveState) => withState('MATCH_ALREADY_DECIDED', 'Trận đã đủ ván thắng, không ghi thêm điểm được', state);
 
 export const nothingToUndo = (state: AdminLiveState) => withState('NOTHING_TO_UNDO', 'Không còn điểm nào để hoàn tác', state);
+
+export const matchFinished = (state: AdminLiveState) => withState('MATCH_FINISHED', 'Trận đã được báo kết thúc. Bấm "Hủy kết thúc" nếu trận còn đấu tiếp', state);

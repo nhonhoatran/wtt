@@ -11,4 +11,14 @@ export const officialsSettings = {
     defaultValue: false,
     editor: { kind: 'boolean' },
   }),
+  liveRefuseTapsAfterFinish: defineAppSetting({
+    key: 'liveScoring.refuseTapsAfterFinish',
+    group: 'event',
+    label: 'Không ghi thêm điểm sau khi bấm "Kết thúc trận"',
+    description:
+      'Bật để điện thoại trọng tài không ghi thêm điểm khi trận đã được báo kết thúc (muốn đấu tiếp phải bấm "Hủy kết thúc"). Tắt: giữ nguyên như hiện tại, vẫn ghi điểm được.',
+    schema: z.boolean(),
+    defaultValue: false,
+    editor: { kind: 'boolean' },
+  }),
 } as const;

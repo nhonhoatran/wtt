@@ -128,8 +128,8 @@ function UmpireScoringBody({ id }: { id: string }) {
         {shown ? `Ván ${shown.gameNo}: ${names[0]} ${points[0]}, ${names[1]} ${points[1]}` : ''}
       </div>
       <UmpireGamesStrip games={view.games} swapped={swapped} />
-      <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
-      {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped' && <UmpireFinishBar match={match} idle={idle} />}
+      <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null && live.block !== 'finished'} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
+      {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped' && <UmpireFinishBar match={match} finishedAt={server.finishedAt !== undefined ? server.finishedAt : match.finishedAt} idle={idle} onDone={() => void live.reload()} />}
       <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
       <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
       {view.current && (

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { checkGame, decided, finishedGames, isPlayableScore, liveGameState, validateProgressGames, type GameScore } from '@kamito/competition-engine';
 import type { Prisma } from '@kamito/db';
-import { canEnterMatch, matchScopeOf, type AdminLiveState, type LivePointItem, type LivePointsBody } from '@kamito/shared';
+import { canEnterMatch, matchScopeOf, officialsSettings, type AdminLiveState, type LivePointItem, type LivePointsBody } from '@kamito/shared';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { CommittedWriteRunner } from '../../common/write/committed-write-runner.js';
 import { GroupStandingsService } from '../groups/group-standings.service.js';
@@ -16,8 +16,9 @@ import { assertMayWrite, type MatchActor } from '../match-results/match-write-sc
 import { tieFormatOf } from '../match-results/tie-guards.js';
 import { effectiveUmpireId } from '../officials/effective-umpire.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AppSettingsService } from '../settings/app-settings.service.js';
 import { CACHE_TAGS } from '../revalidation/cache-tags.js';
-import { liveMatchStateInvalid, liveScoringOff, liveScoringUnsupported, matchAlreadyDecided, nothingToUndo, pointSeqConflict } from './live-point-errors.js';
+import { liveMatchStateInvalid, liveScoringOff, liveScoringUnsupported, matchAlreadyDecided, matchFinished, nothingToUndo, pointSeqConflict } from './live-point-errors.js';
 import { insertPoint, loadPointLog, markUndone, undoTarget, type LoggedPoint } from './live-point-log.js';
 import { buildLiveState, openForPoints } from './live-point-view.js';
 import { readLiveScoringMode } from './live-scoring-mode.js';
@@ -34,10 +35,12 @@ export class LivePointService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly standings: GroupStandingsService,
+    private readonly settings: AppSettingsService,
   ) {}
 
   /** Read-only state for the phone (also its resync after a conflict). */
   async state(matchId: string, actor: MatchActor): Promise<{ data: AdminLiveState }> {
+    const lock = await this.settings.get(officialsSettings.liveRefuseTapsAfterFinish);
     // One snapshot: the match rows and the log must come from the same commit point.
     const data = await this.prisma.$transaction(
       async (tx) => {
@@ -45,7 +48,7 @@ export class LivePointService {
         if (!m) throw matchNotFound();
         // An umpire sees only the matches it may write; the other roles with matches.read are not scoped.
         if (matchScopeOf(actor.role) !== 'all' && !canEnterMatch(actor.role, actor.id, await effectiveUmpireId(tx, m))) throw matchNotAssigned();
-        return buildLiveState(m, await this.modeOf(tx, m.eventId), await loadPointLog(tx, matchId), true);
+        return buildLiveState(m, await this.modeOf(tx, m.eventId), await loadPointLog(tx, matchId), true, lock);
       },
       { isolationLevel: 'RepeatableRead' },
     );
@@ -53,7 +56,8 @@ export class LivePointService {
   }
 
   /** Applies a batch of taps in one transaction (all or nothing); items already in the log (same clientKey) are skipped. */
-  apply(matchId: string, body: LivePointsBody, actor: MatchActor) {
+  async apply(matchId: string, body: LivePointsBody, actor: MatchActor) {
+    const lock = await this.settings.get(officialsSettings.liveRefuseTapsAfterFinish);
     return this.committed.run(
       async (tx) => {
         let m = await loadMatchLocked(tx, this.standings, matchId, null);
@@ -63,9 +67,11 @@ export class LivePointService {
         const log = await loadPointLog(tx, matchId);
         const known = new Set(log.map((e) => e.clientKey));
         // What a 409 hands back: the state before this batch (the transaction rolls back).
-        const initial = buildLiveState(m, mode, log, true);
+        const initial = buildLiveState(m, mode, log, true, lock);
         if (mode !== 'POINT') throw liveScoringOff(initial);
         if (tieFormatOf(m)) throw liveScoringUnsupported(initial);
+        // Only a manual "Kết thúc trận" locks: a stamp left by the deciding game is cleared by an UNDO in the same batch, so it must not refuse that batch.
+        const manualFinish = lock && m.finishedAt !== null && !decided(finishedGames(m.games, format), format).decided;
         const lastSeq = () => log[log.length - 1]?.seq ?? 0;
         let games: GameScore[] = finishedGames(m.games, format);
         let gamesChanged = false;
@@ -78,6 +84,8 @@ export class LivePointService {
           if (item.expectedSeq !== lastSeq()) throw pointSeqConflict(initial);
           if (item.action !== 'UNDO') {
             if (decided(games, format).decided) throw matchAlreadyDecided(initial);
+            // Opt-in (setting): "Kết thúc trận" stops new points until "Hủy kết thúc"; UNDO stays allowed.
+            if (manualFinish) throw matchFinished(initial);
             if (item.gameNo !== games.length + 1) throw pointSeqConflict(initial);
             // The log says the game in play is over but no Game row holds it: log and rows disagree, a SET must repair it.
             if (item.action === 'POINT' && liveGameState(log, item.gameNo, format).gameOver) throw pointSeqConflict(initial);
@@ -100,12 +108,12 @@ export class LivePointService {
         if (gamesChanged) {
           const issues = validateProgressGames(games, format);
           if (issues.length) throw scoreInvalid(issues);
-          await applyProgressGames(tx, this.audit, m, games, { autoStart: false, via: 'points' });
-          m = { ...m, version: m.version + 1 };
+          const change = await applyProgressGames(tx, this.audit, m, games, { autoStart: false, via: 'points' });
+          m = { ...m, ...change, version: m.version + 1 };
         }
         const context = started || gamesChanged ? await loadMatchTagContext(tx, m) : null;
         return {
-          data: buildLiveState({ ...m, games: games.map((g, i) => ({ number: i + 1, ...g })) }, 'POINT', log, true),
+          data: buildLiveState({ ...m, games: games.map((g, i) => ({ number: i + 1, ...g })) }, 'POINT', log, true, lock),
           warnings,
           tags: context ? () => CACHE_TAGS['match.saveProgress'](context) : undefined,
         };
