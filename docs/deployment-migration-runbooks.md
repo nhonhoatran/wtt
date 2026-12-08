@@ -63,7 +63,7 @@ Hai migration, chỉ thêm, chạy ngoài giờ thi đấu: `20261205130000_add_
 
 ### Migration V3 (2026-12-07)
 
-**Trên nhánh `v34/int`, chưa gộp vào `main`.** Hai migration, chỉ thêm: `20261207130000_add_player_identity_and_player_imports` (CCCD và import hồ sơ) và `20261207130100_add_memberships` (hội viên). Chi tiết và rollback: [architecture-data-and-media](./architecture-data-and-media.md#migration-v3-2026-12-07).
+**Đã gộp vào `main` (`e7870f5`, 2026-12-08).** Hai migration, chỉ thêm: `20261207130000_add_player_identity_and_player_imports` (CCCD và import hồ sơ) và `20261207130100_add_memberships` (hội viên). Chi tiết và rollback: [architecture-data-and-media](./architecture-data-and-media.md#migration-v3-2026-12-07).
 
 **Trước khi deploy**
 1. Sao lưu DB (`pnpm db:backup`). Cả hai rollback đều xóa dữ liệu mới.
@@ -86,7 +86,7 @@ Hai migration, chỉ thêm, chạy ngoài giờ thi đấu: `20261205130000_add_
 
 ### Migration V4 (2026-12-07)
 
-**Trên nhánh `v34/int`, chưa gộp vào `main`.** Ba migration, chỉ thêm, theo thứ tự: `20261207130200_add_match_stream_link` (04a: `Match.streamUrl`, `streamLabel`), `20261207130300_add_live_point_scoring` (04c-1: enum `LiveScoringMode`, `MatchPointKind`, bảng `MatchPoint`, `Event.liveScoringMode`), `20261207130400_add_schedule_forecast_columns` (04b: `Match.finishedAt`, `Match.estimatedMinutesOverride`, `EventSessionTable.delayMinutes`). Tổng sau V4: 42 migration. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v4-2026-12-07).
+**Đã gộp vào `main` (`e7870f5`, 2026-12-08).** Ba migration, chỉ thêm, theo thứ tự: `20261207130200_add_match_stream_link` (04a: `Match.streamUrl`, `streamLabel`), `20261207130300_add_live_point_scoring` (04c-1: enum `LiveScoringMode`, `MatchPointKind`, bảng `MatchPoint`, `Event.liveScoringMode`), `20261207130400_add_schedule_forecast_columns` (04b: `Match.finishedAt`, `Match.estimatedMinutesOverride`, `EventSessionTable.delayMinutes`). Tổng sau V4: 42 migration. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v4-2026-12-07).
 
 **Trước khi deploy**
 1. Sao lưu DB (`pnpm db:backup`). Rollback của `20261207130400` xóa giờ kết thúc trận và thời lượng riêng, cùng bàn trễ. Rollback của `20261207130300` xóa nhật ký điểm và công tắc giải. Rollback của `20261207130200` xóa link đã lưu.
@@ -106,6 +106,32 @@ Hai migration, chỉ thêm, chạy ngoài giờ thi đấu: `20261205130000_add_
 **Lùi** (khi cần): rollback code trước (api, worker, client, admin). Sau đó chạy SQL trong comment cuối mỗi file, theo thứ tự ngược: `20261207130400`, `20261207130300`, `20261207130200`. Khối rollback của `20261207130300` và `20261207130400` đã được tập dượt trên DB `_test` có dòng dữ liệu. Khối của `20261207130200` đã tập dượt trên DB `_test`, nhưng lần đó không chắc có dòng nào để kiểm. Với `20261207130400`, nếu có thời lượng riêng, chạy một lần sửa lịch (bất kỳ) trước khi lùi để `scheduledAt` về giá trị theo thể thức.
 
 **Lưu ý cho DB đã áp dụng bản cũ của `20261207130300`:** file này được sửa trong nhánh trước khi gộp (ràng buộc `MatchPoint_shape_check` chặt hơn). Prisma không báo đổi checksum. DB nào đã áp dụng bản cũ thì phải lùi và áp lại (cycle). Hiện chỉ có DB `_test` cần làm việc này.
+
+### Migration V5 (2026-12-08)
+
+**Trên nhánh tích hợp `v5/int` `8490cc3` (gốc `main` `db43521`), chưa gộp `main`, gate chờ.** Hai migration, chỉ thêm, theo thứ tự: `20261208130100_add_ranking_unit_table` (06a: enum `UnitAggregation`, cột `RankingList.unitTableEnabled`, `unitAggregation`, `unitTopN`, `unitTableKind`, bảng `RankingSnapshotUnitRow` có trigger bất biến), rồi `20261208130101_add_ranking_snapshot_unit_rule` (06a: cột null `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind`, đóng băng luật khi dựng bản nháp). Tổng sau V5: 44. Mốc `20261208130000` (05a) và `20261208130200` (07) để trống, không có file.
+
+| Migration | Thay đổi | Rollback |
+|---|---|---|
+| `20261208130100_add_ranking_unit_table` | Bảng `RankingSnapshotUnitRow` (FK tới `RankingSnapshot` cascade, tới `Unit` restrict), 4 cột `RankingList`, CHECK `unitTopN` 1–50 | Mất toàn bộ dòng BXH đơn vị đã công bố. Xuất bảng trước. Lùi sau khi đã lùi `130101` |
+| `20261208130101_add_ranking_snapshot_unit_rule` | 3 cột null trên `RankingSnapshot` | Mất luật đã đóng băng của các kỳ nháp và đã công bố. Không ảnh hưởng dòng VĐV |
+
+**Trước khi deploy**
+1. Sao lưu DB (`pnpm db:backup`). Cả hai migration chỉ thêm, không đổi dữ liệu cũ.
+2. Deploy ngoài giờ thi đấu. Không cần khóa hay biến mới.
+
+**Triển khai**
+1. `migrate deploy`. `migrate status` phải báo 44 migration và không còn chờ áp dụng.
+2. api và worker.
+3. client và admin. Với PWA (05c), API phải lên trước client: API cũ không có `pwa` thì client coi là "chưa rõ" và không làm gì.
+
+**Vận hành sau deploy** (đều tắt mặc định)
+1. BXH CLB: chạy backfill đơn vị theo mục [02a](#migration-v2-nhóm-a-2026-12-05), bấm "Điền đơn vị" cho từng nội dung, rồi mới bật `unitTableEnabled` trên từng bảng.
+2. PWA: `site.pwa.enabled` = bật, `site.pwa.shortName` = `VTTF`. Tắt thì worker và cache được gỡ ở lần mở trang kế tiếp.
+3. Màn hình bốc thăm: `draw.revealScreen.enabled` = bật khi BĐH sẵn sàng.
+4. Dọn hồ sơ chờ (07): `dataRetention.pendingPurge.mode` giữ `off` tới khi owner chọn số ngày; chạy `dry-run` trước, rồi mới `apply`.
+
+**Lùi** (khi cần): rollback code trước (api, worker, client, admin). Sau đó chạy SQL trong comment cuối mỗi file, theo thứ tự ngược: `20261208130101`, rồi `20261208130100`. Trước khi lùi `130100`, xuất `RankingSnapshotUnitRow` nếu đã có kỳ công bố có dòng đơn vị. Đã tập dượt rollback trên DB `_test`: cả hai khối `BEGIN..ROLLBACK` và `BEGIN..COMMIT`, sau đó `migrate deploy` áp lại và `migrate diff` không khác biệt (báo cáo `fullstack-developer-261208-p06a`).
 
 ## Runbook: migration lỗi
 

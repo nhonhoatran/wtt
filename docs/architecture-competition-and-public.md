@@ -140,6 +140,16 @@ Lịch công khai: `PublicScheduleQuery` trong `public-competition` đọc lịc
 Điều kiện hồ sơ công khai (`isActive`, `isPublicProfile`, chưa gộp) nằm ở một predicate dùng chung, `apps/api/src/modules/public-scope/public-player-privacy.ts` (40c). Danh sách, hồ sơ, kết quả, bảng đấu và yêu cầu liên kết VĐV đều dùng predicate này. Kết quả và thành tích tra `entryId` trước, rồi đếm và lấy trang trong một `$transaction` REPEATABLE READ, nên trang và tổng cùng một snapshot. `player-lookup-visibility.ts` vẫn là quy tắc rộng hơn, tách riêng. Đầu ra không đổi.
 Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ảnh, vẫn có tên trong kết quả; không SĐT/email/ngày-năm sinh. Consent 2026-11-27: BTC giữ bằng chứng ngoài ứng dụng, chỉ bật hồ sơ mới sau xác nhận; giữ `player.showAge=false`, `noindex=true`, không Person/sitemap, không model consent/backfill. [Quyết định](../plans/261127-debt-closure/btc-consent-decisions.md). Cache gắn tag hồ sơ + `players/rankings/events/settings`; mutation gửi slug cũ và ID chuẩn. Điểm tab Thông tin lấy phiên bản tại `endDate`; `rankingRules.write` refresh sau lưu ma trận. Hợp đồng: `packages/shared/src/public-ranking-contract.ts`.
 
+### Bảng xếp hạng đơn vị (V5, 06a)
+
+- **Cấu hình:** `RankingList.unitTableEnabled` (mặc định `false`), `unitAggregation` (`ALL` | `TOP_N`), `unitTopN` (1–50, CHECK), `unitTableKind` (null = mọi loại). Schema: `packages/db/prisma/schema/rankings.prisma`. Migration: [V5](./deployment-migration-runbooks.md#migration-v5-2026-12-08).
+- **Dựng:** `apps/worker/src/processors/ranking-snapshot-processor.ts` gọi `buildUnitSnapshotRows` (`packages/ranking-engine/src/unit-snapshot-builder.ts`, gán đơn vị và cộng điểm) với dữ liệu từ `apps/worker/src/ranking/load-unit-contributions.ts`. `replaceDraftSnapshot` (`apps/worker/src/ranking/write-snapshot-rows.ts`) ghi dòng VĐV và dòng đơn vị trong cùng giao dịch khi thay bản nháp. Chỉ thao tác công bố đổi trạng thái.
+- **Bất biến:** `RankingSnapshotUnitRow` dùng lại trigger `ranking_snapshot_row_guard()`: dòng của kỳ đã công bố không sửa, không xóa.
+- **Đóng băng luật:** `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind` (migration `20261208130101`) ghi lúc dựng bản nháp. Trang công khai đọc luật từ kỳ, không đọc từ cấu hình đang sửa; kỳ cũ hoặc khi tắt thì null.
+- **Đọc:** `apps/api/src/modules/public-rankings/public-unit-rankings.query.ts` lấy kỳ `PUBLISHED` mới nhất, sắp theo `UNIT_ROW_ORDER` (`ranking-snapshots/ranking-unit-contributors.ts`, dùng chung với admin). `public-unit-ranking.serializer.ts` giới hạn 30 người đóng góp mỗi đơn vị, phần còn lại thành `hiddenContributors`.
+- **Hiệu năng:** tắt bảng thì không có truy vấn đơn vị. Test `ranking-unit-table-performance.e2e-spec.ts` đo dựng bản nháp với 3000 VĐV và 60 đơn vị; mức chênh lệch đo được nhiễu, khoảng 5% thường gặp. Mục tiêu 10%.
+- **Việc còn mở:** L2 (lọc `unitTableKind` không lùi về lịch sử đúng loại), L6 (đơn vị ẩn vẫn vào bản nháp), đôi cùng đơn vị (đang tính cả hai VĐV, chờ owner xác nhận).
+
 ### Trận tranh hạng Ba và giai đoạn đạt được (W5)
 
 `packages/ranking-engine/src/stage-reached.ts` (phase 29a, trên `main`):

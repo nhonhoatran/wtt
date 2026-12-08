@@ -1,6 +1,6 @@
 # System Architecture — Kamito
 
-> Bổ sung 2026-12-07 (V4, 04a–04c-2, nhánh `v34/int`, chưa gộp `main`): chấm điểm từng quả qua nhật ký `MatchPoint`, giờ dự kiến, link trực tiếp của trận. Mục [V4](#chấm-điểm-từng-quả-lịch-và-link-trực-tiếp-v4) và [CCCD (V3)](#cccd-của-vđv-v3).
+> Bổ sung 2026-12-07 (V4, 04a–04c-2, đã gộp `main` `e7870f5`, 2026-12-08): chấm điểm từng quả qua nhật ký `MatchPoint`, giờ dự kiến, link trực tiếp của trận. Mục [V4](#chấm-điểm-từng-quả-lịch-và-link-trực-tiếp-v4) và [CCCD (V3)](#cccd-của-vđv-v3).
 > Cập nhật: 2026-11-28 (bổ sung tài khoản người xem, phase 09). Trước đó 2026-11-19 · Trạng thái: có mã nguồn CMS phase 11 và tiếng Anh/SEO/hardening phase 12 trong working tree; kiểm API và public Playwright trên PostgreSQL/Redis local thật đã đạt trong phạm vi báo cáo. Chưa deploy staging. Trạng thái từng phase: xem [roadmap](./development-roadmap.md).
 > Nguồn đối chiếu: `apps/*/src`, `packages/*/src`, `packages/db/prisma`, `docker/*`, `docker-compose*.yml`.
 > Chi tiết: [bốc thăm](./draws-and-groups.md), [tiêu chuẩn code](./code-standards.md), [triển khai](./deployment-guide.md), [đăng nhập và phân quyền](./auth-and-rbac.md).

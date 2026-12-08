@@ -1,6 +1,6 @@
 # Site công khai — Kamito (phase 08, 10–12)
 
-> Bổ sung 2026-12-07 (V4, 04a, 04b, 04c-1, 04c-2): link livestream trên trang trận, tỷ số trực tiếp từng quả (route `/api/live`, poll 3 giây, chỉ giải chế độ POINT), giờ dự kiến trên thẻ khi bật `schedule.liveForecast`. Trên nhánh `v34/int`, chưa gộp `main`. Xem [Trực tiếp trên trang trận](#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2).
+> Bổ sung 2026-12-07 (V4, 04a, 04b, 04c-1, 04c-2): link livestream trên trang trận, tỷ số trực tiếp từng quả (route `/api/live`, poll 3 giây, chỉ giải chế độ POINT), giờ dự kiến trên thẻ khi bật `schedule.liveForecast`. Đã gộp `main` (`e7870f5`, 2026-12-08). Xem [Trực tiếp trên trang trận](#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2).
 > Bổ sung 2026-12-03 (W7, P34a `a26b465`, P34b `14ca4e9`): tên đội trên mọi trang, trang trận đồng đội có trận con và đội hình (chỉ khi đã bắt đầu), trang đội `/events/:slug/teams/:teamSlug`. Xem [mục W7](#đội-và-trận-đồng-đội-w7-p34b).
 > Bổ sung 2026-12-02 (W5, P27e): bảng suất tốt nhất ở cuối trang bảng đấu, trận tranh hạng Ba dưới chung kết trên nhánh (điện thoại: chip riêng; khi in: cùng tờ chung kết), nhãn đường đi của trận và copy vi/en. Xem [mục Bảng suất tốt nhất và trận tranh hạng Ba (W5, P27e)](#bảng-suất-tốt-nhất-và-trận-tranh-hạng-ba-w5-p27e).
 > Bổ sung 2026-12-01 (W3, P19–P20): trận kế tiếp và theo dõi VĐV trên hồ sơ và `/players`; lịch thi đấu của tôi và báo đổi giờ/bàn trên `/account`; giờ tiếng Việt in `dd/MM HH:mm`. Xem [mục Trận kế tiếp và theo dõi](#trận-kế-tiếp-và-theo-dõi-vđv-w3-p19) và [mục Tài khoản: trận của tôi](#tài-khoản-trận-của-tôi-và-báo-đổi-lịch-w3-p20).
@@ -122,6 +122,7 @@ Thư mục `apps/client/src/app/[locale]/`. Mọi route nhận `[locale]` là `v
 | `/events/:slug/teams/:teamSlug` | — | `getTeam` | Trang đội (W7). Xem [Đội và trận đồng đội](#đội-và-trận-đồng-đội-w7-p34b) |
 | `/rankings` | `kind` (`singles`, `doubles`) | `getRankings` | Top N theo bảng đang bật, N lấy từ setting |
 | `/rankings/:listCode` | `q`, `club`, `page` | `getRankingList` | Kỳ đã công bố mới nhất, giữ hạng gốc khi lọc; `q` có → không cache |
+| `/rankings/:listCode/units` | `q`, `page` | `getUnitRankingList` | Bảng đơn vị (CLB/đoàn). Chỉ có khi bảng bật `unitTableEnabled`; bảng tắt hoặc kỳ cũ không có dữ liệu thì 404. Xem [Bảng xếp hạng đơn vị](#bảng-xếp-hạng-đơn-vị-v5-06a) |
 | `/players` | `q`, `gender`, `club`, `page`, `sort=name|rank` | `getPlayerList` | Chỉ hồ sơ đang hoạt động, công khai và chưa gộp; `q` có → không cache. Đầu trang có chip VĐV đang theo dõi (theo trình duyệt) |
 | `/players/:slug` | `page` (kết quả) | `getPlayerProfile`, `getPlayerResults`, `getPlayerUpcoming` | URL chuẩn `p-<UUID>`; slug cũ/đã gộp chuyển 301 tới hồ sơ đích công khai. Có mục "Trận kế tiếp" và nút theo dõi |
 | `/news` | `category`, `page` | `getArticles` | Lọc và phân trang SSR; khi lọc chuyên mục thì không cache |
@@ -266,6 +267,20 @@ Các lượt mock ở trên là bằng chứng lịch sử về giao diện. Đ�
 - **Thông tin tổng hợp:** hồ sơ đọc thông tin + setting, hạng hiện tại và giải đã đăng ký bằng 3 truy vấn SQL; lịch sử kết quả là endpoint phân trang riêng. `sort=rank` của danh sách dùng hạng tốt nhất trong các kỳ mới nhất của bảng đang bật, chưa có hạng ở cuối. Tuổi chỉ hiện khi `player.showAge` bật, tính từ ngày sinh, thiếu thì dùng năm sinh, theo múi giờ cấu hình.
 - **Bảng điểm giải:** tab Thông tin dùng quy tắc mới nhất cho mỗi `(competitorKind, drawKind, stageCode)` có hiệu lực tại `endDate`; chỉ nội dung gắn bảng đang bật mới hiện. Tab vẫn có khi chưa có rich text hoặc lịch.
 - **Ngân sách truyền tải:** mốc 80 KiB là số byte body HTTP đã gzip, không phải JSON thô. `sendPublicJson` dùng gzip của Node cho `/rankings` và `/rankings/:listCode` khi client chấp nhận; SSR gửi `Accept-Encoding: gzip`. Kiểm HTTP thật 50 dòng × 20 khoản = 1.000 khoản giữ đầy đủ: JSON 377.129 byte, gzip 9.307 byte. JSON thô vượt mốc 80 KiB; không cắt điểm để đạt mốc. Bằng chứng: `apps/api/test-results/public-ranking-payload-budget.json`, suite `public-ranking-payload.e2e-spec.ts`.
+
+## Bảng xếp hạng đơn vị (V5, 06a)
+
+Trang `/rankings/[listCode]/units` (chuyển tab bằng `RankingViewSwitch`), API `GET /rankings/:listCode/units`. `GET /rankings` và `GET /rankings/:listCode` không đổi. Phạm vi kỹ thuật: [architecture-competition-and-public](./architecture-competition-and-public.md#bảng-xếp-hạng-đơn-vị-v5-06a); migration: [V5](./deployment-migration-runbooks.md#migration-v5-2026-12-08).
+
+- **Bật:** công tắc `unitTableEnabled` trên từng bảng (admin, mặc định tắt). Tắt thì trang không có dữ liệu và không có truy vấn đơn vị.
+- **Nguồn điểm:** dòng đơn vị đọc từ `RankingSnapshotUnitRow` của kỳ `PUBLISHED` mới nhất, cùng kỳ với bảng VĐV. Không tính lại từ sổ điểm.
+- **Luật hiển thị:** dòng "Cách cộng điểm" lấy từ luật đã đóng băng trên kỳ (`unitAggregation`, `unitTopN`). Đổi luật trong admin sau khi công bố chỉ có hiệu lực từ kỳ kế tiếp.
+- **Cách cộng:** `ALL` = tổng điểm mọi VĐV của đơn vị; `TOP_N` = tổng điểm N VĐV cao nhất (N từ 1 đến 50). VĐV ngoài N vẫn hiện nhưng không được tính.
+- **Gán đơn vị cho điểm:** đơn vị của đăng ký (`Entry.unitId`) được ưu tiên; khi đăng ký chưa có đơn vị, dùng lịch sử đơn vị của từng VĐV tại ngày thi đấu. Hai VĐV cùng đơn vị đều được tính (tổng theo VĐV, không theo đội).
+- **Hạng:** theo điểm, hòa điểm thì xếp chung hạng (1, 2, 2, 4). Thứ tự hiển thị khi cùng điểm: ít VĐV được tính hơn xếp trên, rồi theo tên đơn vị (collator tiếng Việt).
+- **Người đóng góp:** mỗi đơn vị liệt kê tối đa 30 VĐV (điểm giảm dần), phần còn lại chỉ đếm và hiện "và N VĐV khác".
+- **Lọc loại đơn vị:** `unitTableKind` (trống = mọi loại). Đăng ký có đơn vị khác loại bị loại khỏi bảng, không tìm lịch sử đúng loại (xem việc còn mở bên dưới).
+- **Việc còn mở:** L2 (lọc loại không có lối lùi về lịch sử đúng loại), L6 (đơn vị đang ẩn vẫn vào bản nháp), đôi cùng đơn vị đang tính cả hai người (mặc định giữ, chờ owner xác nhận). Chi tiết: [plan](../plans/261204-1108-vttf-boss-feedback-priorities/phase-06a-club-unit-ranking-table.md).
 
 ## Tài khoản người xem và đăng ký trực tuyến
 
