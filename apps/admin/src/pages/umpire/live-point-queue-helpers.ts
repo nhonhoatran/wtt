@@ -2,6 +2,8 @@ import { ApiError } from '../../api/http-client';
 import type { FailedCall } from './live-point-flush-plan';
 import { QUEUE_MAX_ITEMS, type QueueStorage } from './live-point-queue-storage';
 
+export const OFFLINE_UNDO_NOTICE = 'Cần có mạng để hoàn tác điểm đã gửi. Điểm chưa gửi vẫn hoàn tác được.';
+export const HELD_UNDO_NOTICE = 'Không còn điểm đang giữ nào để hoàn tác.';
 
 export const storage = (): QueueStorage | null => {
   try {

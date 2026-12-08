@@ -75,10 +75,17 @@ test('a refused SET is trimmed only when it is in the failed request and in the 
   assert.equal(hit.keep, 1);
 });
 
-test('a refused tap after "Kết thúc trận" resyncs with its own text and does not stop sending', () => {
+test('a refused tap after "Kết thúc trận" holds the queue (nothing is dropped) and carries the server state', () => {
   const outcome = plan(fail(409, 'MATCH_FINISHED', { state }), q(2), 2);
-  assert.equal(outcome.kind, 'resync');
-  assert.match(outcome.notice, /báo kết thúc.*2 điểm/);
+  assert.equal(outcome.kind, 'hold');
+  assert.equal(outcome.state.lastSeq, 5);
+  assert.equal(plan(fail(409, 'MATCH_FINISHED', { state: { junk: 1 } }), q(2), 2).state, null);
+});
+
+test('a finished match is held, not stopped: only the stop codes end sending', () => {
+  assert.equal(plan(fail(409, 'MATCH_FINISHED'), q(3), 3).kind, 'hold');
+  assert.equal(plan(fail(409, 'POINT_SEQ_CONFLICT', { state }), q(3), 3).kind, 'resync');
+  assert.equal(plan(fail(409, 'MATCH_STATE_INVALID', { state }), q(3), 3).kind, 'stop');
 });
 
 test('a slow read behind what the phone already applied is ignored', () => {

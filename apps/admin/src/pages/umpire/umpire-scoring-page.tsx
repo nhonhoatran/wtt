@@ -10,11 +10,13 @@ import { browserStorage } from '../results/match-draft-storage';
 import { matchDetailKey, sideName, type MatchDetail } from '../results/match-types';
 import { useDrawerBackGuard } from '../results/use-drawer-back-guard';
 import { useMatchActions } from '../results/use-match-actions';
+import { useMatchFinish } from '../results/use-match-finish';
 import { readSwapped, writeSwapped } from './live-point-queue-storage';
 import { orient } from './live-point-view';
 import { UmpireAlertOverlay, UmpireAlertSlot } from './umpire-alert-slot';
 import { UmpireEditGameModal } from './umpire-edit-game-modal';
 import { UmpireFinishBar } from './umpire-finish-bar';
+import { HeldAlert } from './umpire-held-alert';
 import { UmpireGamesStrip } from './umpire-games-strip';
 import { UmpireScoreToolbar } from './umpire-score-toolbar';
 import { UmpireSideColumn } from './umpire-side-column';
@@ -48,9 +50,10 @@ function UmpireScoringBody({ id }: { id: string }) {
   const live = useLivePointQueue(id);
   const actions = useMatchActions(id);
   const detail = useQuery({ queryKey: matchDetailKey(id), queryFn: async () => (await apiFetch<{ data: MatchDetail }>(`/admin/matches/${encodeURIComponent(id)}`)).data });
+  const cancelFinish = useMatchFinish({ id, eventId: detail.data?.eventId ?? '' }, true);
   const [swapped, setSwapped] = useState(() => readSwapped(browserStorage(), id));
   const [editing, setEditing] = useState(false);
-  useDrawerBackGuard(() => live.unsentCount() > 0, () => undefined, () => `Còn ${live.unsentCount()} thao tác chưa gửi. Chúng được giữ trên máy và sẽ gửi khi bạn mở lại trang này.`, LEAVE_TEXTS);
+  useDrawerBackGuard(() => live.unsentCount() > 0, () => undefined, () => live.held > 0 ? `Còn ${live.held} điểm đang giữ trên máy, chưa gửi (trận đã báo kết thúc). Chúng vẫn được giữ; bạn chọn gửi hoặc bỏ khi mở lại trang này.` : `Còn ${live.unsentCount()} thao tác chưa gửi. Chúng được giữ trên máy và sẽ gửi khi bạn mở lại trang này.`, LEAVE_TEXTS);
   // A confirm that lost to the desk (version moved): read the match again instead of showing a stale banner.
   useEffect(() => {
     if (actions.problem?.kind === 'conflict') void live.reload();
@@ -78,7 +81,10 @@ function UmpireScoringBody({ id }: { id: string }) {
     '--u-b': token.colorInfo, '--u-b-bg': token.colorInfoBg, '--u-b-active': token.colorInfoBgHover,
   } as CSSProperties;
 
-  const alertProps = { problem: actions.problem?.text ?? null, notice: live.notice, block: live.block, spare: view.decided || official, onDismissProblem: actions.clearProblem, onDismissNotice: live.dismissNotice };
+  // Same rule as the "Hủy kết thúc" button below.
+  const canFinish = server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped';
+  const held = live.held > 0 ? { count: live.held, canCancel: canFinish, busy: cancelFinish.busy, onCancelFinish: () => void cancelFinish.run().then(() => live.reload()), onDiscard: live.discardHeld } : null;
+  const alertProps = { problem: actions.problem?.text ?? null, notice: live.notice, block: live.held > 0 ? null : live.block, spare: view.decided || official || live.held > 0, onDismissProblem: actions.clearProblem, onDismissNotice: live.dismissNotice };
   const toggleSwap = () => {
     writeSwapped(browserStorage(), id, !swapped);
     setSwapped(!swapped);
@@ -106,7 +112,8 @@ function UmpireScoringBody({ id }: { id: string }) {
         </div>
         <span>{matchTitle(match)}</span>
       </header>
-      {(view.decided || official) && (
+      {/* While taps are held the deciding points exist only on this phone: the held row below is the only message. */}
+      {(official || (view.decided && live.held === 0)) && (
         <Alert
           type="success"
           showIcon
@@ -131,8 +138,8 @@ function UmpireScoringBody({ id }: { id: string }) {
       </div>
       <UmpireGamesStrip games={view.games} swapped={swapped} />
       <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null && live.block !== 'finished'} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
-      {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped' && <UmpireFinishBar match={match} finishedAt={server.finishedAt !== undefined ? server.finishedAt : match.finishedAt} idle={idle} onDone={() => void live.reload()} />}
-      <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
+      {live.held > 0 && held ? <div className={styles.heldRow}><HeldAlert {...held} /></div> : canFinish && <UmpireFinishBar match={match} finishedAt={server.finishedAt !== undefined ? server.finishedAt : match.finishedAt} idle={idle} onDone={() => void live.reload()} />}
+      <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} held={live.held > 0} />
       <UmpireAlertSlot {...alertProps} />
       {view.current && (
         <UmpireEditGameModal open={editing} gameNo={view.current.gameNo} names={names} initial={[points[0] ?? 0, points[1] ?? 0]} format={server.format} swapped={swapped} onCancel={() => setEditing(false)} onSave={(a, b) => { setEditing(false); live.setGame(a, b); }} />
