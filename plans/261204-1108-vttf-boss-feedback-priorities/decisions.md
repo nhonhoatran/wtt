@@ -61,3 +61,43 @@ Quay lại: [plan.md](plan.md)
 - 04c: không tự xác nhận khi trận đã phân thắng thua; trọng tài hoặc bàn điều hành bấm xác nhận như hiện nay. Trận đồng đội chưa hỗ trợ chế độ bấm điểm ở v1. Trang công khai hỏi lại mỗi 3 giây. Bảng TV chưa hiện điểm từng pha ở v1.
 
 **Mobile (P3)**: đề xuất **Expo (React Native)** trong `apps/mobile`, dùng lại `packages/shared` và API hiện có; chờ user duyệt. Logic bấm điểm của 04c đặt trong `packages/` để app dùng lại.
+
+## Session 3 — 2026-12-07 (wave V3: lead-chosen, user --auto)
+
+Mỗi mục dưới đây là lựa chọn của lead khi xử lý vòng review của 03a, 03b, 03c, theo nguyên tắc "lead-chosen (user --auto)". Ai thấy khác thì sửa ở đây và ghi lại. Nguồn: báo cáo `reports/code-reviewer-261207-p03{a,b,c}.md` và `reports/fullstack-developer-261207-p03{a,b,c}.md`.
+
+**03a (CCCD và import hồ sơ VĐV)**
+- **Commit = xem trước.** Hồ sơ do chính lượt import tạo ở lô trước không thành ứng viên khớp của lô sau. Lựa chọn NEW của người vận hành không bị ghi đè. Khớp với M1 trong review.
+- **Quyền lượt PLAYERS:** tạo, tải, kiểm, nhập, chọn dòng và tải mẫu cần `players.create`. Xem và danh sách cần `players.read`. UMPIRE không thấy lượt nào.
+- **Tối thiểu hóa dữ liệu:** `cccdHash` và `cccdLast4` bị xóa khỏi dòng PLAYERS khi lượt `DONE` hoặc `FAILED` (cùng transaction) và khi quét lưu giữ file. Điều này thay cho spec "dòng giữ last4 và hash", theo nguyên tắc xóa khi không còn cần (Nghị định 13/2023).
+- **Thông báo dòng không có chữ số CCCD**, với mọi vai trò.
+- **Khóa:** xóa CCCD luôn được phép, kể cả khi thiếu khóa. Ghi và xem trả 503 khi thiếu khóa. Gộp có CCCD mà thiếu khóa trả 409 `IDENTITY_KEYS_MISSING`.
+- **Audit của CCCD** ghi `identity: 'set' | 'cleared'`, không ghi số. Spec ghi khóa `cccd`, nhưng `maskPii` sẽ biến giá trị này thành `***` và mất thông tin.
+- **Gộp hai hồ sơ đều có CCCD:** trả 409 `MERGE_CONFLICT` với `issues[0].code = IDENTITY_CONFLICT`, để modal gộp hiện đúng cách.
+- **Mẫu CCCD:** số `000…` hoặc toàn một chữ số bị từ chối, để dòng mẫu không tạo hồ sơ giả.
+- **Mã lỗi trùng CCCD:** chỉ chỉ mục `cccdHash` mới được gọi là "CCCD trùng". Các lỗi unique khác có thông báo riêng.
+- **Hai người mới trùng họ tên, giới tính, năm sinh và không CCCD** trong một file: dòng sau là ERROR, kể cả khi người vận hành chọn NEW. Áp dụng như nhau ở mọi cỡ lô.
+- **Hồ sơ import không công khai** (`isPublicProfile = false`, `noindex`).
+
+**03b (hội viên và QR phí)**
+- **Quyền:** `tournaments.update` cho mọi route hội viên của admin. Không có vai trò thủ quỹ. Đây là quyết định Session 2, được xác nhận ở đây.
+- **Gộp và mã chưa đóng:** dòng `PENDING` có mã bị bỏ khi gộp thì chặn gộp (409 `MEMBERSHIP_CONFLICT`). BTC phải hủy mã hoặc ghi nhận tiền trước. Chọn cách này thay vì chuyển mã sang hồ sơ giữ lại, vì chuyển mã làm khoản tiền có thể không khớp hồ sơ.
+- **Hủy mã là một hành động riêng** (`POST cancel-code`, audit `membership.codeCancel`), không dùng lại "Hoàn tác".
+- **Hai dòng `PENDING`:** giữ dòng có mã (mã chỉ có ở một bên thì bên đó thắng). Cả hai có mã thì xung đột.
+- **Đổi giữa `PAID` và `WAIVED`** bị từ chối (409 `MEMBERSHIP_DECIDED`). Phải hoàn tác trước.
+- **Ngày đóng:** giữ hộp chọn ngày (mặc định hôm nay, không quá hôm nay). Chọn ngày khác với ngày đã ghi bị từ chối (409), không ghi đè âm thầm. Hàng loạt đánh dấu hôm nay. Không chọn phương án "chỉ ghi hôm nay" cho đơn lẻ.
+- **Tìm mã bỏ qua năm lọc** và trả năm của dòng tìm được. Thanh hàng loạt bị ẩn khi đang tìm mã.
+- **Mã dính liền chữ phía sau không được nhận** (chấp nhận, L8). Tiền tố không được kết thúc bằng `HV`.
+
+**03c (điều kiện hội viên khi đăng ký)**
+- **Năm = năm của ngày khai mạc giải** (`membershipYearOf`).
+- **`MEMBERSHIP_REQUIRED` không ghi đè được,** kể cả ADMIN. Chỉ `WAIVED` là cách miễn.
+- **Xác nhận lại đội đã rút cũng bị kiểm** (H1).
+- **Gửi đăng ký trực tuyến:** chỉ kiểm VĐV thuộc người gửi. Đối tác nhập tay và VĐV không thuộc người gửi được kiểm khi duyệt. Người gửi có thể đã đóng phí rồi bị từ chối khi duyệt. Chấp nhận, vì lúc gửi không được để lộ ai đã đóng phí.
+- **Người xem thấy năm trong thông báo.** Mục Hội viên của tài khoản hiện các năm có giải mở đăng ký và mọi dòng đã có từ năm hiện tại. Chỉ năm đang mở đăng ký mới xin được mã mới.
+- **VĐV mới (chưa có hồ sơ):** thông báo yêu cầu tạo hồ sơ và ghi hội viên trước. Nút "Tạo hồ sơ & duyệt" bị khóa khi công tắc bật.
+- **Import:** dòng cập nhật của entry đã `CONFIRMED` không bị kiểm lại. Dòng mới và entry chưa xác nhận vẫn bị kiểm.
+- **Đăng ký đã có không bị kiểm lại** khi bật công tắc.
+
+**40e (không đổi quyết định)**
+- Lượt k6 và build Docker chưa chạy được trên máy này (không có Docker và k6). Ghi nhận, không tạo quyết định mới.

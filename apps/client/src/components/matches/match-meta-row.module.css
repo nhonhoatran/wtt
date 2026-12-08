@@ -27,3 +27,5 @@
     justify-content: center;
   }
 }
+
+.forecast { display: block; margin-top: 2px; }

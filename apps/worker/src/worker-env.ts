@@ -1,5 +1,6 @@
 import { appEnvSchema, csvList, dbPoolEnvShape, isQueuePrefixValid, parseEnv, requiredString, secretString, WORKER_DB_POOL_DEFAULTS } from '@kamito/shared';
 import { parseVariantWidths, refineStorageEnv, storageEnvShape } from '@kamito/shared/media';
+import { playerIdentityEnvShape, refinePlayerIdentityEnv } from '@kamito/shared/player-identity-crypto';
 import { z } from 'zod';
 
 const positiveInt = z.coerce.number().int().positive();
@@ -46,12 +47,15 @@ export const workerEnvSchema = z
     SMTP_PASSWORD: z.string().optional(),
     MAIL_FROM: requiredString,
     PUBLIC_MAIL_WORKER_CONCURRENCY: positiveInt.default(2),
+    // Optional: both unset = national-ID (CCCD) feature inert.
+    ...playerIdentityEnvShape,
   })
   .superRefine((env, ctx) => {
     if (!isQueuePrefixValid(env.QUEUE_PREFIX, env.APP_ENV)) {
       ctx.addIssue({ code: 'custom', path: ['QUEUE_PREFIX'], message: 'must be "kamito-tt:<APP_ENV>"' });
     }
     refineStorageEnv(env, ctx);
+    refinePlayerIdentityEnv(env, ctx);
     if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
       ctx.addIssue({ code: 'custom', path: ['SMTP_PASSWORD'], message: 'SMTP_USER and SMTP_PASSWORD must be set together' });
     }

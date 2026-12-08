@@ -25,12 +25,14 @@ import { dataProvider } from './providers/data-provider';
 import { AuditLogList } from './resources/audit-logs/audit-log-list';
 import { EventHubPage } from './pages/event-hub/event-hub-page';
 import { MatchSheetsPrintPage } from './pages/event-hub/match-sheets-print-page';
+import { UmpireScoringPage } from './pages/umpire/umpire-scoring-page';
 import { catalogResources, catalogRoutes } from './resources/catalog-routes';
 import { EventCreate } from './resources/events/event-create';
 import { EventList } from './resources/events/event-list';
 import { ImportDetailPage } from './resources/imports/import-detail-page';
 import { ImportList } from './resources/imports/import-list';
 import { PairList } from './resources/pairs/pair-list';
+import { MembershipList } from './resources/memberships/membership-list';
 import { PlayerCreate } from './resources/players/player-create';
 import { PlayerEdit } from './resources/players/player-edit';
 import { PlayerList } from './resources/players/player-list';
@@ -52,6 +54,7 @@ const resources = [
   ...catalogResources,
   { name: 'players', list: '/players', create: '/players/create', edit: '/players/:id/edit', meta: { label: 'Vận động viên' } },
   { name: 'player-claims', list: '/player-claims', meta: { label: 'Yêu cầu liên kết VĐV' } },
+  { name: 'memberships', list: '/memberships', meta: { label: 'Hội viên' } },
   { name: 'pairs', list: '/pairs', meta: { label: 'Cặp đôi' } },
   { name: 'imports', list: '/imports', show: '/imports/:id', meta: { label: 'Lịch sử import' } },
   ...rankingResources,
@@ -100,6 +103,7 @@ function AdminApplication() {
                   <Route element={<AuthGate />}>
                     <Route path="/change-password" element={<ChangePasswordPage />} />
                     <Route path="/events/:id/print/match-sheets" element={<RequireAccess resource="tournaments" action="read"><MatchSheetsPrintPage /></RequireAccess>} />
+                    <Route path="/umpire/matches/:id" element={<RequireAccess resource="matches" action="update"><UmpireScoringPage /></RequireAccess>} />
                     <Route element={<AdminLayout />}>
                       <Route index element={<RoleHomePage />} />
                       <Route path="/users" element={<RequireAccess resource="users" action="list"><UserList /></RequireAccess>} />
@@ -115,6 +119,7 @@ function AdminApplication() {
                       <Route path="/players/create" element={<RequireAccess resource="players" action="create"><PlayerCreate /></RequireAccess>} />
                       <Route path="/players/:id/edit" element={<RequireAccess resource="players" action="read"><PlayerEdit /></RequireAccess>} />
                       <Route path="/player-claims" element={<RequireAccess resource="players" action="update"><PlayerClaimList /></RequireAccess>} />
+                      <Route path="/memberships" element={<RequireAccess resource="tournaments" action="update"><MembershipList /></RequireAccess>} />
                       <Route path="/pairs" element={<RequireAccess resource="players" action="list"><PairList /></RequireAccess>} />
                       <Route path="/imports" element={<RequireAccess resource="tournaments" action="list"><ImportList /></RequireAccess>} />
                       <Route path="/imports/:id" element={<RequireAccess resource="tournaments" action="read"><ImportDetailPage /></RequireAccess>} />

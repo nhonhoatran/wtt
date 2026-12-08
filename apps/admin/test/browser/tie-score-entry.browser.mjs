@@ -70,7 +70,8 @@ test('the deciding rubber closes the tie with its score; the rubber left over re
     await rubberRow(page, 1).getByRole('button', { name: 'Xem' }).click();
     await expect(drawer(page).getByText('Người thắng: An (3–0)')).toBeVisible();
     await expect(drawer(page).getByText('Ván 1: 11–5')).toBeVisible();
-    await expect(drawer(page).getByRole('textbox')).toHaveCount(0);
+    // A finished rubber has no score inputs (the desk's stream-link box in the header is not a score field).
+    await expect(drawer(page).locator('input[aria-label^="Ván"]')).toHaveCount(0);
     assert.deepEqual(server.errors, []);
   } finally {
     await context.close();

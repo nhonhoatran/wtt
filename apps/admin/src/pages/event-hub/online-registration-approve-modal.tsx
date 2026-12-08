@@ -114,6 +114,8 @@ export function OnlineRegistrationDecisionModal({ registration, decision, canOve
     await submit({ ...bodyOf(form.getFieldsValue(['note', 'overrideReason'])), partner: { playerId: candidate.id } });
   };
   const resendsLink = asking && typeof lastPartner === 'object' && lastPartner !== null;
+  // Switch membership.requiredForEntry: a profile created by the approval can never hold a membership, so only linking works.
+  const createBlocked = partnerMode && Boolean(partnerReview.data?.membershipRequired) && !resendsLink;
 
   return (
     <Modal
@@ -124,7 +126,7 @@ export function OnlineRegistrationDecisionModal({ registration, decision, canOve
       okButtonProps={{
         danger: asking || !approving,
         loading: saving,
-        disabled: (asking && !reasonReady) || (partnerMode && (!partnerReview.data || (!canCreate && !resendsLink))),
+        disabled: (asking && !reasonReady) || createBlocked || (partnerMode && (!partnerReview.data || (!canCreate && !resendsLink))),
       }}
       onCancel={onClose}
       onOk={() => form.submit()}

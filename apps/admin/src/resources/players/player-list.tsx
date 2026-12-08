@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import { ListFilterBar } from '../../components/list-filter-bar';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import { GENDER_LABELS, GENDER_OPTIONS, PLAYER_ACTIVE_OPTIONS, type PlayerRecord } from './player-labels';
+import { PlayerImportButton } from './player-import-button';
 import { PlayerMergeModal } from './player-merge-modal';
 import { useTableScroll } from '../../components/use-table-scroll';
 
@@ -28,7 +29,10 @@ export function PlayerList() {
       title="Vận động viên"
       headerButtons={
         <CanAccess resource="players" action="create">
-          <CreateButton>Thêm VĐV</CreateButton>
+          <Space wrap>
+            <PlayerImportButton />
+            <CreateButton>Thêm VĐV</CreateButton>
+          </Space>
         </CanAccess>
       }
     >

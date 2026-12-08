@@ -80,3 +80,7 @@ export const mergeBody = mergePreviewQuery.extend({
   reason: z.string().trim().min(5, 'Nhập lý do (tối thiểu 5 ký tự)').max(500),
 });
 export type MergeBody = z.infer<typeof mergeBody>;
+
+/** `null` clears the stored national ID; the service normalizes and validates the digits. */
+export const setIdentityBody = z.object({ cccd: z.string().max(40, 'Số CCCD quá dài').nullable() }).strict();
+export type SetIdentityBody = z.infer<typeof setIdentityBody>;

@@ -3,6 +3,97 @@
 > Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-07 — V4: link trực tiếp của trận (04a), giờ dự kiến và buổi nhanh (04b), chấm điểm từng quả và màn hình trọng tài (04c-1, 04c-2)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 04a, 04b, 04c-1, 04c-2). Nhánh tích hợp `v34/int` (HEAD `ce97d7e`, nằm trên `main` `f8b13d7`) gộp `v4/04a` (`db73348`), rồi `v4/04b`, `v4/04c-1`, `v4/04c-2` (`ce97d7e`). **Chưa gộp vào `main`. Cổng hồi quy V4 và browser spec chưa chạy.**
+
+### Thêm
+- **Link trực tiếp của trận** (04a): `PUT /admin/matches/:id/stream`, quyền `matches.amend` (trọng tài không có). YouTube và Facebook nhúng khi người xem bấm; TikTok mở tab mới. Không có link thì không hiện gì. Chi tiết: [match-results](./match-results.md#link-trực-tiếp-của-trận-v4-04a).
+- **Buổi nhanh Sáng, Chiều, Tối** (04b): nút trong form buổi và "Tạo nhanh 3 buổi". Giờ điền sẵn 07:30, 13:30, 18:00 (`schedule.sessionPreset.*`).
+- **Thời lượng riêng từng trận** (04b): `PUT /admin/matches/:id/duration`, 1 đến 600 phút, chỉ trận `SCHEDULED`. Giờ các trận sau trên bàn được tính lại.
+- **Bàn trễ** (04b): `PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/delay`, 0 đến 240 phút. Chỉ dùng cho dự kiến, không đổi giờ công bố.
+- **Kết thúc trận** (04b): `POST` và `DELETE /admin/matches/:id/finish`. Giải phóng bàn trong dự kiến, không tăng `version`.
+- **Giờ dự kiến** (04b): trường `forecast`, bật bằng `schedule.liveForecast` (tắt mặc định). Chỉ hiện khi lệch ít nhất 5 phút. `scheduledAt` không đổi.
+- **Chấm điểm từng quả** (04c-1): `Event.liveScoringMode` (`GAME` mặc định, `POINT`), `POST /admin/matches/:id/points`, `GET /admin/matches/:id/live`, nhật ký `MatchPoint`, và `GET /public/events/:slug/matches/:matchNo/live`. Chi tiết: [match-results](./match-results.md#chấm-điểm-từng-quả-v4-04c-1-và-04c-2).
+- **Màn hình trọng tài trên điện thoại** (04c-2): `/umpire/matches/:id` với hàng đợi offline, hoàn tác, sửa ván và đổi bên. BĐH thấy "Trọng tài đang bấm điểm" trong drawer. Trang trận công khai có khối tỷ số ván đang đấu, cập nhật mỗi 3 giây.
+- **Nhãn audit mới:** `match.stream.set`, `match.finish`, `match.unfinish`, `match.duration.set`, `session.table.delay.set`. `match.point.set` (sửa tỷ số ván khi bấm điểm) có nhãn riêng.
+
+### Sửa (vòng review)
+- Đổi chế độ chấm điểm khi đang có trận LIVE làm lệch nhật ký và các ván đã lưu. Nay bị chặn (409 `LIVE_SCORING_MODE_LOCKED`).
+- BĐH sửa ván trước đó làm mất điểm đang đấu trên điện thoại. Nay giữ điểm đang đấu trong nhật ký khi BĐH không sửa ván đó.
+- Ván không thể đạt bằng từng điểm (ví dụ 11–11 khi cách biệt 1 điểm) không còn được ghi làm mốc. Bị chặn với 422 `SCORE_INVALID`.
+- Deadlock khi đổi giải: đọc chế độ bằng `FOR SHARE` xung đột với PATCH giải. Đổi sang `FOR KEY SHARE` và đưa kiểm tra đổi chế độ xuống cuối PATCH.
+- Sửa buổi (đổi tên, đổi bàn) làm mất bàn trễ của các bàn còn lại. Nay giữ bàn trễ, và khóa dòng buổi khi đặt bàn trễ.
+- Dự kiến không còn đẩy trận về quá khứ. Buổi đã kết thúc giữ đúng giờ công bố.
+- Link quá 2048 ký tự sau chuẩn hóa gây lỗi 500. Nay trả 422.
+- Hoàn tác một điểm đã gửi nhưng chưa có phản hồi: gửi `UNDO` thay vì chỉ xóa trên máy.
+- Điểm bấm trong lần gửi đầu sau khi tải lại trang bị mất. Nay xóa hàng đợi theo `clientKey` (`f819d63`).
+- Giới hạn poll của route tỷ số trực tiếp đổi từ 1200 lên 6000 lượt mỗi phút mỗi IP. Lỗi 403 hoặc 404 dừng hàng đợi thay vì gửi tiếp.
+- Hai tab cùng mở một trận: chỉ một tab nhận điểm.
+
+### Migration
+- `20261207130200_add_match_stream_link`, `20261207130300_add_live_point_scoring`, `20261207130400_add_schedule_forecast_columns`. Chỉ thêm, không đổi dữ liệu cũ. Rollback nằm trong comment cuối mỗi file. Tổng sau V4: 42. Hướng dẫn: [runbook V4](./deployment-migration-runbooks.md#migration-v4-2026-12-07).
+- `docker-compose.yml` truyền `PLAYER_IDENTITY_ENC_KEYS` và `PLAYER_IDENTITY_HMAC_KEY` cho `api` và `worker` (`48365d9`). Biến để trống thì tính năng CCCD tắt. `VIDEO_EMBED_HOSTS` có trong compose của `api` và `client`.
+
+### Ghi nhận, chưa làm
+- Cổng hồi quy V4 chưa chạy trên `v34/int`. Browser spec của admin (`umpire-point-scoring`, bảng và lịch) và client (`match-live-point-score`) chưa chạy. Cần `ui-consistency:verifying` ở 360×640, 390×844 và 1440 px.
+- Vòng review lại 04c-2 báo N1 (mức cao) trước khi có `f819d63`. Lỗi đã sửa và có test node, nhưng chưa có vòng review lại riêng.
+- Còn mở, mức thấp: 04c-2 N3 (cắt hàng đợi theo SET đầu tiên của lô); 04a L2 (PUT thay thế, bỏ nhãn khi không gửi lại); 04c-2 N2 (heartbeat tab ở trình duyệt không có Web Locks, chấp nhận).
+- Chưa có: dự kiến theo VĐV (một VĐV ở hai bàn), SMS hoặc Zalo "sắp tới lượt", tỷ số trực tiếp trên bảng TV, điểm trực tiếp cho trận đồng đội, link theo bàn, công cụ xoay khóa CCCD.
+- Trần poll của route tỷ số trực tiếp nằm trong bộ nhớ từng instance. N replica thì trần thành N lần.
+- Chưa có hướng dẫn tiếng Việt cho trọng tài và BTC về chấm điểm và lịch. Cần viết trước khi phát cho trọng tài.
+- Chi tiết vòng review và quyết định: [journal V4](./journals/261207-1923-v4-live-scoring-forecast-and-stream-wave.md).
+
+## 2026-12-07 — V3: CCCD mã hóa và import hồ sơ VĐV (03a), hội viên năm và QR phí (03b), điều kiện hội viên khi đăng ký (03c)
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 03a, 03b, 03c). Nhánh `v3/03c` (HEAD `83d1013`, đã gộp `v3/03a` `bb40795` và `v3/03b` `37e7c74`) được gộp vào nhánh tích hợp `v34/int` (`7c12fec`), nằm trên `main` `f8b13d7`. Có 40e (`w8/p40e` `4a903ba`) trên cùng nhánh. **Chưa gộp vào `main`. Cổng hồi quy trên `v34/int` chưa chạy.** Hai migration: 38 và 39.
+
+### Thêm
+- **CCCD mã hóa** (03a): bảng `PlayerIdentity`, AES-256-GCM với AAD là mã VĐV, HMAC để kiểm trùng. Trên màn hình chỉ hiện `••••••••1234`. Xem đầy đủ cần `players.viewIdentity`, step-up, và ghi audit không kèm số. Hai khóa `PLAYER_IDENTITY_ENC_KEYS`, `PLAYER_IDENTITY_HMAC_KEY`: tùy chọn, thiếu cả hai thì tính năng tắt. Chi tiết: [CCCD](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a).
+- **Import hồ sơ VĐV** (03a): lượt `kind = PLAYERS` không cần giải, mẫu `?kind=PLAYERS`. Khớp theo CCCD trước, rồi mã VĐV, rồi họ tên. Chi tiết: [import hồ sơ VĐV](./architecture-players-and-imports.md#nhập-hồ-sơ-vđv-kind-players-v3-03a).
+- **Hội viên năm** (03b): bảng `Membership` theo (VĐV, năm), trang `/memberships` có lọc, tìm theo mã, hàng loạt tối đa 200 VĐV, hủy mã chưa nhận tiền, chọn ngày đóng. Chi tiết: [membership-fees](./membership-fees.md).
+- **Mục "Hội viên" trong tài khoản** (03b): mã `{tiền tố}HV{6 ký tự}` và QR dựng trên máy chủ, chỉ cho VĐV đã liên kết.
+- **Cài đặt mới:** `payment.memoPrefix` (mặc định `KMT`), `membership.feeVnd` (mặc định 0), `membership.requiredForEntry` (mặc định tắt).
+- **Điều kiện hội viên khi đăng ký** (03c): mã `MEMBERSHIP_REQUIRED`, không ghi đè được. Áp cho nhập tay, đội (kể cả xác nhận lại đội đã rút), import, đăng ký trực tuyến và duyệt.
+- **Gộp VĐV** chuyển CCCD và dòng hội viên. Xung đột trả 409 `MERGE_CONFLICT`, với `issues[0].code` là `IDENTITY_CONFLICT` hoặc `MEMBERSHIP_CONFLICT`.
+- **Audit mới:** `player.identity.set`, `player.identity.reveal`, `membership.paid`, `membership.waive`, `membership.undo`, `membership.codeCancel`, `membership.code.create`.
+
+### Sửa
+- Dòng import PLAYERS không giữ số CCCD đầy đủ. `cccdHash` và `cccdLast4` bị xóa khi lượt xong hoặc hỏng, và khi file bị dọn.
+- Gộp VĐV không còn bỏ im lặng dòng hội viên có mã chưa đóng. Gộp bị chặn và chỉ mở lại sau khi hủy mã.
+- Đánh dấu "Đã nhận tiền" và "Miễn" không ghi đè dòng đã đóng. Hàng loạt báo `skipped`. Đổi trạng thái giữa đã đóng và miễn phải hoàn tác trước.
+- Tìm mã chuyển khoản hội viên bỏ qua lọc năm, và trả về năm của dòng tìm được.
+
+### Migration
+- `20261207130000_add_player_identity_and_player_imports`: `ImportKind`, `ImportJob.kind`, `ImportJob.eventId` cho phép NULL, `PlayerIdentity`.
+- `20261207130100_add_memberships`: `MembershipStatus`, `Membership`, 5 CHECK.
+- Cả hai chỉ thêm. Rollback nằm trong comment cuối file, và đã tập dượt trên DB `_test`. Hướng dẫn: [runbook V3](./deployment-migration-runbooks.md#migration-v3-2026-12-07).
+
+### Ghi nhận, chưa làm
+- Cổng hồi quy, gồm API e2e và trình duyệt admin và client, chưa chạy trên `v34/int`. Cần chạy trước khi gộp vào `main`.
+- `docker-compose.yml` và `.env.example` chưa có hai biến khóa CCCD. Phải thêm trước khi bật CCCD trên prod.
+- Chưa có: công cụ xoay khóa, tìm hồ sơ theo CCCD, báo cáo "VĐV trong giải chưa có hội viên", xuất Excel hội viên, phí trẻ em, đối soát sao kê tự động.
+- Lượt nhập bị dừng giữa chừng và nhập lại không làm mới cache công khai của các lô trước đó. Hồ sơ import không công khai, nên tác động thấp.
+- Chi tiết vòng review và các quyết định của lead: [journal V3](./journals/261207-1841-v3-identity-membership-gate-and-40e-wave.md).
+
+## 2026-12-07 — Phase 40e: chặn ký tự ẩn, phủ tải bảng và hồ sơ VĐV, khởi động standalone, rà tài liệu
+
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40e). Nhánh `w8/p40e` từ `main` `f8b13d7` (HEAD `4a903ba`), đã gộp vào nhánh tích hợp `v34/int` cùng V3. Không có migration, không có env hay switch mới.
+
+### Thêm
+- **Chặn ký tự ẩn** (40e): `pnpm check:invisible` và bước CI sau `pnpm install`. Có test cho từng nhóm ký tự, allowlist, bỏ qua `plans/` và file nhị phân.
+- **k6 phủ trang bảng và hồ sơ VĐV** (40e): seed ghi `playerSlugs` (dạng `p-<uuid>`) vào `world.json`; kịch bản có thêm `site_board` và `site_player_profile`, bật bằng `READER_PAGES=all`; mặc định giữ năm trang cũ. Trang tài khoản chưa phủ (không có đăng nhập công khai trong harness).
+
+### Sửa
+- Bộ ký tự của guard gồm cả U+2028/2029, U+061C, thẻ E0000–E007F và bộ chọn biến thể E0100–E01EF. Bỏ dấu BOM đầu `apps/admin/src/resources/content/content-labels.ts`; không đổi nội dung hiển thị.
+- Tài liệu: bỏ số migration cố định ở mục triển khai staging, thay bằng trỏ tới danh sách; 5 link tới báo cáo C11 (chưa từng được commit) đã đổi thành chữ, trỏ tới nhật ký 261125; tên tab hub giải khớp `event-hub-page.tsx` ("Lịch thi đấu"); đánh dấu 40a, 40b, 40d đã merge; ghi nhận `suppressed` mang số đếm từ đợt trước, dòng log teardown bull-board, và chưa đo bundle từng trang.
+
+### Ghi nhận, chưa làm
+- Chưa chạy k6 (máy không có Docker và k6), nên chưa có số đo mới và chưa so với baseline p16. Chưa dựng image Docker của client; khởi động `server.js` standalone chỉ kiểm bằng tay.
+- Tự làm mới của trang bảng và các trang tài khoản chưa nằm trong kịch bản tải (ranh giới đã ghi).
+- `prismaListQuery` vẫn đọc trang và tổng ở READ COMMITTED; chuyển sang REPEATABLE READ cần sửa `apps/api/src`, ngoài phạm vi 40e.
+- Đường báo lỗi trình duyệt chưa chạy với DSN thật; kiểm DB AppSetting cuối cổng (không có `psql`) chưa làm; ma trận riêng tư 40c chưa có ảnh L3 và HTTP cho claim/roster.
+
 ## 2026-12-06 — V2 nhóm C: ghim hạt giống, nút số hạt giống, tách đơn vị nhánh chính và chia đều BYE (02c)
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02c). Nhánh `v2/02c` (worktree `F:/wtt-wt/v2-02c`), HEAD `97c48c8`, nằm trên `main` `3ea1134`. Trạng thái: **đã merge vào `main` `6c35f6b` ngày 2026-12-07** (test sau merge xanh, chỉ đỏ cặp login-limit đã biết). Đã code, đã review, đã kiểm UI. Kết quả cổng hồi quy 2026-12-07: **xanh**. Một migration, chỉ thêm; tổng 37 migration.
@@ -88,7 +179,7 @@ Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 40a, 4
 - **Thứ tự khi bằng nhau** trong danh sách nội dung admin và nhật ký: các dòng cùng giá trị sắp xếp giờ theo `id` tăng dần, nên thứ tự có thể khác trước.
 - **Danh sách chậm quá 5 giây** nay trả 503 `DB_BUSY_RETRY` (mặc định transaction của Prisma), không trả chậm như trước.
 - **Sitemap có thể cũ tới một TTL matchday** sau khi trận chốt hoặc bị gỡ, nếu tag chưa kịp revalidate. Đổi về `policy: 'none'` là một dòng.
-- **Bundle client** giảm khoảng 103 KB tổng các file `.js` trong `.next/static/chunks` (đo một lần, chưa gzip). Hai chunk vẫn chứa dictionary đầy đủ qua một module khác, chưa xác định.
+- **Bundle client** giảm khoảng 103 KB tổng các file `.js` trong `.next/static/chunks` (đo một lần, chưa gzip). Hai chunk vẫn chứa dictionary đầy đủ qua một module khác, chưa xác định. Con số 103 KB so với bản dựng phase 38, không phải baseline sạch trước phase 40, và chưa đo từng trang hay gzip; chưa nêu mức giảm theo trang cho tới khi đo lại (phase 40e ghi nhận, không đo).
 - Nhãn QF-3 vẫn khác giữa bảng xếp hạng ("Lượt 3") và thẻ trận ("Lượt 1"). Đổi chữ là quyết định của chủ dự án.
 
 ### Kiểm chứng
@@ -129,7 +220,7 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 02a, 02d). Nhán
 
 ## 2026-12-05 — Phase 38 đồng đội và trọng tài: đội hình, khóa đổi loại môn, hộp thành viên, phạm vi trọng tài, ba switch mới (38a–38d)
 
-Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, chưa merge vào `main`, chờ duyệt. Không có migration, không đổi env.
+Plan: `plans/261130-0948-match-day-hardening-and-feature-program/` (phase 38a, 38b, 38c, 38d). Nhánh `w8/p38-int`, đã merge vào `main` (`ef9ff45`). Không có migration, không đổi env.
 
 ### Thêm
 - **Switch `teams.accentInsensitiveNames`** (38d, mặc định tắt): bật thì tên đội công khai xếp và tìm không phân biệt dấu; trong admin gõ "ha noi" ra "Hà Nội". Chi tiết: [auth-and-rbac](./auth-and-rbac.md#cài-đặt-vận-hành-settings), [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b).
@@ -453,7 +544,7 @@ Chưa commit. Đổi helper test, tài liệu và một chỗ trong API (E1 bên
 - Lighthouse r01: bốn route bắt buộc đạt (home/BXH Performance 98, giải/nhánh 100; Accessibility/SEO 100). Danh sách giải tham khảo 99/100/100; trang trận 100/100/92 thiếu `meta-description`, runner sáu route chưa đạt. Giữ nguyên ngưỡng và bằng chứng lỗi.
 - Đã bổ sung description/OG/Twitter trang trận từ dictionary vi/en và dữ liệu công khai, TBD khi chưa biết người đấu; regression trước sửa 3 lỗi/12 đạt, sau sửa + parity 16/16 đạt. Client typecheck/lint/build exit 0. Focused hai spec trên build cuối 56/12 đạt, 0 lỗi/flaky; full 119/15 và unit 188 là trước sửa metadata.
 - Lighthouse cuối bốn route bắt buộc đều 100/100/100; danh sách giải và trang trận tham khảo 99/100/100, cả sáu `runtimeError=null`. Log focused vẫn có assertion native Windows `UV_HANDLE_CLOSING` dù Playwright exit 0; giữ T2 mở, không gọi log sạch.
-- A8 L1/L2 đạt trên Chromium/Firefox/WebKit và sáu bàn thật ở 1280 px; các lượt harness thất bại được giữ trong [báo cáo](../plans/reports/tester-261125-a8-browser-gates.md). Đã lưu 28 ảnh client; mới đối chiếu 7 ảnh chính với 10 frame Figma. Chưa chạy admin-full-flow sau redesign, chưa mở đủ ảnh/PDF. [Báo cáo C11](../plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md); [nhật ký](./journals/261125-client-final-gates.md).
+- A8 L1/L2 đạt trên Chromium/Firefox/WebKit và sáu bàn thật ở 1280 px; các lượt harness thất bại được giữ trong [báo cáo](../plans/reports/tester-261125-a8-browser-gates.md). Đã lưu 28 ảnh client; mới đối chiếu 7 ảnh chính với 10 frame Figma. Chưa chạy admin-full-flow sau redesign, chưa mở đủ ảnh/PDF. Báo cáo C11 (báo cáo chưa từng được commit; số liệu ở [nhật ký 261125](./journals/261125-client-final-gates.md)); [nhật ký](./journals/261125-client-final-gates.md).
 
 ## 2026-11-25 — Redesign theo Figma, đợt 2: admin A2, A7–A9, bảng nháp đổi chỗ; site công khai C6–C10; C11 rà mobile và cổng kiểm
 

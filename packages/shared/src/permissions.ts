@@ -11,6 +11,8 @@ export const PERMISSION_ACTIONS = [
   'reopen',
   'publish',
   'manage',
+  // Reveal the full national ID (CCCD); ADMIN only (D4), always audited and step-up protected.
+  'viewIdentity',
 ] as const;
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 

@@ -8,12 +8,19 @@ enum ImportStatus {
   FAILED
 }
 
+enum ImportKind {
+  ENTRIES
+  PLAYERS
+}
+
 // Validation is only a preview: commit re-matches every row against current data and requires
 // the stored file to still hash to fileSha256.
 model ImportJob {
   id               String       @id @default(uuid())
-  eventId          String
-  event            Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  // NULL only for kind PLAYERS (SQL CHECK "ImportJob_kind_event_check").
+  kind             ImportKind   @default(ENTRIES)
+  eventId          String?
+  event            Event?       @relation(fields: [eventId], references: [id], onDelete: Cascade)
   fileKey          String       @unique
   fileName         String?
   fileSize         Int?

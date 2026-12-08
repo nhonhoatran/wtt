@@ -13,6 +13,7 @@ export type RouteTagRule = { tags: CacheTagMutation[] } | { none: string };
 const tags = (...mutations: CacheTagMutation[]): RouteTagRule => ({ tags: mutations });
 const none = (reason: string): RouteTagRule => ({ none: reason });
 
+const MEMBERSHIP = 'annual membership is never shown on a public page';
 const IN_USE_GUARD = 'deletion is refused while an event or sub-event still uses it, so no public page can show it';
 const SCORING_RULE = 'public standings change only when a group is recomputed (group.standings)';
 const FORMAT = 'match formats are not exposed by the public API or rendered by the client';
@@ -33,6 +34,7 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'DELETE /admin/disciplines/:id': none(IN_USE_GUARD),
   'DELETE /admin/draws/:id': none(`${DRAFT_DRAW}; only a draft can be deleted`),
   'DELETE /admin/entries/:entryId/team-members/:playerId': tags('entry.update'),
+  'DELETE /admin/matches/:id/finish': tags('match.finish'),
   'DELETE /admin/event-types/:id': tags('eventType.write'),
   'DELETE /admin/events/:eventId/sessions/:id': tags('session.delete'),
   'DELETE /admin/events/:eventId/sub-events/:id': tags('subEvent.delete'),
@@ -63,6 +65,13 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'PATCH /admin/matches/:id/schedule': tags('schedule.update'),
   'PATCH /admin/media/:id': tags('media.update'),
   'PATCH /admin/players/:id': tags('player.update'),
+  'PUT /admin/players/:id/identity': none('national ID is never shown on a public page'),
+  'POST /admin/players/:id/identity/reveal': none('read-only reveal; changes nothing public'),
+  'POST /admin/memberships/paid': none(MEMBERSHIP),
+  'POST /admin/memberships/waive': none(MEMBERSHIP),
+  'POST /admin/memberships/undo': none(MEMBERSHIP),
+  'POST /admin/memberships/cancel-code': none(MEMBERSHIP),
+  'POST /admin/memberships/bulk': none(MEMBERSHIP),
   'PATCH /admin/ranking-lists/:id': tags('rankingList.write'),
   'PATCH /admin/rounds/:id': none(FORMAT),
   'PATCH /admin/tiers/:id': tags('tier.write'),
@@ -109,6 +118,8 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'POST /admin/match-formats': none('a new format is unreferenced until a draw uses it'),
   'POST /admin/matches/:id/amend-scores': tags('match.amend'),
   'POST /admin/matches/:id/confirm': tags('match.confirm'),
+  'POST /admin/matches/:id/finish': tags('match.finish'),
+  'POST /admin/matches/:id/points': tags('match.saveProgress'),
   'POST /admin/matches/:id/reopen': tags('match.reopen'),
   'POST /admin/matches/:id/save-progress': tags('match.saveProgress'),
   'POST /admin/matches/:id/start': tags('match.start'),
@@ -156,9 +167,12 @@ export const ROUTE_TAG_RULES: Record<string, RouteTagRule> = {
   'PUT /admin/entries/:entryId/team-captain': tags('entry.update'),
   'PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/umpire': none(UMPIRE),
   'PUT /admin/imports/:id/file': none(IMPORT),
+  'PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/delay': tags('session.tableDelay'),
+  'PUT /admin/matches/:id/duration': tags('match.duration'),
   'PUT /admin/matches/:id/lineup': tags('match.saveProgress'),
   // A rubber save refreshes like a progress save; the rubber that decides the tie refreshes like a confirm.
   'PUT /admin/matches/:id/rubbers/:number': tags('match.saveProgress', 'match.confirm'),
+  'PUT /admin/matches/:id/stream': tags('match.stream'),
   // Rubber letters (A-B-C / X-Y-Z) are public, so a lot result refreshes like a progress save.
   'PUT /admin/matches/:id/tie-sides': tags('match.saveProgress'),
   'PUT /admin/matches/:id/umpire': none(UMPIRE),

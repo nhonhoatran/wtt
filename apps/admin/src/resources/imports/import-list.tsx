@@ -8,7 +8,7 @@ import { Link } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { ListFilterBar } from '../../components/list-filter-bar';
 import { useListPageSize } from '../../providers/use-list-page-size';
-import { IMPORT_STATUS_COLORS, IMPORT_STATUS_LABELS, IMPORT_STATUS_OPTIONS, type ImportJob } from './import-labels';
+import { IMPORT_STATUS_COLORS, IMPORT_STATUS_LABELS, IMPORT_STATUS_OPTIONS, PLAYER_IMPORT_LABEL, type ImportJob } from './import-labels';
 import { SEARCH_DEBOUNCE_MS } from '../../components/use-debounced-value';
 import { useTableScroll } from '../../components/use-table-scroll';
 import { StatusTag } from '../../components/status-tag';
@@ -68,7 +68,7 @@ export function ImportList() {
           defaultSortOrder={getDefaultSortOrder('createdAt', sorters)}
           render={(value: string, job) => <Link to={`/imports/${job.id}`}>{formatTime(value)}</Link>}
         />
-        <Table.Column<ImportJob> key="event" title="Giải" render={(_, job) => <Link to={`/events/${job.eventId}/entries`}>{job.event.name}</Link>} />
+        <Table.Column<ImportJob> key="event" title="Giải" render={(_, job) => (job.event ? <Link to={`/events/${job.eventId}/entries`}>{job.event.name}</Link> : PLAYER_IMPORT_LABEL)} />
         <Table.Column<ImportJob> dataIndex="fileName" title="File" />
         <Table.Column<ImportJob>
           dataIndex="status"

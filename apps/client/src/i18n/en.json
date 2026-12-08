@@ -323,6 +323,16 @@
     "duration": "Duration",
     "durationMinutes": "{n} min",
     "metaLabel": "Match quick facts",
+    "forecast": {
+      "expected": "expected {time}",
+      "early": "may start early"
+    },
+    "stream": {
+      "watchLive": "Watch live",
+      "watchVideo": "Watch match video",
+      "available": "Livestream link available",
+      "openExternal": "Open on the original site"
+    },
     "info": "Match info",
     "infoEvent": "Tournament",
     "infoSubEvent": "Event",
@@ -352,7 +362,13 @@
     "lineups": "Order of play",
     "doublesSlot": "Doubles",
     "tieScoreCaption": "Rubbers won",
-    "tieTotal": "Rubbers won"
+    "tieTotal": "Rubbers won",
+    "live": {
+      "gameLabel": "Game {n}",
+      "scoreTo": "{a} to {b}",
+      "updating": "Updating…",
+      "umpireScoring": "Live point-by-point score"
+    }
   },
   "groups": {
     "title": "Groups",
@@ -695,6 +711,25 @@
         "CANCELLED": "Cancelled"
       }
     },
+    "membership": {
+      "title": "Membership",
+      "intro": "Annual membership fee of the players linked to your account.",
+      "yearLabel": "Membership {year}",
+      "amount": "Fee: {amount}",
+      "status": {
+        "NONE": "Not paid",
+        "PENDING": "Awaiting transfer",
+        "PAID": "Paid",
+        "WAIVED": "Waived"
+      },
+      "paidAt": "Fee paid on {time}",
+      "waived": "The organisers waived the fee for this year.",
+      "getCode": "Get transfer code",
+      "pendingHint": "Transfer the exact amount with the content below. The organisers confirm once the money arrives.",
+      "noTransfer": "Transfer details are not available yet. Please contact the organisers.",
+      "paymentUnavailable": "The membership fee cannot be accepted right now (no amount or receiving account is set). Please try again later or contact the organisers.",
+      "failed": "The membership section could not be loaded. Please try again later."
+    },
     "newProfile": {
       "toggle": "Can't find your profile? Submit new player details",
       "title": "New player details",
@@ -830,6 +865,7 @@
       "REGISTRATION_LIMIT": "You have reached the maximum number of registrations.",
       "REGISTRATION_NOT_FOUND": "Registration not found.",
       "REGISTRATION_NOT_PENDING": "This registration has already been processed.",
+      "MEMBERSHIP_REQUIRED": "This player has no membership for {year}. Pay the {year} membership fee in the Membership section of your account, or contact the organizers.",
       "TEAM_REGISTRATION_UNSUPPORTED": "Team competitions do not take online registration. Please contact the organizers.",
       "SUB_EVENT_NOT_FOUND": "Competition not found.",
       "EVENT_NOT_FOUND": "Event not found.",
@@ -839,7 +875,8 @@
       "PAYMENT_UNAVAILABLE": "The fee for this competition cannot be accepted right now. Please try again later.",
       "SERVICE_UNAVAILABLE": "The service is busy right now. Please try again in a few minutes.",
       "generic": "Something went wrong. Please try again.",
-      "PUBLIC_ACCOUNTS_CLOSED": "Visitor accounts are temporarily closed. Please try again later."
+      "PUBLIC_ACCOUNTS_CLOSED": "Visitor accounts are temporarily closed. Please try again later.",
+      "PAYMENT_NOT_REQUIRED": "No fee is due this year."
     }
   }
 }

@@ -4,6 +4,7 @@ import { GroupsModule } from '../groups/groups.module.js';
 import { MatchesModule } from '../matches/matches.module.js';
 import { AdminMatchResultsController } from './admin-match-results.controller.js';
 import { MatchAmendService } from './match-amend.service.js';
+import { MatchFinishService } from './match-finish.service.js';
 import { MatchProgressService } from './match-progress.service.js';
 import { MatchReopenService } from './match-reopen.service.js';
 import { MatchResultService } from './match-result.service.js';
@@ -15,6 +16,6 @@ import { TieSidesService } from './tie-sides.service.js';
 @Module({
   imports: [MatchesModule, GroupsModule, RankingJobsModule],
   controllers: [AdminMatchResultsController],
-  providers: [MatchWriteRunner, MatchResultService, MatchProgressService, MatchAmendService, MatchReopenService, TieLineupService, TieRubberService, TieSidesService],
+  providers: [MatchWriteRunner, MatchResultService, MatchProgressService, MatchFinishService, MatchAmendService, MatchReopenService, TieLineupService, TieRubberService, TieSidesService],
 })
 export class MatchResultsModule {}

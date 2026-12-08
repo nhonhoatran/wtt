@@ -46,7 +46,7 @@ Lượt kiểm cuối dùng DB `localhost:5433/kamito_tt_phase12_test`, API đã
 
 Thông báo validation và lỗi gửi liên hệ lấy từ dictionary vi/en; nhãn tin/video dùng lại khóa hiện có. Hai màu cứng cũ của form liên hệ và nút phát video đã đổi sang token. Giữ nguyên kiểm locale, validation, honeypot và luồng gọi API.
 
-Raw: `test-results/261125-c11-public-bedb9d04-2764-4475-8884-842af5e96167/{playwright.log,qa-summary.json}`, `test-results/261125-c11-production-build.log`, `test-results/261125-c11-{client-unit,client-print,root-typecheck,root-lint}.log`. Báo cáo cuối: [tester C11](../plans/261125-0951-figma-ui-redesign-admin-client/reports/tester-261125-client-figma-regression.md). Axe có mục incomplete cần kiểm tay, không phải chứng nhận WCAG đầy đủ.
+Raw: `test-results/261125-c11-public-bedb9d04-2764-4475-8884-842af5e96167/{playwright.log,qa-summary.json}`, `test-results/261125-c11-production-build.log`, `test-results/261125-c11-{client-unit,client-print,root-typecheck,root-lint}.log`. Báo cáo cuối: tester C11 (báo cáo chưa từng được commit; số liệu ở [nhật ký 261125](./journals/261125-client-final-gates.md)). Axe có mục incomplete cần kiểm tay, không phải chứng nhận WCAG đầy đủ.
 
 Trang trận đã bổ sung mô tả theo dictionary từ tên công khai, giải, nội dung, vòng và trạng thái; giữ TBD khi chưa có người đấu, canonical và luồng đọc API. Full suite 119/15 và unit 188 là trên build trước sửa metadata; sau sửa chỉ chạy tập trung như bảng, không gọi đó là full suite mới. Lighthouse 13.6.0 mobile/simulated; raw r01 ở artifact đầu, lượt cuối tại `test-results/261125-c11-public-07f833ec-9bb3-4401-8e02-abcb6df3b3fe/{playwright-results.json,lighthouse/summary.json}`.
 

@@ -2,6 +2,7 @@ import {
   isSafeText,
   isValidSlug,
   isValidTimezone,
+  LIVE_SCORING_MODES,
   optionalHttpsUrlSchema,
   PAYMENT_DEADLINE_HOURS,
   registrationQuestionsSchema,
@@ -78,6 +79,8 @@ const optionalFields = {
   infoBody: optionalRichText,
   infoBodyEn: optionalRichText,
   showInfoTab: z.boolean().optional(),
+  /** GAME = umpire enters finished games (default); POINT = umpire taps every point. */
+  liveScoringMode: z.enum(LIVE_SCORING_MODES).optional(),
   /** Wall clock in the event timezone; null clears, omitted leaves unchanged. */
   registrationWindow: registrationWindowInput.optional(),
   /** Hours an unpaid registration may wait before the auto-cancel (the column defaults to 48). */

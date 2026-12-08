@@ -39,7 +39,7 @@ export async function fullUiWorkers(): Promise<void> {
       const importId = job.data.importJobId;
       if (!importId || !['validate-import', 'commit-import'].includes(job.name)) throw new UnrecoverableError('Unexpected full UI import job');
       const row = await prisma.importJob.findUniqueOrThrow({ where: { id: importId }, select: { eventId: true, createdById: true } });
-      if (!world.owned.userIds.includes(row.createdById)) throw new UnrecoverableError('Refusing a foreign import actor'); await ownEvent(row.eventId);
+      if (!world.owned.userIds.includes(row.createdById)) throw new UnrecoverableError('Refusing a foreign import actor'); if (!row.eventId) throw new UnrecoverableError('Refusing a player-only import in the event-scoped full UI harness'); await ownEvent(row.eventId);
       const deps = { prisma, storage, env: limits, enqueueRevalidate };
       return job.name === 'validate-import' ? importProcessors.validateImport(deps, importId) : importProcessors.commitImport(deps, importId, job.data.attemptNo);
     }, { ...options, concurrency: 1 }));

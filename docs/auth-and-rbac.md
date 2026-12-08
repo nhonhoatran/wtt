@@ -149,10 +149,12 @@ Nguồn duy nhất: `packages/shared/src/permissions.ts` (`PERMISSION_MATRIX`). 
 - `reopen` có ở ADMIN và CHIEF_REFEREE. `publish` chỉ có ở ADMIN. Cưỡng chế mở lại (`force`) không nằm trong ma trận: `canForceReopen` chỉ trả true cho ADMIN.
 - Phase 05: VĐV, cặp đôi và gộp VĐV dùng `players` (gộp cần `manage` và step-up). Đăng ký, import và export dùng `tournaments`. `RESULTS_OPERATOR` xem được đăng ký và lịch sử import, nhưng không tạo lượt import, không đăng ký, không gộp.
 - `players.update` quyết định có thấy SĐT, email và ngày sinh của VĐV không (xem [system-architecture](./architecture-players-and-imports.md#quyền-xem-dữ-liệu-cá-nhân)).
+- `players.viewIdentity` (V3): chỉ ADMIN, qua quyền `'all'`. Xem số CCCD đầy đủ cần step-up. Các vai trò khác không thấy cả dạng che. Xem [mục quyền V3](#quyền-hồ-sơ-vđv-cccd-hội-viên-và-import-hồ-sơ-v3).
 - Đơn vị thi đấu (V2 nhóm A): danh mục đơn vị dùng `tournaments`. Lịch sử đơn vị của VĐV đọc cần `players.read`, ghi cần `players.update`. Điền đơn vị cho đăng ký cần `tournaments.update`. Chi tiết: [đơn vị thi đấu](./architecture-players-and-imports.md#đơn-vị-thi-đấu-v2-nhóm-a-02a).
 - Phase 07, nhập và sửa tỷ số: `matches.list`, `read`, `update`, `confirm`, `amend`. `RESULTS_OPERATOR` có đủ, trừ `reopen`. `UMPIRE` và `CHIEF_REFEREE`: xem [Trọng tài và tổng trọng tài](#trọng-tài-và-tổng-trọng-tài-w6).
 - Phase 07, lịch: session và xếp lịch dùng `tournaments.*`. `RESULTS_OPERATOR` không xếp được lịch (`PATCH /admin/matches/:id/schedule` yêu cầu `tournaments.update`). Xuất lịch và kết quả cần `tournaments.list`. Phiếu trận cần `matches.list`.
 - Phase 07, làm mới trang công khai (`POST /admin/events/:id/revalidate`): `tournaments.update`.
+- V4 (04a–04c-2): link trực tiếp (`PUT /admin/matches/:id/stream`) cần `matches.amend`, trọng tài không có. Đánh dấu xong, chấm điểm và `GET live` dùng `matches.update` / `matches.read`, kèm phạm vi trận của trọng tài. Thời lượng riêng (`PUT duration`) cần `tournaments.update`. Bàn trễ (`PUT delay`) cần `matches.amend`. Buổi nhanh (`GET /admin/session-presets`) cần `tournaments.list`. Chế độ `liveScoringMode` sửa ở form giải, cần `tournaments.update`.
 - Thêm resource: thêm vào `PERMISSION_RESOURCES`. Thêm vai trò chỉ khi quyền thật sự khác (W6 làm vậy với `UMPIRE` và `CHIEF_REFEREE`).
 
 **Ánh xạ action của Refine** (`apps/admin/src/providers/access-control-provider.ts`): `list`→`list`, `show`→`read`, `create`→`create`, `edit`→`update`, `delete`→`delete`.
@@ -187,11 +189,14 @@ Kiểm phạm vi chạy **trong khóa ghi** (`assertMayWrite`). Trận vừa đ�
 | Chốt `WALKOVER`, `DISQUALIFIED` | Không | `RESULT_TYPE_NOT_ALLOWED` |
 | Sửa tỷ số (`amend-scores`) | Không | Thiếu `matches.amend`: 403 `FORBIDDEN` từ guard |
 | Mở lại, xem trước mở lại | Không | Thiếu `matches.reopen`: 403 `FORBIDDEN` từ guard |
+| Đánh dấu xong bàn (`finish`, `DELETE finish`) (V4) | Có, trận của mình | Chỉ trận `LIVE`. Trận không phải của mình: 403 `MATCH_NOT_ASSIGNED` |
+| Chấm từng điểm (`POST points`) và xem trạng thái điểm (`GET live`) (V4) | Có, trận của mình | Chỉ khi giải ở `POINT`. Giải `GAME`: 409 `LIVE_SCORING_OFF` |
+| Link trực tiếp (`PUT stream`) (V4) | Không | Thiếu `matches.amend`: 403 `FORBIDDEN` |
 | Điểm danh (`check-in`) | Không | 403 `CHECK_IN_NOT_ALLOWED` |
 | Phân trọng tài (bàn, trận) | Không | Thiếu `officials.update` |
 | Xem danh sách người được chọn | Không | Thiếu `officials.list` |
 
-Trọng tài chỉ được `start`, `un-start` và `save-progress` trận của mình. Mọi thao tác ghi trên trận khác đều bị từ chối.
+Trọng tài chỉ được `start`, `un-start`, `save-progress`, chấm điểm từng quả (V4) và đánh dấu xong (V4) trận của mình. Mọi thao tác ghi trên trận khác đều bị từ chối.
 
 ### Quyền của tổng trọng tài
 
@@ -367,6 +372,9 @@ Hai API:
 | `payment.bank.bin` | payments | `NONE` (Chưa chọn) | một trong 12 BIN của `VIETQR_BANKS`, hoặc `NONE` | ngân hàng nhận lệ phí. Chưa chọn thì không hiện thông tin chuyển khoản và không gửi được đăng ký có phí (xem [registration-payments](./registration-payments.md#cài-đặt-lệ-phí-hạn-và-tài-khoản-nhận)) |
 | `payment.bank.accountNumber` | payments | trống | 6–19 chữ số hoặc chữ in hoa, không khoảng trắng | số tài khoản nhận tiền. Tự chuyển thành chữ in hoa |
 | `payment.bank.accountName` | payments | trống | tối đa 50 ký tự, không ký tự điều khiển hay bidi | tên chủ tài khoản hiển thị cho người đăng ký |
+| `payment.memoPrefix` | payments | `KMT` | 2 đến 6 chữ in hoa hoặc số, không kết thúc bằng `HV` | tiền tố nội dung chuyển khoản của lệ phí và hội phí. Mã đã cấp giữ nguyên, vẫn tra được |
+| `membership.feeVnd` | membership | `0` | 0 đến 50.000.000 | đồng. Bằng 0 thì người xem không thấy mã và QR hội phí |
+| `membership.requiredForEntry` | membership | tắt | bật/tắt | Bật thì đăng ký cần hội viên PAID hoặc WAIVED của năm giải. Xem [membership-fees](./membership-fees.md#điều-kiện-hội-viên-khi-đăng-ký-03c) |
 
 **Kiểu editor trên trang `/settings`.** Trường `editor` của mỗi key quyết định ô nhập. Zod của key vẫn là nguồn sự thật, editor chỉ chặn sớm ở giao diện:
 
@@ -409,7 +417,7 @@ Ràng buộc:
 ### Nhật ký thao tác `/api/v1/admin/audit-logs`
 
 - `GET /` cần `audit-logs.list`. Chỉ đọc. Không có route ghi, sửa, hay xóa.
-- Trang và tổng đếm đọc trong một `$transaction` REPEATABLE READ tại `audit-logs/audit-log-query.service.ts` (phase 40b, chờ merge). Tên người thực hiện tra thêm sau transaction, nên có thể `null` khi tài khoản đã xóa.
+- Trang và tổng đếm đọc trong một `$transaction` REPEATABLE READ tại `audit-logs/audit-log-query.service.ts` (phase 40b, đã merge vào `main`). Tên người thực hiện tra thêm sau transaction, nên có thể `null` khi tài khoản đã xóa.
 - Query: `page`, `pageSize`, `sort=createdAt:asc|desc` (mặc định `desc`), `filter[actorId]`, `filter[entity]`, `filter[action]` (so khớp tiền tố, ví dụ `user.` hoặc `setting.`), `filter[from]` và `filter[to]` (ngày ISO, lọc trên `createdAt`).
 - Response: `{ data, total, page, pageSize }`. Mỗi dòng có thêm `actorName` (lấy từ `User.name`, `null` nếu actor là `SYSTEM`).
 - Ngày không đọc được → 400 `INVALID_QUERY`.
@@ -442,7 +450,7 @@ Các route nghiệp vụ không liệt kê ở đây. Quyền của từng route
 - Chỉ ADMIN có quyền `queues`.
 - Request polling của UI (đường dẫn `/api/*` bên trong bull-board) **không** làm mới `lastSeenAt`. Chỉ thao tác của người dùng mới gia hạn phiên.
 - Bull-board dùng cùng factory producer với API (`createProducerQueue`, fail fast).
-- Khi Redis không sẵn sàng (từ lúc khởi động hoặc rớt sau đó), request `/api/*` của bull-board chờ tối đa 2 giây rồi nhận `503 QUEUES_UNAVAILABLE`, không có thông điệp của driver. Trang HTML và tài nguyên tĩnh không đổi. Kiểm phiên chạy trước, nên người chưa đăng nhập vẫn nhận 401 và không biết trạng thái Redis. Sẵn sàng được đọc từ trạng thái client ioredis của từng queue (`bull-board-readiness.ts`, phase 40a, chờ merge).
+- Khi Redis không sẵn sàng (từ lúc khởi động hoặc rớt sau đó), request `/api/*` của bull-board chờ tối đa 2 giây rồi nhận `503 QUEUES_UNAVAILABLE`, không có thông điệp của driver. Trang HTML và tài nguyên tĩnh không đổi. Kiểm phiên chạy trước, nên người chưa đăng nhập vẫn nhận 401 và không biết trạng thái Redis. Sẵn sàng được đọc từ trạng thái client ioredis của từng queue (`bull-board-readiness.ts`, phase 40a, đã merge vào `main` ở `27edbef`).
 - Một `Queue` BullMQ cho mỗi giá trị trong `QueueName` (`packages/shared/src/queue-names.ts`). Có processor cho `media`, `import`, `revalidate` và `public-mail` (email tài khoản người xem, xem [mục trên](#tài-khoản-người-xem-public)). `maintenance` chưa có processor.
 
 ## Tài khoản người xem (public)
@@ -643,6 +651,29 @@ Cửa sổ dùng chung `publicAuth.rateLimit.windowSeconds`. Hai setting nằm t
 - Giao diện admin (P25b, P26b) gọi ba route này. Nút "Tạo hồ sơ & duyệt" tắt khi không có `players.create`. Nút "Xuất Excel" dùng `tournaments.update`.
 - Chi tiết: [online-registration](./online-registration.md#đối-tác-đôi-tự-nhập-p25a) và [câu hỏi đăng ký](./online-registration.md#câu-hỏi-đăng-ký-và-xuất-excel-p26a).
 
+## Quyền: hồ sơ VĐV (CCCD), hội viên và import hồ sơ (V3)
+
+| Method | Path | Quyền | Ghi chú |
+|---|---|---|---|
+| PUT | `/api/v1/admin/players/:id/identity` | `players.update` | Ghi hoặc xóa CCCD (`{ cccd: string \| null }`) |
+| POST | `/api/v1/admin/players/:id/identity/reveal` | `players.viewIdentity` + step-up | Chỉ ADMIN. `no-store`. Audit không kèm số |
+| GET | `/api/v1/admin/memberships` | `tournaments.update` | Danh sách hội viên theo năm |
+| POST | `/api/v1/admin/memberships/{paid,waive,undo,cancel-code,bulk}` | `tournaments.update` | RESULTS_OPERATOR nhận 403 |
+| GET, POST | `/api/v1/public/account/memberships`, `…/:playerId/payment-code` | Phiên người xem, VĐV đã liên kết | `no-store`, giới hạn theo tài khoản. Không sở hữu: 404 |
+| POST | `/api/v1/admin/imports` (`kind: PLAYERS`) và các route import | `players.create` để tạo, tải, kiểm, nhập, chọn dòng, tải mẫu; `players.read` để xem | Thiếu quyền ghi: 403. Thiếu quyền đọc: 404 và danh sách rỗng |
+
+- **Step-up khi xem CCCD:** `reveal` có `@RequireStepUp()`. Thiếu bước xác nhận mật khẩu trong `auth.stepUp.ttlMinutes` (mặc định 5 phút) thì trả 403 `STEP_UP_REQUIRED`. Thiếu `players.viewIdentity` thì trả 403 trước.
+- **Import PLAYERS** không cần giải. Người có `players.create` nhưng không có `players.read` tạo được lượt nhưng không xem được dòng. Vai trò không có `players` (UMPIRE) không thấy lượt nào.
+- **Audit:**
+
+| Action | Ghi gì (không có số CCCD hay giá trị khóa) |
+|---|---|
+| `player.identity.set` | `identity: 'set' \| 'cleared'` |
+| `player.identity.reveal` | Không có giá trị |
+| `membership.paid`, `membership.waive`, `membership.undo`, `membership.codeCancel` | Ảnh chụp trước và sau: trạng thái, ngày đóng, mã, số tiền, ghi chú, người xác nhận |
+| `membership.code.create` | `actorType` `PUBLIC_USER`, mã và số tiền |
+| `player.merge` | Có thêm phần hội viên và CCCD chuyển, bỏ hoặc xung đột (năm, trạng thái, mã, bên nào). Không có số CCCD |
+
 ## Giới hạn đã biết
 
 Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase-03-auth-rbac.md`). Trạng thái ghi theo **code hiện tại** đã kiểm ngày 2026-11-12.
@@ -669,8 +700,8 @@ Danh sách lấy từ review phase 03 (`plans/reports/code-reviewer-261112-phase
 | — | E2E (`apps/api/test/*.e2e-spec.ts`, 13 file) | Đã chạy 2026-11-12 trên Postgres + Redis dev local: API 18 file / 87 test pass |
 | — | CLI `create-admin` chết ở câu hỏi thứ hai khi stdin là pipe | Đã sửa (một line reader dùng chung, có test) |
 | — | Polling còn lại của admin chưa gắn header nền (`background`), nên vẫn gia hạn phiên. Danh sách nhập tỷ số và lưới session hôm nay đã gắn (nhóm D, 2026-11-30) | **Còn mở** (W8) |
-| — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Đã làm** (40a, `w8/p40-int`, chờ merge): 503 `QUEUES_UNAVAILABLE` sau tối đa 2 giây, kể cả khi Redis rớt sau khi khởi động |
-| W6 | Dashboard "trận chờ xử lý" (`GET /admin/dashboard/pending-matches`, quyền `matches.list`) không lọc theo trọng tài | **Đã làm** (38c, `w8/p38-int`, chờ merge): trọng tài chỉ thấy trận mình được nhập. Thẻ đếm tổng hợp vẫn tính cả giải |
+| — | Bull-board vẫn chờ khi Redis không sẵn sàng từ lúc API khởi động | **Đã làm** (40a, đã merge vào `main`): 503 `QUEUES_UNAVAILABLE` sau tối đa 2 giây, kể cả khi Redis rớt sau khi khởi động |
+| W6 | Dashboard "trận chờ xử lý" (`GET /admin/dashboard/pending-matches`, quyền `matches.list`) không lọc theo trọng tài | **Đã làm** (38c, đã merge vào `main` ở `ef9ff45`): trọng tài chỉ thấy trận mình được nhập. Thẻ đếm tổng hợp vẫn tính cả giải |
 | W6 | Chưa có gợi ý trọng tài (xoay vòng, xung đột câu lạc bộ). Cột trọng tài trong xuất lịch và kết quả đã có, sau switch `exports.umpireColumn` (38c) | **Còn mở** (gợi ý, W8 theo plan W6) |
 | W6 | Chi tiết trận không lọc theo phạm vi: trọng tài đọc được trận của người khác, với `canEnter` = false | Cố ý |
 | W6 | Trọng tài chốt `NORMAL` không đòi trận đang `LIVE`, chỉ đòi tỷ số hợp lệ. Yêu cầu ban đầu của phase 30c chỉ đòi `LIVE` cho `RETIRED` | Ghi nhận, theo code |

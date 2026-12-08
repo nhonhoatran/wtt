@@ -3,6 +3,7 @@ import {
   PUBLIC_SESSION_COOKIE,
   type PublicAccountMatches,
   type PublicClaimView,
+  type PublicMembershipView,
   type PublicRegistrationContext,
   type PublicRegistrationView,
 } from '@kamito/shared';
@@ -36,6 +37,11 @@ export const getMyClaims = cache(async (): Promise<PublicClaimView[] | null> => 
 
 export const getMyRegistrations = cache(async (): Promise<PublicRegistrationView[] | null> => {
   const result = await loadAccountData<PublicRegistrationView[]>(PUBLIC_ACCOUNT_ROUTES.registrations);
+  return result ? (result.data ?? []) : null;
+});
+
+export const getMyMemberships = cache(async (): Promise<PublicMembershipView[] | null> => {
+  const result = await loadAccountData<PublicMembershipView[]>(PUBLIC_ACCOUNT_ROUTES.memberships);
   return result ? (result.data ?? []) : null;
 });
 

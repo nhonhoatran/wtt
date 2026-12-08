@@ -1,0 +1,29 @@
+// Annual membership (D3): one row per player and calendar year. No row = not paid yet.
+// Status is stored (not derived) because WAIVED is a BTC decision. Money is whole VND, confirmed by hand.
+// SQL: CHECKs "Membership_year_check", "Membership_amount_check", "Membership_paid_shape_check",
+// "Membership_confirmed_check", "Membership_waive_note_check".
+enum MembershipStatus {
+  PENDING
+  PAID
+  WAIVED
+}
+
+model Membership {
+  id            String           @id @default(uuid())
+  playerId      String
+  player        Player           @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  year          Int
+  status        MembershipStatus @default(PENDING)
+  // Snapshot of membership.feeVnd when the row was created.
+  amountVnd     Int
+  paidAt        DateTime?
+  paymentCode   String?          @unique
+  note          String?
+  // Admin user id, plain like Match.officialById.
+  confirmedById String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([playerId, year])
+  @@index([year, status])
+}

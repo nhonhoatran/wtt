@@ -24,7 +24,28 @@ export const BANK_NOT_SET = 'NONE';
 const ACCOUNT_NUMBER_PATTERN = /^([0-9A-Z]{6,19})?$/;
 const binValues = [BANK_NOT_SET, ...VIETQR_BANKS.map((bank) => bank.bin)] as [string, ...string[]];
 
+export const MEMO_PREFIX_PATTERN = /^[A-Z0-9]{2,6}$/;
+
 export const paymentSettings = {
+  paymentMemoPrefix: defineAppSetting({
+    key: 'payment.memoPrefix',
+    group: 'payments',
+    label: 'Tiền tố mã chuyển khoản',
+    description: 'Đầu nội dung chuyển khoản của lệ phí đăng ký và hội phí (2-6 chữ in hoa hoặc số, vd KMT hoặc VTTF). Mã đã cấp giữ nguyên, vẫn tra cứu được.',
+    schema: z
+      .string()
+      .trim()
+      .transform((value) => value.toUpperCase())
+      .pipe(
+        z
+          .string()
+          .regex(MEMO_PREFIX_PATTERN, 'Gồm 2-6 chữ in hoa hoặc số, không có khoảng trắng')
+          // Membership codes are `{prefix}HV{6}`: a prefix ending in HV would let a registration code look like a membership code.
+          .refine((value) => !value.endsWith('HV'), 'Tiền tố không được kết thúc bằng HV'),
+      ),
+    defaultValue: 'KMT',
+    editor: { kind: 'text', maxLength: 6 },
+  }),
   paymentBankBin: defineAppSetting({
     key: 'payment.bank.bin',
     group: 'payments',

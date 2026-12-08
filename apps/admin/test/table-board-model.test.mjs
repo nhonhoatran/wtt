@@ -111,3 +111,10 @@ test('a lane carries the umpire name of its session table, null when unassigned'
   );
   assert.deepEqual(lanes.map((lane) => lane.umpireName), ['Trọng tài A', null]);
 });
+
+test('a table delay set by the desk shows as a "delay" badge and never changes the lane order', () => {
+  const delayed = { tables: [{ tableId: 't1', code: 'T1', displayName: null, order: 1, delayMinutes: 15 }, { tableId: 't2', code: 'T2', displayName: null, order: 2, delayMinutes: 0 }] };
+  const lanes = tableLanes(delayed, [match(1, 't1', 1, 'SCHEDULED', ['p1', 'p2']), match(2, 't2', 1, 'SCHEDULED', ['p3', 'p4'])], NOW, false);
+  assert.deepEqual(lanes[0].badges.find((badge) => badge.kind === 'delay'), { kind: 'delay', minutes: 15 });
+  assert.equal(lanes[1].badges.some((badge) => badge.kind === 'delay'), false);
+});

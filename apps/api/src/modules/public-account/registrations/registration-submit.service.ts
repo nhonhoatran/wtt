@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { lockPublicUserForUpdate, lockSubEvent, ownedPlayerIds, subEventsWithLockedDraw, type Prisma } from '@kamito/db';
-import { PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView, type RegistrationQuestion } from '@kamito/shared';
+import { paymentSettings, PUBLIC_REGISTRATION_PENDING_MAX, REGISTRATION_FLAG_DUPLICATE_PENDING, REGISTRATION_FLAG_PROPOSED_PARTNER, registrationWindowState, type CreateRegistrationBody, type ProposedPartnerBody, type PublicRegistrationView, type RegistrationQuestion } from '@kamito/shared';
 import { AuditService } from '../../../common/audit/audit.service.js';
 import { EntryEligibilityService, type EligiblePlayer, type EntryIssue, type SubEventRules } from '../../entries/entry-eligibility.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AppSettingsService } from '../../settings/app-settings.service.js';
 import { lookupVisiblePlayerWhere } from '../common/player-lookup-visibility.js';
 import { rethrowEligibilityForVisitor, visitorError } from '../common/visitor-errors.js';
 import { REGISTRATION_VIEW_SELECT, toRegistrationView } from './public-registration-view.js';
@@ -17,6 +18,9 @@ type Tx = Prisma.TransactionClient;
 const HOUR_MS = 3_600_000;
 
 const birthDateOf = (partner: ProposedPartnerBody) => new Date(`${partner.birthDate}T00:00:00.000Z`);
+
+/** Players the membership gate leaves to approval: the typed partner and any player the visitor does not own (their membership must not be probed from here). */
+const membershipSkipIds = (ids: string[], owned: string[], typedId?: string): string[] => [...ids.filter((id) => !owned.includes(id)), ...(typedId ? [typedId] : [])];
 
 function typedPartnerAsPlayer(partner: ProposedPartnerBody): EligiblePlayer {
   const birthDate = birthDateOf(partner);
@@ -36,6 +40,7 @@ export class RegistrationSubmitService {
     private readonly audit: AuditService,
     private readonly eligibility: EntryEligibilityService,
     private readonly paymentContext: RegistrationPaymentContextService,
+    private readonly settings: AppSettingsService,
   ) {}
 
   /**
@@ -44,7 +49,7 @@ export class RegistrationSubmitService {
    */
   async submit(userId: string, body: CreateRegistrationBody): Promise<{ data: PublicRegistrationView }> {
     const ids = [...new Set(body.playerIds)];
-    const payment = await this.paymentContext.load();
+    const [payment, memoPrefix] = await Promise.all([this.paymentContext.load(), this.settings.get(paymentSettings.paymentMemoPrefix)]);
     return this.prisma.$transaction(async (tx) => {
       if (!(await lockPublicUserForUpdate(tx, userId))) throw visitorError('UNAUTHORIZED');
       await lockSubEvent(tx, body.subEventId);
@@ -65,7 +70,7 @@ export class RegistrationSubmitService {
       const duplicatePending = await this.assertRoom(tx, userId, subEvent.id, ids, feeVnd > 0 ? owned : null);
       // The typed partner has no Player row: it is assessed as a plain object under a throwaway id, and its issues are stored without a playerId.
       const typed = body.partner ? typedPartnerAsPlayer(body.partner) : null;
-      const issues: EntryIssue[] = await this.eligibility.assess(tx, subEvent, typed ? [...players, typed] : players).catch(rethrowEligibilityForVisitor);
+      const issues: EntryIssue[] = await this.eligibility.assess(tx, subEvent, typed ? [...players, typed] : players, undefined, { membershipSkipIds: membershipSkipIds(ids, owned, typed?.id) }).catch(rethrowEligibilityForVisitor);
       const flags: { code: string; playerId?: string }[] = issues.map(({ code, playerId }) => ({ code, ...(playerId && playerId !== typed?.id ? { playerId } : {}) }));
       if (typed) flags.push({ code: REGISTRATION_FLAG_PROPOSED_PARTNER });
       if (duplicatePending) flags.push({ code: REGISTRATION_FLAG_DUPLICATE_PENDING });
@@ -73,7 +78,7 @@ export class RegistrationSubmitService {
       const [playerAId, playerBId] = [...ids].sort();
       // Snapshot: a later fee edit never changes what this row owes.
       const owing =
-        feeVnd > 0 ? { feeVnd, paymentCode: await allocatePaymentCode(tx), paymentDueAt: new Date(Date.now() + paymentDeadlineHours * HOUR_MS) } : {};
+        feeVnd > 0 ? { feeVnd, paymentCode: await allocatePaymentCode(tx, memoPrefix), paymentDueAt: new Date(Date.now() + paymentDeadlineHours * HOUR_MS) } : {};
       const row = await tx.registration.create({
         data: { registrantId: userId, subEventId: subEvent.id, playerAId: playerAId!, playerBId: playerBId ?? null, locale: body.locale, flags, ...owing, ...partnerColumns(body.partner), ...(answers.length ? { answers: answers.map((answer) => ({ ...answer })) } : {}) },
         select: REGISTRATION_VIEW_SELECT,

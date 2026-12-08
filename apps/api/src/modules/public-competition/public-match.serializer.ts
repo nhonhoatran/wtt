@@ -1,5 +1,6 @@
 import type { Prisma } from '@kamito/db';
-import type { PublicDrawKind, PublicMatchCard } from '@kamito/shared';
+import { isHttpsUrl, type PublicDrawKind, type PublicMatchCard, type PublicMatchStream } from '@kamito/shared';
+import { parseMatchStream } from '../matches/match-stream-url.js';
 import { PUBLIC_SIDE_SELECT } from './public-bracket.query.js';
 import { PUBLIC_FORMAT_SELECT, PUBLIC_TIE_RUBBERS_SELECT, publicMatchFormat, publicMatchTotals } from './public-live-games.js';
 import { subEventNames, toPublicSource, toPublicTable, toSide } from './public-bracket.serializer.js';
@@ -15,6 +16,7 @@ export const PUBLIC_MATCH_CARD_SELECT = {
   games2: true,
   isVoided: true,
   scheduledAt: true,
+  streamUrl: true,
   table: { select: { code: true, displayName: true } },
   side1Source: true,
   side2Source: true,
@@ -51,5 +53,17 @@ export function toPublicMatchCard(m: PublicMatchCardRow): PublicMatchCard {
     side2Source: toPublicSource(m.side2Source),
     games: m.games.map((g) => ({ number: g.number, score1: g.score1, score2: g.score2 })),
     voided: m.isVoided,
+    ...(m.streamUrl !== null && { hasStream: true }),
   };
+}
+
+/**
+ * Detail-only stream block. The embed is computed on every read, never stored: a stored link whose host later leaves
+ * VIDEO_EMBED_HOSTS degrades to a plain link (url as stored) instead of an iframe outside the CSP.
+ */
+export function toPublicStream(streamUrl: string | null, streamLabel: string | null): PublicMatchStream | null {
+  if (streamUrl === null) return null;
+  const parsed = parseMatchStream(streamUrl);
+  if (parsed) return { url: parsed.url, label: streamLabel, embed: parsed.embed };
+  return isHttpsUrl(streamUrl) ? { url: streamUrl, label: streamLabel, embed: null } : null;
 }

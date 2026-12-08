@@ -138,3 +138,8 @@
   min-height: 24px;
   line-height: 24px;
 }
+
+.stream {
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}

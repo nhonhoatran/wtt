@@ -6,7 +6,8 @@ import { publicScope } from '../public-scope/public-scope.js';
 import { pageWindow, parsePublicCode, parsePublicDate, parsePublicPage, parsePublicSearch, zonedDayRange } from '../public-scope/public-query-params.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { publicMatchFormat } from './public-live-games.js';
-import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard } from './public-match.serializer.js';
+import { ScheduleForecastService, withForecast } from '../scheduling/schedule-forecast-loader.js';
+import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard, toPublicStream } from './public-match.serializer.js';
 import { loadPublicTie } from './public-tie-detail.js';
 import { teamIdsNamed } from '../teams/team-name-search.js';
 
@@ -47,6 +48,7 @@ export class PublicMatchesQuery {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: AppSettingsService,
+    private readonly forecasts: ScheduleForecastService,
   ) {}
 
   /** Null when the event is not public. One count + one page query; BYEs never appear (publicScope.match). */
@@ -72,9 +74,10 @@ export class PublicMatchesQuery {
 
     const [total, rows] = await Promise.all([
       this.prisma.match.count({ where }),
-      this.prisma.match.findMany({ where, select: PUBLIC_MATCH_CARD_SELECT, orderBy: ORDER[state], ...pageWindow(page, pageSize) }),
+      this.prisma.match.findMany({ where, select: { ...PUBLIC_MATCH_CARD_SELECT, id: true, sessionId: true }, orderBy: ORDER[state], ...pageWindow(page, pageSize) }),
     ]);
-    return { state, items: rows.map(toPublicMatchCard), page, pageSize, total };
+    const forecast = state === 'completed' ? new Map() : await this.forecasts.forSessions(rows.flatMap((r) => (r.sessionId ? [r.sessionId] : [])));
+    return { state, items: rows.map((r) => withForecast(toPublicMatchCard(r), forecast.get(r.id))), page, pageSize, total };
   }
 
   async detail(slug: string, matchNoParam: string): Promise<PublicMatchDetail | null> {
@@ -85,6 +88,8 @@ export class PublicMatchesQuery {
       select: {
         ...PUBLIC_MATCH_CARD_SELECT,
         id: true,
+        sessionId: true,
+        streamLabel: true,
         startedAt: true,
         officialAt: true,
         session: { select: { code: true, name: true, nameEn: true } },
@@ -92,12 +97,14 @@ export class PublicMatchesQuery {
       },
     });
     if (!row) return null;
+    const stream = toPublicStream(row.streamUrl, row.streamLabel);
     return {
-      ...toPublicMatchCard(row),
+      ...withForecast(toPublicMatchCard(row), (await this.forecasts.forSessions(row.sessionId ? [row.sessionId] : [])).get(row.id)),
       event: { slug: row.event.slug, name: row.event.name, nameEn: row.event.nameEn, timezone: row.event.timezone },
       startedAt: row.startedAt?.toISOString() ?? null,
       officialAt: row.officialAt?.toISOString() ?? null,
       session: row.session ? { code: row.session.code, name: row.session.name, nameEn: row.session.nameEn } : null,
+      ...(stream && { stream }),
       tie: await loadPublicTie(this.prisma, { id: row.id, status: row.status, teamFormat: row.subEvent.teamFormat }, publicMatchFormat(row)),
     };
   }

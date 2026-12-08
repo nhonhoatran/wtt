@@ -143,11 +143,13 @@ Khi gửi (`registration-submit.service.ts`), trong một transaction:
 3. Trùng: cùng người gửi đang `PENDING` cho cùng nội dung và VĐV, thì `REGISTRATION_EXISTS`. Đã có `Entry` cho VĐV: `ALREADY_ENTERED`. Người khác đã có đăng ký chờ có VĐV này: vẫn nhận, gắn cờ `DUPLICATE_PENDING` (không hiện cho người xem). **Nội dung có lệ phí:** cặp chỉ đóng một lần. Một đăng ký `PENDING` cùng nội dung, chứa VĐV trong yêu cầu, và do chính người gửi đứng tên hoặc chứa VĐV người gửi sở hữu, cũng trả `REGISTRATION_EXISTS`. Chi tiết: [registration-payments](./registration-payments.md#gửi-đăng-ký-có-lệ-phí).
 4. Tối đa 20 đăng ký `PENDING` mỗi người (`REGISTRATION_LIMIT`).
 5. Đánh giá đủ điều kiện (cùng `EntryEligibilityService` của nhập tay). Kết quả **chỉ lưu mã cờ**. Gửi vẫn thành công: người xem không bị từ chối vì tuổi, giới tính.
+   - **Hội viên (V3, 03c):** khi bật `membership.requiredForEntry`, mỗi VĐV thuộc người gửi trong yêu cầu phải có hội viên năm giải, nếu không gửi trả 422 `ENTRY_INELIGIBLE` với `issues: [{ code: "MEMBERSHIP_REQUIRED", year }]`. Đối tác nhập tay và VĐV không thuộc người gửi không được kiểm lúc gửi. Họ được kiểm khi duyệt. Xem [membership-fees](./membership-fees.md#điều-kiện-hội-viên-khi-đăng-ký-03c).
 6. Đối tác tự nhập (`partner`, chỉ khi đôi và `playerIds` còn một VĐV): lưu các cột đối tác và cờ `PROPOSED_PARTNER`. Xem [đối tác](#đối-tác-đôi-tự-nhập-p25a).
 7. Đáp án (`answers`): kiểm theo câu hỏi của giải lúc gửi, lỗi trả 422 `VALIDATION_FAILED`. Xem [câu hỏi](#câu-hỏi-đăng-ký-và-xuất-excel-p26a).
 
 Duyệt (`POST /admin/registrations/:id/approve`, quyền `tournaments.update`, body `{ note, overrideReason?, partner? }`):
 - Đăng ký có đối tác tự nhập: `partner` bắt buộc, là `{ playerId }` hoặc `{ create }` (xem [đối tác](#đối-tác-đôi-tự-nhập-p25a)). Thiếu: 409 `PARTNER_DECISION_REQUIRED`. Có `partner` mà đăng ký không có đối tác tự nhập: 422 `PARTNER_NOT_PROPOSED`.
+- Khi bật `membership.requiredForEntry`, duyệt kiểm hội viên của mọi VĐV trong đăng ký, kể cả đối tác được liên kết. Đối tác là hồ sơ mới (`partner: { create }`) luôn thiếu hội viên, nên trả 422 `ENTRY_INELIGIBLE` và hồ sơ không được tạo. Thông báo nêu cần tạo hồ sơ, ghi hội viên, rồi liên kết. `GET /admin/registrations/:id/partner-review` trả thêm `membershipRequired`, và nút "Tạo hồ sơ & duyệt" bị khóa trong modal khi cờ này bật.
 - Nội dung có bất kỳ `Draw` không ở `DRAFT`: 409 `SUB_EVENT_DRAW_LOCKED`. Nội dung chỉ có nháp được duyệt, giao diện admin cảnh báo phải bốc thăm lại.
 - Nội dung có lệ phí mà chưa "Đã nhận tiền": 409 `PAYMENT_NOT_CONFIRMED`, không tạo `Entry`.
 - Gọi `EntryCreationService.createInTx`: kiểm đủ điều kiện như nhập tay. `overrideReason` (≥ 5 ký tự) chỉ bỏ qua issue `overridable`. Nếu đã có `Entry` `WITHDRAWN` cho cùng VĐV và nội dung, thì xác nhận lại.
@@ -299,7 +301,7 @@ Mã lỗi người xem (`PublicAccountErrorCode`, `visitor-errors.ts`):
 | `REGISTRATION_EXISTS` | 409 | Cùng người gửi đang có đăng ký chờ cho nội dung và VĐV này. Nội dung có phí: cặp chỉ đóng một lần, xem [registration-payments](./registration-payments.md#gửi-đăng-ký-có-lệ-phí) |
 | `REGISTRATION_LIMIT` | 409 | Đủ 20 đăng ký chờ |
 | `REGISTRATION_NOT_PENDING` | 409 | Hủy đăng ký đã duyệt hoặc đã từ chối |
-| `ENTRY_INELIGIBLE` | 422 | Lỗi từ đường kiểm đủ điều kiện của admin, được bọc lại chỉ còn mã (không có tên, tuổi). Gửi đăng ký không trả mã này, chỉ lưu cờ |
+| `ENTRY_INELIGIBLE` | 422 | Lỗi từ đường kiểm đủ điều kiện của admin, được bọc lại chỉ còn mã (không có tên, tuổi). Gửi đăng ký chỉ trả mã này khi bật `membership.requiredForEntry` và VĐV của người gửi thiếu hội viên (`issues: [{ code: "MEMBERSHIP_REQUIRED", year }]`, không có tên). Các trường hợp khác gửi chỉ lưu cờ |
 | `VALIDATION_FAILED` | 422 | Body hoặc query sai |
 | `UNAUTHORIZED` | 401 | Không có phiên hợp lệ |
 | `RATE_LIMITED` | 429 | Vượt `Retry-After` |

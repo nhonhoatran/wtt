@@ -1,4 +1,4 @@
-import { checkEntryEligibility, type AgeCalculation, type EligibilityIssue, type EligibilityPlayer, type EntryImportRawRow } from '@kamito/shared';
+import { checkEntryEligibility, membershipIssues, type AgeCalculation, type EligibilityIssue, type EligibilityPlayer, type EntryImportRawRow } from '@kamito/shared';
 import { mapEntryRow, type ParsedSlot, type SubEventInfo } from './entry-row-mapper.js';
 import type { EvaluatedRow, RowPlayer } from './import-row-types.js';
 import { matchPlayer, type KnownPlayer, type PlayerIndex } from './player-matcher.js';
@@ -9,6 +9,8 @@ export interface EvaluationContext {
   ageMethod: AgeCalculation;
   eventStartDate: Date;
   currentYear: number;
+  /** Entry gate; absent or `required: false` = off. `validIds` = indexed players with a PAID/WAIVED membership for `year`. */
+  membership?: { required: boolean; year: number; validIds: ReadonlySet<string> };
   /** `<subEventId>|<sorted player ids>` -> entry id, CONFIRMED entries only. */
   existingEntries: Map<string, { id: string }>;
   /** `<subEventId>|<playerId>` of players already in a CONFIRMED entry. */
@@ -121,6 +123,9 @@ export class RowEvaluator {
       }
     }
     const existing = context.existingEntries.get(key);
+    // New-player slots carry a `new:` id that is never in validIds, so they fail while the gate is on.
+    // An update of an already CONFIRMED entry is not re-checked (the API edit of such an entry is not gated either).
+    if (context.membership?.required && !existing) messages.push(...membershipIssues(eligible, context.membership.validIds, context.membership.year).map((issue) => issue.message));
     if (!existing) {
       for (const player of players) {
         if (player.playerId && context.enteredPlayers.has(`${subEvent.id}|${player.playerId}`)) {

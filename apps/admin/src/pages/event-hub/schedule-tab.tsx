@@ -12,6 +12,7 @@ import { nearestCellCoordinates, SCHEDULE_KEYBOARD_CODES, scheduleCollisionDetec
 import { scheduleKey, sessionsKey, tableLabel, type ScheduleMatch, type SessionRecord } from './schedule-types';
 import { SessionFormModal } from './session-form-modal';
 import { SessionGrid } from './session-grid';
+import { SessionQuickCreateModal } from './session-quick-create-modal';
 import { SessionToolbar } from './session-toolbar';
 import { UnscheduledPanel } from './unscheduled-panel';
 import { useScheduleBoard, type SlotTarget } from './use-schedule-board';
@@ -22,7 +23,7 @@ const DRAG_START_DISTANCE = 6;
 const STACKED_PANEL_MAX_HEIGHT = '50vh';
 const PANEL_COLUMN = { display: 'flex', flexDirection: 'column' } as const;
 
-type Dialog = { session: SessionRecord | null } | null;
+type Dialog = { session: SessionRecord | null } | { quick: true } | null;
 
 /** "Lịch & kết quả" tab: pick a day and session, then place matches onto its table grid; the pick stays in ?day= and ?session=. */
 export function ScheduleTab({ event, canUpdate }: HubTabContext) {
@@ -66,18 +67,36 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
   };
 
   const closeDialog = () => setDialog(null);
+  const quickModal = (
+    <SessionQuickCreateModal
+      event={event}
+      defaultDate={day}
+      existing={sessions.data ?? []}
+      onClose={closeDialog}
+      onCreated={(created) => {
+        closeDialog();
+        select(created[0]!.date, created[0]!.id);
+        void reloadSessions();
+        void queryClient.invalidateQueries({ queryKey: scheduleKey(event.id) });
+      }}
+    />
+  );
 
   if (!session) {
     return (
       <>
         <Empty description="Chưa có buổi thi đấu">
           {canUpdate && (
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setDialog({ session: null })}>
-              Thêm buổi thi đấu
-            </Button>
+            <Flex gap="small" justify="center" wrap>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setDialog({ session: null })}>
+                Thêm buổi thi đấu
+              </Button>
+              <Button onClick={() => setDialog({ quick: true })}>Tạo nhanh 3 buổi</Button>
+            </Flex>
           )}
         </Empty>
-        {dialog && (
+        {dialog && 'quick' in dialog && quickModal}
+        {dialog && 'session' in dialog && (
           <SessionFormModal event={event} session={null} defaultDate={undefined} onClose={closeDialog} onSaved={(saved) => { closeDialog(); select(saved.date, saved.id); void reloadSessions(); }} />
         )}
       </>
@@ -103,6 +122,7 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
           canUpdate={canUpdate}
           onPick={select}
           onAdd={() => setDialog({ session: null })}
+          onQuickCreate={() => setDialog({ quick: true })}
           onEdit={() => setDialog({ session })}
           onDelete={() => removeSession(session)}
         />
@@ -117,7 +137,8 @@ export function ScheduleTab({ event, canUpdate }: HubTabContext) {
         </SideMenuLayout>
       </Flex>
       <DragOverlay>{dragging && <Tag color="processing">Trận #{dragging.matchNo}</Tag>}</DragOverlay>
-      {dialog && (
+      {dialog && 'quick' in dialog && quickModal}
+      {dialog && 'session' in dialog && (
         <SessionFormModal
           event={event}
           session={dialog.session}

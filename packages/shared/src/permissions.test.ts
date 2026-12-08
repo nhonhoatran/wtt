@@ -108,3 +108,14 @@ describe('officials roles (W6)', () => {
     expect(canEnterMatch('CHIEF_REFEREE', 'c1', 'u2')).toBe(true);
   });
 });
+
+describe('viewIdentity (D4)', () => {
+  it('is granted to ADMIN only', () => {
+    expect(can('ADMIN', 'players', 'viewIdentity')).toBe(true);
+    for (const role of ['RESULTS_OPERATOR', 'UMPIRE', 'CHIEF_REFEREE'] as const) {
+      expect(can(role, 'players', 'viewIdentity')).toBe(false);
+      expect(permissionsFor(role)).not.toContain('players.viewIdentity');
+    }
+    expect(permissionsFor('ADMIN')).toContain('players.viewIdentity');
+  });
+});

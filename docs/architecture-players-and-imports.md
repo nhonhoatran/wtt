@@ -1,5 +1,6 @@
 # Kiến trúc: vận động viên, đăng ký và import
 
+> Bổ sung 2026-12-07 (V3, 03a–03c, nhánh `v34/int`, chưa gộp `main`): [CCCD](#cccd-của-vđv-v3-03a) và [import hồ sơ VĐV](#nhập-hồ-sơ-vđv-kind-players-v3-03a), [điều kiện hội viên khi đăng ký](#điều-kiện-hội-viên-khi-đăng-ký-03c). Hội viên và phí QR: [membership-fees](./membership-fees.md).
 > Bổ sung 2026-12-03 (W7, P31b `56a1c1e`, P33a `e144604`): [Nội dung đồng đội](#nội-dung-đồng-đội-w7), gồm API đội, danh sách thành viên và màn admin.
 > Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
 > Mục đích: mô hình VĐV và đăng ký, module API, kiểm tra đăng ký, import Excel, thứ tự khóa, gộp VĐV và quyền xem dữ liệu cá nhân (phase 05).
@@ -19,7 +20,8 @@ Nguồn: `packages/db/prisma/schema/players-and-entries.prisma`, `imports.prisma
 | `Pair` | Cặp đôi gồm hai VĐV khác nhau | CHECK `playerAId < playerBId`; unique `(playerAId, playerBId)` |
 | `Competitor` | Đơn vị được đăng ký, `PLAYER`, `PAIR` hoặc `TEAM` (W7, cột `teamId`, xem [Nội dung đồng đội](#nội-dung-đồng-đội-w7)). Entry và sau này là trận đấu trỏ vào đây, không trỏ thẳng vào Player/Pair | CHECK: đúng cột khớp `type` được điền. `displayName` làm mới trong cùng transaction khi đổi tên hoặc gộp |
 | `Entry` | Đăng ký của một competitor vào một nội dung | unique `(subEventId, competitorId)`; unique `(subEventId, stage, seed)` (nhiều NULL không xung đột). `status` CONFIRMED/WITHDRAWN; `stage` MAIN/QUALIFYING; `quotaType` DIRECT/WILDCARD/QUALIFIER; `eligibilityOverrideReason` |
-| `ImportJob` | Một lượt import file Excel của một giải | `fileSha256`, `status`, bộ đếm dòng, `attemptNo`, `overrideReason`, `fileDeletedAt` |
+| `ImportJob` | Một lượt import file Excel của một giải (`kind` ENTRIES) hoặc chỉ hồ sơ VĐV (`kind` PLAYERS, không có giải) | `fileSha256`, `status`, bộ đếm dòng, `attemptNo`, `overrideReason`, `fileDeletedAt`. `eventId` NULL chỉ với PLAYERS (CHECK `ImportJob_kind_event_check`) |
+| `PlayerIdentity` | CCCD của VĐV, 1:1 với `Player` (V3, 03a). Bảng riêng để không lọt vào các truy vấn `include: player` | `cccdCiphertext` (AES-256-GCM), `cccdKeyVersion`, `cccdHash` (HMAC-SHA256, unique), `cccdLast4`. Xem [CCCD](#cccd-của-vđv-v3-03a) |
 | `ImportRow` | Một dòng của lượt import | khóa `(importJobId, rowNo)`; `status` VALID/ERROR/NEEDS_CONFIRM/COMMITTED; `decisions` (JSON, chọn VĐV cho từng slot: `{"1": "<playerId>" \| "NEW"}`) |
 
 ### Module API
@@ -29,10 +31,11 @@ Tất cả route nằm dưới `/api/v1`. Quyền lấy từ ma trận `PERMISSI
 | Module (`apps/api/src/modules/`) | Route | Quyền |
 |---|---|---|
 | `players` | `GET /admin/players`, `GET /admin/players/lookup`, `GET /admin/players/:id`, `POST /admin/players`, `PATCH /admin/players/:id` | `players.list`, `read`, `create`, `update` |
+| `players` (CCCD) | `PUT /admin/players/:id/identity` (body `{ cccd: string \| null }`), `POST /admin/players/:id/identity/reveal` | `players.update`; reveal cần `players.viewIdentity` và step-up |
 | `players` (gộp) | `GET /admin/players/merge/preview`, `POST /admin/players/merge` | `players.manage`. POST thêm `@RequireStepUp()` |
 | `pairs` | `GET /admin/pairs` (chỉ đọc; cặp được tạo khi đăng ký đôi) | `players.list` |
 | `entries` | `GET /admin/events/:eventId/entry-counts`, `GET` và `POST /admin/sub-events/:id/entries`, `PATCH /admin/entries/:id`, `POST /admin/entries/bulk` | `tournaments.list`, `create`, `update` |
-| `imports` | `GET /admin/imports/template`, `GET` và `POST /admin/imports`, `GET /admin/imports/:id`, `PUT /admin/imports/:id/file`, `POST /admin/imports/:id/uploaded`, `POST /admin/imports/:id/validate`, `POST /admin/imports/:id/commit`, `GET /admin/imports/:id/rows`, `PATCH /admin/imports/:id/rows/:rowNo` | `tournaments.*` |
+| `imports` | `GET /admin/imports/template?kind=ENTRIES\|PLAYERS`, `GET` và `POST /admin/imports` (body có `kind`, mặc định ENTRIES), `GET /admin/imports/:id`, `PUT /admin/imports/:id/file`, `POST /admin/imports/:id/uploaded`, `POST /admin/imports/:id/validate`, `POST /admin/imports/:id/commit`, `GET /admin/imports/:id/rows`, `PATCH /admin/imports/:id/rows/:rowNo` | `tournaments.*` |
 | `exports` | `GET /admin/exports/entries?eventId&subEventId` (stream xlsx, đồng bộ) | `tournaments.list` |
 
 Nghiệp vụ không có module riêng: `competitors.ts` và `player-identity.ts` nằm ở `@kamito/db` (`src/domain/`), `eligibility` nằm ở `packages/shared/src/entry-eligibility.ts` và `apps/api/src/modules/entries/entry-eligibility.service.ts`. Dịch vụ trong module: `EntriesService`, `EntryEligibilityService`, `EntryBulkActionsService`, `PlayerMergeService`, `ImportsService`, `ImportRowsService`, `ImportTemplateService`, `ImportQueue`.
@@ -49,10 +52,20 @@ Nguồn: `packages/shared/src/entry-eligibility.ts` (hàm `checkEntryEligibility
 | `AGE_UNKNOWN` | Thiếu dữ liệu để tính tuổi theo nhóm | Có |
 | `AGE_ABOVE`, `AGE_BELOW` | Vượt hoặc chưa đủ tuổi của nhóm | Có |
 | `CAPACITY` | Nội dung đã đủ `maxEntries` | Có |
+| `MEMBERSHIP_REQUIRED` | VĐV chưa có hội viên PAID hoặc WAIVED của năm giải, khi bật `membership.requiredForEntry` (03c) | Không, kể cả ADMIN |
 
 - Tuổi tính theo setting `category.ageCalculation`: `BIRTH_YEAR` là năm giải − năm sinh; `EVENT_START_DATE` là tuổi tròn tại ngày khai mạc, thiếu ngày sinh đầy đủ thì quay về cách năm sinh (`packages/shared/src/age-on-event.ts`).
 - Lỗi hợp lệ trả **422 `ENTRY_INELIGIBLE`** với `issues` (xem [envelope lỗi](./code-standards.md#quy-ước-api)). Người có `ADMIN` gửi `overrideReason` thì bỏ qua các issue `overridable`. Người khác gửi lý do ghi đè trả 403 `OVERRIDE_FORBIDDEN`.
 - Đã đăng ký rồi (VĐV hoặc cặp đã có entry CONFIRMED trong nội dung) trả 409 `ALREADY_ENTERED`. Hạt giống trùng trả 409 `SEED_TAKEN`, kèm `fields.seed`.
+
+### Điều kiện hội viên khi đăng ký (03c)
+
+Khi bật `membership.requiredForEntry`, mọi VĐV trong đăng ký (đơn, hai VĐV đôi, mọi thành viên đội) phải có hội viên `PAID` hoặc `WAIVED` của năm ngày khai mạc giải. Quy tắc, năm, và cách xử lý từng đường nhập: [membership-fees](./membership-fees.md#điều-kiện-hội-viên-khi-đăng-ký-03c).
+
+- Một quy tắc chung trong `packages/shared` (`membershipIssues`), dùng cho API và worker, nên cùng một thông báo.
+- Gate nằm trước kiểm tra ghi đè, nên `overrideReason` của ADMIN không bỏ qua được.
+- Hàm chạy cả khi tạo lại entry đã rút (`CONFIRMED` lại), khi thêm đội viên, và trong worker cả lúc kiểm lẫn lúc nhập (trong transaction của lô).
+- Import: dòng `UPDATE` của entry đã `CONFIRMED` không bị kiểm lại (cả lúc xem trước, lúc nhập, lúc chọn quyết định). Dòng mới và entry chưa xác nhận vẫn bị kiểm.
 
 ### Import Excel
 
@@ -95,6 +108,30 @@ Khớp VĐV (`apps/worker/src/import/player-matcher.ts`):
 Ghi chú: dòng đôi có hai VĐV, nên `decisions` có hai slot.
 
 Cột đơn vị (V2 nhóm A, 02a): cột 16 `Mã đơn vị` là cột tùy chọn cuối file (`packages/shared/src/import-columns.ts`). Ô trống thì đăng ký lấy đơn vị mặc định của VĐV. Mã phải có trong danh mục và đang dùng; nếu không, dòng lỗi "Mã đơn vị … không có trong danh mục" hoặc "… đã ngừng sử dụng". File 15 cột, và file export cũ có "Trạng thái" ở cột 16, vẫn nhập được: cột đơn vị coi như trống.
+
+### Nhập hồ sơ VĐV (kind PLAYERS, V3 03a)
+
+Lượt `kind = PLAYERS` tạo và cập nhật hồ sơ VĐV không cần giải (`eventId` để trống). Dùng để nạp danh sách VĐV trước khi mở đăng ký. Các trạng thái và bước giống import đăng ký, trừ các điểm dưới.
+
+- **Quyền:** tạo lượt, tải file, kiểm, nhập, chọn dòng và tải mẫu (`GET /admin/imports/template?kind=PLAYERS`) cần `players.create`; không có thì 403. Xem, danh sách và dòng cần `players.read`; không có thì 404 và danh sách rỗng. Mẫu không chứa dữ liệu cá nhân.
+- **Cột** (`packages/shared/src/player-import-columns.ts`, sheet đầu tiên, đúng header): `Mã VĐV` (tùy chọn), `Họ tên`, `Giới tính`, `Ngày sinh` (dd/mm/yyyy hoặc ngày kiểu Excel; bắt buộc), `Số CCCD` (tùy chọn), `Mã đơn vị` (tùy chọn), `Điện thoại` (tùy chọn), `Email` (tùy chọn). Cột tùy chọn có thể vắng hẳn khỏi header.
+- **CCCD trong dòng:** đúng 12 chữ số sau khi bỏ khoảng trắng, dấu chấm và gạch. CMND 9 số bị từ chối. Số bắt đầu bằng `000` hoặc toàn một chữ số bị từ chối. Ô trống thì không xử lý CCCD. Máy chủ chưa có khóa mã hóa thì ô có CCCD thành ERROR "Chưa cấu hình mã hóa CCCD trên máy chủ".
+- **Khớp hồ sơ, theo thứ tự cho mỗi dòng:**
+
+| Bước | Điều kiện | Kết quả |
+|---|---|---|
+| 1 | HMAC của CCCD trùng một hồ sơ (không giải mã) | Dùng hồ sơ đó. Họ tên phải khớp chuẩn hóa, nếu không thì ERROR "CCCD …1234 đã thuộc VĐV mã X" |
+| 2 | Có mã VĐV | Khớp như import đăng ký (`matchPlayer`) |
+| 3 | Không có mã | Khớp họ tên, giới tính và năm sinh: tạo mới, liên kết hoặc `NEEDS_CONFIRM` |
+
+- Hồ sơ cùng họ tên nhưng đã có CCCD khác: nếu dòng có CCCD riêng, thì coi là người khác (tránh một lần nhập lại bị đưa thành `NEEDS_CONFIRM`).
+- Một CCCD xuất hiện hai lần trong file: dòng sau là ERROR. Hồ sơ liên kết đang có CCCD khác: ERROR.
+- **Hai dòng cùng tạo một người mới** (cùng họ tên, giới tính, năm sinh, không CCCD): dòng sau là ERROR "Trùng dòng N trong file". Quy tắc này cho cùng kết quả ở mọi cỡ lô, kể cả khi người dùng chọn `NEW` ở dòng `NEEDS_CONFIRM`.
+- **Cập nhật hồ sơ đã khớp:** chỉ điền chỗ trống (ngày sinh, điện thoại, email, CCCD, đơn vị). Ngày sinh khác hồ sơ thì ERROR. Điện thoại và email khác thì giữ giá trị hệ thống, không báo lỗi.
+- **Hồ sơ mới:** không công khai (`isPublicProfile = false`, `noindex`). Dòng lịch sử đơn vị (nếu có) bắt đầu từ hôm nay theo `event.defaultTimezone`.
+- **Xem trước bằng nhập:** kiểm toàn file một lần. Khi nhập, hồ sơ do chính lượt này tạo ở lô trước bị loại khỏi danh sách khớp, nên kết quả không phụ thuộc ranh giới lô (200 dòng). Nhập đọc lại file, so SHA-256, kiểm lại từng dòng trong advisory lock `import-players`, và mỗi dòng có một SAVEPOINT. Trùng CCCD lúc ghi (do lượt khác) thành ERROR của dòng, không dừng cả lô.
+- **Dữ liệu dòng (`ImportRow.data`):** chỉ giữ `cccdLast4` và `cccdHash`. Không có số đầy đủ, ngày sinh, SĐT hay email trong data. Thông báo của dòng không có chữ số CCCD. Khi lượt kết thúc `DONE` hoặc `FAILED`, hai trường CCCD bị xóa khỏi mọi dòng trong cùng transaction. Quét lưu giữ (`fileDeletedAt`) cũng xóa chúng. Xem [dữ liệu và media](./architecture-data-and-media.md#migration-v3-2026-12-07).
+- **Log và thông báo lỗi** không ghi số CCCD hay giá trị khóa. Logger redact `*.cccd` và `*.cccdCiphertext`. Lúc khởi động chỉ ghi dấu vân tay của khóa.
 
 ### Giới hạn và bảo vệ file import
 
@@ -161,6 +198,26 @@ Phase 06 chèn `Draw` và `Group` sau `SubEvent`, trước `Player`. Xem [Bốc 
 - Năm sinh, CLB và mã VĐV vẫn hiện cho cả hai vai trò.
 - Dữ liệu dòng import và file export không chứa ngày sinh, SĐT hay email.
 - `GET /public/*` có từ phase 08. Phase 10 đọc `player.showAge` trong query hồ sơ; chỉ xuất tuổi khi bật, không xuất ngày/năm sinh. Xem [hồ sơ công khai](./architecture-competition-and-public.md#xếp-hạng-và-hồ-sơ-công-khai-phase-10).
+
+### CCCD của VĐV (V3 03a)
+
+Số định danh 12 số (CCCD) được lưu mã hóa, theo Nghị định 13/2023: mục đích hẹp, quyền tối thiểu, ghi nhật ký mỗi lần xem.
+
+| Việc | Cơ chế |
+|---|---|
+| Lưu | AES-256-GCM, IV 12 byte ngẫu nhiên, AAD = `playerId` (ciphertext không dùng được cho hồ sơ khác). Lưu `iv \| tag \| ciphertext` và `cccdKeyVersion`. Khóa: `PLAYER_IDENTITY_ENC_KEYS` (xem [deployment-env-reference](./deployment-env-reference.md#khóa-mã-hóa-cccd-v3-03a)) |
+| Trùng | HMAC-SHA256 của số đã chuẩn hóa, với khóa riêng `PLAYER_IDENTITY_HMAC_KEY`, lưu `cccdHash` (unique). Kiểm trùng không cần giải mã |
+| Hiển thị | Chỉ `••••••••1234` (8 dấu chấm tròn và 4 số cuối). Danh sách và chi tiết chỉ có khối `identity` khi người xem có `canSeePlayerPii` |
+| Xem đầy đủ | `POST /admin/players/:id/identity/reveal`: cần `players.viewIdentity` (chỉ ADMIN, qua quyền `'all'`) và step-up. Thiếu quyền 403, thiếu step-up 403 `STEP_UP_REQUIRED`. Trả `Cache-Control: private, no-store`. Giao diện hiện 30 giây rồi che lại |
+| Ghi | `PUT /admin/players/:id/identity` với `players.update`. Số không hợp lệ 422 `CCCD_INVALID`; số đã thuộc hồ sơ khác 409 `IDENTITY_DUPLICATE` |
+| Xóa | `PUT` với `cccd: null` luôn được phép, kể cả khi thiếu khóa, vì xóa dữ liệu cá nhân không được bị chặn |
+| Khóa chưa cấu hình | Ghi và xem trả 503 `IDENTITY_NOT_CONFIGURED`. Nhập CCCD trong import thành ERROR. Các chức năng khác không đổi |
+| Gộp | Hai hồ sơ cùng có CCCD: 409 `MERGE_CONFLICT`, `issues[0].code = IDENTITY_CONFLICT`. Chỉ nguồn có CCCD thì chuyển sang đích (giải mã bằng AAD nguồn, mã hóa lại bằng AAD đích). Thiếu khóa để chuyển: 409 `IDENTITY_KEYS_MISSING` |
+| Nhật ký | `player.identity.set` ghi `identity: 'set' \| 'cleared'`, không ghi số. `player.identity.reveal` không ghi giá trị. Xem [auth-and-rbac](./auth-and-rbac.md#quyền-hồ-sơ-vđv-cccd-hội-viên-và-import-hồ-sơ-v3) |
+| Không bao giờ có trong | API công khai, file export, log, thông báo lỗi, `ImportRow.data`, payload danh sách admin (ngoài khối `identity` đã che) |
+
+- Bảng `PlayerIdentity` là bảng riêng, không `include` từ hồ sơ. Chỉ dịch vụ CCCD, bộ ghi import và mô-đun mã hóa đọc `cccdCiphertext`. Danh sách và chi tiết hồ sơ chỉ đọc `cccdLast4`.
+- Khóa HMAC không được đổi nếu chưa tính lại toàn bộ `cccdHash`. Đổi khóa làm kiểm trùng bỏ sót. Chưa có công cụ xoay khóa (để sau).
 
 ## Đơn vị thi đấu (V2 nhóm A, 02a)
 
@@ -274,7 +331,7 @@ Lỗi khi thêm hoặc bỏ thành viên:
 |---|---|---|
 | `TEAM_FULL` | 409 | Đội đã đủ số VĐV tối đa của nội dung (`teamRosterMax`) hoặc của thể thức |
 | `TEAM_MEMBER_TAKEN` | 409 | VĐV đã ở đội khác của cùng nội dung (kể cả đội đã rút), hoặc đã ở đội này. Một đội mỗi VĐV mỗi nội dung |
-| `TEAM_MEMBER_NOT_ELIGIBLE` | 422 | Giới tính hoặc tuổi không hợp với nội dung (kiểm như đăng ký đơn cho từng người). `issues` không có cờ `overridable`; ADMIN gửi lại kèm `overrideReason` (3–500 ký tự). Lý do chỉ nằm trong audit |
+| `TEAM_MEMBER_NOT_ELIGIBLE` | 422 | Giới tính hoặc tuổi không hợp với nội dung (kiểm như đăng ký đơn cho từng người). `issues` không có cờ `overridable`; ADMIN gửi lại kèm `overrideReason` (3–500 ký tự). Lý do chỉ nằm trong audit. Thiếu hội viên năm giải (03c, khi bật `membership.requiredForEntry`) cũng trả mã này, kể cả khi gửi `overrideReason` |
 | `TEAM_MEMBER_HAS_PLAYED` | 409 | VĐV có tên trong đội hình của một trận đồng đội đã có trận con bắt đầu |
 | `OVERRIDE_FORBIDDEN` | 403 | Người không phải ADMIN gửi `overrideReason` (như đăng ký thường) |
 | `TEAM_MEMBER_NOT_FOUND` | 404 | VĐV không có trong đội (danh sách cũ) |

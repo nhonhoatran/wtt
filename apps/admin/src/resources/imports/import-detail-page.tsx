@@ -24,11 +24,12 @@ export function ImportDetailPage() {
     );
   }
 
-  const entriesLink = `/events/${job.eventId}/entries`;
+  const forPlayers = job.kind === 'PLAYERS';
+  const backLink = forPlayers ? '/players' : `/events/${job.eventId}/entries`;
 
   return (
     <Flex vertical gap="middle">
-      <BackLink to={entriesLink}>Danh sách đăng ký – {job.event.name}</BackLink>
+      <BackLink to={backLink}>{forPlayers ? 'Danh sách VĐV' : `Danh sách đăng ký – ${job.event?.name ?? ''}`}</BackLink>
       <Flex vertical gap="small">
         <Typography.Title level={3} style={{ margin: 0 }}>Import: {job.fileName}</Typography.Title>
         <Flex gap="small" align="center" wrap>
@@ -40,7 +41,7 @@ export function ImportDetailPage() {
         <ImportJobPanel
           job={job}
           refetch={refetch}
-          doneAction={<Link to={entriesLink}><Button size="small" type="primary">Xem danh sách đăng ký</Button></Link>}
+          doneAction={<Link to={backLink}><Button size="small" type="primary">{forPlayers ? 'Xem danh sách VĐV' : 'Xem danh sách đăng ký'}</Button></Link>}
         />
       </Card>
     </Flex>

@@ -121,3 +121,21 @@ export interface PublicAccountMatch extends PublicPlayerResult {
 export interface PublicAccountMatches {
   items: PublicAccountMatch[];
 }
+
+/** Receiving account and VietQR of a membership payment code; present only while the year is unpaid and a code exists. */
+export type PublicMembershipTransfer = PublicRegistrationTransfer;
+
+/** One owned player in the current membership year. `NONE` = no row yet. */
+export interface PublicMembershipView {
+  player: PublicPlayerLookupItem;
+  year: number;
+  status: 'NONE' | 'PENDING' | 'PAID' | 'WAIVED';
+  /** The year's fee: the row's snapshot, or the current setting while there is no row. */
+  amountVnd: number;
+  paidAt: string | null;
+  /** Memo code once one was issued for this year. */
+  code: string | null;
+  /** True while a code can be asked for (unpaid, fee above 0, bank configured, none issued yet). */
+  canRequestCode: boolean;
+  transfer: PublicMembershipTransfer | null;
+}

@@ -28,4 +28,5 @@ export * from './draw-preview.js';
 export * from './best-placed-ranking.js';
 export * from './best-placed-assignment.js';
 export * from './match-score-validator.js';
+export * from './live-point-state.js';
 export * from './reopen-impact.js';

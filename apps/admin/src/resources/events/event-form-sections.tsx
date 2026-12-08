@@ -4,7 +4,7 @@ import type { Dayjs } from 'dayjs';
 import { useMemo } from 'react';
 import { MediaUploadField } from '../../components/media-upload-field';
 import { SlugInput } from '../../components/slug-input';
-import { DATE_ONLY_FORMAT, DISPLAY_DATE_FORMAT, type EventRecord } from './event-labels';
+import { DATE_ONLY_FORMAT, DISPLAY_DATE_FORMAT, LIVE_SCORING_HELP, LIVE_SCORING_OPTIONS, type EventRecord } from './event-labels';
 import type { EventFormValues } from './event-form-values';
 import { RegistrationWindowField } from './event-registration-window-field';
 import { useCatalogSelect } from './use-catalog-options';
@@ -111,6 +111,12 @@ export function EventFormSections({ form, event, defaultDurationDays }: EventFor
 
       <Card title="Đăng ký trực tuyến">
         <RegistrationWindowField />
+      </Card>
+
+      <Card title="Tỷ số trực tiếp">
+        <Form.Item name="liveScoringMode" label="Cập nhật tỷ số trực tiếp" extra={LIVE_SCORING_HELP}>
+          <Select options={LIVE_SCORING_OPTIONS} />
+        </Form.Item>
       </Card>
 
       <Card title="Hiển thị">

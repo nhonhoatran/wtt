@@ -1,8 +1,9 @@
 # Xếp lịch thi đấu (phase 07, đợt 2)
 
+> Bổ sung 2026-12-07 (V4, 04b): thời lượng riêng từng trận, bàn trễ, buổi nhanh Sáng/Chiều/Tối và giờ dự kiến (`schedule.liveForecast`, tắt mặc định). Trên nhánh `v34/int`, chưa gộp `main`. Xem [Thời lượng, bàn trễ và buổi nhanh](#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b).
 > Bổ sung 2026-12-03 (W7): thời lượng, xung đột và phiếu của [trận đồng đội](#trận-đồng-đội-w7), fingerprint v4.
 > Cập nhật: 2026-11-30 · Trạng thái: áp dụng xếp tự động một lượt ghi (`239bfa7`, mục [Xếp tự động và áp dụng](#xếp-tự-động-và-áp-dụng)); phase 07 đã commit (`4c7124b`, `a356255`, `f3c78ce`, `07f2500`, `856cac9`), chưa deploy staging. Phase 08 đã bổ sung lịch công khai (`GET /public/events/:slug/schedule`) và bản in lịch trong working tree; API tích hợp 24 test/3 spec đạt; Playwright lịch 5 đạt/1 bỏ qua có chủ đích (PDF mobile).
-> Nguồn đối chiếu: `apps/api/src/modules/{sessions,scheduling,exports}/`, `apps/api/src/modules/matches/match-query.service.ts`, `packages/db/prisma/schema/sessions.prisma`, `packages/shared/src/tournament-settings.ts`, `apps/admin/src/pages/event-hub/` (tab "Lịch & kết quả").
+> Nguồn đối chiếu: `apps/api/src/modules/{sessions,scheduling,exports}/`, `apps/api/src/modules/matches/match-query.service.ts`, `packages/db/prisma/schema/sessions.prisma`, `packages/shared/src/tournament-settings.ts`, `apps/admin/src/pages/event-hub/` (tab "Lịch thi đấu").
 > Hợp đồng API theo màn admin: [plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md](../plans/261111-1512-kamito-table-tennis-tournament-platform/ui/phase-07-api-contract.md). Tài liệu này là bản mô tả hành vi thực tế; khi hai bên lệch thì code thắng.
 > Nhập và mở lại tỷ số: [match-results](./match-results.md). Revalidate cache: [cache-revalidation](./cache-revalidation.md).
 
@@ -13,6 +14,7 @@
 - [Trọng tài theo bàn](#trọng-tài-theo-bàn)
 - [Quy tắc xếp lịch](#quy-tắc-xếp-lịch)
 - [Tính giờ trận](#tính-giờ-trận)
+- [Thời lượng, bàn trễ và buổi nhanh (V4, 04b)](#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b)
 - [Xung đột (cảnh báo)](#xung-đột-cảnh-báo)
 - [Múi giờ](#múi-giờ)
 - [Khóa và đồng thời](#khóa-và-đồng-thời)
@@ -142,6 +144,36 @@ Hai file xuất đọc theo trang 1.000 dòng bằng cursor, nên bộ nhớ kh�
 
 `POST /admin/events/:id/revalidate` (quyền `tournaments.update`) gửi mọi tag công khai của giải. Dùng khi nghi cache lệch. Xem [Revalidate](#revalidate).
 
+## Thời lượng, bàn trễ và buổi nhanh (V4, 04b)
+
+Ba việc: buổi tạo nhanh, thời lượng riêng cho từng trận, và giờ dự kiến trên bảng bàn và trang công khai. Giờ công bố (`scheduledAt`) không bao giờ đổi vì tiến độ thực tế.
+
+| Đường dẫn | Quyền | Body | Ghi chú |
+|---|---|---|---|
+| `PUT /admin/matches/:id/duration` | `tournaments.update` | `{expectedScheduleVersion, minutes}` | `minutes` từ 1 đến 600, hoặc `null` để quay về thời lượng theo thể thức. Chỉ trận `SCHEDULED`. Tính lại giờ các trận sau trên bàn, tăng `scheduleVersion`, audit `match.duration.set`. Lệch phiên bản: 409 `SCHEDULE_VERSION_CONFLICT`. Trận voided hoặc nhánh chưa công bố: 409 `MATCH_NOT_SCHEDULABLE` |
+| `PUT /admin/events/:eventId/sessions/:sessionId/tables/:tableId/delay` | `matches.amend` | `{delayMinutes}` | 0 đến 240 phút, sai khoảng 422 `VALIDATION_FAILED`. Chỉ dùng cho dự kiến, không đổi `scheduledAt`. Audit `session.table.delay.set` |
+| `GET /admin/session-presets` | `tournaments.list` | — | Ba buổi Sáng, Chiều, Tối với giờ lấy từ `schedule.sessionPreset.*` |
+
+Tạo nhanh 3 buổi (`POST /admin/events/:eventId/sessions` gọi một lần cho mỗi buổi được chọn): mã `D{DD}{MM}-SANG`, `-CHIEU`, `-TOI`. Bàn mặc định là mọi bàn đang hoạt động của địa điểm giải. Một buổi trùng mã (409 `SESSION_CODE_EXISTS`) không làm dừng các buổi còn lại.
+
+### Giờ dự kiến (`forecast`)
+
+Tính lúc đọc, theo từng bàn, theo `orderInSession`. Không ghi vào DB.
+
+1. Trận `SCHEDULED` bắt đầu lúc `max(scheduledAt + delayMinutes, kết thúc trận trước trên bàn)`.
+2. Trận `LIVE` kết thúc lúc `max(startedAt + thời lượng, bây giờ)`.
+3. Trận đã đấu xong kết thúc lúc `finishedAt`, không có thì `officialAt`. Walkover và BYE không đấu thì bỏ qua.
+4. Đến lượt sớm chỉ khi: trận trước đã kết thúc thật, bàn không có trận `LIVE`, và kết thúc + `schedule.minRestMinutes` vẫn trước `scheduledAt`. Khi đó dự kiến = kết thúc + nghỉ, cờ `early = true` ("có thể vào sớm").
+5. Trong buổi đang diễn ra, trận chưa đấu không được dự kiến trước "bây giờ". Buổi đã kết thúc giữ đúng giờ công bố.
+
+Phạm vi và hiển thị:
+- Chỉ tính cho buổi có ngày là hôm nay theo múi giờ của giải. Ngày khác không có `forecast`.
+- Tắt `schedule.liveForecast` thì không có key `forecast` ở mọi nơi (admin, trang công khai, tài khoản), payload giống hệt trước V4.
+- Bật thì trả `forecast: {at, early}` ở danh sách trận của admin, lịch công khai và bảng TV, danh sách và chi tiết trận công khai, và "trận của tôi".
+- Trang chỉ hiện khi lệch ít nhất 5 phút so với giờ công bố (`FORECAST_SHOW_MIN_DIFF_MINUTES`). Chữ hiển thị: "dự kiến 14:35" và "có thể vào sớm"; bản tiếng Anh: "expected 14:35" và "may start early".
+- Thẻ trận công khai đã cache: giờ dự kiến là giá trị lúc render, đến khi có tag mới hoặc hết TTL. Đây là rủi ro đã ghi nhận trong phase 04b.
+- Giới hạn: buổi qua nửa đêm mất dự kiến lúc 00:00 theo múi giờ giải. Chưa xử lý vì giải tại Việt Nam không chạy qua nửa đêm.
+
 ## Quy tắc xếp lịch
 
 Xếp, dời và bỏ xếp đều đi qua `SchedulingService.schedule` (`scheduling.service.ts`).
@@ -164,7 +196,7 @@ Lịch không tự đẩy trận sang session khác. Người xếp chọn sessi
 Hàm `recomputeSessionTimes` (`scheduling/session-timeline.ts`) tính `scheduledAt` của mọi trận chưa hủy trong session, bằng một câu UPDATE theo tập giá trị:
 
 - Mỗi bàn là một hàng đợi bắt đầu từ `startTime` của session.
-- Thời lượng một trận = `estimatedMinutes` của thể thức đang áp dụng. Thứ tự ưu tiên thể thức: vòng (`round`), nhánh (`draw`), nội dung (`subEvent`) (`match-duration.ts`).
+- Thời lượng một trận = `estimatedMinutesOverride` của trận nếu có (V4), không thì `estimatedMinutes` của thể thức đang áp dụng. Thứ tự ưu tiên thể thức: vòng (`round`), nhánh (`draw`), nội dung (`subEvent`) (`match-duration.ts`). Cùng một hàm này dùng cho dòng thời gian, xếp tự động và xung đột, nên ba chỗ luôn khớp nhau.
 - Trận `WALKOVER` và `BYE` có thời lượng 0.
 - Trận `SCHEDULED` nhận giờ theo con trỏ của bàn. Trận `LIVE` và `OFFICIAL` giữ `scheduledAt` thực tế, nhưng vẫn chiếm chỗ trong dãy: con trỏ đi tiếp từ `max(con trỏ, scheduledAt + thời lượng)`.
 - Hàm trả về số trận có giờ đổi, dùng để gửi tag.
@@ -306,6 +338,10 @@ Nhóm `event`, sửa được ở `/settings` (`tournament-settings.ts`):
 |---|---|---|---|
 | `schedule.minRestMinutes` | 20 phút | 0–240 | Khoảng nghỉ tối thiểu giữa hai trận của một VĐV. Ngắn hơn thì có cảnh báo `PLAYER_OVERLAP`. Chỉ cảnh báo |
 | `schedule.sessionMatchCap` | 500 trận | 50–2000 | Số trận tối đa một session. Vượt thì từ chối xếp thêm (`SESSION_FULL`, hoặc 422 nếu vượt thứ tự). Cũng là trần số trận tải trọn session và phiếu trận |
+| `schedule.liveForecast` | tắt | bật/tắt | (V4, 04b) Bật thì API và trang công khai trả thêm `forecast` (giờ dự kiến). Tắt thì payload giống hệt trước V4 |
+| `schedule.sessionPreset.morning`, `.afternoon`, `.evening` | `07:30`, `13:30`, `18:00` | `HH:mm` | (V4, 04b) Giờ bắt đầu gợi ý của nút "Sáng / Chiều / Tối". Chỉ điền sẵn, không ràng buộc |
+
+Bốn khóa V4 nằm trong `schedule-settings.ts` (`@kamito/shared`), nhóm `event`, không nằm trong `tournament-settings.ts`.
 
 Hằng số trong code: `MAX_TABLES` = 200 bàn mỗi session (trần kỹ thuật của DTO). Trần `orderInSession` trong DTO là 1.000.000 (kiểu cột). Cap thực tế lấy từ setting.
 
@@ -333,7 +369,7 @@ Hằng số trong code: `MAX_TABLES` = 200 bàn mỗi session (trần kỹ thu�
 
 ## Màn hình admin
 
-Tab **Lịch & kết quả** trong hub giải (`pages/event-hub/schedule-tab.tsx`). Ngày và session được giữ trong query `?day=` và `?session=`.
+Tab **Lịch thi đấu** trong hub giải (`pages/event-hub/schedule-tab.tsx`). Ngày và session được giữ trong query `?day=` và `?session=`.
 
 - **Session**: nút thêm, sửa, xóa ở hàng tiêu đề. Form `session-form-modal.tsx` dùng `SortableListField` để sắp thứ tự bàn.
 - **Lưới** (`session-grid.tsx`, `session-grid-cell.tsx`): một cột cho mỗi bàn, mỗi ô là một thứ tự. Trận có nút bỏ xếp và cảnh báo trùng lịch. Bấm trận rồi bấm ô trống là xếp (hai cú bấm). Có thể kéo thả bằng chuột (`@dnd-kit`, `PointerSensor`). Đổi chỗ: bấm hoặc kéo trận vào ô đã có trận.

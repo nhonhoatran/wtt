@@ -21,6 +21,7 @@ interface RegistrationCodeSearchProps {
 /** Finds a registration by the transfer code on a bank-statement line, across every content of the event. */
 export function RegistrationCodeSearch({ eventId, applied, onFound, onClear }: RegistrationCodeSearchProps) {
   const compact = Grid.useBreakpoint().md === false;
+  const prefix = useRef<string | undefined>(undefined);
   const [submitted, setSubmitted] = useState<string | null>(null);
   // The result line belongs to the text that was searched; typing hides it.
   const [dismissed, setDismissed] = useState(false);
@@ -34,7 +35,10 @@ export function RegistrationCodeSearch({ eventId, applied, onFound, onClear }: R
     retry: (count, error) => !lostSessionCode(error) && count < 1,
     queryFn: async () => {
       const url = adminListUrl('/admin/registrations', { page: 1, pageSize: 1, filters: { eventId, code: submitted ?? '' } });
-      return (await apiFetch<{ data: AdminRegistrationRow[] }>(url)).data[0] ?? null;
+      const body = await apiFetch<{ data: AdminRegistrationRow[]; paymentCodePrefix?: string }>(url);
+      // The prefix setting may differ from the default: the next pasted line is read with it.
+      if (body.paymentCodePrefix) prefix.current = body.paymentCodePrefix;
+      return body.data[0] ?? null;
     },
   });
   const { data: hit, dataUpdatedAt, errorUpdatedAt, refetch } = lookup;
@@ -80,7 +84,7 @@ export function RegistrationCodeSearch({ eventId, applied, onFound, onClear }: R
       setSubmitted(null);
       return onClear();
     }
-    const code = paymentCodeFromText(text);
+    const code = paymentCodeFromText(text, prefix.current);
     if (code === submitted) void refetch();
     else setSubmitted(code);
   };

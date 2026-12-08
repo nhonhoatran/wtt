@@ -27,6 +27,8 @@ import { EntriesModule } from './modules/entries/entries.module.js';
 import { EventPlayersModule } from './modules/event-players/event-players.module.js';
 import { TeamsModule } from './modules/teams/teams.module.js';
 import { PairsModule } from './modules/pairs/pairs.module.js';
+import { MembershipsModule } from './modules/memberships/memberships.module.js';
+import { PublicMembershipsModule } from './modules/public-account/memberships/public-memberships.module.js';
 import { PlayersModule } from './modules/players/players.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
 import { ExportsModule } from './modules/exports/exports.module.js';
@@ -34,6 +36,7 @@ import { DrawsModule } from './modules/draws/draws.module.js';
 import { GroupsModule } from './modules/groups/groups.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
 import { OfficialsModule } from './modules/officials/officials.module.js';
+import { LiveScoringModule } from './modules/live-scoring/live-scoring.module.js';
 import { MatchResultsModule } from './modules/match-results/match-results.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
@@ -85,6 +88,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     GroupScoringRulesModule,
     VenuesModule,
     PlayersModule,
+    MembershipsModule,
     PairsModule,
     EntriesModule,
     TeamsModule,
@@ -98,6 +102,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     DrawsModule,
     GroupsModule,
     MatchResultsModule,
+    LiveScoringModule,
     PublicCompetitionModule,
     PublicEventsModule,
     PublicRankingsModule,
@@ -107,6 +112,7 @@ import { AdminRegistrationsModule } from './modules/online-registration-admin/re
     PublicAuthModule,
     PublicClaimsModule,
     PublicRegistrationsModule,
+    PublicMembershipsModule,
     PublicAccountMatchesModule,
     AdminPlayerClaimsModule,
     AdminRegistrationsModule,

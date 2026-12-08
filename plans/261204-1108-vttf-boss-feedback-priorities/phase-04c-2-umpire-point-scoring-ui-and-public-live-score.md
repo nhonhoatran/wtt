@@ -1,6 +1,6 @@
 # Phase 04c-2 — Umpire point-scoring phone UI, desk indicator and public live score (Wave V4, group V4-C)
 
-**Status: pending** · **Schema migration: no**
+**Status: done and reviewed (code review 7.5; re-review NOT READY with one High, N1 "tap lost after reload"; N1 fixed in `f819d63`, not re-reviewed), merged into v34/int `ce97d7e` (fix round 1 `902560c`, N1 fix `f819d63`); not in main; integration gate and browser specs pending** · **Schema migration: no**
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04c-2-umpire-point-scoring-ui-and-public-live-score.md`
 Blocked by: 04c-1 (API, contract `packages/shared/src/live-scoring-contract.ts`, engine `live-point-state.ts`), 04a (same public match page), 04b (same i18n files, `match-action-bar.tsx`). Runs alone in V4-C.
 
@@ -52,7 +52,9 @@ Public page (server) ─ getLiveScore(slug,n) once ─▶ <LivePointScore initia
 7. **ui-consistency:verifying** at 360×640 and 390×844 (one-hand reach, 48 px min targets, contrast in sunlight theme), 1440 desk drawer, public page 390/1440.
 
 ## Todo List
-- [ ] finding-patterns · [ ] F tests red · [ ] queue storage · [ ] queue hook · [ ] umpire page · [ ] desk indicator + links · [ ] event field · [ ] public route + poller · [ ] verifying
+- [x] finding-patterns (checklist written by hand) · [x] F tests red · [x] queue storage · [x] queue hook · [x] umpire page · [x] desk indicator + links · [x] event field · [x] public route + poller · [x] code review and fix round 1 (`902560c`: `recentKeys`, sent-key undo, stop state, tab owner, poll budget 6000/min) · [x] N1 key-based drop (`f819d63`) · [ ] re-review of the N1 fix · [ ] verifying (browser, lead: ui-consistency:verifying at 360x640, 390x844, 1440; browser spec not run) · [ ] integration gate on v34/int
+
+Report: [fullstack-developer-261207-p04c-2.md](reports/fullstack-developer-261207-p04c-2.md) · [code-reviewer-261207-p04c-2.md](reports/code-reviewer-261207-p04c-2.md)
 
 ## Success Criteria (F = must fail on HEAD)
 - **F** `live-point-queue-storage.test.mjs`: append/drop/expiry/corrupt.

@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { PUBLIC_API_SEGMENT } from '@kamito/shared';
 import { SsrInternalGuard } from '../../common/guards/ssr-internal.guard.js';
 import { Public } from '../access-control/access-decorators.js';
+import { LiveScoreQuery } from '../live-scoring/live-score.query.js';
 import { PublicBracketQuery } from './public-bracket.query.js';
 import { PublicEntriesQuery } from './public-entries.query.js';
 import { PublicGroupsQuery } from './public-groups.query.js';
@@ -26,6 +27,7 @@ export class PublicCompetitionController {
     private readonly resultsStrip: PublicResultsStripQuery,
     private readonly schedules: PublicScheduleQuery,
     private readonly teams: PublicTeamPageQuery,
+    private readonly liveScores: LiveScoreQuery,
   ) {}
 
   @Get('events/:slug/draws/:subEventCode')
@@ -41,6 +43,12 @@ export class PublicCompetitionController {
   @Get('events/:slug/matches/:matchNo')
   async match(@Param('slug') slug: string, @Param('matchNo') matchNo: string) {
     return { data: await this.matches.detail(slug, matchNo) };
+  }
+
+  /** Short-polled live score; the client caches it for 2 s. Null when the match is not public. */
+  @Get('events/:slug/matches/:matchNo/live')
+  async matchLive(@Param('slug') slug: string, @Param('matchNo') matchNo: string) {
+    return { data: await this.liveScores.live(slug, matchNo) };
   }
 
   @Get('events/:slug/groups/:subEventCode')

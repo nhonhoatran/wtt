@@ -3,6 +3,7 @@ import type { PublicDrawKind, PublicGame, PublicPlayerName, PublicSide, PublicSi
 import type { PublicMatchState } from './public-event-contract.js';
 import type { ResultType } from './team-contract.js';
 import type { TeamTieFormatCode } from './team-tie-formats.js';
+import type { MatchForecast } from './schedule-forecast-contract.js';
 import type { RubberState } from './team-tie-score.js';
 
 export interface PublicMatchContext {
@@ -29,6 +30,17 @@ export interface PublicMatchCard extends PublicMatchContext {
   games: PublicGame[];
   /** Result cancelled by a withdrawal (VOID_ALL_RESULTS); shown as history, not counted in standings. */
   voided: boolean;
+  /** A desk-set stream link exists (the link itself is on the match page). Absent when none. */
+  hasStream?: boolean;
+  /** Expected start of a SCHEDULED match today; present only while `schedule.liveForecast` is on. `scheduledAt` itself never changes. */
+  forecast?: MatchForecast;
+}
+
+/** Livestream or replay link of one match; `embed` is null for link-only hosts (TikTok). */
+export interface PublicMatchStream {
+  url: string;
+  label: string | null;
+  embed: { provider: 'youtube' | 'facebook'; embedId: string } | null;
 }
 
 export interface PublicMatchList {
@@ -46,6 +58,8 @@ export interface PublicMatchDetail extends PublicMatchCard {
   session: { code: string; name: string | null; nameEn: string | null } | null;
   /** Team ties only; null for singles and doubles. */
   tie: PublicTie | null;
+  /** Absent or null: nothing to show. */
+  stream?: PublicMatchStream | null;
 }
 
 /** One rubber of a tie; players stay empty until the tie starts (line-ups are not published before). */

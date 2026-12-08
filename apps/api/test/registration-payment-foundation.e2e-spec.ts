@@ -139,11 +139,11 @@ describe('registration payment foundation (real Postgres)', () => {
   });
 
   describe('settings', () => {
-    it('lists the "payments" group with 3 keys', async () => {
+    it('lists the "payments" group with 4 keys (bank x3 and the memo prefix)', async () => {
       const res = await kit.admin.get(SETTINGS, adminCookie).expect(200);
       expect(res.body.groups.at(-1)).toEqual({ key: 'payments', label: 'Thanh toán' });
       const rows = (res.body.data as { key: string; group: string; defaultValue: unknown }[]).filter((row) => row.group === 'payments');
-      expect(rows.map((row) => row.key).sort()).toEqual(['payment.bank.accountName', 'payment.bank.accountNumber', 'payment.bank.bin']);
+      expect(rows.map((row) => row.key).sort()).toEqual(['payment.bank.accountName', 'payment.bank.accountNumber', 'payment.bank.bin', 'payment.memoPrefix']);
       expect(rows.map((row) => [row.key, row.defaultValue])).toContainEqual(['payment.bank.bin', 'NONE']);
     });
 

@@ -6,6 +6,7 @@ import { listSettings } from './list-settings.js';
 import { importOperationalSettings } from './import-operational-settings.js';
 import { importSettings, playerSettings } from './player-settings.js';
 import { paymentSettings } from './payment-settings.js';
+import { membershipSettings } from './membership-settings.js';
 import { publicAuthSettings } from './public-auth-settings.js';
 import { publicSiteSettings } from './public-site-settings.js';
 import { publicSiteDisplaySettings } from './public-site-display-settings.js';
@@ -13,6 +14,7 @@ import { contentSettings } from './content-settings.js';
 import { rankingSettings } from './ranking-settings.js';
 import { tournamentSettings } from './tournament-settings.js';
 import { officialsSettings } from './officials-settings.js';
+import { scheduleSettings } from './schedule-settings.js';
 
 export * from './app-setting-definition.js';
 
@@ -33,6 +35,7 @@ export const appSettingRegistry = {
   ...authSettings,
   ...tournamentSettings,
   ...officialsSettings,
+  ...scheduleSettings,
   ...listSettings,
   ...dashboardSettings,
   ...playerSettings,
@@ -44,6 +47,7 @@ export const appSettingRegistry = {
   ...contentSettings,
   ...publicAuthSettings,
   ...paymentSettings,
+  ...membershipSettings,
 } as const;
 
 export type AppSettingKey = (typeof appSettingRegistry)[keyof typeof appSettingRegistry]['key'];

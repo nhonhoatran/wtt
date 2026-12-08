@@ -56,6 +56,7 @@ export function EventCreate() {
           eventTypeId: defaults.data.lastEventTypeId ?? undefined,
           isFeatured: false,
           showTicket: false,
+          liveScoringMode: 'GAME',
           paymentDeadlineHours: PAYMENT_DEADLINE_HOURS.default,
         }}
         onFinish={(values) => formProps.onFinish?.(toEventPayload(values) as unknown as EventFormValues)}

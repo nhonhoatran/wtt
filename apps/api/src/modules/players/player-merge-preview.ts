@@ -1,10 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@kamito/db';
+import { membershipConflictMessage, planMembershipMerge } from '../memberships/membership-merge.js';
 import { analyseAccountLinks } from './player-merge-account-links.js';
 
-type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match' | 'playerClaim' | 'registration' | 'teamMember' | 'teamTieLineup'>;
+type Db = Pick<Prisma.TransactionClient, 'player' | 'entry' | 'pair' | 'match' | 'playerClaim' | 'registration' | 'teamMember' | 'teamTieLineup' | 'playerIdentity' | 'membership'>;
 
-export type MergeConflictCode = 'SAME_SUB_EVENT' | 'SAME_TIE_LINEUP' | 'PAIR_OF_BOTH' | 'ALREADY_MERGED' | 'SAME_PLAYER' | 'CLAIMED_BY_DIFFERENT_USERS' | 'PENDING_REGISTRATION_CONFLICT';
+export type MergeConflictCode = 'SAME_SUB_EVENT' | 'SAME_TIE_LINEUP' | 'PAIR_OF_BOTH' | 'ALREADY_MERGED' | 'SAME_PLAYER' | 'CLAIMED_BY_DIFFERENT_USERS' | 'PENDING_REGISTRATION_CONFLICT' | 'IDENTITY_CONFLICT' | 'MEMBERSHIP_CONFLICT';
 
 export interface MergeConflict {
   code: MergeConflictCode;
@@ -43,7 +44,7 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
   const conflicts: MergeConflict[] = [];
   if (targetId === sourceId) {
     conflicts.push({ code: 'SAME_PLAYER', message: 'Không thể gộp một hồ sơ vào chính nó' });
-    return { target, source, counts: { entries: 0, pairs: 0, matches: 0, teams: 0 }, conflicts, canMerge: false };
+    return { target, source, counts: { entries: 0, pairs: 0, matches: 0, teams: 0 }, identityMoves: false, membershipYears: [], conflicts, canMerge: false };
   }
   for (const player of [target, source]) {
     if (player.mergedIntoId) {
@@ -52,6 +53,19 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
   }
 
   conflicts.push(...(await analyseAccountLinks(db, targetId, sourceId)));
+
+  // Two different national IDs (unique hashes) mean two different people.
+  const withIdentity = new Set((await db.playerIdentity.findMany({ where: { playerId: { in: [targetId, sourceId] } }, select: { playerId: true } })).map((row) => row.playerId));
+  if (withIdentity.has(targetId) && withIdentity.has(sourceId)) {
+    conflicts.unshift({ code: 'IDENTITY_CONFLICT', message: 'Hai hồ sơ có CCCD khác nhau: không phải cùng một người' });
+  }
+  const identityMoves = withIdentity.has(sourceId) && !withIdentity.has(targetId);
+
+  // Same membership year on both with money or a waiver on both: BTC decides which one stands.
+  const memberships = await planMembershipMerge(db, targetId, sourceId);
+  for (const conflict of memberships.conflicts) {
+    conflicts.push({ code: 'MEMBERSHIP_CONFLICT', message: membershipConflictMessage(conflict) });
+  }
 
   const pairs = await db.pair.findMany({
     where: { OR: [{ playerAId: sourceId }, { playerBId: sourceId }] },
@@ -111,10 +125,10 @@ export async function analyseMerge(db: Db, targetId: string, sourceId: string) {
   });
   const teams = await db.teamMember.count({ where: { playerId: sourceId } });
 
-  return { target, source, counts: { entries: sourceEntries, pairs: pairs.length, matches, teams }, conflicts, canMerge: conflicts.length === 0 };
+  return { target, source, counts: { entries: sourceEntries, pairs: pairs.length, matches, teams }, identityMoves, membershipYears: memberships.moveYears, conflicts, canMerge: conflicts.length === 0 };
 }
 
 export function toPreviewView(analysis: Awaited<ReturnType<typeof analyseMerge>>) {
   const brief = ({ id, code, fullName, club, birthYear }: (typeof analysis)['target']) => ({ id, code, fullName, club, birthYear });
-  return { target: brief(analysis.target), source: brief(analysis.source), counts: analysis.counts, conflicts: analysis.conflicts, canMerge: analysis.canMerge };
+  return { target: brief(analysis.target), source: brief(analysis.source), counts: analysis.counts, identityMoves: analysis.identityMoves, membershipYears: analysis.membershipYears, conflicts: analysis.conflicts, canMerge: analysis.canMerge };
 }

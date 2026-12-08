@@ -61,6 +61,52 @@ Hai migration, chỉ thêm, chạy ngoài giờ thi đấu: `20261205130000_add_
 2. Kiểm tra: `migrate status` phải báo 37 migration và không còn chờ áp dụng.
 3. Lùi: rollback code trước, rồi SQL trong comment cuối file migration. Lùi mất pin đã lưu và công tắc chia đều BYE; pin vẫn đọc được từ audit `draw.generate`.
 
+### Migration V3 (2026-12-07)
+
+**Trên nhánh `v34/int`, chưa gộp vào `main`.** Hai migration, chỉ thêm: `20261207130000_add_player_identity_and_player_imports` (CCCD và import hồ sơ) và `20261207130100_add_memberships` (hội viên). Chi tiết và rollback: [architecture-data-and-media](./architecture-data-and-media.md#migration-v3-2026-12-07).
+
+**Trước khi deploy**
+1. Sao lưu DB (`pnpm db:backup`). Cả hai rollback đều xóa dữ liệu mới.
+2. Nếu sẽ dùng CCCD: tạo hai khóa và cất hai bản sao khóa mã hóa ngoài máy chủ, xem [khóa CCCD](./deployment-env-reference.md#khóa-mã-hóa-cccd-v3-03a). Chưa có khóa thì tính năng CCCD tắt, các chức năng khác vẫn chạy.
+3. Nếu dùng CCCD trên prod: đặt hai biến trong Dokploy. `docker-compose.yml` đã truyền chúng cho `api` và `worker` (commit `48365d9`), nên chỉ cần khai giá trị.
+
+**Triển khai**
+1. `migrate deploy`. Sau đó `migrate status` phải báo 39 migration và không còn chờ áp dụng.
+2. api và worker (cùng phiên bản, có khóa nếu dùng CCCD).
+3. client và admin.
+
+**Vận hành sau deploy** (theo thứ tự, trước khi mở đăng ký hoặc thu khoản đầu tiên)
+1. Chọn tiền tố: `payment.memoPrefix` = `VTTF` (hoặc giữ `KMT`). Phải làm trước khi cấp mã đầu tiên.
+2. Điền tài khoản nhận (`payment.bank.*`) và `membership.feeVnd`.
+3. Quét thử một QR hội phí bằng app ngân hàng của chủ tài khoản.
+4. Nếu cần: nạp hồ sơ VĐV bằng import "hồ sơ VĐV" trước khi nạp đăng ký.
+5. Trước khi bật `membership.requiredForEntry`: đánh dấu đã đóng hoặc miễn cho các VĐV cần thiết trên `/memberships`, rồi bật công tắc. Đăng ký đã có không bị kiểm lại.
+
+**Lùi** (khi cần): rollback code trước. Sau đó chạy SQL trong comment cuối file theo thứ tự ngược, `20261207130100` trước rồi `20261207130000`. Sau khi lùi, mã cấp theo tiền tố khác `KMT` không còn tra được bằng ô tìm mã. Ghi lại danh sách các mã đó trước khi lùi.
+
+### Migration V4 (2026-12-07)
+
+**Trên nhánh `v34/int`, chưa gộp vào `main`.** Ba migration, chỉ thêm, theo thứ tự: `20261207130200_add_match_stream_link` (04a: `Match.streamUrl`, `streamLabel`), `20261207130300_add_live_point_scoring` (04c-1: enum `LiveScoringMode`, `MatchPointKind`, bảng `MatchPoint`, `Event.liveScoringMode`), `20261207130400_add_schedule_forecast_columns` (04b: `Match.finishedAt`, `Match.estimatedMinutesOverride`, `EventSessionTable.delayMinutes`). Tổng sau V4: 42 migration. Chi tiết: [architecture-data-and-media](./architecture-data-and-media.md#migration-v4-2026-12-07).
+
+**Trước khi deploy**
+1. Sao lưu DB (`pnpm db:backup`). Rollback của `20261207130400` xóa giờ kết thúc trận và thời lượng riêng, cùng bàn trễ. Rollback của `20261207130300` xóa nhật ký điểm và công tắc giải. Rollback của `20261207130200` xóa link đã lưu.
+2. Nên deploy ngoài giờ thi đấu. Nếu phải lùi khi có trận LIVE đang chấm từng quả, ván đang đấu của trận đó được nhập lại bằng tay.
+3. Không cần khóa hay biến mới. `VIDEO_EMBED_HOSTS` đã có mặc định.
+
+**Triển khai**
+1. `migrate deploy`. Sau đó `migrate status` phải báo 42 migration và không còn chờ áp dụng.
+2. api và worker.
+3. client và admin. Thứ tự theo [quy trình phát hành](./deployment-guide.md#quy-trình-phát-hành): client cùng lúc hoặc trước api. Trang trận chỉ gọi route điểm trực tiếp khi giải ở `POINT`.
+
+**Vận hành sau deploy**
+1. Giữ `liveScoringMode` = `GAME` cho đến khi thử bấm điểm trên hai bàn thật.
+2. Bật `schedule.liveForecast` khi BTC muốn hiện giờ dự kiến. Tắt thì trang trở lại như trước V4.
+3. Đặt các mốc `schedule.sessionPreset.*` nếu giờ buổi khác mặc định.
+
+**Lùi** (khi cần): rollback code trước (api, worker, client, admin). Sau đó chạy SQL trong comment cuối mỗi file, theo thứ tự ngược: `20261207130400`, `20261207130300`, `20261207130200`. Khối rollback của `20261207130300` và `20261207130400` đã được tập dượt trên DB `_test` có dòng dữ liệu. Khối của `20261207130200` đã tập dượt trên DB `_test`, nhưng lần đó không chắc có dòng nào để kiểm. Với `20261207130400`, nếu có thời lượng riêng, chạy một lần sửa lịch (bất kỳ) trước khi lùi để `scheduledAt` về giá trị theo thể thức.
+
+**Lưu ý cho DB đã áp dụng bản cũ của `20261207130300`:** file này được sửa trong nhánh trước khi gộp (ràng buộc `MatchPoint_shape_check` chặt hơn). Prisma không báo đổi checksum. DB nào đã áp dụng bản cũ thì phải lùi và áp lại (cycle). Hiện chỉ có DB `_test` cần làm việc này.
+
 ## Runbook: migration lỗi
 
 Lệnh `prisma migrate resolve` đọc `DATABASE_URL` qua `prisma.config.ts` (từ biến môi trường hoặc `.env` ở root). Trước khi chạy, luôn xác nhận target:

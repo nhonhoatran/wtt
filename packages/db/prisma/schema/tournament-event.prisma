@@ -35,6 +35,8 @@ model Event {
   infoBody      String?
   infoBodyEn    String?
   showInfoTab   Boolean               @default(true)
+  // GAME = umpire enters finished games (today); POINT = umpire taps every point (MatchPoint log).
+  liveScoringMode LiveScoringMode     @default(GAME)
   // Online registration window (UTC instants); both null = online registration closed.
   registrationOpensAt  DateTime?
   registrationClosesAt DateTime?

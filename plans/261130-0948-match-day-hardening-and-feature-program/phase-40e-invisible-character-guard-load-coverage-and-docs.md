@@ -1,6 +1,6 @@
 # Phase 40e — Invisible-character guard, load coverage, standalone start and docs (Group AG)
 
-**Status: pending** · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** code part (steps 1–4) on main 6e69bd3; docs part (step 5) after 40a–40d are merged. File-disjoint from 40a–40d.
+**Status: done on w8/p40e 4a903ba, reviewed (7.5, fixed), merged into v34/int (7c12fec); not yet on main** (k6 run and Docker image not done on this host) · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** code part (steps 1–4) on main 6e69bd3; docs part (step 5) after 40a–40d are merged. File-disjoint from 40a–40d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40e-invisible-character-guard-load-coverage-and-docs.md`
 Worktree `F:/wtt-wt/p40e`, branch `w8/p40e` from main.
@@ -76,6 +76,11 @@ node -e 'const fs=require("fs"),p=require("path");let bad=0;for(const f of fs.re
 
 ## Security
 - Guard closes the bidi/invisible-character class in source (Trojan Source). No secrets in scripts; k6 world file stays mode 0600.
+
+## Result and gaps (2026-12-07, w8/p40e)
+- Done: guard (CI step, tests, wider code-point set after review), BOM removed, k6 board and player_profile pages (opt-in `READER_PAGES=all`, default keeps the p16 five-page mix), canonical `p-<uuid>` profile slugs in the seed, docs for 40a-40d, stale counts, links, tab names and merge markers.
+- Standalone start checked by hand: `server.js` on ports 3497 (client) and 3498 (API), `/vi` and `/vi/events` 200. Method: manual, no Docker on the host.
+- Gaps: k6 run not done (no Docker or k6, so no numbers and no p16 comparison); Docker image not built; account pages and board auto-refresh not in the load script (recorded boundaries); `prismaListQuery` RepeatableRead left as a follow-up (api source out of ownership).
 
 ## Rollback
 Revert the branch commit (CI step and script go together).

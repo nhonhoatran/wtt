@@ -122,13 +122,20 @@ model Match {
   scheduledAt     DateTime?
   orderInSession  Int?
   scheduleVersion Int           @default(0)
+  // Planning input (minutes, 1..600): replaces the format estimate for this match only; null = format estimate.
+  estimatedMinutesOverride Int?
   startedAt       DateTime?
+  // Real end of play (desk or umpire pressed "Kết thúc trận", or the deciding game was saved); cleared by un-start and reopen. Never bumps version.
+  finishedAt      DateTime?
   officialAt      DateTime?
   // User id of the official; plain column so deleting a user never touches results.
   officialById    String?
   // Per-match umpire; frozen to the effective umpire at confirm.
   umpireUserId    String?
   umpire          User?         @relation("MatchUmpire", fields: [umpireUserId], references: [id], onDelete: SetNull)
+  // Livestream or replay link set by the desk (YouTube/Facebook/TikTok); null = nothing shown. Never bumps version.
+  streamUrl       String?
+  streamLabel     String?
   // Last score amendment; plain columns like officialById (officialById null means a system walkover).
   amendedAt       DateTime?
   amendedById     String?
@@ -138,6 +145,7 @@ model Match {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   games           Game[]
+  points          MatchPoint[]
   teamLineups     TeamTieLineup[]
   teamRubbers     TeamRubber[]
 

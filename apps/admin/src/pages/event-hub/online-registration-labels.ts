@@ -1,4 +1,4 @@
-import { PAYMENT_CODE_ALPHABET, PAYMENT_CODE_PREFIX, PAYMENT_CODE_RANDOM_LENGTH, PAYMENT_FILTER_VALUES, type AdminRegistrationPayment, type AdminRegistrationRow, type RegistrationCancelReasonName, type RegistrationPaymentState } from '@kamito/shared';
+import { PAYMENT_CODE_PREFIX, paymentCodeInText, PAYMENT_FILTER_VALUES, type AdminRegistrationPayment, type AdminRegistrationRow, type RegistrationCancelReasonName, type RegistrationPaymentState } from '@kamito/shared';
 
 export type OnlineRegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type RegistrationFlag = 'GENDER' | 'MIXED_PAIR' | 'AGE_UNKNOWN' | 'AGE_ABOVE' | 'AGE_BELOW' | 'CAPACITY' | 'DUPLICATE_PENDING' | 'PROPOSED_PARTNER';
@@ -59,6 +59,7 @@ export const REGISTRATION_FIELD_LABELS = {
   btcNote: 'Ghi chú gửi người đăng ký (hiển thị trong email và trang tài khoản)',
   overrideReason: 'Lý do ghi đè (nội bộ)',
   partnerBlock: 'Đồng đội đề xuất',
+  partnerNeedsProfile: 'Đang bắt buộc hội viên: không tạo hồ sơ mới khi duyệt được. Hãy tạo hồ sơ ở mục Người chơi, ghi nhận hội viên, rồi chọn hồ sơ đó trong danh sách bên phải.',
 } as const;
 
 /** Same minimum as the API's `overrideReason`. */
@@ -137,10 +138,9 @@ export const PAYMENT_UNDO_OVERDUE_WARNING = 'Đã hết hạn chuyển khoản: 
 export const undoOverdueWarning = (row: Pick<AdminRegistrationRow, 'status' | 'payment'>, now: Date): string | undefined =>
   row.status === 'PENDING' && row.payment && !row.payment.receipt && new Date(row.payment.dueAt).getTime() < now.getTime() ? PAYMENT_UNDO_OVERDUE_WARNING : undefined;
 
-const CODE_IN_TEXT = new RegExp(`${PAYMENT_CODE_PREFIX}[${PAYMENT_CODE_ALPHABET}]{${PAYMENT_CODE_RANDOM_LENGTH}}`, 'i');
-
-/** A pasted bank-statement line gives the first transfer code in it; text without one is sent as typed. */
-export const paymentCodeFromText = (text: string): string => text.match(CODE_IN_TEXT)?.[0].toUpperCase() ?? text.trim();
+/** A pasted bank-statement line gives the first transfer code in it (current prefix from the list response, then the default one); text without one is sent as typed. */
+export const paymentCodeFromText = (text: string, prefix: string = PAYMENT_CODE_PREFIX): string =>
+  paymentCodeInText(text, prefix) ?? paymentCodeInText(text) ?? text.trim();
 
 /** Why "Duyệt" is disabled; one reason at a time, the draw lock first. */
 export function approveBlockedReason(row: Pick<AdminRegistrationRow, 'drawLocked' | 'payment'>): string | undefined {

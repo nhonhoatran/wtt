@@ -5,6 +5,7 @@ import { formatDateOnly } from '../events/date-only.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { parsePublicCode } from '../public-scope/public-query-params.js';
 import { publicScope } from '../public-scope/public-scope.js';
+import { ScheduleForecastService, withForecast } from '../scheduling/schedule-forecast-loader.js';
 import { PUBLIC_MATCH_CARD_SELECT, toPublicMatchCard } from './public-match.serializer.js';
 
 export interface PublicScheduleQueryParams { session?: unknown; table?: unknown }
@@ -16,7 +17,10 @@ export const publicScheduledMatch = (slug: string): Prisma.MatchWhereInput => ({
 
 @Injectable()
 export class PublicScheduleQuery {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly forecasts: ScheduleForecastService,
+  ) {}
 
   /** Three bounded query shapes, independent of the number of sessions or tables. All filtering happens on the server. */
   async schedule(slug: string, query: PublicScheduleQueryParams): Promise<PublicSchedule | null> {
@@ -40,7 +44,7 @@ export class PublicScheduleQuery {
         where: { event: publicScope.event(slug), ...(sessionCode && { code: sessionCode }), matches: { some: { ...visible, ...(tableCode && { table: { code: tableCode } }) } } },
         orderBy: [{ date: 'asc' }, { startTime: 'asc' }, { code: 'asc' }],
         select: {
-          code: true, name: true, nameEn: true, date: true, startTime: true, endTime: true,
+          id: true, code: true, name: true, nameEn: true, date: true, startTime: true, endTime: true,
           venue: { select: { name: true, nameEn: true } },
           tables: {
             orderBy: { order: 'asc' },
@@ -50,11 +54,12 @@ export class PublicScheduleQuery {
           matches: {
             where: { ...visible, ...(tableCode && { table: { code: tableCode } }) },
             orderBy: [{ orderInSession: { sort: 'asc', nulls: 'last' } }, { scheduledAt: 'asc' }, { matchNo: 'asc' }],
-            select: { ...PUBLIC_MATCH_CARD_SELECT, tableId: true },
+            select: { ...PUBLIC_MATCH_CARD_SELECT, id: true, tableId: true },
           },
         },
       }),
     ]);
+    const forecast = await this.forecasts.forSessions(sessions.map((s) => s.id));
     const tables = new Map<string, { code: string; displayName: string | null }>();
     for (const session of options) for (const { table } of session.matches) if (table && !tables.has(table.code)) tables.set(table.code, { code: table.code, displayName: table.displayName });
     return {
@@ -69,7 +74,7 @@ export class PublicScheduleQuery {
         venue: s.venue ? { name: s.venue.name, nameEn: s.venue.nameEn } : null,
         tables: s.tables.map(({ tableId, table }) => ({
           code: table.code, displayName: table.displayName,
-          matches: s.matches.filter((m) => m.tableId === tableId).map(toPublicMatchCard),
+          matches: s.matches.filter((m) => m.tableId === tableId).map((m) => withForecast(toPublicMatchCard(m), forecast.get(m.id))),
         })).filter((t) => t.matches.length > 0),
       })).filter((s) => s.tables.length > 0),
     };

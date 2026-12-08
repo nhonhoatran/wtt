@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@kamito/db';
-import { entryChangeTags, isValidCacheTag, publicPlayerSlug, safeErrorSummary } from '@kamito/shared';
+import { entryChangeTags, isValidCacheTag, publicCacheTags, publicPlayerSlug, safeErrorSummary } from '@kamito/shared';
 import type { CreatedEntities } from './commit-types.js';
 import type { ImportDeps } from './import-deps.js';
 
@@ -27,6 +27,23 @@ export async function refreshPublicAfterImport(deps: ImportDeps, jobId: string, 
   if (!deps.enqueueRevalidate) return;
   try {
     const tags = await importRevalidateTags(deps.prisma, eventId, committed);
+    if (tags.length) await deps.enqueueRevalidate(tags);
+  } catch (error) {
+    deps.logger?.warn({ importJobId: jobId, err: safeErrorSummary(error) }, 'import revalidate enqueue failed, public pages refresh on their TTL');
+  }
+}
+
+/** Tags of a player-only import: the players list and every touched profile page. New profiles are not public, but their slug tags are harmless. */
+export function playerImportTags(written: Array<{ playerId: string; slug: string }>): string[] {
+  if (!written.length) return [];
+  const tags = [publicCacheTags.players(), publicCacheTags.playersList(), ...written.flatMap((item) => [publicCacheTags.player(item.slug), publicCacheTags.player(publicPlayerSlug(item.playerId))])];
+  return [...new Set(tags)].filter(isValidCacheTag);
+}
+
+export async function refreshPublicAfterPlayerImport(deps: ImportDeps, jobId: string, written: Array<{ playerId: string; slug: string }>): Promise<void> {
+  if (!deps.enqueueRevalidate) return;
+  try {
+    const tags = playerImportTags(written);
     if (tags.length) await deps.enqueueRevalidate(tags);
   } catch (error) {
     deps.logger?.warn({ importJobId: jobId, err: safeErrorSummary(error) }, 'import revalidate enqueue failed, public pages refresh on their TTL');

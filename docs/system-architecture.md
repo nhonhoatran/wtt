@@ -1,5 +1,6 @@
 # System Architecture — Kamito
 
+> Bổ sung 2026-12-07 (V4, 04a–04c-2, nhánh `v34/int`, chưa gộp `main`): chấm điểm từng quả qua nhật ký `MatchPoint`, giờ dự kiến, link trực tiếp của trận. Mục [V4](#chấm-điểm-từng-quả-lịch-và-link-trực-tiếp-v4) và [CCCD (V3)](#cccd-của-vđv-v3).
 > Cập nhật: 2026-11-28 (bổ sung tài khoản người xem, phase 09). Trước đó 2026-11-19 · Trạng thái: có mã nguồn CMS phase 11 và tiếng Anh/SEO/hardening phase 12 trong working tree; kiểm API và public Playwright trên PostgreSQL/Redis local thật đã đạt trong phạm vi báo cáo. Chưa deploy staging. Trạng thái từng phase: xem [roadmap](./development-roadmap.md).
 > Nguồn đối chiếu: `apps/*/src`, `packages/*/src`, `packages/db/prisma`, `docker/*`, `docker-compose*.yml`.
 > Chi tiết: [bốc thăm](./draws-and-groups.md), [tiêu chuẩn code](./code-standards.md), [triển khai](./deployment-guide.md), [đăng nhập và phân quyền](./auth-and-rbac.md).
@@ -28,6 +29,8 @@
 - [Dịch vụ dùng chung trong api](#dịch-vụ-dùng-chung-trong-api)
 - [Packages dùng chung](#packages-dùng-chung)
 - [Admin: menu và module](#admin-menu-và-module)
+- [Chấm điểm từng quả, lịch và link trực tiếp (V4)](#chấm-điểm-từng-quả-lịch-và-link-trực-tiếp-v4)
+- [CCCD của VĐV (V3)](#cccd-của-vđv-v3)
 - [Chưa xây dựng](#chưa-xây-dựng)
 - [Quyết định kiến trúc](#quyết-định-kiến-trúc)
 
@@ -47,7 +50,7 @@ Nền tảng giải bóng bàn Kamito: site công khai (tiếng Việt và tiế
 | Thành phần | Công nghệ | Cổng | Mạng | Vai trò hiện tại |
 |---|---|---|---|---|
 | `apps/client` | Next.js 16.4.5, React 19.3.1 | 3000 trong container, 3001 khi dev | `internal`, `dokploy-network` | Site công khai `[locale]` (vi, en): trang chủ, danh sách/lịch giải, trang giải 6 tab, trận, nhánh, BXH, VĐV và CMS; SSR đọc API nội bộ. Route `/api/revalidate`, `/api/csp-report`, `/api/health`, `/sitemap.xml`, `/sitemap/[id]`, `robots.ts`, `proxy.ts`. Tài khoản người xem (Server Action, `lib/public-auth/`). Chi tiết: [public-site.md](./public-site.md) |
-| `apps/admin` | Vite 8.3.5, React 19.3.1, antd 5.29.3, `@refinedev/core` 5.0.12 + `@refinedev/antd` 6.0.3, react-router 7.18.5, TipTap 3.33.1 | 8080 trong container (nginx-unprivileged), 5173 khi dev | `internal`, `dokploy-network` | Đăng nhập, người dùng, nhật ký, `/settings`, danh mục cấu hình, địa điểm và bàn, danh sách giải, hub giải, ô tải ảnh, ô soạn rich text, VĐV, cặp đôi, tab Danh sách đăng ký, wizard import, gộp VĐV, tab Bốc thăm (wizard sinh nhánh, bảng sơ đồ, vòng bảng, thao tác sau công bố), trang Nhập tỷ số `/results`, tab Lịch & kết quả (session, lưới xếp lịch, panel chưa xếp), in phiếu trận |
+| `apps/admin` | Vite 8.3.5, React 19.3.1, antd 5.29.3, `@refinedev/core` 5.0.12 + `@refinedev/antd` 6.0.3, react-router 7.18.5, TipTap 3.33.1 | 8080 trong container (nginx-unprivileged), 5173 khi dev | `internal`, `dokploy-network` | Đăng nhập, người dùng, nhật ký, `/settings`, danh mục cấu hình, địa điểm và bàn, danh sách giải, hub giải, ô tải ảnh, ô soạn rich text, VĐV, cặp đôi, tab Danh sách đăng ký, wizard import, gộp VĐV, tab Bốc thăm (wizard sinh nhánh, bảng sơ đồ, vòng bảng, thao tác sau công bố), trang Nhập tỷ số `/results`, tab Lịch thi đấu (session, lưới xếp lịch, panel chưa xếp), in phiếu trận |
 | `apps/api` | NestJS 12.3.2 trên Express 5.3.0, Better Auth 1.7.21, BullMQ 6.5.1, sharp 0.35.5, sanitize-html 2.18.1 | `API_PORT` (3000) | `internal` | Health, error filter, pagination, audit, auth và RBAC, users, settings, nhật ký (đọc), bull-board, danh mục CRUD, địa điểm và bàn, giải và nội dung thi đấu, media (intent, nội dung, complete, public), CLI `create-admin`, VĐV và gộp VĐV, cặp đôi (đọc), đăng ký, import và export Excel (phase 05), bốc thăm, nhánh, vòng bảng, trận, đọc (phase 06), nhập, chốt, sửa và mở lại tỷ số, session và xếp lịch, phiếu trận, xuất lịch và kết quả, revalidation (phase 07), API công khai `/public/*` (phase 08), `/public-auth/*` (9 route tài khoản người xem, phase 09) |
 | `apps/worker` | Node, ioredis, BullMQ 6.5.1, sharp 0.35.5 | `WORKER_HEALTH_PORT` (3010) | `internal` | Kiểm Redis lúc boot, health HTTP, media worker: job `process-image` và job dọn định kỳ `cleanup-expired-intents`. Import worker (queue `import`): `validate-import`, `commit-import`, dọn file import định kỳ. Revalidate worker (queue `revalidate`): job `revalidate-tags`, gọi `client` `/api/revalidate`. Public-mail worker (queue `public-mail`): job `send-public-mail`, gửi thư tài khoản người xem qua SMTP |
 | `migrate` (target của `api.Dockerfile`) | Prisma CLI | — (chạy một lần) | `internal` | Xác nhận target, `prisma migrate deploy` |
@@ -352,7 +355,7 @@ Code phía admin (`apps/admin/src`):
 - `resources/catalog-common/` và `resources/catalog-routes.tsx`: khung chung cho 7 danh mục (bảng, form, hành động dòng, màu hex). `useCatalogAccess(permission)` (mặc định `tournaments`), `CatalogCreatePage` và `CatalogEditPage` nhận `onSaved`.
 - `resources/events/`, `resources/venues/`: danh sách và form giải, địa điểm và bàn (modal tạo nhanh).
 - `pages/event-hub/`: hub một giải với tab **Thông tin**, **Nội dung thi đấu**, **Danh sách** (đăng ký) và **Bốc thăm** (antd `Tabs`). Tab Bốc thăm có wizard sinh nhánh, bảng sơ đồ (`admin-bracket-view.tsx`), vòng bảng (`group-card.tsx`) và modal thao tác sau công bố có xem trước. Tab Danh sách có menu dọc chọn nội dung, bảng đăng ký, form thêm đơn/đôi, thao tác hàng loạt và nút "Import Excel". Modal tạo nội dung hàng loạt nằm trong tab Nội dung thi đấu. W3 (P17) thêm tab **Bàn** sau "Lịch thi đấu": mỗi bàn một thẻ trận đang đấu, trận kế tiếp và cảnh báo; là tab mặc định khi giải `ONGOING` và có `matches.list` ([scheduling](./scheduling.md#tab-bàn-của-hub-giải)). W3 (P21) thêm hành động **VĐV trong giải** mở drawer tra cứu VĐV và điểm danh ([players và đăng ký](./architecture-players-and-imports.md#console-vđv-trong-giải-và-điểm-danh-w3-p21)).
-- Tab **Lịch & kết quả** (`schedule-tab.tsx`, `session-form-modal.tsx`, `session-grid*.tsx`, `unscheduled-panel.tsx`, `use-schedule-board.ts`): session, lưới xếp lịch (hai cú bấm hoặc kéo thả bằng `@dnd-kit`), panel trận chưa xếp. `match-sheets-print-page.tsx`: in phiếu trận tại `/events/:id/print/match-sheets`, CSS riêng (`match-sheets-print.module.css`). Chi tiết: [scheduling](./scheduling.md#màn-hình-admin). `pages/results/`: màn nhập tỷ số, xem [match-results](./match-results.md#màn-hình-nhập-tỷ-số).
+- Tab **Lịch thi đấu** (`schedule-tab.tsx`, `session-form-modal.tsx`, `session-grid*.tsx`, `unscheduled-panel.tsx`, `use-schedule-board.ts`): session, lưới xếp lịch (hai cú bấm hoặc kéo thả bằng `@dnd-kit`), panel trận chưa xếp. `match-sheets-print-page.tsx`: in phiếu trận tại `/events/:id/print/match-sheets`, CSS riêng (`match-sheets-print.module.css`). Chi tiết: [scheduling](./scheduling.md#màn-hình-admin). `pages/results/`: màn nhập tỷ số, xem [match-results](./match-results.md#màn-hình-nhập-tỷ-số).
 - `resources/players/`, `resources/pairs/`, `resources/imports/`: danh sách, sửa, tạo VĐV, modal gộp VĐV, danh sách và chi tiết lượt import.
 - `components/import-wizard.tsx`, `import-preview-table.tsx`, `player-lookup-select.tsx`: wizard import (tải mẫu, tải file, kiểm tra và nhập), bảng xem trước, ô tìm VĐV dùng lại được.
 - `pages/settings-field.tsx` và `pages/settings-editors/`: editor theo `editor.kind` của setting (`number`, `text`, `boolean`, `timezone`, `event`).
@@ -366,6 +369,55 @@ Sitemap chạy runtime qua `/sitemap.xml` và `/sitemap/[id]`, helpers ở `src/
 `/:locale/search` là SSR tìm giải và VĐV qua hai hàm public hiện có, chạy song song và giữ kết quả bên còn hoạt động nếu một bên lỗi. Form GET chỉ nhận `q` đã chuẩn hóa/giới hạn; bỏ trống không gọi danh sách. Kết quả tìm không cache, dùng hạn mức search hiện có và metadata `noindex`; không bổ sung API tìm tin hoặc full-text. Chi tiết: [public-site](./public-site.md#tìm-kiếm).
 
 Helmet được đăng ký trước raw auth và bull-board. HTTP log chỉ giữ request id/method/route template/status; Better Auth và worker bỏ message/stack thô. `safeErrorSummary` chỉ xuất loại/mã được phép; Prisma mặc định không log (`log: []`). Client CSP vẫn report-only, chưa nonce, chưa nghiệm thu enforce; collector chỉ log origin/scheme marker/directive cho phép. Media public có CORP `cross-origin`, phần API còn lại giữ `same-origin`.
+
+## Chấm điểm từng quả, lịch và link trực tiếp (V4)
+
+Tổng quan kỹ thuật. Chi tiết API, lỗi và thao tác: [match-results](./match-results.md#chấm-điểm-từng-quả-v4-04c-1-và-04c-2), [scheduling](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b), [public-site](./public-site.md#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2). Bảng và migration: [architecture-data-and-media](./architecture-data-and-media.md#migration-v4-2026-12-07).
+
+```
+Điện thoại trọng tài (/umpire/matches/:id)
+  │  hàng đợi localStorage: clientKey, expectedSeq, gameNo, action; lô tối đa 50
+  ▼
+POST /api/v1/admin/matches/:id/points ── LivePointService (một transaction, khóa Draw → Group → Match)
+  │  idempotent theo (matchId, clientKey); kiểm expectedSeq và gameNo; kiểm trọng tài được phân
+  ├─ thêm dòng MatchPoint (seq + 1)
+  └─ ván kết thúc ─▶ applyProgressGames (lõi save-progress) ─▶ Game, version + 1, audit, tag match.saveProgress
+GET /api/v1/admin/matches/:id/live ─▶ AdminLiveState (games, current, lastSeq, recentKeys)
+
+BĐH: save-progress, un-start, mở lại ─ khi giải là POINT ─▶ thêm dòng SET (clientKey "desk:…") ─▶ seq tăng
+  └─ điện thoại gửi lần sau nhận 409 POINT_SEQ_CONFLICT và hiện số của BĐH
+
+Trang công khai ─ poll 3 s ─▶ /api/live/[slug]/[matchNo] (client) ─▶ publicGet policy "live" (TTL 2 s, không tag)
+  └─▶ GET /api/v1/public/events/:slug/matches/:matchNo/live
+```
+
+### Hợp đồng `recentKeys`
+
+`AdminLiveState.recentKeys` là tối đa `LIVE_RECENT_KEYS_MAX` (200) `clientKey` mới nhất của dòng điện thoại ghi, theo `seq`, không gồm dòng BĐH. Có trong GET, trong phản hồi POST và trong `state` của mọi 409. Điện thoại dùng để bỏ qua tap đã được server nhận trước khi tải lại, nên không cộng hai lần. Server vẫn chống trùng trên toàn nhật ký theo `(matchId, clientKey)`. Điện thoại so `isOlder` (lastSeq, rồi version) trước khi nhận một trạng thái mới, để trạng thái cũ không ghi đè mới.
+
+### Công tắc và cột
+
+| Khóa | Nơi lưu | Mặc định | Đọc ở đâu |
+|---|---|---|---|
+| `liveScoringMode` | Cột `Event` (không phải `AppSetting`) | `GAME` | Service điểm, các hook của BĐH, route công khai (`mode`), form giải |
+| `schedule.liveForecast` | `AppSetting`, nhóm `event`, định nghĩa trong `schedule-settings.ts` | tắt | Bộ tải dự kiến (mọi đường đọc) |
+| `schedule.sessionPreset.morning` / `.afternoon` / `.evening` | `AppSetting` | `07:30` / `13:30` / `18:00` | Nút "Sáng / Chiều / Tối" |
+
+Cột của trận và bàn (V4): `Match.streamUrl`, `Match.streamLabel` (link trực tiếp, nhúng hay mở ngoài do `VIDEO_EMBED_HOSTS` quyết định khi đọc), `Match.finishedAt` (kết thúc trận, nguồn cho dự kiến), `Match.estimatedMinutesOverride` (thời lượng riêng, 1–600), `EventSessionTable.delayMinutes` (bàn trễ, 0–240). Dự kiến không được lưu, chỉ tính khi đọc.
+
+### Khóa và thứ tự
+
+- Đổi `liveScoringMode` không được khi có trận LIVE không voided của giải (409 `LIVE_SCORING_MODE_LOCKED`). Mọi đường ghi điểm và hook BĐH đọc mode bằng `SELECT … FOR KEY SHARE` sau khi khóa trận. Đổi mode dùng `FOR UPDATE` và chạy cuối cùng trong PATCH giải. Lý do và cách tránh deadlock: [code-standards](./code-standards.md#chấm-điểm-từng-quả-và-khóa-v4).
+- Điểm không tăng `Match.version` và không gửi tag. Trận bắt đầu hoặc ván kết thúc thì gửi tag, như save-progress.
+
+### Ghi chú vận hành
+
+- Trần poll của route `/api/live` (6000 mỗi phút mỗi IP) lưu trong bộ nhớ của từng instance client. N replica thì trần thực tế là N lần. Xem [matchday-runbook](./matchday-runbook.md#điểm-trực-tiếp-v4).
+- Link trực tiếp dùng `VIDEO_EMBED_HOSTS`; trong CSP chỉ YouTube và Facebook được nhúng.
+
+## CCCD của VĐV (V3)
+
+`PlayerIdentity` là bảng riêng 1:1 với `Player`, để không lọt vào truy vấn `include: player`. CCCD được mã hóa AES-256-GCM với AAD là mã VĐV. Trùng được kiểm bằng HMAC-SHA256 của số đã chuẩn hóa. Hai khóa `PLAYER_IDENTITY_ENC_KEYS` và `PLAYER_IDENTITY_HMAC_KEY` là tùy chọn: thiếu thì tính năng tắt. Chi tiết: [CCCD của VĐV](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a), khóa: [deployment-env-reference](./deployment-env-reference.md#khóa-mã-hóa-cccd-v3-03a).
 
 ## Chưa xây dựng
 

@@ -1,12 +1,13 @@
 # Vận hành ngày thi đấu (match day)
 
-> Cập nhật: 2026-12-01 · Phạm vi: W3 (P16 tải và cache, P18 tự làm mới và bảng TV). Nguồn đối chiếu: `apps/client/src/proxy.ts`, `apps/client/src/components/common/auto-refresh.tsx`, `apps/client/src/app/api/health/route.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `scripts/load/run-matchday-load.mjs`, `package.json` (`test:load:matchday`), `.env.example`.
+> Cập nhật: 2026-12-07 (V4: mục điểm trực tiếp) · Phạm vi: W3 (P16 tải và cache, P18 tự làm mới và bảng TV). Nguồn đối chiếu: `apps/client/src/proxy.ts`, `apps/client/src/components/common/auto-refresh.tsx`, `apps/client/src/app/api/health/route.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `scripts/load/run-matchday-load.mjs`, `package.json` (`test:load:matchday`), `.env.example`.
 > Cài đặt và biến môi trường xem [deployment-guide](./deployment-guide.md). Hành vi tự làm mới và bảng TV xem [public-site](./public-site.md#tự-làm-mới-và-bảng-tv-w3-p18).
 
 ## Contents
 - [Giới hạn tốc độ trang công khai](#giới-hạn-tốc-độ-trang-công-khai)
 - [Tải lại TV và thiết bị](#tải-lại-tv-và-thiết-bị)
 - [Preflight trước ngày thi đấu](#preflight-trước-ngày-thi-đấu)
+- [Điểm trực tiếp (V4)](#điểm-trực-tiếp-v4)
 - [Chạy tải matchday](#chạy-tải-matchday)
 
 ## Giới hạn tốc độ trang công khai
@@ -41,6 +42,16 @@ Khi vượt ngưỡng, trang GET nhận 429 kèm `Retry-After` và `Refresh: <Re
 | 3 | Client đã deploy cùng lúc hoặc trước API | Quy trình phát hành, bước 5 trong [deployment-guide](./deployment-guide.md#quy-trình-phát-hành). API mới gửi tag `players-list` |
 | 4 | Ngưỡng giới hạn tốc độ đã nâng | `/settings`, `public.rateLimit.maxRequests` khoảng 3000 (mục trên) |
 | 5 | Có một bảng TV thử với session đang diễn ra | Mở `/events/<slug>/board` trên màn TV thật, chờ một chu kỳ làm mới |
+
+## Điểm trực tiếp (V4)
+
+Áp dụng khi giải bật `liveScoringMode = POINT` (xem [match-results](./match-results.md#chấm-điểm-từng-quả-v4-04c-1-và-04c-2)). Giải ở `GAME` thì không có gì ở mục này.
+
+- **Giới hạn của route `/api/live/[slug]/[matchNo]`:** 6000 lượt mỗi phút mỗi IP. Bộ đếm nằm trong bộ nhớ của từng instance client, không dùng Redis. Nếu chạy N replica client, trần thực tế là N × 6000 mỗi IP.
+- **Số lượt poll:** mỗi trang trận đang LIVE poll mỗi khoảng 3 giây, nên một điện thoại tốn khoảng 20 lượt mỗi phút. Nhiều người xem cùng một IP (NAT của địa điểm) dùng chung trần này.
+- **Điện thoại trọng tài** ghi qua `POST /admin/matches/:id/points`, không đi qua route công khai nên không tính vào trần trên. Mất mạng thì điểm được giữ trên máy đến khi có mạng lại (tối đa 24 giờ).
+- **Trước giờ thi đấu:** thử bấm điểm trên hai bàn, kiểm tra màn hình công khai ở 390 px. Đổi chế độ giải không được khi còn trận LIVE (409 `LIVE_SCORING_MODE_LOCKED`), nên đặt chế độ trước giờ bắt đầu.
+- **Nếu tỷ số công khai chậm hơn điện thoại:** chờ khoảng 2 giây (TTL cache). Nếu vẫn lệch, reload trang công khai.
 
 ## Chạy tải matchday
 
