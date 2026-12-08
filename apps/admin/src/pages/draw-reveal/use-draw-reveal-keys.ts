@@ -16,7 +16,7 @@ export function useDrawRevealKeys(onNext: () => void, onBack: () => void): void 
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
       const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]') || document.querySelector('.ant-modal-wrap')) return;
+      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]') || [...document.querySelectorAll<HTMLElement>('.ant-modal-wrap')].some((wrap) => getComputedStyle(wrap).display !== 'none' && getComputedStyle(wrap).visibility !== 'hidden')) return;
       const forward = FORWARD.has(event.key);
       if (forward && (event.key === ' ' || event.key === 'Enter') && target?.closest('button, a')) return;
       if (!forward && !BACK.has(event.key)) return;

@@ -70,12 +70,14 @@ export function DrawRevealPage() {
   useScreenWakeLock();
   // The step lives in state (read from ?step= once) and is mirrored to the URL; reading it back from the URL on every render would drop fast key presses.
   const [chosen, setChosen] = useState<number | null>(null);
-  const step = chosen ?? (plan ? parseStep(plan, params.get('step')) : 0);
+  const step = chosen !== null && plan ? Math.min(chosen, plan.steps.length) : (plan ? parseStep(plan, params.get('step')) : 0);
   const stepRef = useRef(step);
-  if (chosen === null) stepRef.current = step;
+  if (chosen === null || !plan) stepRef.current = step;
   const total = plan?.steps.length ?? 0;
   const goTo = useCallback(
     (next: number) => {
+      // Before the plan exists a key press must not wipe the ?step= position waiting to be restored.
+      if (total === 0) return;
       const bounded = Math.min(Math.max(next, 0), total);
       stepRef.current = bounded;
       setChosen(bounded);
@@ -93,7 +95,7 @@ export function DrawRevealPage() {
   const back = useCallback(() => manual(stepRef.current - 1), [manual]);
   useDrawRevealKeys(next, back);
   useDrawRevealAutoplay(playing, speed, () => { goTo(stepRef.current + 1); return stepRef.current < total; }, () => setPlaying(false));
-  const reload = () => { setPlaying(false); setPinned(view.data ?? null); setParams(new URLSearchParams(), { replace: true }); };
+  const reload = () => { setPlaying(false); setChosen(0); stepRef.current = 0; setPinned(view.data ?? null); setParams(new URLSearchParams(), { replace: true }); };
 
   const vars = { '--r-page': token.colorBgLayout, '--r-card': token.colorBgContainer, '--r-text': token.colorText, '--r-muted': token.colorTextSecondary, '--r-border': token.colorBorderSecondary, '--r-accent': token.colorPrimary, '--r-accent-bg': token.colorPrimaryBg } as CSSProperties;
   const hub = <BackLink to={`/events/${eventId}/draws`}>Về tab Bốc thăm</BackLink>;
@@ -121,7 +123,7 @@ export function DrawRevealPage() {
         </div>
         <Typography.Text strong aria-label="Tiến độ">Lượt {step}/{total}</Typography.Text>
       </header>
-      {(view.isError || overview.isError) && <Alert type="warning" showIcon message="Mất kết nối, đang thử lại. Màn hình giữ kết quả đang công bố." />}
+      {(view.isError || overview.isError) && <Alert type="warning" showIcon message="Mất kết nối. Bảng vẫn giữ kết quả đang chiếu." />}
       {stale && (
         <Alert type="warning" showIcon message="Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu." action={<Button size="small" type="primary" onClick={reload}>Tải lại</Button>} />
       )}

@@ -63,22 +63,29 @@ test('B6 knockout of 16 with 3 BYE: BYE slots labelled from step 0, final board 
   }
 });
 
-test('B7 a changed draw shows the warning and "Tải lại" starts again from step 0', { timeout: 90_000 }, async () => {
-  const { page, state } = await open(`${REVEAL_M}?step=4`);
-  try {
-    await expect(placed(page)).toHaveCount(4);
-    state.mainVersion = 2;
-    state.mainShift = true;
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
-    await expect(page.getByText('Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu.')).toBeVisible();
-    await expect(placed(page)).toHaveCount(4);
-    await page.getByRole('button', { name: 'Tải lại' }).click();
-    await expect(page.getByText('Lượt 0/13')).toBeVisible();
-    await expect(page.getByText('Kết quả bốc thăm đã thay đổi')).toHaveCount(0);
-  } finally {
-    await page.close();
-  }
-});
+for (const small of [false, true]) {
+  test(`B7 a changed draw${small ? ' with fewer players' : ''} shows the warning and "Tải lại" starts again from step 0 after key presses`, { timeout: 90_000 }, async () => {
+    const { page, state } = await open(`${REVEAL_M}?step=4`);
+    try {
+      await expect(placed(page)).toHaveCount(4);
+      for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown');
+      await expect(placed(page)).toHaveCount(7);
+      state.mainVersion = 2;
+      state.mainShift = true;
+      state.mainSmall = small;
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+      await expect(page.getByText('Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu.')).toBeVisible();
+      await expect(placed(page)).toHaveCount(7);
+      await page.getByRole('button', { name: 'Tải lại' }).click();
+      await expect(page.getByText(small ? 'Lượt 0/6' : 'Lượt 0/13')).toBeVisible();
+      await expect(placed(page)).toHaveCount(0);
+      await expect(page.getByText('Kết quả bốc thăm đã thay đổi')).toHaveCount(0);
+      await expect(page).not.toHaveURL(/step=/);
+    } finally {
+      await page.close();
+    }
+  });
+}
 
 test('B8 reduced motion: no reveal animation keeps running after a step', { timeout: 90_000 }, async () => {
   const { page } = await open(REVEAL_G, { reducedMotion: 'reduce' });

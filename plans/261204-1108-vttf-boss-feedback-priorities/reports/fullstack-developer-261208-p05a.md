@@ -47,3 +47,12 @@ Review items:
 - L1 (reopen does not bump `Draw.version`): skipped, known.
 
 Results: admin unit 355/355, typecheck, lint, build pass; `draw-reveal*.browser.mjs` 9/9, run twice.
+
+## Fix round 2 (re-review 8/10)
+- R1: "Tải lại" now resets the step (`setChosen(0)`); the shown step is also clamped to the plan total. B7 now presses keys before the draw change, asserts "Lượt 0/N", an empty board and no `?step=` after Tải lại, and runs a second case where the new draw is smaller (6 balls).
+- R2: `goTo` returns early while there is no plan, so a key press during loading keeps the `?step=` restore position.
+- R3: the modal check counts only `.ant-modal-wrap` elements that are displayed and visible.
+- R5: warning text is now "Mất kết nối. Bảng vẫn giữ kết quả đang chiếu."
+- R6: `BracketPosition.sourceRef` typed as the placeholder object (QUALIFIER, GROUP_PLACE, BEST_PLACED) or null; the cast in the plan builder is gone.
+- R4 accepted as designed.
+Results: admin unit 355/355, typecheck, lint, build pass; `draw-reveal*.browser.mjs` 10/10.

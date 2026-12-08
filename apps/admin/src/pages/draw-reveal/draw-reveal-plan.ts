@@ -1,6 +1,6 @@
 import { createRng } from '@kamito/competition-engine';
 import { sideSourceLabel } from '../event-hub/draw-labels.ts';
-import type { BracketData, DrawSummary, EntryBrief, GroupsData, SideSource } from '../event-hub/draw-types';
+import type { BracketData, DrawSummary, EntryBrief, GroupsData } from '../event-hub/draw-types';
 
 /** Draw view as the two admin draw endpoints return it; `revealScreen` is the global switch (missing in older cached payloads = off). */
 export type RevealSwitch = { revealScreen?: boolean };
@@ -146,7 +146,7 @@ function firstRoundLabels(data: BracketData): Map<string, string> {
 /** Origin text of a position that is not a lottery outcome: its own placeholder when the seat is filled, else the bracket wording. */
 function labelOf(position: BracketData['positions'][number], labels: Map<string, string>): string {
   if (position.source === 'BYE') return 'BYE';
-  if (position.sourceRef && typeof position.sourceRef === 'object') return sideSourceLabel(position.sourceRef as unknown as SideSource);
+  if (position.sourceRef) return sideSourceLabel(position.sourceRef);
   return labels.get(`${position.section}:${position.position}`) ?? 'Chờ xác định';
 }
 
