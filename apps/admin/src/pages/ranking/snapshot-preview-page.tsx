@@ -1,6 +1,6 @@
 import { useCan } from '@refinedev/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Descriptions, Flex, Result, Skeleton, Tooltip, Typography } from 'antd';
+import { Alert, App, Button, Descriptions, Flex, Result, Skeleton, Tabs, Tooltip, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -12,6 +12,7 @@ import { SNAPSHOT_STATUS_COLORS, SNAPSHOT_STATUS_LABELS } from './ranking-labels
 import { formatSnapshotDate, type SnapshotRecord } from './ranking-snapshots-page';
 import { SnapshotJobsTracker, type SnapshotJobRef, type SnapshotJobResult } from './snapshot-jobs-tracker';
 import { SnapshotRankTable } from './snapshot-rank-table';
+import { SnapshotUnitRankTable } from './snapshot-unit-rank-table';
 import { BackLink } from '../../components/back-link';
 import { StatusTag } from '../../components/status-tag';
 
@@ -72,6 +73,7 @@ function SnapshotPreview({ id }: { id: string }) {
   const draft = snapshot.status === 'DRAFT';
   const title = `${snapshot.rankingList.name} · ${formatSnapshotDate(snapshot.asOfDate)}`;
   const dirty = snapshot.dirtySubEvents;
+  const unitRowCount = snapshot._count.unitRows ?? 0;
 
   // The recompute endpoint needs a sub-event or event type id; the draft job recomputes dirty sub-events itself before building.
   const rebuild = async () => {
@@ -142,6 +144,7 @@ function SnapshotPreview({ id }: { id: string }) {
       </Flex>
       <Descriptions size="small" bordered column={{ xs: 1, md: 3 }}>
         <Descriptions.Item label="Số VĐV">{snapshot._count.rows}</Descriptions.Item>
+        {unitRowCount > 0 && <Descriptions.Item label="Số đơn vị">{unitRowCount}</Descriptions.Item>}
         <Descriptions.Item label="Nội dung chưa tính lại">{dirty}</Descriptions.Item>
         <Descriptions.Item label="Công bố">{snapshot.publishedAt ? `Đã công bố lúc ${dayjs(snapshot.publishedAt).format('HH:mm DD/MM/YYYY')}${snapshot.publishedBy ? ` bởi ${snapshot.publishedBy.name}` : ''}` : '—'}</Descriptions.Item>
       </Descriptions>
@@ -156,7 +159,16 @@ function SnapshotPreview({ id }: { id: string }) {
           action={canCreate ? <Button size="small" loading={rebuilding} onClick={rebuild}>Tính lại ngay</Button> : undefined}
         />
       )}
-      <SnapshotRankTable snapshotId={snapshot.id} />
+      {unitRowCount > 0 ? (
+        <Tabs
+          items={[
+            { key: 'players', label: 'Vận động viên', children: <SnapshotRankTable snapshotId={snapshot.id} /> },
+            { key: 'units', label: 'Đơn vị', children: <SnapshotUnitRankTable snapshotId={snapshot.id} /> },
+          ]}
+        />
+      ) : (
+        <SnapshotRankTable snapshotId={snapshot.id} />
+      )}
     </Flex>
   );
 }

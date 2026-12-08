@@ -24,7 +24,7 @@ export interface SnapshotRecord {
   publishedAt: string | null;
   publishedById: string | null;
   publishedBy: { id: string; name: string } | null;
-  _count: { rows: number };
+  _count: { rows: number; unitRows?: number };
   dirtySubEvents: number;
 }
 
