@@ -117,6 +117,13 @@ it('charges runtime sitemap requests against the search budget without locale ne
   expect(unstable_doesMiddlewareMatch({ config, url: 'http://site.test/vi/icon.svg' })).toBe(true);
 });
 
+it('leaves the service worker, manifest, offline page and PWA icons outside the proxy (no locale redirect, no limiter)', () => {
+  for (const path of ['/sw.js', '/manifest.webmanifest', '/offline.html', '/pwa/icon-192.png', '/pwa/icon-maskable-512.png']) {
+    expect(unstable_doesMiddlewareMatch({ config, url: `http://site.test${path}` }), path).toBe(false);
+  }
+  expect(unstable_doesMiddlewareMatch({ config, url: 'http://site.test/vi/sw.js' })).toBe(true);
+});
+
 const AUTH_PAGES = ['account', 'sign-in', 'sign-up', 'verify-email', 'forgot-password', 'reset-password'];
 const AUTH_LIMIT = { windowSeconds: 60, maxRequests: 30 };
 

@@ -878,5 +878,10 @@
       "PUBLIC_ACCOUNTS_CLOSED": "Tài khoản người xem đang tạm đóng. Vui lòng thử lại sau.",
       "PAYMENT_NOT_REQUIRED": "Năm nay không cần đóng hội phí."
     }
+  },
+  "pwa": {
+    "install": "Cài ứng dụng",
+    "helpIos": "Trên iPhone/iPad: bấm nút Chia sẻ rồi chọn “Thêm vào MH chính”.",
+    "helpOther": "Mở menu trình duyệt rồi chọn “Cài đặt ứng dụng” hoặc “Thêm vào màn hình chính”."
   }
 }

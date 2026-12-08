@@ -94,7 +94,7 @@ export const config = {
     '/sitemap.xml',
     '/sitemap/:path*',
     {
-      source: '/((?!api(?:/|$)|_next/|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|robots\\.txt$|sitemap(?:\\.xml$|/)).*)',
+      source: '/((?!api(?:/|$)|_next/|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|robots\\.txt$|sw\\.js$|manifest\\.webmanifest$|offline\\.html$|pwa/|sitemap(?:\\.xml$|/)).*)',
     },
   ],
 };

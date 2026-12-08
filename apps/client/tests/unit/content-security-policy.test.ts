@@ -50,6 +50,14 @@ describe('page CSP configuration', () => {
   });
 });
 
+describe('installable site directives', () => {
+  it("allows the service worker and manifest from 'self' (script-src has strict-dynamic, which ignores 'self')", () => {
+    const parts = pageCsp(new Headers(), production).value.split('; ');
+    expect(parts).toContain("worker-src 'self'");
+    expect(parts).toContain("manifest-src 'self'");
+  });
+});
+
 describe('error tracking collector in connect-src', () => {
   const connectSrc = (env: Parameters<typeof pageCsp>[1]) => pageCsp(new Headers(), env).value.split('; ').find((part) => part.startsWith('connect-src '));
 
