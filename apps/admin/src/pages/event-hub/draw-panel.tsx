@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, App, Button, Empty, Flex, Skeleton, Tag, Typography } from 'antd';
 import { useMemo, useState, type ReactNode } from 'react';
 import { apiFetch } from '../../api/http-client';
+import { DrawRevealButton, type RevealLink } from '../draw-reveal/draw-reveal-button';
+import { revealBallCount, type RevealSwitch } from '../draw-reveal/draw-reveal-plan';
 import { AdminBracketView, type CellActionTarget } from './admin-bracket-view';
 import { DrawActionBar } from './draw-action-bar';
 import { DrawEntryActionModal, type DrawActionTarget } from './draw-entry-action-modal';
@@ -21,6 +23,7 @@ import { LoadError } from '../../components/load-error';
 import { StatusTag } from '../../components/status-tag';
 
 interface DrawPanelProps {
+  eventId: string;
   subEvent: EntrySubEvent;
   kind: DrawKind;
   draws: DrawRef[];
@@ -39,7 +42,7 @@ function mainDraftInitial(draft: DrawSummary): DrawPreviewInitial | undefined {
 }
 
 /** One draw kind of a sub-event as a page section: steps, status, group tables / bracket and the action bar. */
-export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPanelProps) {
+export function DrawPanel({ eventId, subEvent, kind, draws, canUpdate, refresh }: DrawPanelProps) {
   const { message } = App.useApp();
   const ref = draws.find((item) => item.kind === kind);
   const title = drawSectionTitle(kind, subEvent.format);
@@ -49,9 +52,14 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
   const view = useQuery({
     queryKey: drawViewKey(ref?.id),
     enabled: Boolean(ref),
-    queryFn: async () => (await apiFetch<{ data: BracketData & GroupsData }>(`/admin/draws/${ref!.id}/${kind === 'GROUP' ? 'groups' : 'bracket'}`)).data,
+    queryFn: async () => (await apiFetch<{ data: BracketData & GroupsData & RevealSwitch }>(`/admin/draws/${ref!.id}/${kind === 'GROUP' ? 'groups' : 'bracket'}`)).data,
   });
   const conflicts = useMemo(() => (kind === 'GROUP' && view.data ? findSameClubGroups(view.data.groups) : []), [kind, view.data]);
+
+  const reveal = useMemo<RevealLink | null>(
+    () => (ref && view.data?.revealScreen ? { href: `/events/${eventId}/draws/${ref.id}/reveal`, ballCount: revealBallCount(kind, view.data) } : null),
+    [eventId, kind, ref, view.data],
+  );
 
   const draftData = kind === 'GROUP' && ref?.status === 'DRAFT' ? view.data : undefined;
   const groupInitial = draftData?.advancePerGroup
@@ -148,6 +156,7 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
           onChanged={refresh}
         />
       )}
+      {!canUpdate && reveal && <DrawRevealButton {...reveal} />}
       {canUpdate && (
         <DrawStickyActions sticky={draft}>
           <DrawActionBar
@@ -155,6 +164,7 @@ export function DrawPanel({ subEvent, kind, draws, canUpdate, refresh }: DrawPan
             kind={kind}
             draws={draws}
             draw={data}
+            reveal={reveal}
             call={call}
             report={report}
             onChanged={refresh}

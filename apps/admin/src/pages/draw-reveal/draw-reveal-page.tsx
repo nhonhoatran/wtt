@@ -1,0 +1,143 @@
+import { useGetIdentity } from '@refinedev/core';
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, Result, Skeleton, theme, Typography } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useParams, useSearchParams } from 'react-router';
+import { apiFetch } from '../../api/http-client';
+import { BackLink } from '../../components/back-link';
+import { LoadError } from '../../components/load-error';
+import { StatusTag } from '../../components/status-tag';
+import type { CurrentUser } from '../../providers/current-user';
+import { DRAW_STATUS_COLORS, DRAW_STATUS_LABELS, drawSectionTitle, drawsOverviewKey, drawViewKey } from '../event-hub/draw-labels';
+import type { BracketData, DrawOverviewRow, GroupsData } from '../event-hub/draw-types';
+import { useScreenWakeLock } from '../umpire/use-screen-wake-lock';
+import { DrawRevealBracketBoard } from './draw-reveal-bracket-board';
+import { DrawRevealControls } from './draw-reveal-controls';
+import { DrawRevealGroupBoard } from './draw-reveal-group-board';
+import { buildBracketReveal, buildGroupReveal, targetText, type RevealPlan, type RevealSwitch } from './draw-reveal-plan';
+import { endOfPot, parseStep, revealedUpTo } from './draw-reveal-progress';
+import { DrawRevealStage } from './draw-reveal-stage';
+import { useDrawRevealAutoplay, type AutoplaySpeed } from './use-draw-reveal-autoplay';
+import { useDrawRevealFullscreen } from './use-draw-reveal-fullscreen';
+import { useDrawRevealKeys } from './use-draw-reveal-keys';
+import styles from './draw-reveal.module.css';
+
+type ViewData = BracketData & GroupsData & RevealSwitch;
+
+/** Full-screen, read-only page that announces a stored draw ball by ball (V5a). Never writes; the result was fixed when the draw ran. */
+export function DrawRevealPage() {
+  const { eventId = '', drawId = '' } = useParams();
+  const { token } = theme.useToken();
+  const { data: user } = useGetIdentity<CurrentUser>();
+  const [params, setParams] = useSearchParams();
+  const overview = useQuery({ queryKey: drawsOverviewKey(eventId), queryFn: async () => (await apiFetch<{ data: DrawOverviewRow[] }>(`/admin/events/${eventId}/draws`)).data });
+  const event = useQuery({ queryKey: ['admin-event', eventId], queryFn: async () => (await apiFetch<{ data: { name: string } }>(`/admin/events/${encodeURIComponent(eventId)}`)).data });
+  const subEvent = overview.data?.find((row) => row.draws.some((draw) => draw.id === drawId));
+  const kind = subEvent?.draws.find((draw) => draw.id === drawId)?.kind;
+  const view = useQuery({
+    queryKey: drawViewKey(drawId),
+    enabled: Boolean(kind),
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    queryFn: async () => (await apiFetch<{ data: ViewData }>(`/admin/draws/${drawId}/${kind === 'GROUP' ? 'groups' : 'bracket'}`)).data,
+  });
+  // The result the reveal started with; a newer one only replaces it through "Tải lại".
+  const [pinned, setPinned] = useState<ViewData | null>(null);
+  useEffect(() => {
+    if (!pinned && view.data) setPinned(view.data);
+  }, [pinned, view.data]);
+  const data = pinned;
+  const stale = Boolean(data && view.data && (view.data.version !== data.version || view.data.status !== data.status));
+
+  const built = useMemo<{ plan: RevealPlan } | { error: true } | null>(() => {
+    if (!data || !kind) return null;
+    try {
+      return { plan: kind === 'GROUP' ? buildGroupReveal(data) : buildBracketReveal(data) };
+    } catch {
+      return { error: true };
+    }
+  }, [data, kind]);
+  const plan = built && 'plan' in built ? built.plan : null;
+
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<AutoplaySpeed>(4);
+  const fullscreen = useDrawRevealFullscreen();
+  useScreenWakeLock();
+  const step = plan ? parseStep(plan, params.get('step')) : 0;
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const total = plan?.steps.length ?? 0;
+  const goTo = useCallback(
+    (next: number) => {
+      const bounded = Math.min(Math.max(next, 0), total);
+      stepRef.current = bounded;
+      setParams((current) => {
+        const copy = new URLSearchParams(current);
+        if (bounded === 0) copy.delete('step');
+        else copy.set('step', String(bounded));
+        return copy;
+      }, { replace: true });
+    },
+    [setParams, total],
+  );
+  const manual = useCallback((next: number) => { setPlaying(false); goTo(next); }, [goTo]);
+  const next = useCallback(() => manual(stepRef.current + 1), [manual]);
+  const back = useCallback(() => manual(stepRef.current - 1), [manual]);
+  useDrawRevealKeys(next, back);
+  useDrawRevealAutoplay(playing, speed, () => { goTo(stepRef.current + 1); return stepRef.current < total; }, () => setPlaying(false));
+  const reload = () => { setPlaying(false); setPinned(view.data ?? null); setParams(new URLSearchParams(), { replace: true }); };
+
+  const vars = { '--r-page': token.colorBgLayout, '--r-card': token.colorBgContainer, '--r-text': token.colorText, '--r-muted': token.colorTextSecondary, '--r-border': token.colorBorderSecondary, '--r-accent': token.colorPrimary, '--r-accent-bg': token.colorPrimaryBg } as CSSProperties;
+  const hub = <BackLink to={`/events/${eventId}/draws`}>Về tab Bốc thăm</BackLink>;
+  const shell = (body: ReactNode) => <div className={styles.page} style={vars}>{body}</div>;
+
+  if (overview.isLoading || (kind && view.isLoading)) return shell(<Skeleton active />);
+  if (overview.isError) return shell(<LoadError title="Không tải được trạng thái bốc thăm" onRetry={() => overview.refetch()} />);
+  if (!kind) return shell(<Result status="404" title="Không tìm thấy nhánh bốc thăm" extra={hub} />);
+  if (view.isError || !data) return shell(<LoadError title="Không tải được kết quả bốc thăm" onRetry={() => view.refetch()} />);
+  if ((view.data?.revealScreen ?? data.revealScreen) !== true) {
+    return shell(<Result status="info" title="Màn hình bốc thăm trực quan đang tắt" subTitle="Bật ở Cài đặt, nhóm Bốc thăm: Bật màn hình bốc thăm trực quan." extra={hub} />);
+  }
+  if (built && 'error' in built) return shell(<Result status="error" title="Không dựng được màn hình bốc thăm cho nhánh này" extra={hub} />);
+  if (!plan || plan.steps.length === 0) return shell(<Result status="info" title="Nhánh này chưa có VĐV để bốc" extra={hub} />);
+
+  const placed = revealedUpTo(plan, step);
+  const latest = step > 0 ? plan.steps[step - 1] : undefined;
+  const title = subEvent ? `${subEvent.name ?? subEvent.code} · ${drawSectionTitle(kind, subEvent.format)}` : '';
+  return shell(
+    <>
+      <header className={styles.header}>
+        <div>
+          <Typography.Text className={styles.muted}>{[user?.siteName?.vi, event.data?.name].filter(Boolean).join(' · ')}</Typography.Text>
+          <h1 className={styles.title}>{title} <StatusTag status={data.status} labels={DRAW_STATUS_LABELS} colors={DRAW_STATUS_COLORS} /></h1>
+        </div>
+        <Typography.Text strong aria-label="Tiến độ">Lượt {step}/{total}</Typography.Text>
+      </header>
+      {stale && (
+        <Alert type="warning" showIcon message="Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu." action={<Button size="small" type="primary" onClick={reload}>Tải lại</Button>} />
+      )}
+      <div className={styles.layout}>
+        <DrawRevealStage plan={plan} step={step} />
+        {plan.board.kind === 'groups' ? (
+          <DrawRevealGroupBoard board={plan.board} placed={placed} latest={latest} />
+        ) : (
+          <DrawRevealBracketBoard board={plan.board} fixed={plan.fixed} kind={kind} placed={placed} latest={latest} />
+        )}
+      </div>
+      <div role="status" aria-live="polite" className={styles.srOnly}>{latest ? `${latest.name} ${targetText(latest.target)}` : ''}</div>
+      <DrawRevealControls
+        step={step}
+        total={total}
+        playing={playing}
+        speed={speed}
+        fullscreen={fullscreen}
+        onNext={next}
+        onBack={back}
+        onPotEnd={() => manual(endOfPot(plan, stepRef.current))}
+        onTogglePlay={() => setPlaying((value) => !value)}
+        onSpeed={setSpeed}
+        onRestart={() => manual(0)}
+      />
+    </>,
+  );
+}

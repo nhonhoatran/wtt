@@ -85,7 +85,7 @@ export function DrawsTab({ event, canCreate, canUpdate }: HubTabContext) {
       ) : overview.isError ? (
         <LoadError title="Không tải được trạng thái bốc thăm" onRetry={() => overview.refetch()} />
       ) : (
-        kinds.map((kind) => <DrawPanel key={`${selected.id}-${kind}`} subEvent={selected} kind={kind} draws={draws} canUpdate={canUpdate} refresh={refresh} />)
+        kinds.map((kind) => <DrawPanel key={`${selected.id}-${kind}`} eventId={event.id} subEvent={selected} kind={kind} draws={draws} canUpdate={canUpdate} refresh={refresh} />)
       )}
     </Flex>
   );
