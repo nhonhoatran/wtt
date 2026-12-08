@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCK_TEXT, editScoreProblem, foldView, orient, pointItem, pruneApplied, setItem, statusText, tapBlock, undoHeld, undoItem, undoMode, heldText } from '../src/pages/umpire/live-point-view.ts';
+import { BLOCK_TEXT, editScoreProblem, foldView, orient, pointItem, pruneApplied, setItem, statusText, tapBlock, undoHeld, undoItem, undoMode, heldText, heldCount } from '../src/pages/umpire/live-point-view.ts';
 
 const format = { bestOf: 3, pointsPerGame: 11, winBy: 2 };
 const server = (over = {}) => ({ mode: 'POINT', status: 'LIVE', version: 3, format, games: [], current: { gameNo: 1, score1: 0, score2: 0 }, lastSeq: 0, decided: false, recentKeys: [], canEnter: true, ...over });
@@ -192,4 +192,13 @@ test('while taps are held the status line says so instead of "Đang gửi"', () 
   assert.equal(s({}), 'Đang giữ 2 điểm trên máy, chưa gửi');
   assert.equal(s({ points: 0 }), 'Đang giữ thao tác trên máy, chưa gửi');
   assert.equal(s({ held: false }), 'Đang gửi 2 điểm');
+});
+
+test('the held count skips taps a queued undo cancelled, and is 0 when only undos of server taps are left', () => {
+  const undone = (n) => ({ ...tap(n, 1), action: 'UNDO' });
+  assert.equal(heldCount([tap(1, 1), tap(2, 2)]), 2);
+  assert.equal(heldCount([tap(1, 1), tap(2, 2), undone(3)]), 1);
+  assert.equal(heldCount([tap(1, 1), undone(2)]), 0);
+  assert.equal(heldCount([undone(1)]), 0);
+  assert.equal(heldCount([undone(1), tap(2, 1)]), 1);
 });

@@ -28,8 +28,15 @@ export function fakeServer() {
     return { mode: 'POINT', status: s.status, version: s.version, format: FORMAT, games: done, current: current && { gameNo: current.gameNo, score1: current.score1, score2: current.score2 }, lastSeq: lastSeq(), decided: isDecided, recentKeys: s.log.filter((e) => !e.clientKey.startsWith('desk:')).map((e) => e.clientKey), canEnter: s.status !== 'OFFICIAL', finishedAt: s.finishedAt, ...(s.lockAfterFinish && { lockedAfterFinish: true }) };
   };
   const conflict = () => ({ status: 409, json: { error: { code: 'POINT_SEQ_CONFLICT', message: 'Tỷ số đã thay đổi', state: state() } } });
+  // All or nothing per batch, like the real service: a refused item rolls back the items before it.
   const post = (items) => {
     s.posts.push(items.map((i) => i.clientKey));
+    const saved = { log: structuredClone(s.log), keys: new Set(s.keys) };
+    const answer = apply(items);
+    if (answer.status) Object.assign(s, saved);
+    return answer;
+  };
+  const apply = (items) => {
     for (const item of items) {
       if (s.keys.has(item.clientKey)) continue;
       if (item.expectedSeq !== lastSeq()) return conflict();

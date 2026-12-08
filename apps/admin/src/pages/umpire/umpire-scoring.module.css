@@ -246,7 +246,7 @@
   outline-offset: -3px;
 }
 
-/* Held taps take the row of the finish button. On a short phone the row is as tall as that button plus the reserved message slot (the gaps between rows disappear with it) (which collapses meanwhile), so the columns and the toolbar keep their size. */
+/* Held taps take the row of the finish button. On a short phone the row is as tall as that button plus the reserved message slot (which collapses meanwhile, taking its row gaps with it), so the columns and the toolbar keep their size. */
 @media (max-height: 700px) {
   .heldRow {
     min-height: 144px;

@@ -30,7 +30,7 @@ export function HeldAlert({ count, canCancel, busy, onCancelFinish, onDiscard }:
               Hủy kết thúc và gửi
             </Button>
           )}
-          <Popconfirm title={`Bỏ ${count} điểm chưa gửi?`} description="Các điểm này sẽ mất, không khôi phục được." okText={`Bỏ ${count} điểm`} cancelText="Giữ lại" onConfirm={onDiscard}>
+          <Popconfirm title={`Bỏ ${count} điểm chưa gửi?`} description="Các điểm này sẽ mất, không khôi phục được." okText={`Bỏ ${count} điểm`} cancelText="Giữ lại" okButtonProps={{ danger: true, size: 'large', style: { minHeight: 48 } }} cancelButtonProps={{ size: 'large', style: { minHeight: 48 } }} onConfirm={onDiscard}>
             <Button size="large" danger disabled={busy}>
               Bỏ {count} điểm
             </Button>

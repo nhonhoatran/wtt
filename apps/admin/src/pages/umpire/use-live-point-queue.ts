@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ApiError, apiFetch, MATCH_DAY_WRITE_TIMEOUT_MS } from '../../api/http-client';
 import { isOlder, isStopStatus, planAfterError, retryDelayMs } from './live-point-flush-plan';
 import { appendItem, clearQueue, dropSent, loadQueue, newClientKey, saveQueue, type QueuedPoint } from './live-point-queue-storage';
-import { BLOCK_TEXT, foldView, pointItem, pruneApplied, setItem, tapBlock, undoHeld, undoItem, undoMode } from './live-point-view';
+import { BLOCK_TEXT, foldView, heldCount, pointItem, pruneApplied, setItem, tapBlock, undoHeld, undoItem, undoMode } from './live-point-view';
 import { extraOf, failedCall, HELD_UNDO_NOTICE, OFFLINE_UNDO_NOTICE, storage } from './live-point-queue-helpers';
 import { useLivePointWake } from './use-live-point-wake';
 import { useScreenWakeLock } from './use-screen-wake-lock';
@@ -38,12 +38,14 @@ export function useLivePointQueue(matchId: string) {
   const alive = useRef(true);
 
   const setHeld = (value: boolean) => ((heldRef.current = value), setHeldState(value));
+  const releaseHeld = (send: boolean) => (setHeld(false), send && resume.current());
   const setQueue = (next: QueuedPoint[]) => {
     queueRef.current = next;
-    if (next.length === 0 && heldRef.current) setHeld(false);
     if (next.length === 0) clearQueue(storage(), matchId);
     else saveQueue(storage(), matchId, next);
     setQueueState(next);
+    // Nothing real left to hold (emptied, or only undos of taps the server has, which it accepts while finished): send what is left.
+    if (heldRef.current && heldCount(next) === 0) return releaseHeld(next.length > 0);
   };
   /** The newest answer wins; one the phone is already past is ignored unless the server just said so itself. */
   const adopt = (next: AdminLiveState, force = false) => {
@@ -53,10 +55,8 @@ export function useLivePointQueue(matchId: string) {
     setLoadError(null);
     setQueue(pruneApplied(queueRef.current, next));
     // The finish was cancelled (here, at the desk or on another device): the held taps go out in order.
-    if (heldRef.current && !next.finishedAt) {
-      setHeld(false);
-      resume.current();
-    }
+    // Also when the lock setting was switched off.
+    if (heldRef.current && (!next.finishedAt || !next.lockedAfterFinish)) releaseHeld(true);
   };
   const stop = (message: string) => {
     stoppedRef.current = true;
@@ -115,7 +115,8 @@ export function useLivePointQueue(matchId: string) {
           for (const item of queueRef.current) sentKeys.current.delete(item.clientKey);
           if (outcome.state) adopt(outcome.state, true);
           else void refresh(false);
-          if (queueRef.current.length > 0) setHeld(true);
+          if (heldCount(queueRef.current) > 0) setHeld(true);
+          else if (queueRef.current.length > 0) continue;
           break;
         }
         setNotice(outcome.notice);
@@ -141,7 +142,6 @@ export function useLivePointQueue(matchId: string) {
     // While a retry timer runs the taps only wait: the back-off (and a 429 Retry-After) is not skipped by a tap.
     if (!retryPending.current && !heldRef.current) void flush();
   };
-  /** "Bỏ N điểm": the held taps are dropped and the screen shows the server's score. */
   const discardHeld = () => {
     setQueue([]);
     void refresh(false);
@@ -181,7 +181,7 @@ export function useLivePointQueue(matchId: string) {
     block,
     pending: queue.length,
     /** Taps waiting because the match is finished (0 when nothing is held). */
-    held: held ? queue.length : 0,
+    held: held ? heldCount(queue) : 0,
     points: queue.filter((item) => item.action === 'POINT').length,
     unsentCount: () => queueRef.current.length,
     sending,

@@ -96,7 +96,7 @@ describe('umpire phone page fits 360x640 in every state', () => {
     await close.click();
     await expect(close).toHaveCount(0);
 
-    // Offline taps, the desk finishes the match, the phone is back: held alert over the columns, nothing moves.
+    // Offline taps, the desk finishes the match, the phone is back: held row in place of the finish button, nothing moves.
     await setNetwork(context, server, false);
     await left(page).click();
     server.s.finishedAt = '2026-12-08T09:00:00.000Z';
@@ -106,6 +106,26 @@ describe('umpire phone page fits 360x640 in every state', () => {
     expect(await pagePos(page, left(page))).toEqual(normal);
     await context.close();
   });
+
+  for (const width of [360, 390]) {
+    it(`held taps that win the match show only the held row and fit at ${width}`, async () => {
+      const server = fakeServer();
+      server.s.lockAfterFinish = true;
+      const { page, context } = await openUmpire(server, width);
+      await expect(left(page)).toBeVisible();
+      const normal = await pagePos(page, left(page));
+      await setNetwork(context, server, false);
+      for (let i = 0; i < 22; i += 1) await left(page).click();
+      server.s.finishedAt = '2026-12-08T09:00:00.000Z';
+      await setNetwork(context, server, true);
+      await expect(page.getByText('Trận đã được báo kết thúc. Còn 22 điểm chưa gửi.')).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Trận đã đủ ván thắng')).toHaveCount(0);
+      const m = await metrics(page);
+      expect(m.scrollHeight, `held + won at ${width}: ${m.scrollHeight} > ${m.innerHeight}`).toBeLessThanOrEqual(m.innerHeight);
+      if (width === 360) expect(await pagePos(page, left(page))).toEqual(normal);
+      await context.close();
+    });
+  }
 
   it('390x844 keeps the 40% columns', async () => {
     const { page, context } = await openUmpire(fakeServer(), 390);

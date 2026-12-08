@@ -115,10 +115,21 @@ export function undoMode(queue: readonly QueuedPoint[], sentKeys: ReadonlySet<st
  * Null when nothing held can be taken back on the phone (only UNDO rows for taps the server holds).
  */
 export function undoHeld(queue: readonly QueuedPoint[]): QueuedPoint[] | null {
+  const last = countedIndexes(queue).pop();
+  return last === undefined ? null : queue.slice(0, last);
+}
+
+/** Indexes of the taps that still count: a queued UNDO cancels the tap before it. */
+const countedIndexes = (queue: readonly QueuedPoint[]): number[] => {
   const counted: number[] = [];
   queue.forEach((item, index) => (item.action === 'UNDO' ? counted.pop() : counted.push(index)));
-  const last = counted.pop();
-  return last === undefined ? null : queue.slice(0, last);
+  return counted;
+};
+
+/** The N of "Còn N điểm chưa gửi": point taps that still count (any other counted rows when there are none). 0 means nothing real is held: only undos of taps the server has, which it accepts while finished. */
+export function heldCount(queue: readonly QueuedPoint[]): number {
+  const counted = countedIndexes(queue);
+  return counted.filter((index) => queue[index]!.action === 'POINT').length || counted.length;
 }
 
 /** Queued items the server already lists in `recentKeys` are done; the rest stay. */

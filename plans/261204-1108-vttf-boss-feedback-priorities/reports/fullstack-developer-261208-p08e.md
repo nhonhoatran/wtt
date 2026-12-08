@@ -52,3 +52,13 @@ Branch v8/08e from 8fa2cf2. No migration.
 - API untouched, e2e live-point* not re-run.
 - Results: admin unit 368 pass; typecheck + lint clean; vite build ok; browser umpire-*.browser.mjs + score-drawer-hardening* 91 pass, 0 fail. (A first mixed run had one transient score-drawer-hardening failure; it passed on rerun and in the full run.) No DB needed (admin only).
 - Known edge: held taps that complete the match locally (banner "đủ ván thắng" at the same time as the held row) can make the page a little taller than 640 on 360x640; not covered by a test.
+
+### Fix round (review 8/10, code-reviewer-261208-p08e2.md)
+- M1: while taps are held the green "đủ ván thắng" banner is hidden (only "Kết quả đã được chốt" stays); the held row is the only message. New phone-fit cases "held taps that win the match" at 360 (scrollHeight <= 640, column position unchanged) and 390 (fits 844).
+- M2: four `\d+` regexes fixed in umpire-finish-lock (the undo case now really proves the alert goes away).
+- L1: held taps are also released when the server reports `lockedAfterFinish` false (new browser case).
+- L2: `heldCount` (live-point-view.ts) counts only taps not cancelled by a queued undo; when nothing real is left (only undos of server-saved taps) the queue is released and sent. N in the alert/leave text uses it. Undo-while-held notice reworded ("Không còn điểm đang giữ nào để hoàn tác."). Unit tests added.
+- L3: browser fake `post()` is all-or-nothing per batch (snapshot/restore of log and keys on any refusal).
+- L4: discard confirm is a large (48px) danger button; cancel also 48px.
+- L5: .heldRow comment, phone-fit comment fixed; leave-page text while held says the points are held on the phone, not sent, and the umpire chooses send or discard on return.
+- Results: admin unit 369 pass; typecheck + lint clean; vite build ok; umpire-*.browser.mjs + score-drawer-hardening* 95 pass, 0 fail (no timing reruns needed). use-live-point-queue.ts 199 lines.

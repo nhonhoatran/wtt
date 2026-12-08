@@ -71,6 +71,15 @@ for (const width of [360, 390]) {
       await context.close();
     });
 
+    it('turning the lock setting off releases the held taps', async () => {
+      const server = fakeServer();
+      const { page, context } = await holdTaps(server, width, 2);
+      server.s.lockAfterFinish = false;
+      await expect.poll(() => server.lastSeq(), { timeout: 25_000 }).toBe(2);
+      await expect(page.getByText(/Còn d+ điểm chưa gửi/)).toHaveCount(0);
+      await context.close();
+    });
+
     it('"Bỏ N điểm" asks first, then drops the taps and shows the server score', async () => {
       const server = fakeServer();
       const { page, context } = await holdTaps(server, width, 2);
