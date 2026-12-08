@@ -1,9 +1,12 @@
+import type { DrawRevealOptions } from '@kamito/shared';
 import { createRng } from '@kamito/competition-engine';
 import { sideSourceLabel } from '../event-hub/draw-labels.ts';
 import type { BracketData, DrawSummary, EntryBrief, GroupsData } from '../event-hub/draw-types';
 
 /** Draw view as the two admin draw endpoints return it; `revealScreen` is the global switch (missing in older cached payloads = off). */
-export type RevealSwitch = { revealScreen?: boolean };
+/** `revealOptions` (theme, logo) comes from the same payload; older payloads without it get the light stage and no uploaded logo. */
+export type RevealOptions = DrawRevealOptions;
+export type RevealSwitch = { revealScreen?: boolean; revealOptions?: RevealOptions };
 
 export type RevealTarget = { kind: 'group'; group: string; row: number } | { kind: 'slot'; section: string; position: number };
 

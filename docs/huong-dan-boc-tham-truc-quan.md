@@ -13,6 +13,7 @@ Màn hình này công bố kết quả bốc thăm từng nhóm, từng VĐV m�
 2. [Chuẩn bị trước giờ chiếu](#2-chuẩn-bị-trước-giờ-chiếu)
 3. [Điều khiển khi công bố](#3-điều-khiển-khi-công-bố)
 4. [Nếu kết quả thay đổi giữa chừng](#4-nếu-kết-quả-thay-đổi-giữa-chừng)
+5. [Giao diện sáng hoặc tối và logo](#5-giao-diện-sáng-hoặc-tối-và-logo)
 
 ## 1. Bật tính năng
 
@@ -39,6 +40,7 @@ Người có quyền xem giải cũng mở được màn hình này.
 | Tự công bố lần lượt | Tự chạy, chọn 2, 4 hoặc 6 giây | |
 | Bắt đầu lại từ đầu | Về đầu (có hỏi lại) | |
 | Chiếu toàn màn hình | Toàn màn hình | Esc để thoát |
+| Đổi giao diện Sáng / Tối | Nút **Sáng / Tối** ở góc trên bên phải | T |
 
 Bút trình chiếu (clicker) thường gửi Page Down và Page Up nên dùng được ngay.
 
@@ -51,3 +53,11 @@ Bút trình chiếu (clicker) thường gửi Page Down và Page Up nên dùng �
 ## 4. Nếu kết quả thay đổi giữa chừng
 
 Nếu BĐH bốc lại hoặc đổi chỗ VĐV khi màn hình đang công bố, màn hình hiện cảnh báo "Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu." Màn hình vẫn giữ kết quả cũ cho đến khi bấm **Tải lại**, khi đó công bố lại từ đầu với kết quả mới.
+
+## 5. Giao diện sáng hoặc tối và logo
+
+- **Giao diện mở sẵn.** Quản trị viên chọn ở **Cài đặt**, nhóm **Bốc thăm**, mục **Giao diện màn hình bốc thăm trực quan**: **Sáng** (mặc định, như trước) hoặc **Tối** (nền tối, chữ sáng, hợp phòng chiếu thiếu sáng). Chữ ở cả hai giao diện đều đủ độ tương phản để đọc từ xa.
+- **Đổi ngay trên màn hình.** Bấm nút **Sáng / Tối** ở góc trên bên phải hoặc nhấn phím **T**. Việc này chỉ đổi màn hình đang mở, không đổi cài đặt chung. Giao diện đang chọn được giữ trong địa chỉ trang (thêm `?theme=dark` hoặc `?theme=light`), nên tải lại trang vẫn giữ nguyên; muốn mở sẵn bằng giao diện tối có thể gắn `?theme=dark` vào địa chỉ. Vị trí đang công bố không bị ảnh hưởng.
+- **Logo.** Đầu màn hình hiện logo của site: ảnh logo đã tải lên ở **Cài đặt** (mục Logo site); nếu chưa có thì hiện logo chữ VTTF hoặc tên site, theo mục Kiểu logo đầu trang. Ảnh logo làm cho nền sáng nên ở giao diện tối được đặt trên một nền trắng nhỏ. Muốn ẩn logo, tắt **Hiện logo ở màn hình bốc thăm trực quan** (cùng nhóm Bốc thăm). Logo tự co theo chiều cao, không làm vỡ bố cục ở màn hình 1366×768 hoặc 1920×1080.
+- Ô BYE, ô chờ người đi tiếp và ô còn trống vẫn phân biệt được ở giao diện tối: ô BYE và ô chờ hiện chữ nghiêng, ô trống hiện dấu gạch mờ.
+- Khi vừa mở trang, màn hình có thể sáng lên trong chốc lát (lúc đang tải kết quả) rồi mới chuyển sang giao diện tối. Nên mở trang trước khi chiếu, hoặc gắn `?theme=dark` vào địa chỉ để mở thẳng bằng giao diện tối.

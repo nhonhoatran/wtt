@@ -52,7 +52,7 @@
 }
 
 .empty {
-  color: var(--r-border);
+  color: var(--r-empty);
 }
 
 .fixed {
@@ -71,7 +71,7 @@
 
 @keyframes landed {
   from {
-    background: var(--r-accent);
+    background: var(--r-flash);
   }
   to {
     background: var(--r-accent-bg);

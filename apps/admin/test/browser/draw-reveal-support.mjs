@@ -42,9 +42,9 @@ export function bracketView(drawId, version, status, revealScreen, shift = false
 /** MAIN draw fed by groups that were not placed yet: no balls. */
 const emptyMain = (revealScreen) => ({ ...draft('dE', 'MAIN', 's1', 1), size: 4, revealScreen, positions: [1, 2, 3, 4].map((position) => ({ id: `q${position}`, section: '1', position, source: 'GROUP_PLACE', sourceRef: null, entry: null })), rounds: [], matches: [] });
 
-export async function open(harness, path, { revealScreen = true, viewport = { width: 1440, height: 900 }, reducedMotion } = {}) {
+export async function open(harness, path, { revealScreen = true, viewport = { width: 1440, height: 900 }, reducedMotion, revealOptions } = {}) {
   const page = await harness.browser.newPage({ viewport, ...(reducedMotion && { reducedMotion }) });
-  const state = { errors: [], revealScreen, groupsVersion: 1, mainVersion: 1, mainShift: false, mainSmall: false, writes: 0 };
+  const state = { errors: [], revealScreen, revealOptions, groupsVersion: 1, mainVersion: 1, mainShift: false, mainSmall: false, writes: 0 };
   page.on('pageerror', (error) => state.errors.push(error.message));
   await page.route('**/config.json', (route) => route.fulfill({ json: { API_BASE_PATH: '/api/v1' } }));
   await page.route('**/api/v1/**', (route) => {
@@ -62,9 +62,11 @@ export async function open(harness, path, { revealScreen = true, viewport = { wi
         { subEventId: 's2', code: 'WS', name: 'Đơn nữ', format: 'KNOCKOUT', hasQualifying: false, draws: [{ id: 'dM', kind: 'MAIN', status: 'PUBLISHED', locked: false, version: state.mainVersion }] },
       ]);
     }
-    if (endpoint === '/admin/draws/dG/groups') return reply(groupsView(state.groupsVersion, state.revealScreen));
+    // `revealOptions` undefined = the API of before lane G (no field): the page must still open light.
+    const withOptions = (view) => (state.revealOptions ? { ...view, revealOptions: state.revealOptions } : view);
+    if (endpoint === '/admin/draws/dG/groups') return reply(withOptions(groupsView(state.groupsVersion, state.revealScreen)));
     if (endpoint === '/admin/draws/dE/bracket') return reply(emptyMain(state.revealScreen));
-    if (endpoint === '/admin/draws/dM/bracket') return reply(bracketView('dM', state.mainVersion, 'PUBLISHED', state.revealScreen, state.mainShift, state.mainSmall));
+    if (endpoint === '/admin/draws/dM/bracket') return reply(withOptions(bracketView('dM', state.mainVersion, 'PUBLISHED', state.revealScreen, state.mainShift, state.mainSmall)));
     return route.fulfill({ json: { data: [], total: 0 } });
   });
   await page.goto(`${harness.origin}${path}`);
