@@ -80,4 +80,4 @@ blocks: []
 7. Duyệt merge `v5/int` vào main; push khi nào.
 8. Còn từ trước: 2 test login-limit (`auth`, `login-hardening`) trên DB gate; dry run drift trước deploy W8; bật CSP `enforce` ở prod; veto P37a 0/0 = 0 (đang giữ); xóa nhánh `w8/*`, `v*/*` và worktree `F:/wtt-wt/*` sau khi merge.
 
-**Người điều phối:** V5 và BXH CLB đã code và review trên `v5/int`. Việc kế: gate hợp nhất, rồi duyệt merge. Không bỏ dở 05b và phần còn lại của P3.
+**Người điều phối:** V5 và BXH CLB đã code và review trên `v5/int`. Gate hợp nhất XANH ([báo cáo](reports/tester-261208-v5-integration-gate.md)). Việc kế: owner duyệt merge vào main và push. Không bỏ dở 05b và phần còn lại của P3.
