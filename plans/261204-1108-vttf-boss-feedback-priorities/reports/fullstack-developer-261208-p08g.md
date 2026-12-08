@@ -20,3 +20,13 @@
 **Status:** DONE
 **Summary:** Dark stage theme, Sáng/Tối toggle + T + ?theme=, site logo with fallback, settings, API field, docs, tests all green on v8/08g.
 **Concerns:** tournament-settings.ts slightly over 200 lines (registry); fixed a pre-existing stale-params hazard in URL writes (small change in step write path, covered by existing B5/B7 specs).
+
+## Fix round (review 8/10, d4a2b41)
+- M1: dark focus ring: `.page[data-theme='dark'] :focus-visible` outline 2px `--r-accent` + antd `colorPrimaryBorder` token; G4 asserts outline >= 2px and >= 3:1 on Tiếp and Hiện hết nhóm này.
+- M2: `T` ignored when `event.repeat`; G2 holds T (5 keydowns) and asserts one flip.
+- L1: theme from `pinned ?? view.data`.
+- L2: G6 serves a real 1600x200 PNG drawn on canvas; asserts image <=240 wide, plate <=256x64.
+- L3: one settings read (`revealScreen` folded into `loadDrawRevealOptions`, returns `{revealScreen, revealOptions}`); shared `loadSiteLogo` (`public-events/site-logo.ts`) reused by `public-site.query.ts`; `DrawRevealOptions` type moved to `@kamito/shared` (admin `RevealOptions` aliases it).
+- L4: `packages/shared/src/draw-reveal-settings.ts` (themes, type, three settings, spread into `tournamentSettings`; keys unchanged); tournament-settings.ts now 182 lines.
+- L5 kept (light pill). L6: one line in the guide (open early or `?theme=dark`). Raw-hex deviation recorded in ui-consistency-checklist-p05a.md.
+- Results: admin unit 22 pass, draw-reveal browser 17 pass, API e2e draw-reveal-switch + site-logo-setting pass, shared 424 pass, tsc (admin/api/shared), eslint, admin build clean. `public-site.e2e-spec`: 10/11; the failing "home hero event" case returns 500 with Prisma P2022 (missing column in the shared p37b test DB, hero query untouched by this change).

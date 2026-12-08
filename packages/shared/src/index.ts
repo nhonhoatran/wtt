@@ -8,6 +8,7 @@ export * from './redis-eviction-policy.js';
 export * from './env-validation.js';
 export * from './user-role.js';
 export * from './permissions.js';
+export * from './draw-reveal-settings.js';
 export * from './tournament-settings.js';
 export * from './officials-settings.js';
 export * from './schedule-settings.js';

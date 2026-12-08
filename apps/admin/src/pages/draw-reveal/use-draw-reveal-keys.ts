@@ -23,7 +23,8 @@ export function useDrawRevealKeys(onNext: () => void, onBack: () => void, onThem
       if (target?.closest(`${TEXT_FIELD}, [role="dialog"]`) || modalOpen()) return;
       if (event.key === 't' || event.key === 'T') {
         event.preventDefault();
-        handlers.current.onTheme();
+        // A held key repeats keydown; one press must flip once, or the projector strobes.
+        if (!event.repeat) handlers.current.onTheme();
         return;
       }
       // Other keys keep the old rule: any input (radios included) is left alone.

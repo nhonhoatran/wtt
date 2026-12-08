@@ -4,13 +4,10 @@ import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { sanitizeRichHtmlOrNull } from '../../common/html/sanitize-rich-html.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { mediaPublicBaseUrl } from '../media/media-dtos.js';
 import { publicScope } from '../public-scope/public-scope.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
-import { toPublicImage } from './public-event.serializer.js';
+import { loadSiteLogo } from './site-logo.js';
 
-/** The header logo is at most 56 px tall; 320 px wide covers a wide wordmark at 2x. */
-const LOGO_MIN_WIDTH = 320;
 const SITEMAP_DRAW_ORDER = ['MAIN', 'QUALIFYING'] as const;
 
 @Injectable()
@@ -47,12 +44,12 @@ export class PublicSiteQuery {
       publicPwaSettings.pwaShortName,
     ]);
     // Missing or not-yet-READY media gives null, so the header falls back to `logoStyle`.
-    const logoRow = logoMediaId ? await this.prisma.mediaAsset.findUnique({ where: { id: logoMediaId }, select: { status: true, variants: true, altText: true, altTextEn: true } }) : null;
+    const logo = await loadSiteLogo(this.prisma, this.env, logoMediaId);
     return {
       siteName,
       rateLimit: { windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps },
       contactRateLimit: { windowSeconds: contactWindowSeconds, maxRequests: contactMaxRequests },
-      display: { logo: toPublicImage(logoRow, mediaPublicBaseUrl(this.env), LOGO_MIN_WIDTH), logoStyle, navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
+      display: { logo, logoStyle, navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
       publicAccountsEnabled,
       pwa: { enabled: pwaEnabled, shortName: pwaShortName },
     };

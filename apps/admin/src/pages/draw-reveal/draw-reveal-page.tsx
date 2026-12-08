@@ -91,7 +91,7 @@ export function DrawRevealPage() {
   const manual = useCallback((next: number) => { setPlaying(false); goTo(next); }, [goTo]);
   const next = useCallback(() => manual(stepRef.current + 1), [manual]);
   const back = useCallback(() => manual(stepRef.current - 1), [manual]);
-  const revealTheme = useDrawRevealTheme(params, setParams, (view.data ?? pinned)?.revealOptions?.theme);
+  const revealTheme = useDrawRevealTheme(params, setParams, (pinned ?? view.data)?.revealOptions?.theme);
   useDrawRevealKeys(next, back, revealTheme.toggle);
   useDrawRevealAutoplay(playing, speed, () => { goTo(stepRef.current + 1); return stepRef.current < total; }, () => setPlaying(false));
   const reload = () => { setPlaying(false); setChosen(0); stepRef.current = 0; setPinned(view.data ?? null); updateRevealParams(setParams, (copy) => copy.delete('step')); };
@@ -100,7 +100,7 @@ export function DrawRevealPage() {
   const vars = dark ? paletteVars(DARK_PALETTE) : { '--r-page': token.colorBgLayout, '--r-card': token.colorBgContainer, '--r-text': token.colorText, '--r-muted': token.colorTextSecondary, '--r-border': token.colorBorderSecondary, '--r-accent': token.colorPrimary, '--r-accent-bg': token.colorPrimaryBg, '--r-flash': token.colorPrimary, '--r-empty': token.colorBorderSecondary } as CSSProperties;
   const hub = <BackLink to={`/events/${eventId}/draws`}>Về tab Bốc thăm</BackLink>;
   const shell = (body: ReactNode) => (
-    <ConfigProvider theme={dark ? { algorithm: theme.darkAlgorithm } : undefined}>
+    <ConfigProvider theme={dark ? { algorithm: theme.darkAlgorithm, token: { colorPrimaryBorder: DARK_PALETTE.accent } } : undefined}>
       <div className={styles.page} style={vars} data-theme={revealTheme.theme} data-idle={fullscreen.idle || undefined}>{body}</div>
     </ConfigProvider>
   );

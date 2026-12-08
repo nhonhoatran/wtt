@@ -1,6 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { isStructureLocked } from '@kamito/db';
-import { tournamentSettings } from '@kamito/shared';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
@@ -32,7 +31,7 @@ export class DrawReadService {
 
   async bracket(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    const [positions, rounds, matches, revealScreen, revealOptions] = await Promise.all([
+    const [positions, rounds, matches, reveal] = await Promise.all([
       this.prisma.bracketPosition.findMany({
         where: { drawId },
         include: { entry: { select: ENTRY_BRIEF_SELECT } },
@@ -44,14 +43,12 @@ export class DrawReadService {
         orderBy: [{ scopeKey: 'asc' }, { number: 'asc' }],
       }),
       this.matches.listForDraw(drawId, { groupId: null }),
-      this.settings.get(tournamentSettings.drawRevealScreen),
       loadDrawRevealOptions(this.prisma, this.settings, this.env),
     ]);
     return {
       data: {
         ...toDrawSummary(draw, locked, includeSeed),
-        revealScreen,
-        revealOptions,
+        ...reveal,
         positions: positions.map(({ entry, ...p }) => ({
           id: p.id,
           section: p.section,
@@ -76,13 +73,12 @@ export class DrawReadService {
 
   async groups(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    const [groups, table, revealScreen, revealOptions] = await Promise.all([
+    const [groups, table, reveal] = await Promise.all([
       this.groupViews.forDraw(drawId, draw),
       loadBestPlaced(this.prisma, drawId),
-      this.settings.get(tournamentSettings.drawRevealScreen),
       loadDrawRevealOptions(this.prisma, this.settings, this.env),
     ]);
-    return { data: { ...toDrawSummary(draw, locked, includeSeed), revealScreen, revealOptions, groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
+    return { data: { ...toDrawSummary(draw, locked, includeSeed), ...reveal, groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
   }
 
   /** Side menu of the Draw tab: every sub-event of the event with the status of its draws. */

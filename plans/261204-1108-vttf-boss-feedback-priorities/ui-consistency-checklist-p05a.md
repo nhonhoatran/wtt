@@ -46,3 +46,7 @@ Search: `target="_blank"`, `<Tooltip`, `href=` over apps/admin/src/pages/event-h
 - Keyboard only: every control reachable, focus ring left to antd.
 
 Cost: 24 project files opened, 21 searches; skill files read: finding-patterns SKILL.md, checklist.md.
+
+## Deviation recorded in lane G (2026-12-08): raw hex on the dark stage
+
+The dark reveal stage uses a fixed palette (`DARK_PALETTE` in `draw-reveal-theme.ts`) and a white plate behind an uploaded logo (`#fff`), so the page now has raw hex, against "no raw hex in admin" above. Accepted: antd tokens in the light algorithm cannot give a projector stage with guaranteed contrast, and the palette is checked by unit tests (AA on page, card, tint and landing flash) and by computed-style checks in `draw-reveal-theme.browser.mjs`. The light theme still comes only from `theme.useToken()`.

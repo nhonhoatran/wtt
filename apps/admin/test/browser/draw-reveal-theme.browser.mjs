@@ -10,6 +10,8 @@ const OPTIONS = { theme: 'light', showLogo: true, logo: null, logoStyle: 'WORDMA
 // 1x1 transparent PNG: a real, loadable image for the logo case.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
+/** A real PNG of the given size, drawn in the page, so the logo renders at its natural proportions. */
+const realPng = async (page, width, height) => Buffer.from(await page.evaluate(([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#c00'; g.fillRect(0, 0, w, h); return c.toDataURL('image/png').split(',')[1]; }, [width, height]), 'base64');
 const themeOf = (page) => page.locator('[data-theme]').first().getAttribute('data-theme');
 const rgb = (css) => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
 const lum = ([r, g, b]) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((acc, v, i) => acc + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -39,6 +41,15 @@ test('G2 saved dark theme opens dark; button and key T flip only this screen and
     await expect.poll(() => themeOf(page)).toBe('dark');
     await expect(page).toHaveURL(/theme=dark/);
     await page.keyboard.press('T');
+    await expect.poll(() => themeOf(page)).toBe('light');
+    // A held T repeats keydown: it must flip once, not strobe.
+    await page.keyboard.down('t');
+    for (let i = 0; i < 4; i++) await page.keyboard.down('t');
+    await page.keyboard.up('t');
+    await expect.poll(() => themeOf(page)).toBe('dark');
+    await page.waitForTimeout(300);
+    assert.equal(await themeOf(page), 'dark');
+    await page.keyboard.press('t');
     await expect.poll(() => themeOf(page)).toBe('light');
     await page.keyboard.press('Space');
     await expect(placed(page)).toHaveCount(4);
@@ -85,6 +96,15 @@ test('G4 dark stage: name chip, heading, pot label and BYE / empty states pass A
     assert.equal(await page.locator('[data-slot="s:1:2"] span:last-child').evaluate((el) => getComputedStyle(el).fontStyle), 'italic');
     const empty = await read('[data-slot="s:1:3"] span:last-child, [data-slot="s:1:4"] span:last-child');
     assert.notEqual(empty, bye, 'empty seat differs from a fixed seat');
+    // Keyboard focus must be visible on the stage: outline >= 3:1 against the page (WCAG 1.4.11).
+    for (const name of ['Tiếp', 'Hiện hết nhóm này']) {
+      await page.getByRole('button', { name }).focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const ring = await page.getByRole('button', { name }).evaluate((el) => { const css = getComputedStyle(el); return { color: css.outlineColor, width: parseFloat(css.outlineWidth), style: css.outlineStyle }; });
+      assert.ok(ring.style !== 'none' && ring.width >= 2, `${name} outline ${JSON.stringify(ring)}`);
+      assert.ok(ratio(ring.color, pageBg) >= 3, `${name} focus ring ${ring.color} on ${pageBg} = ${ratio(ring.color, pageBg).toFixed(2)}`);
+    }
   } finally { await page.close(); }
 });
 
@@ -116,14 +136,17 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
   test(`G6 ${width}x${height} dark with a wide logo: no horizontal scroll, header and controls inside the screen`, { timeout: 90_000 }, async () => {
     const { page, state } = await open(`${REVEAL_G}?theme=dark&step=3`, { viewport: { width, height }, revealOptions: { ...OPTIONS, logo: { url: '/media/wide.png', width: 1600, height: 200 } } });
     try {
-      await page.route('**/media/wide.png', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
+      const wide = await realPng(page, 1600, 200);
+      await page.route('**/media/wide.png', (route) => route.fulfill({ body: wide, contentType: 'image/png' }));
       await page.reload();
       await expect(placed(page)).toHaveCount(3);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
       const box = await page.locator('header').boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= width, 'header inside the viewport');
       const logo = await page.getByTestId('reveal-logo').boundingBox();
-      assert.ok(logo && logo.height <= 64 && logo.width <= 240, `logo ${logo?.width}x${logo?.height}`);
+      assert.ok(logo && logo.height <= 64 && logo.width <= 256 && logo.width >= 100, `logo plate ${logo?.width}x${logo?.height}`);
+      const img = await page.locator('[data-testid="reveal-logo"] img').evaluate((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }));
+      assert.ok(img.w <= 240 && img.w >= 100 && img.h >= 12, `logo image ${img.w}x${img.h}`);
       await expect(page.getByRole('button', { name: 'Tiếp' })).toBeVisible();
       await page.screenshot({ path: `test-results/draw-reveal-dark-${width}x${height}.png` });
       assert.deepEqual(state.errors, []);
