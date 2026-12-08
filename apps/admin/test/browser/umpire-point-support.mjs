@@ -101,3 +101,9 @@ export async function openUmpire(server, width = 390, { url = '/umpire/matches/m
   await page.goto(`${phoneHarness.origin}${url}`);
   return { page, context, errors };
 }
+
+/** Position in the page, not the viewport: at 360x640 the page is 38px taller than the screen and a click may scroll it, which is not a layout shift. */
+export async function pagePos(page, locator) {
+  const box = await locator.boundingBox();
+  return { ...box, y: box.y + (await page.evaluate(() => window.scrollY)) };
+}

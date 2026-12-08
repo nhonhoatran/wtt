@@ -74,4 +74,15 @@ describe('live points after "Kết thúc trận": refused only when the setting 
     expect(undo.body.data.decided).toBe(false);
     expect(undo.body.data.finishedAt).toBeNull();
   });
+
+  it('setting on: a stamp left by the deciding game does not refuse a batch that starts with the UNDO of that game', async () => {
+    await setLock(true);
+    const p = phone(w.tm.matchA);
+    for (let g = 1; g < w.need; g++) expect((await p.send(gameTo(g, 1, w.target, 2))).status).toBe(200);
+    const decide = await p.send(gameTo(w.need, 1, w.target, 2));
+    expect(decide.body.data.finishedAt).not.toBeNull();
+    const batch = await p.send([{ action: 'UNDO', gameNo: w.need }, ...point(w.need, 2)]);
+    expect(batch.status).toBe(200);
+    expect(batch.body.data).toMatchObject({ decided: false, finishedAt: null });
+  });
 });

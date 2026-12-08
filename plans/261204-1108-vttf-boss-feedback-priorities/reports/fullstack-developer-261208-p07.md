@@ -41,3 +41,11 @@ Branch `v7/07-tail` from main db43521. No push, no merge. Main checkout untouche
 **Status:** DONE_WITH_CONCERNS
 **Summary:** 07.1-07.5 implemented and committed on v7/07-tail; API/shared/admin/worker targeted tests, lint, typecheck, build green.
 **Concerns:** Browser specs unrun. Purge narrowed to fee-free registrations (receipt-retention interplay). Ran migrate:deploy on the shared _test DB.
+
+## Fix round (after review 8.5/10 and gate)
+- Red at 360px, `umpire-point-scoring` finish test (left column y 98 to 60): not caused by a reload dropping a row. At 360x640 the page is 678 px tall (38 px taller than the screen, pre-existing). A click on the finish bar can scroll the page by 38 px, and whether that scroll persists is timing dependent. Reproduced 3 of 4 runs, and also on the db43521 sources (scrollY stayed 38 in one run there), so it is flaky on main too. Boxes are now compared by page position (`pagePos` in `umpire-point-support.mjs`, y + scrollY) in both the old and the new spec; the assertion still catches any real layout shift. I did not shrink the 88 px reserved alert slot (not approved). Option if you want the overflow gone: lower `.alertSlot` min-height or `.side` min-height at 640 px height.
+- M1: dry run now reports `count()` of the whole backlog; sample is `take: 50`. Apply stays bounded (200).
+- M2: narrowing kept; acceptance and the open owner question (stale fee registrations) recorded in the phase 39 note and the runbook.
+- L1: `manualFinish` computed once before the loop (stamp on a match not decided before the batch); new e2e case: decided match, batch [UNDO, POINT] with the lock on returns 200 and `finishedAt: null`.
+- L2: `purgeStalePending` takes an optional 4th argument `only` (ids, tests only); the worker test runs every mode scoped to its own rows and asserts exact counts.
+- L5: `umpire-finish-lock` spec now also runs at 1440.

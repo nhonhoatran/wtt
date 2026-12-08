@@ -11,6 +11,10 @@ const DAYS = dataRetentionSettings.pendingPurgeDays.key;
 const DAY = 86_400_000;
 const claimIds: string[] = [];
 const claimUserIds: string[] = [];
+const regIds: string[] = [];
+// The database is shared with other suites: every run is limited to this file's own rows.
+const own = () => ({ registrationIds: regIds, claimIds });
+const run = () => purgeStalePending(f.prisma, logger, undefined, own());
 
 const setSettings = async (mode: string, days = 365) => {
   for (const [key, value] of [[MODE, mode], [DAYS, days]] as const) {
@@ -56,6 +60,7 @@ describe('purgeStalePending (real Postgres)', () => {
     reg.recent = await registration('recent', { feeVnd: 0, subEventId: recentEnded });
     reg.running = await registration('running', { feeVnd: 0 });
     reg.cancelled = await registration('cancelled', { feeVnd: 0, status: 'CANCELLED', subEventId: oldEnded });
+    regIds.push(...Object.values(reg));
   }, 60_000);
 
   afterAll(async () => {
@@ -70,7 +75,7 @@ describe('purgeStalePending (real Postgres)', () => {
 
   it('default setting (no row) is off: nothing is read from the data tables, nothing changes', async () => {
     await f.prisma.appSetting.deleteMany({ where: { key: { in: [MODE, DAYS] } } });
-    const result = await purgeStalePending(f.prisma, logger);
+    const result = await run();
     expect(result).toEqual({ mode: 'off', registrations: { eligible: 0, closed: 0 }, claims: { eligible: 0, closed: 0 }, sampleIds: [] });
     expect(await state(reg.plain!)).toMatchObject({ status: 'PENDING' });
   });
@@ -78,10 +83,11 @@ describe('purgeStalePending (real Postgres)', () => {
   it('dry run counts the eligible rows and writes nothing', async () => {
     const newClaim = await claim('dry');
     await setSettings('dry-run');
-    const result = await purgeStalePending(f.prisma, logger);
+    const result = await run();
     expect(result.mode).toBe('dry-run');
-    expect(result.registrations.eligible).toBeGreaterThanOrEqual(2);
-    expect(result.claims.eligible).toBeGreaterThanOrEqual(1);
+    // Counts the whole backlog, not a page of it.
+    expect(result.registrations.eligible).toBe(2);
+    expect(result.claims.eligible).toBe(1);
     expect(result.registrations.closed + result.claims.closed).toBe(0);
     expect(result.sampleIds.length).toBeLessThanOrEqual(50);
     expect(await state(reg.partner!)).toMatchObject({ status: 'PENDING', partnerGender: 'FEMALE' });
@@ -95,9 +101,9 @@ describe('purgeStalePending (real Postgres)', () => {
     const existing = await claim('existing', { kind: 'CLAIM_EXISTING' });
     const rejected = await claim('rejected', { status: 'REJECTED' });
     await setSettings('apply');
-    const result = await purgeStalePending(f.prisma, logger);
+    const result = await run();
     expect(result.mode).toBe('apply');
-    expect(result.registrations.closed).toBeGreaterThanOrEqual(2);
+    expect(result.registrations.closed).toBe(2);
 
     for (const id of [reg.partner!, reg.plain!]) {
       expect(await state(id), id).toMatchObject({ status: 'CANCELLED', cancelReason: null, cancelledAt: expect.any(Date), partnerGender: null, partnerBirthDate: null });
@@ -122,7 +128,7 @@ describe('purgeStalePending (real Postgres)', () => {
     expect(claimAudit).toHaveLength(1);
     expect(JSON.stringify(claimAudit[0])).not.toMatch(/MALE|2012/);
 
-    const again = await purgeStalePending(f.prisma, logger);
+    const again = await run();
     expect(again.registrations.closed + again.claims.closed).toBe(0);
     expect(await audits('Registration', [reg.partner!, reg.plain!])).toHaveLength(2);
   });
@@ -132,7 +138,7 @@ describe('purgeStalePending (real Postgres)', () => {
     const queue = { add: async (_name: string, data: { id: string }) => { added.push(data.id); return {} as never; }, getJob: async () => undefined };
     const target = await claim('silent');
     await setSettings('apply');
-    await purgeStalePending(f.prisma, logger);
+    await run();
     expect((await claimState(target)).status).toBe('REJECTED');
     await redriveUnsentAccountNotices(f.prisma, queue as never, logger, new Date(Date.now() + 3_600_000));
     expect(added).not.toContain(target);

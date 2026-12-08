@@ -3,7 +3,7 @@
 import { describe, it } from 'node:test';
 import { expect } from './request-foundation-support.mjs';
 import { useHarness } from './phone-score-entry-support.mjs';
-import { fakeServer, openUmpire } from './umpire-point-support.mjs';
+import { fakeServer, openUmpire, pagePos } from './umpire-point-support.mjs';
 
 useHarness();
 
@@ -15,7 +15,7 @@ const unfinish = (page) => page.getByRole('button', { name: 'Hủy kết thúc' 
 const WARNING = /Trận đã được báo kết thúc\. Bấm "Hủy kết thúc"/;
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-for (const width of [360, 390]) {
+for (const width of [360, 390, 1440]) {
   describe(`umpire finish lock at ${width}px`, () => {
     it('finishing disables +1 and edit with a visible reason; undo works; Hủy kết thúc reopens', async () => {
       const server = fakeServer();
@@ -24,7 +24,7 @@ for (const width of [360, 390]) {
       await expect(left(page)).toBeVisible();
       await left(page).click();
       await expect.poll(() => server.lastSeq()).toBe(1);
-      const before = await left(page).boundingBox();
+      const before = await pagePos(page, left(page));
       await page.locator('button.ant-btn-block', { hasText: 'Kết thúc trận' }).click();
       await page.locator('.ant-popover button.ant-btn-primary').click();
       await expect(unfinish(page)).toBeVisible();
@@ -34,7 +34,7 @@ for (const width of [360, 390]) {
       await expect(edit(page)).toBeDisabled();
       await expect(undo(page)).toBeEnabled();
       expect(await noOverflow(page)).toBe(true);
-      expect(await left(page).boundingBox()).toEqual(before);
+      expect(await pagePos(page, left(page))).toEqual(before);
       await undo(page).click();
       await expect.poll(() => server.state().current.score1).toBe(0);
       await unfinish(page).click();

@@ -28,7 +28,7 @@ const empty = (mode: PendingPurgeMode): PendingRetentionResult => ({ mode, regis
  * Each UPDATE repeats the full predicate (compare-and-set against a concurrent decision) and is audited as SYSTEM in the same
  * transaction. Bounded per run. Logs ids and counts only; audits hold the status, never gender, birth date or answers.
  */
-export async function purgeStalePending(prisma: RetentionPrisma, logger: Pick<Logger, 'info'>, now: Date = new Date()): Promise<PendingRetentionResult> {
+export async function purgeStalePending(prisma: RetentionPrisma, logger: Pick<Logger, 'info'>, now: Date = new Date(), only?: { registrationIds?: readonly string[]; claimIds?: readonly string[] }): Promise<PendingRetentionResult> {
   const [mode, days] = await readSettings(prisma, [dataRetentionSettings.pendingPurgeMode, dataRetentionSettings.pendingPurgeDays] as const);
   if (mode === 'off') return empty(mode);
 
@@ -43,15 +43,21 @@ export async function purgeStalePending(prisma: RetentionPrisma, logger: Pick<Lo
     subEvent: { event: { endDate: { lt: new Date(today.getTime() - days * DAY_MS) } } },
   };
   const claimWhere = { kind: 'NEW_PROFILE' as const, status: 'PENDING' as const, createdAt: { lt: new Date(now.getTime() - days * DAY_MS) } };
+  // `only` is for tests that share a database with other suites; the job itself never passes it.
+  const regScope = only?.registrationIds ? { ...registrationWhere, id: { in: [...only.registrationIds] } } : registrationWhere;
+  const claimScope = only?.claimIds ? { ...claimWhere, id: { in: [...only.claimIds] } } : claimWhere;
+  const take = mode === 'dry-run' ? SAMPLE_MAX : PENDING_RETENTION_BATCH;
   const [registrations, claims] = await Promise.all([
-    prisma.registration.findMany({ where: registrationWhere, orderBy: { createdAt: 'asc' }, take: PENDING_RETENTION_BATCH, select: { id: true } }),
-    prisma.playerClaim.findMany({ where: claimWhere, orderBy: { createdAt: 'asc' }, take: PENDING_RETENTION_BATCH, select: { id: true } }),
+    prisma.registration.findMany({ where: regScope, orderBy: { createdAt: 'asc' }, take, select: { id: true } }),
+    prisma.playerClaim.findMany({ where: claimScope, orderBy: { createdAt: 'asc' }, take, select: { id: true } }),
   ]);
   const result = empty(mode);
   result.registrations.eligible = registrations.length;
   result.claims.eligible = claims.length;
 
   if (mode === 'dry-run') {
+    // The owner reads these numbers before switching on: count the whole backlog, not the sample.
+    [result.registrations.eligible, result.claims.eligible] = await Promise.all([prisma.registration.count({ where: regScope }), prisma.playerClaim.count({ where: claimScope })]);
     result.sampleIds = [...registrations, ...claims].slice(0, SAMPLE_MAX).map(({ id }) => id);
     logger.info(result, 'pending retention dry run');
     return result;
@@ -63,7 +69,7 @@ export async function purgeStalePending(prisma: RetentionPrisma, logger: Pick<Lo
   if (registrations.length > 0) {
     result.registrations.closed = await prisma.$transaction(async (tx) => {
       const rows = await tx.registration.updateManyAndReturn({
-        where: { ...registrationWhere, id: { in: registrations.map(({ id }) => id) } },
+        where: { ...regScope, id: { in: registrations.map(({ id }) => id) } },
         data: { status: 'CANCELLED', cancelReason: null, cancelledAt: now, notifiedAt: now, partnerGender: null, partnerBirthDate: null },
         select: { id: true },
       });
@@ -74,7 +80,7 @@ export async function purgeStalePending(prisma: RetentionPrisma, logger: Pick<Lo
   if (claims.length > 0) {
     result.claims.closed = await prisma.$transaction(async (tx) => {
       const rows = await tx.playerClaim.updateManyAndReturn({
-        where: { ...claimWhere, id: { in: claims.map(({ id }) => id) } },
+        where: { ...claimScope, id: { in: claims.map(({ id }) => id) } },
         data: { status: 'REJECTED', reviewedAt: now, notifiedAt: now, decisionNote: CLAIM_RETENTION_NOTE, proposedGender: null, proposedBirthDate: null },
         select: { id: true },
       });
