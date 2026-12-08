@@ -72,9 +72,9 @@ BĐH cũng có thể gửi cho bạn đường link của trận. Mở link đó
 |---|---|
 | Đầu trang | **← Màn nhập tỷ số** (quay lại), số ván thắng của hai bên dạng "2–1", và tên trận: "Trận #số · nội dung · bàn" |
 | Hai nửa lớn | Tên từng bên, điểm của ván đang đấu, và nút **+1** |
+| Hàng ván đã xong | Các ván đã đấu, ví dụ "11–7 · 9–11" |
 | Hàng nút | **Hoàn tác**, **Sửa tỷ số ván**, **Đổi bên** |
 | Nút **Kết thúc trận** | Một nút rộng ngay dưới hàng nút trên, hiện khi trận đang đấu (mục 6) |
-| Hàng ván đã xong | Các ván đã đấu, ví dụ "11–7 · 9–11" |
 | Dòng dưới cùng | Trạng thái lưu (xem mục 7) |
 
 Hai tab trình duyệt không thể cùng bấm một trận. Nếu tab khác đang mở trận này, máy hiện:

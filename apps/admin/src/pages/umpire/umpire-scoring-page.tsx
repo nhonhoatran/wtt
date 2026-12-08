@@ -129,7 +129,7 @@ function UmpireScoringBody({ id }: { id: string }) {
       </div>
       <UmpireGamesStrip games={view.games} swapped={swapped} />
       <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
-      {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && <UmpireFinishBar match={match} idle={idle} />}
+      {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped' && <UmpireFinishBar match={match} idle={idle} />}
       <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
       <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
       {view.current && (
