@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const base: Metadata = { metadataBase: new URL(serverEnv.publicSiteUrl()), title: { default: name, template: `%s · ${name}` }, applicationName: name };
   if (pwa.state !== 'on') return base;
   // Installable site: manifest link and iOS web-app meta only while the switch is on.
-  return { ...base, manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: pwa.shortName.trim() || name, statusBarStyle: 'black-translucent' } };
+  return { ...base, manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: pwa.shortName.trim() || name, statusBarStyle: 'black' } };
 }
 
 export async function generateViewport(): Promise<Viewport> {

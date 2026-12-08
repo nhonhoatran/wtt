@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+// Side effect: starts capturing `beforeinstallprompt` as soon as the client bundle loads.
+import './install-prompt-store';
 
 const WORKER_URL = '/sw.js';
 const CACHE_PREFIX = 'vttf-';

@@ -25,9 +25,10 @@ const policy = (${pwaRequestPolicy.toString()});
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    // Offline page and its icons live in the versioned cache: rebuilt per version, never trimmed.
     const offline = await caches.open(OFFLINE_CACHE);
     await offline.add(new Request(OFFLINE_URL, { cache: 'reload' }));
-    try { await (await caches.open(STATIC)).addAll(ICONS); } catch (_) { /* icons are cached on first use instead */ }
+    try { await offline.addAll(ICONS.map((path) => new Request(path, { cache: 'reload' }))); } catch (_) { /* icons then come from the network */ }
     await self.skipWaiting();
   })());
 });
@@ -48,6 +49,11 @@ async function trim(cache) {
 
 async function staticResponse(request) {
   try {
+    if (!new URL(request.url).pathname.startsWith('/_next/static/')) {
+      // Unhashed icons: answered from this version's cache, so a new version brings new icons.
+      const icon = await (await caches.open(OFFLINE_CACHE)).match(request);
+      return icon || (await fetch(request));
+    }
     const cache = await caches.open(STATIC);
     const hit = await cache.match(request);
     if (hit) return hit;
@@ -82,7 +88,7 @@ self.addEventListener('fetch', (event) => {
 `;
 }
 
-/** Served while the switch is off: removes itself and every vttf-* cache. Has no fetch handler. */
+/** Served while the switch is off: removes itself and every vttf-* cache. No fetch handler, and open tabs are not reloaded. */
 export function retireWorkerSource(): string {
   return `'use strict';
 self.addEventListener('install', () => { self.skipWaiting(); });
@@ -91,8 +97,6 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((key) => key.startsWith(${JSON.stringify(PWA_CACHE_PREFIX)})).map((key) => caches.delete(key)));
     await self.registration.unregister();
-    const windows = await self.clients.matchAll({ type: 'window' });
-    windows.forEach((client) => { client.navigate(client.url).catch(() => {}); });
   })());
 });
 `;

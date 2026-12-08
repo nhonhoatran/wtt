@@ -32,7 +32,7 @@ Branch `v5/05c` (from main db43521). Date 2026-12-08. No migration. Nothing push
 - After enabling `site.pwa.enabled`, set `site.pwa.shortName` = "VTTF" (default stays empty).
 - Rollback: switch off, wait about 2 weeks before reverting code.
 - Deploy API before/with client; an old API (no `pwa` block) makes the client treat state as `unknown` (no-op).
-- iPhone status bar uses `black-translucent`; check on a real device.
+- iPhone status bar uses `black`; check on a real device.
 
 ## Open questions
 - None blocking. 5c-2 (admin umpire manifest) stays deferred per lead.
@@ -40,3 +40,13 @@ Branch `v5/05c` (from main db43521). Date 2026-12-08. No migration. Nothing push
 **Status:** DONE_WITH_CONCERNS
 **Summary:** PWA phase 05c implemented behind default-off switch; unit/API tests, typecheck, lint, build pass; Playwright not run.
 **Concerns:** Browser spec unrun; embedded policy minification under production build verified only by unit tests; test DB got 3 main migrations applied.
+
+## Fix round (review 8.5/10)
+- M1: iOS status bar now `black` (no viewportFit); the earlier "black-translucent" mention above is superseded.
+- M2: icons (`/icon.svg`, `/pwa/*`, `/apple-icon.png`) are precached into the versioned `vttf-offline-<hash>` cache and served from it; `vttf-static` holds only `/_next/static/*` (cache-first, trimmed), so trimming can never evict the offline page's assets.
+- L1: retire worker no longer navigates open windows.
+- L2: new `components/pwa/install-prompt-store.ts` captures `beforeinstallprompt` at module load (only when the head has the manifest link, so switch off keeps the browser's own prompt); registrar imports it, the button reads it via `useSyncExternalStore`.
+- L3: offline "Thử lại" background = `primaryText` (#D71920).
+- L4: 5 behaviour tests run the real worker source with stubbed globals (404/non-basic not stored, 500 navigation returned as is, network error gives offline page, icons from versioned cache, API/RSC/POST/cross-origin not intercepted).
+- L5: ops runbook added to `docs/public-site.md` (+ link from the cache/security doc).
+- Checks: client typecheck, lint, build clean; 6 PWA/CSP/proxy unit files 58 pass. Playwright not run.

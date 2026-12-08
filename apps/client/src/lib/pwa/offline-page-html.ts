@@ -14,7 +14,7 @@ img{width:56px;height:56px}
 h1{margin:16px 0 8px;font-size:20px;font-weight:700}
 h2{margin:0 0 8px;font-size:16px;font-weight:700}
 p{margin:0 0 16px;line-height:1.5;color:${color.textMuted}}
-a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;background:${color.primary};color:${color.surface};border-radius:${radius.card}px;font-weight:700;text-decoration:none}
+a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;background:${color.primaryText};color:${color.surface};border-radius:${radius.card}px;font-weight:700;text-decoration:none}
 a:focus-visible{outline:2px solid ${color.ink};outline-offset:2px}
 section[lang=en]{margin-top:24px;padding-top:24px;border-top:1px solid ${color.border}}
 @media(min-width:640px){main{padding:32px}img{width:64px;height:64px}h1{font-size:22px}a{display:inline-flex}}
