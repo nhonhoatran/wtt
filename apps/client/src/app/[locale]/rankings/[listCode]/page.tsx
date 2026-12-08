@@ -6,6 +6,7 @@ import { FilterForm } from '../../../../components/common/filter-form';
 import { PaginationLinks } from '../../../../components/common/pagination-links';
 import { RankingAccordionList } from '../../../../components/rankings/ranking-accordion-list';
 import { RankingListSwitcher } from '../../../../components/rankings/ranking-list-switcher';
+import { RankingViewSwitch } from '../../../../components/rankings/ranking-view-switch';
 import { RankingPageHeader } from '../../../../components/rankings/ranking-page-header';
 import styles from '../../../../components/rankings/rankings.module.css';
 import { format, getDictionary } from '../../../../i18n/get-dictionary';
@@ -58,6 +59,7 @@ export default async function RankingPage({ params, searchParams }: RankingProps
     <main id="content" className="container">
       <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(t.rankings.updated, { date: formatFullDate(data.asOfDate, locale) }) : t.rankings.pending} guideHref={guide ? `/${locale}/pages/${guide.slug}` : null} />
       {overview && <RankingListSwitcher lists={overview.items} current={data.list} locale={locale} t={t.rankings} />}
+      {data.list.hasUnitTable && <RankingViewSwitch listCode={listCode} current="players" locale={locale} t={t.rankings} />}
       <FilterForm action={base} label={t.rankings.filters} t={t.common} fields={[
         { kind: 'search', name: 'q', label: t.rankings.search, value: selected.get('q') ?? '', maxLength: PUBLIC_SEARCH_MAX_LENGTH },
         { kind: 'select', name: 'club', label: t.rankings.club, value: selected.get('club') ?? '', options: data.clubs.map((club) => ({ value: club, label: club })) },
