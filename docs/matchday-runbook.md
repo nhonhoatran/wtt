@@ -2,6 +2,7 @@
 
 > Cập nhật: 2026-12-07 (V4: mục điểm trực tiếp) · Phạm vi: W3 (P16 tải và cache, P18 tự làm mới và bảng TV). Nguồn đối chiếu: `apps/client/src/proxy.ts`, `apps/client/src/components/common/auto-refresh.tsx`, `apps/client/src/app/api/health/route.ts`, `apps/api/src/modules/public-events/public-site.query.ts`, `scripts/load/run-matchday-load.mjs`, `package.json` (`test:load:matchday`), `.env.example`.
 > Cài đặt và biến môi trường xem [deployment-guide](./deployment-guide.md). Hành vi tự làm mới và bảng TV xem [public-site](./public-site.md#tự-làm-mới-và-bảng-tv-w3-p18).
+> Hướng dẫn cho người dùng (không kỹ thuật): [trọng tài bấm điểm](./huong-dan-trong-tai-bam-diem.md) · [BĐH: lịch, giờ dự kiến và trực tiếp](./huong-dan-ban-to-chuc-lich-va-truc-tiep.md).
 
 ## Contents
 - [Giới hạn tốc độ trang công khai](#giới-hạn-tốc-độ-trang-công-khai)
