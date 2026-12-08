@@ -10,6 +10,9 @@ export interface UnitRule {
   aggregation: 'ALL' | 'TOP_N';
   topN: number | null;
   kind: 'PROVINCE' | 'SECTOR' | 'CLUB' | null;
+  pairCounting: 'PER_PLAYER' | 'ONCE_PER_UNIT';
+  kindFallback: boolean;
+  includeHidden: boolean;
 }
 
 /** Replaces the DRAFT of the same (list, asOf) with a new one holding `rows`; returns the new snapshot id. */
@@ -23,7 +26,8 @@ export async function replaceDraftSnapshot(
       rankingListId: input.listId,
       asOfDate,
       status: 'DRAFT',
-      ...(input.unitRule && { unitAggregation: input.unitRule.aggregation, unitTopN: input.unitRule.topN, unitTableKind: input.unitRule.kind }),
+      ...(input.unitRule && { unitAggregation: input.unitRule.aggregation, unitTopN: input.unitRule.topN, unitTableKind: input.unitRule.kind,
+        unitPairCounting: input.unitRule.pairCounting, unitKindFallback: input.unitRule.kindFallback, unitIncludeHidden: input.unitRule.includeHidden }),
     },
     select: { id: true } });
 
