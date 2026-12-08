@@ -158,7 +158,7 @@ Lưu ý:
 
 - Kết thúc trận không chốt kết quả. Kết quả vẫn phải chốt riêng ở màn nhập tỷ số.
 - Chỉ có nút này cho trận đang đấu (trạng thái **LIVE**).
-- Nút này không có trên màn hình của trọng tài. Trọng tài chốt kết quả khi trận đủ số ván thắng (xem hướng dẫn trọng tài).
+- Trọng tài cũng có nút **Kết thúc trận** và **Hủy kết thúc** ngay trên màn hình bấm điểm, nhưng chỉ cho trận được phân cho mình và chỉ khi không còn điểm chờ gửi (xem hướng dẫn trọng tài).
 
 ## 6. Link trực tiếp của trận
 

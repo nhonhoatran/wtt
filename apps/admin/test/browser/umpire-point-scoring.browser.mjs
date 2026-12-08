@@ -147,5 +147,40 @@ for (const width of [360, 390]) {
       expect(server.s.confirms).toEqual([{ expectedVersion: 3, resultType: 'NORMAL', games: [{ score1: 11, score2: 0 }, { score1: 11, score2: 0 }] }]);
       await context.close();
     });
+
+    it('Kết thúc trận asks first, waits for unsent taps, and Hủy kết thúc undoes it', async () => {
+      const server = fakeServer();
+      const { page, context, errors } = await openUmpire(server, width);
+      await expect(left(page)).toBeVisible();
+      const finish = page.locator('button.ant-btn-block', { hasText: 'Kết thúc trận' });
+      const box = await finish.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(48);
+      const before = await left(page).boundingBox();
+      // Taps held on the phone: finishing is blocked until they are saved.
+      await setNetwork(context, server, false);
+      await left(page).click();
+      await expect(held(page, 'Mất mạng: đã giữ 1 điểm trên máy')).toBeVisible();
+      await expect(finish).toBeDisabled();
+      await setNetwork(context, server, true);
+      await expect.poll(() => server.lastSeq(), { timeout: 20_000 }).toBe(1);
+      await expect(finish).toBeEnabled({ timeout: 20_000 });
+      // Cancel the question: nothing is sent.
+      await finish.click();
+      await expect(page.getByText('Kết thúc trận này?')).toBeVisible();
+      await page.locator('.ant-popover button', { hasText: 'Hủy' }).click();
+      await expect(page.locator('.ant-popover:visible')).toHaveCount(0);
+      expect(server.s.finishCalls).toEqual([]);
+      await finish.click();
+      await page.locator('.ant-popover button.ant-btn-primary').click();
+      await expect(page.getByRole('button', { name: 'Hủy kết thúc' })).toBeVisible();
+      expect(server.s.finishCalls).toEqual(['POST']);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      expect(await left(page).boundingBox()).toEqual(before);
+      await page.getByRole('button', { name: 'Hủy kết thúc' }).click();
+      await expect(finish).toBeVisible();
+      expect(server.s.finishCalls).toEqual(['POST', 'DELETE']);
+      expect(errors).toEqual([]);
+      await context.close();
+    });
   });
 }

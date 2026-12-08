@@ -14,6 +14,7 @@ import { readSwapped, writeSwapped } from './live-point-queue-storage';
 import { orient } from './live-point-view';
 import { UmpireAlertSlot } from './umpire-alert-slot';
 import { UmpireEditGameModal } from './umpire-edit-game-modal';
+import { UmpireFinishBar } from './umpire-finish-bar';
 import { UmpireGamesStrip } from './umpire-games-strip';
 import { UmpireScoreToolbar } from './umpire-score-toolbar';
 import { UmpireSideColumn } from './umpire-side-column';
@@ -128,6 +129,7 @@ function UmpireScoringBody({ id }: { id: string }) {
       </div>
       <UmpireGamesStrip games={view.games} swapped={swapped} />
       <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
+      {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && <UmpireFinishBar match={match} idle={idle} />}
       <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
       <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
       {view.current && (

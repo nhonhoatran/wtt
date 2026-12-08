@@ -164,3 +164,8 @@
   align-items: center;
   min-height: 48px;
 }
+
+/* Own row below the toolbar: 56px like the toolbar buttons, never shares its columns. */
+.finishBar > button {
+  min-height: 56px;
+}
