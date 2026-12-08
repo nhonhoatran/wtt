@@ -33,6 +33,8 @@ export interface PublicSiteConfig {
   display: PublicSiteDisplay;
   /** Master switch `publicAccounts.enabled`; false closes every visitor-account feature. */
   publicAccountsEnabled: boolean;
+  /** Installable-site (PWA) switch and the short name under the app icon ('' = use the site name). */
+  pwa: { enabled: boolean; shortName: string };
 }
 
 export interface PublicSitemap {

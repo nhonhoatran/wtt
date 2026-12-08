@@ -5,7 +5,7 @@ import { tokens } from './tokens.js';
 const polygonCount = (svg: string) => (svg.match(/<polygon /g) ?? []).length;
 
 describe('brandIconSvg', () => {
-  it.each(['monogram', 'compact'] as const)('%s is a font-free svg using the theme colours', (variant) => {
+  it.each(['monogram', 'compact', 'maskable'] as const)('%s is a font-free svg using the theme colours', (variant) => {
     const svg = brandIconSvg(variant);
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain('viewBox="0 0 64 64"');
@@ -25,6 +25,28 @@ describe('brandIconSvg', () => {
       expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
       expect(Math.max(...numbers)).toBeLessThanOrEqual(64);
     }
+  });
+});
+
+describe('brandIconSvg maskable', () => {
+  const svg = brandIconSvg('maskable');
+  const points = [...svg.matchAll(/points="([^"]+)"/g)].flatMap((m) => m[1]!.split(' ').map((pair) => pair.split(',').map(Number) as [number, number]));
+
+  it('is a full-bleed square without rounded corners', () => {
+    expect(svg).not.toContain('rx=');
+    expect(polygonCount(svg)).toBe(4);
+  });
+
+  it('keeps every letter point inside the 10%-90% box and the circular safe zone', () => {
+    for (const [x, y] of points) {
+      expect(Math.min(x, y)).toBeGreaterThanOrEqual(6.4);
+      expect(Math.max(x, y)).toBeLessThanOrEqual(57.6);
+      expect(Math.hypot(x - 32, y - 32)).toBeLessThanOrEqual(25.6);
+    }
+  });
+
+  it('rounded variants keep their rx', () => {
+    expect(brandIconSvg('monogram')).toContain('rx=');
   });
 });
 

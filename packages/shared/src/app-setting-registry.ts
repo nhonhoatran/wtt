@@ -10,6 +10,7 @@ import { membershipSettings } from './membership-settings.js';
 import { publicAuthSettings } from './public-auth-settings.js';
 import { publicSiteSettings } from './public-site-settings.js';
 import { publicSiteDisplaySettings } from './public-site-display-settings.js';
+import { publicPwaSettings } from './public-pwa-settings.js';
 import { contentSettings } from './content-settings.js';
 import { rankingSettings } from './ranking-settings.js';
 import { tournamentSettings } from './tournament-settings.js';
@@ -50,6 +51,7 @@ export const appSettingRegistry = {
   ...paymentSettings,
   ...membershipSettings,
   ...dataRetentionSettings,
+  ...publicPwaSettings,
 } as const;
 
 export type AppSettingKey = (typeof appSettingRegistry)[keyof typeof appSettingRegistry]['key'];

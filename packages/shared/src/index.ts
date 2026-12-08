@@ -14,6 +14,7 @@ export * from './schedule-settings.js';
 export * from './schedule-forecast-contract.js';
 export * from './public-site-settings.js';
 export * from './public-site-display-settings.js';
+export * from './public-pwa-settings.js';
 export * from './slugify-vietnamese.js';
 export * from './lifecycle-from-dates.js';
 export * from './tiebreak-criteria.js';

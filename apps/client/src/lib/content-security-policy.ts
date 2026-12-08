@@ -35,6 +35,8 @@ export function pageCsp(incoming: Headers, env: CspEnvironment = process.env) {
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
     `connect-src 'self'${collector ? ` ${collector}` : ''}`,
+    // The service worker and manifest of the installable site; strict-dynamic would otherwise make worker-src ignore 'self'.
+    "worker-src 'self'", "manifest-src 'self'",
     `frame-src ${frames.length ? frames.join(' ') : "'none'"}`,
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
     'report-uri /api/csp-report',

@@ -30,6 +30,7 @@
 - [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
 - [Thương hiệu VTTF (V1, P01b)](#thương-hiệu-vttf-v1-p01b)
 - [Trực tiếp trên trang trận (V4, 04a, 04b, 04c-2)](#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2)
+- [Site cài được như ứng dụng (V5, 05c)](#site-cài-được-như-ứng-dụng-v5-05c)
 - [Dữ liệu, cache, proxy, SEO, in ấn và CSP](#dữ-liệu-cache-proxy-seo-in-ấn-và-csp) → [public-site-cache-seo-security.md](./public-site-cache-seo-security.md)
 - [Việc còn mở](#việc-còn-mở)
 
@@ -500,6 +501,15 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 ### Giờ dự kiến
 
 - Khi `schedule.liveForecast` bật và lệch ít nhất 5 phút so với giờ công bố, thẻ hiện "dự kiến 14:35" hoặc "có thể vào sớm": trên lịch, bảng TV, danh sách, chi tiết trận và "Lịch thi đấu của tôi". Chi tiết: [scheduling](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b).
+
+## Site cài được như ứng dụng (V5, 05c)
+
+Thiết kế và quy tắc cache: [public-site-cache-seo-security.md](./public-site-cache-seo-security.md#site-cài-được-như-ứng-dụng-v5-05c). Vận hành:
+
+1. Triển khai API trước hoặc cùng lúc với client (API cũ không có `pwa` thì client coi như "chưa rõ" và không làm gì).
+2. `/settings` → "Hiển thị site công khai": bật "Cho cài site như ứng dụng (PWA)", đặt "Tên ngắn dưới biểu tượng ứng dụng" = `VTTF`.
+3. Kiểm trên máy thật: Android Chrome (nút "Cài ứng dụng" ở chân trang), iPhone Safari (Chia sẻ → Thêm vào MH chính, thanh trạng thái đen, header không bị che), chế độ máy bay (trang ngoại tuyến), biểu tượng không bị cắt (maskable).
+4. Hoàn tác: tắt setting; lần mở trang kế tiếp worker và cache được gỡ (tab đang mở không bị tải lại). Đợi khoảng 2 tuần rồi mới revert code.
 
 ## Dữ liệu, cache, proxy, SEO, in ấn và CSP
 

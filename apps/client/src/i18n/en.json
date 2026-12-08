@@ -904,5 +904,10 @@
       "PUBLIC_ACCOUNTS_CLOSED": "Visitor accounts are temporarily closed. Please try again later.",
       "PAYMENT_NOT_REQUIRED": "No fee is due this year."
     }
+  },
+  "pwa": {
+    "install": "Install app",
+    "helpIos": "On iPhone/iPad: tap Share, then “Add to Home Screen”.",
+    "helpOther": "Open the browser menu and choose “Install app” or “Add to Home screen”."
   }
 }

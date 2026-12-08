@@ -20,6 +20,14 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-
 - Feat: job `pending-registration-retention` (6 giờ/lần), `dataRetention.pendingPurge.mode` mặc định `off` (`dry-run`, `apply`) và `dataRetention.pendingPurge.days` (mặc định 365, tạm). Chỉ đăng ký miễn phí và hồ sơ VĐV mới; không gửi email. Xem [deployment-env-reference.md](./deployment-env-reference.md).
 - Test: `session-lifecycle` không còn phụ thuộc số admin khác trong DB test dùng chung.
 
+## 2026-12-08 — V5 (05c): site công khai cài được như ứng dụng (PWA), mặc định tắt
+
+Nhánh `v5/05c`. Không có migration.
+
+### Thêm
+- Setting `site.pwa.enabled` (tắt) và `site.pwa.shortName`; `GET /site` trả `pwa`. Khi bật: manifest, `theme-color`, worker `/sw.js` (chỉ lưu tài nguyên tĩnh có hash, biểu tượng và trang ngoại tuyến), nút "Cài ứng dụng" ở chân trang. Chi tiết: [public-site-cache-seo-security.md](./public-site-cache-seo-security.md#site-cài-được-như-ứng-dụng-v5-05c).
+- Biến thể biểu tượng `maskable` và ba PNG ở `apps/client/public/pwa/`; CSP thêm `worker-src` và `manifest-src`.
+
 ## 2026-12-07 — V4: link trực tiếp của trận (04a), giờ dự kiến và buổi nhanh (04b), chấm điểm từng quả và màn hình trọng tài (04c-1, 04c-2)
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/` (phase 04a, 04b, 04c-1, 04c-2). Nhánh tích hợp `v34/int` (HEAD `ce97d7e`, nằm trên `main` `f8b13d7`) gộp `v4/04a` (`db73348`), rồi `v4/04b`, `v4/04c-1`, `v4/04c-2` (`ce97d7e`). **Chưa gộp vào `main`. Cổng hồi quy V4 và browser spec chưa chạy.**
