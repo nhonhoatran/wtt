@@ -13,7 +13,7 @@ import { breakdownEventIds, PUBLIC_RANKING_LIST_SELECT, PUBLIC_RANKING_ROW_SELEC
 
 export interface PublicRankingParams { q?: unknown; club?: unknown; page?: unknown; pageSize?: unknown }
 
-const SNAPSHOT_ORDER = [{ asOfDate: 'desc' }, { publishedAt: 'desc' }, { id: 'desc' }] as const;
+export const SNAPSHOT_ORDER = [{ asOfDate: 'desc' }, { publishedAt: 'desc' }, { id: 'desc' }] as const;
 
 /** Technical cap for public requests, independent of the admin list page size. */
 export const publicPageSize = (raw: unknown, fallback: number): number => {

@@ -560,7 +560,9 @@
       "contributorsTitle": "VĐV đóng góp – {name}",
       "counted": "Tính",
       "notCounted": "Không tính",
-      "results": "Số giải",
+      "results": "Số lần có điểm",
+      "resultsCount": "{n} lần có điểm",
+      "more": "và {n} VĐV khác",
       "empty": "Kỳ chốt này chưa có bảng đơn vị."
     }
   },

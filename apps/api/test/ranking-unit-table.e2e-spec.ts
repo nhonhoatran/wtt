@@ -73,6 +73,7 @@ describe('ranking unit table: worker build, immutability and admin API (real Pos
     const result = await build();
     expect(result).toMatchObject({ outcome: 'built', rows: 4, unitRows: 0, unitUnattributed: 0 });
     expect(await unitRows(result.snapshotId)).toHaveLength(0);
+    expect(await kit.prisma.rankingSnapshot.findUniqueOrThrow({ where: { id: result.snapshotId } })).toMatchObject({ unitAggregation: null, unitTopN: null, unitTableKind: null });
   });
 
   it('ranks units by entry unit, with the stint as fallback, and freezes the labels', async () => {
@@ -107,7 +108,9 @@ describe('ranking unit table: worker build, immutability and admin API (real Pos
 
   it('TOP_N counts only the best players and flags the rest', async () => {
     await configure({ unitAggregation: 'TOP_N', unitTopN: 1 });
-    const rows = await unitRows((await build()).snapshotId);
+    const built = await build();
+    expect(await kit.prisma.rankingSnapshot.findUniqueOrThrow({ where: { id: built.snapshotId } })).toMatchObject({ unitAggregation: 'TOP_N', unitTopN: 1, unitTableKind: null });
+    const rows = await unitRows(built.snapshotId);
     const a = rows.find((r) => r.unitId === u.unit.a)!;
     expect(a).toMatchObject({ points: 100, playersCounted: 1 });
     expect(a.contributors).toMatchObject([{ counted: true }, { counted: false }]);
@@ -173,6 +176,18 @@ describe('ranking unit table: worker build, immutability and admin API (real Pos
     await kit.get(`${API}/ranking-snapshots/${crypto.randomUUID()}/unit-rows`, cookie).expect(404);
     const detail = (await kit.get(`${API}/ranking-snapshots/${draft.snapshotId}`, cookie).expect(200)).body.data;
     expect(detail._count.unitRows).toBe(3);
+  });
+
+  it('reads tied unit rows in the engine tie order: fewer players counted, then name', async () => {
+    const snapshot = await kit.prisma.rankingSnapshot.create({ data: { rankingListId: u.w.listId, asOfDate: new Date('2099-09-01') } });
+    const tied = [[u.unit.a, 'B unit', 2], [u.unit.b, 'Z unit', 1], [u.unit.c, 'A unit', 1]] as const;
+    await kit.prisma.rankingSnapshotUnitRow.createMany({
+      data: tied.map(([unitId, unitName, playersCounted]) => ({ snapshotId: snapshot.id, unitId, unitCode: unitName, unitName, unitKind: 'CLUB' as const, rank: 1, points: 10, playersCounted, contributors: [] })),
+    });
+    const body = (await kit.get(`${API}/ranking-snapshots/${snapshot.id}/unit-rows`, cookie).expect(200)).body;
+    expect(body.data.map((r: { unitName: string }) => r.unitName)).toEqual(['A unit', 'Z unit', 'B unit']);
+    const byPoints = (await kit.get(`${API}/ranking-snapshots/${snapshot.id}/unit-rows?sort=points:desc`, cookie).expect(200)).body;
+    expect(byPoints.data.map((r: { unitName: string }) => r.unitName)).toEqual(['A unit', 'Z unit', 'B unit']);
   });
 
   it('records the unit row count in the publish audit', async () => {

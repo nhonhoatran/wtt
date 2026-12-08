@@ -29,14 +29,17 @@ export function UnitContributorsPanel({ row, name, locale, t }: { row: PublicUni
               <tr key={i} className={c.counted ? undefined : styles.notCounted}>
                 <th scope="row">
                   {c.player.slug ? <Link className="text-link" href={`/${locale}/players/${c.player.slug}`}>{player}</Link> : player}
-                  <span className={styles.meta}>{[`${c.results} ${r.units.results.toLowerCase()}`, c.counted ? null : r.units.notCounted].filter(Boolean).join(' · ')}</span>
+                  <span className={styles.meta}>{[format(r.units.resultsCount, { n: c.results }), c.counted ? null : r.units.notCounted].filter(Boolean).join(' · ')}</span>
                 </th>
                 <td className={styles.wideCol}>{c.results}</td>
                 <td className={styles.pointsCol}>{c.points.toLocaleString(locale)}</td>
                 <td className={styles.wideCol}>{c.counted ? r.units.counted : r.units.notCounted}</td>
               </tr>
             );
-          })}</tbody>
+          })}
+          {row.hiddenContributors > 0 && (
+            <tr><th scope="row" colSpan={4} className={styles.notCounted}>{format(r.units.more, { n: row.hiddenContributors })}</th></tr>
+          )}</tbody>
           <tfoot><tr>
             <th scope="row">{r.total}</th>
             <td className={styles.wideCol} />

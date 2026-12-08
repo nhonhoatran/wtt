@@ -1,5 +1,6 @@
 import type { Prisma } from '@kamito/db';
 import { UNIT_KINDS, type PublicUnitRankingContributor, type PublicUnitRankingRow } from '@kamito/shared';
+import { storedUnitContributors } from '../ranking-snapshots/ranking-unit-contributors.js';
 import { toPublicPlayer, type PublicPlayerRow } from '../public-players/public-player.serializer.js';
 
 export const PUBLIC_UNIT_ROW_SELECT = {
@@ -17,31 +18,19 @@ export const PUBLIC_UNIT_ROW_SELECT = {
 
 export type UnitRankingRow = Prisma.RankingSnapshotUnitRowGetPayload<{ select: typeof PUBLIC_UNIT_ROW_SELECT }>;
 
-interface StoredContributor {
-  playerId: string;
-  points: number;
-  results: number;
-  counted: boolean;
-}
+/** Contributors listed per unit; the rest are only counted (`hiddenContributors`) to keep the page inside the transfer budget. */
+export const PUBLIC_UNIT_CONTRIBUTORS_CAP = 30;
 
-/** The frozen contributor JSON is untrusted: each field is checked, no key is spread. */
-export function storedContributors(raw: Prisma.JsonValue): StoredContributor[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((value) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
-    const { playerId, points, results, counted } = value;
-    if (typeof playerId !== 'string' || typeof points !== 'number' || typeof results !== 'number' || typeof counted !== 'boolean') return [];
-    return [{ playerId, points, results, counted }];
-  });
-}
+/** Frozen contributors are stored points-desc, so the cap keeps the best players (and, under top N, every counted one up to the cap). */
+const shown = (row: UnitRankingRow) => storedUnitContributors(row.contributors).slice(0, PUBLIC_UNIT_CONTRIBUTORS_CAP);
 
 export function contributorPlayerIds(rows: UnitRankingRow[]): string[] {
-  return [...new Set(rows.flatMap((row) => storedContributors(row.contributors).map((c) => c.playerId)))];
+  return [...new Set(rows.flatMap((row) => shown(row).map((c) => c.playerId)))];
 }
 
 /** Contributors whose player row is gone are dropped rather than shown anonymously. */
 export function toPublicUnitRankingRow(row: UnitRankingRow, players: ReadonlyMap<string, PublicPlayerRow>, mediaBase: string): PublicUnitRankingRow {
-  const contributors = storedContributors(row.contributors).flatMap((c): PublicUnitRankingContributor[] => {
+  const contributors = shown(row).flatMap((c): PublicUnitRankingContributor[] => {
     const player = players.get(c.playerId);
     return player ? [{ player: toPublicPlayer(player, mediaBase), points: c.points, results: c.results, counted: c.counted }] : [];
   });
@@ -54,5 +43,6 @@ export function toPublicUnitRankingRow(row: UnitRankingRow, players: ReadonlyMap
     unit: { code: row.unitCode, name: row.unitName, nameEn: row.unitNameEn },
     unitKind: UNIT_KINDS.includes(row.unitKind) ? row.unitKind : 'CLUB',
     contributors,
+    hiddenContributors: Math.max(0, storedUnitContributors(row.contributors).length - PUBLIC_UNIT_CONTRIBUTORS_CAP),
   };
 }

@@ -11,7 +11,7 @@ import { format, getDictionary } from '../../../../../i18n/get-dictionary';
 import { isLocale } from '../../../../../i18n/locales';
 import { pickLocalized } from '../../../../../i18n/pick-localized';
 import { formatFullDate } from '../../../../../lib/format-date-time';
-import { getRankings, getUnitRankingList, isUrlPart } from '../../../../../lib/public-data';
+import { getRankings, getSiteConfig, getStaticPage, getUnitRankingList, isUrlPart } from '../../../../../lib/public-data';
 import { isPageParam, toQuery } from '../../../../../lib/public-query';
 import { pageMetadata } from '../../../../../lib/page-metadata';
 
@@ -37,14 +37,16 @@ export async function generateMetadata({ params }: UnitRankingProps): Promise<Me
 
 export default async function UnitRankingPage({ params, searchParams }: UnitRankingProps) {
   const query = toQuery(await searchParams, { page: isPageParam });
-  const [{ locale, listCode, data, t }, overview] = await Promise.all([loadUnitRanking(params, query), getRankings().catch(() => null)]);
+  const [{ locale, listCode, data, t }, overview, config] = await Promise.all([loadUnitRanking(params, query), getRankings().catch(() => null), getSiteConfig().catch(() => null)]);
+  const guideSlug = config?.display?.rankingPointsGuideSlug;
+  const guide = guideSlug && isUrlPart(guideSlug) ? await getStaticPage(guideSlug).catch(() => null) : null;
   const r = t.rankings;
   const base = `/${locale}/rankings/${listCode}/units`;
   const name = pickLocalized(locale, data.list.name, data.list.nameEn);
   const rule = data.aggregation === 'TOP_N' && data.topN ? format(r.units.ruleTopN, { n: data.topN }) : r.units.ruleAll;
   return (
     <main id="content" className="container">
-      <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(r.updated, { date: formatFullDate(data.asOfDate, locale) }) : r.pending} />
+      <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(r.updated, { date: formatFullDate(data.asOfDate, locale) }) : r.pending} guideHref={guide ? `/${locale}/pages/${guide.slug}` : null} />
       {overview && <RankingListSwitcher lists={overview.items} current={data.list} locale={locale} t={r} />}
       <RankingViewSwitch listCode={listCode} current="units" locale={locale} t={r} />
       <p className={styles.intro}>{rule} {r.units.attribution}</p>

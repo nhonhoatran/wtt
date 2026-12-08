@@ -26,7 +26,7 @@ const list = (over = {}) => ({
 });
 const snapshot = (unitRows) => ({
   id: 'snap-1', rankingListId: 'list-1', rankingList: { id: 'list-1', code: 'NAM', name: 'Nam' }, status: 'PUBLISHED', asOfDate: '2026-11-20', publishedAt: '2026-11-20T00:00:00Z',
-  publishedById: null, publishedBy: null, _count: { rows: 1, unitRows }, dirtySubEvents: 0, createdAt: '2026-11-20T00:00:00Z',
+  publishedById: null, publishedBy: null, _count: { rows: 1, unitRows }, dirtySubEvents: 0, unitAggregation: unitRows ? 'ALL' : null, unitTopN: null, createdAt: '2026-11-20T00:00:00Z',
 });
 const playerRow = { playerId: 'p1', rank: 1, previousRank: null, movement: null, points: 100, previousPoints: null, resultsCounted: 1, breakdown: [], player: { id: 'p1', code: 'P1', fullName: 'VĐV 1', club: null } };
 const unitRow = {
@@ -127,10 +127,11 @@ for (const width of [1440, 390]) {
     const { page, errors } = await openSnapshot(width, 1);
     try {
       await expect(page.getByText('Số đơn vị')).toBeVisible();
+      await expect(page.getByText('Cách cộng điểm đơn vị')).toBeVisible();
       await page.getByRole('tab', { name: 'Đơn vị' }).click();
       await expect(page.getByText('HN · Hà Nội')).toBeVisible();
       await expect(page.getByText('Tỉnh/Thành phố').first()).toBeVisible();
-      await page.locator('.ant-table-row-expand-icon').first().click();
+      await page.locator('.ant-tabs-tabpane-active .ant-table-row-expand-icon-collapsed').first().click();
       await expect(page.getByText('P2 – VĐV Hai')).toBeVisible();
       assert.ok(await page.getByRole('cell', { name: 'Không', exact: true }).isVisible());
       assert.ok(await page.getByRole('cell', { name: 'Có', exact: true }).isVisible());

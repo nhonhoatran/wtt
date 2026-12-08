@@ -1,5 +1,6 @@
 import { useCan } from '@refinedev/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { UNIT_AGGREGATION_LABELS } from '@kamito/shared';
 import { Alert, App, Button, Descriptions, Flex, Result, Skeleton, Tabs, Tooltip, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
@@ -145,6 +146,11 @@ function SnapshotPreview({ id }: { id: string }) {
       <Descriptions size="small" bordered column={{ xs: 1, md: 3 }}>
         <Descriptions.Item label="Số VĐV">{snapshot._count.rows}</Descriptions.Item>
         {unitRowCount > 0 && <Descriptions.Item label="Số đơn vị">{unitRowCount}</Descriptions.Item>}
+        {unitRowCount > 0 && snapshot.unitAggregation && (
+          <Descriptions.Item label="Cách cộng điểm đơn vị">
+            {snapshot.unitAggregation === 'TOP_N' ? `Cộng điểm ${snapshot.unitTopN} VĐV cao nhất` : UNIT_AGGREGATION_LABELS[snapshot.unitAggregation]}
+          </Descriptions.Item>
+        )}
         <Descriptions.Item label="Nội dung chưa tính lại">{dirty}</Descriptions.Item>
         <Descriptions.Item label="Công bố">{snapshot.publishedAt ? `Đã công bố lúc ${dayjs(snapshot.publishedAt).format('HH:mm DD/MM/YYYY')}${snapshot.publishedBy ? ` bởi ${snapshot.publishedBy.name}` : ''}` : '—'}</Descriptions.Item>
       </Descriptions>

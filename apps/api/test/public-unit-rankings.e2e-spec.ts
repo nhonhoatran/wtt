@@ -10,6 +10,8 @@ import { cleanupRankingWorld, createRankingWorld, type RankingWorld } from './su
 
 const BIG_UNITS = 60;
 const BIG_CONTRIBUTORS = 20;
+const HUGE_UNITS = 50;
+const HUGE_CONTRIBUTORS = 150;
 const WIRE_BUDGET_BYTES = 80 * 1024;
 
 function readHttp(url: URL, headers: Record<string, string>) {
@@ -43,6 +45,8 @@ describe('public unit rankings (real HTTP and Postgres)', () => {
   let small: RankingWorld;
   let big: RankingWorld;
   let off: RankingWorld;
+  let drift: RankingWorld;
+  let huge: RankingWorld;
   let inactive: RankingWorld;
   let players: ReturnType<typeof playerData>[];
   const unitIds: string[] = [];
@@ -51,10 +55,14 @@ describe('public unit rankings (real HTTP and Postgres)', () => {
   const get = (path: string) => publicGet(kit, secret, path);
   const units = async (w: RankingWorld, query = '') => (await get(`rankings/${codeOf(w)}/units${query}`).expect(200)).body.data as PublicUnitRankingList;
 
-  async function publishUnitRows(w: RankingWorld, rows: { unitId: string; rank: number; contributors: unknown }[]) {
-    const snapshot = await kit.prisma.rankingSnapshot.create({ data: { rankingListId: w.listId, asOfDate: new Date('2099-06-01') } });
+  async function publishUnitRows(
+    w: RankingWorld,
+    rows: { unitId: string; rank: number; contributors: unknown; name?: string; playersCounted?: number }[],
+    rule?: { unitAggregation: 'ALL' | 'TOP_N'; unitTopN: number | null },
+  ) {
+    const snapshot = await kit.prisma.rankingSnapshot.create({ data: { rankingListId: w.listId, asOfDate: new Date('2099-06-01'), ...rule } });
     await kit.prisma.rankingSnapshotUnitRow.createMany({
-      data: rows.map((r) => ({ snapshotId: snapshot.id, unitId: r.unitId, unitCode: `C${r.rank}`, unitName: `Đơn vị ${r.rank}`, unitKind: 'CLUB' as const, rank: r.rank, points: 1000 - r.rank, playersCounted: 1, contributors: r.contributors as object })),
+      data: rows.map((r) => ({ snapshotId: snapshot.id, unitId: r.unitId, unitCode: `C${r.rank}`, unitName: r.name ?? `Đơn vị ${r.rank}`, unitKind: 'CLUB' as const, rank: r.rank, points: 1000 - r.rank, playersCounted: r.playersCounted ?? 1, contributors: r.contributors as object })),
     });
     await kit.prisma.rankingSnapshot.update({ where: { id: snapshot.id }, data: { status: 'PUBLISHED', publishedAt: new Date('2099-06-02') } });
   }
@@ -62,11 +70,16 @@ describe('public unit rankings (real HTTP and Postgres)', () => {
   beforeAll(async () => {
     kit = await AuthTestKit.start();
     secret = process.env.SSR_INTERNAL_SECRET!;
-    [small, big, off, inactive] = [await createRankingWorld(kit), await createRankingWorld(kit), await createRankingWorld(kit), await createRankingWorld(kit)];
-    worlds.push(small, big, off, inactive);
+    const made: RankingWorld[] = [];
+    for (let i = 0; i < 6; i += 1) made.push(await createRankingWorld(kit));
+    [small, big, off, inactive, drift, huge] = made as [RankingWorld, RankingWorld, RankingWorld, RankingWorld, RankingWorld, RankingWorld];
+    worlds.push(small, big, off, inactive, drift, huge);
     const enable = { unitTableEnabled: true };
     await kit.prisma.rankingList.update({ where: { id: small.listId }, data: { ...enable, unitAggregation: 'TOP_N', unitTopN: 2 } });
     await kit.prisma.rankingList.update({ where: { id: big.listId }, data: enable });
+    await kit.prisma.rankingList.update({ where: { id: huge.listId }, data: enable });
+    // The list was switched to TOP_N 5 after this snapshot was published with ALL.
+    await kit.prisma.rankingList.update({ where: { id: drift.listId }, data: { ...enable, unitAggregation: 'TOP_N', unitTopN: 5 } });
     await kit.prisma.rankingList.update({ where: { id: inactive.listId }, data: { ...enable, isActive: false } });
 
     const tag = small.tag;
@@ -101,6 +114,25 @@ describe('public unit rankings (real HTTP and Postgres)', () => {
       unitId: u.id,
       rank: n + 1,
       contributors: bigPlayers.slice(n * BIG_CONTRIBUTORS, (n + 1) * BIG_CONTRIBUTORS).map((p, i) => ({ playerId: p.id, points: 500 - i, results: 3, counted: true })),
+    })));
+    const driftUnits = await Promise.all(['B', 'Z', 'A'].map((n) => kit.prisma.unit.create({ data: { code: `PD${tag.toUpperCase()}${n}`, name: n, kind: 'CLUB' } })));
+    unitIds.push(...driftUnits.map((u) => u.id));
+    await publishUnitRows(
+      drift,
+      [{ unitId: driftUnits[0]!.id, rank: 1, name: 'B unit', playersCounted: 2, contributors: [] }, { unitId: driftUnits[1]!.id, rank: 1, name: 'Z unit', contributors: [] }, { unitId: driftUnits[2]!.id, rank: 1, name: 'A unit', contributors: [] }],
+      { unitAggregation: 'ALL', unitTopN: null },
+    );
+
+    const hugePlayers = Array.from({ length: HUGE_UNITS * HUGE_CONTRIBUTORS }, (_, n) => playerData(huge.tag, n, { club: `Câu lạc bộ bóng bàn khu vực ${n % 7}` }));
+    await kit.prisma.player.createMany({ data: hugePlayers });
+    huge.playerIds.push(...hugePlayers.map((p) => p.id));
+    const hugeUnits = Array.from({ length: HUGE_UNITS }, (_, n) => ({ id: randomUUID(), code: `PH${huge.tag.toUpperCase()}${n}`, name: `Đoàn tỉnh ${n}`, kind: 'PROVINCE' as const }));
+    await kit.prisma.unit.createMany({ data: hugeUnits });
+    unitIds.push(...hugeUnits.map((u) => u.id));
+    await publishUnitRows(huge, hugeUnits.map((u, n) => ({
+      unitId: u.id,
+      rank: n + 1,
+      contributors: hugePlayers.slice(n * HUGE_CONTRIBUTORS, (n + 1) * HUGE_CONTRIBUTORS).map((p, i) => ({ playerId: p.id, points: 900 - i, results: 4, counted: true })),
     })));
     await kit.app.listen(0, '127.0.0.1');
     address = kit.app.getHttpServer().address() as AddressInfo;
@@ -139,7 +171,7 @@ describe('public unit rankings (real HTTP and Postgres)', () => {
     const body = await units(small);
     expect(body).toMatchObject({ aggregation: 'TOP_N', topN: 2, total: 3, page: 1, asOfDate: '2099-06-01' });
     expect(body.items.map((i) => [i.rank, i.unit.code, i.unitKind])).toEqual([[1, 'C1', 'CLUB'], [2, 'C2', 'CLUB'], [3, 'C3', 'CLUB']]);
-    expect(Object.keys(body.items[0]!).sort()).toEqual(['contributors', 'movement', 'playersCounted', 'points', 'previousRank', 'rank', 'unit', 'unitKind']);
+    expect(Object.keys(body.items[0]!).sort()).toEqual(['contributors', 'hiddenContributors', 'movement', 'playersCounted', 'points', 'previousRank', 'rank', 'unit', 'unitKind']);
     expect((await units(small, '?pageSize=1&page=2')).items.map((i) => i.rank)).toEqual([2]);
   });
 
@@ -159,6 +191,27 @@ describe('public unit rankings (real HTTP and Postgres)', () => {
     expect(body.items[1]!.contributors).toEqual([]);
     expect(body.items[2]!.contributors).toEqual([]);
     expect(JSON.stringify(body)).not.toContain('secret');
+  });
+
+  it('shows the rule frozen on the snapshot, not the live list config, and falls back to the list for older snapshots', async () => {
+    expect(await units(drift)).toMatchObject({ aggregation: 'ALL', topN: null });
+    expect(await units(small)).toMatchObject({ aggregation: 'TOP_N', topN: 2 });
+    expect(await units(big)).toMatchObject({ aggregation: 'ALL', topN: null });
+  });
+
+  it('keeps the tie order: rank, fewer players counted, then name', async () => {
+    expect((await units(drift)).items.map((i) => i.unit.name)).toEqual(['A unit', 'Z unit', 'B unit']);
+  });
+
+  it('caps contributors per unit and keeps 50 units x 150 players under the gzip budget', async () => {
+    const url = new URL(`http://127.0.0.1:${address.port}/api/v1/public/rankings/${codeOf(huge)}/units?pageSize=${HUGE_UNITS}`);
+    const gzip = await readHttp(url, { [SSR_SECRET_HEADER]: secret, 'accept-encoding': 'gzip' });
+    expect(gzip.status).toBe(200);
+    const data = JSON.parse(gunzipSync(gzip.bytes).toString('utf8')) as { data: PublicUnitRankingList };
+    expect(data.data.items).toHaveLength(HUGE_UNITS);
+    expect(data.data.items.every((i) => i.contributors.length === 30 && i.hiddenContributors === HUGE_CONTRIBUTORS - 30)).toBe(true);
+    expect(data.data.items[0]!.contributors.map((c) => c.points)).toEqual(Array.from({ length: 30 }, (_, i) => 900 - i));
+    expect(gzip.bytes.length).toBeLessThanOrEqual(WIRE_BUDGET_BYTES);
   });
 
   it('keeps 60 units x 20 contributors under the gzip budget', async () => {

@@ -560,7 +560,9 @@
       "contributorsTitle": "Contributing players – {name}",
       "counted": "Counted",
       "notCounted": "Not counted",
-      "results": "Events",
+      "results": "Scoring results",
+      "resultsCount": "{n} scoring results",
+      "more": "and {n} more players",
       "empty": "This period has no unit table yet."
     }
   },

@@ -108,6 +108,10 @@ model RankingSnapshot {
   publishedById String?
   note          String?
   createdAt     DateTime                 @default(now())
+  // Unit table rule used when the draft was built (null = no unit table); the public page reads it from here, not from the live list.
+  unitAggregation UnitAggregation?
+  unitTopN        Int?
+  unitTableKind   UnitKind?
   rows          RankingSnapshotRow[]
   unitRows      RankingSnapshotUnitRow[]
 

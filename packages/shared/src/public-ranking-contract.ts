@@ -165,7 +165,10 @@ export interface PublicUnitRankingRow {
   playersCounted: number;
   unit: PublicUnit;
   unitKind: 'PROVINCE' | 'SECTOR' | 'CLUB';
+  /** Best players first; capped per unit. */
   contributors: PublicUnitRankingContributor[];
+  /** Contributors of this unit not listed because of the cap. */
+  hiddenContributors: number;
 }
 
 export interface PublicUnitRankingList extends Omit<PublicRankingTop, 'items'> {

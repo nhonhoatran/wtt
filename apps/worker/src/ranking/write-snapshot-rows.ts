@@ -5,14 +5,27 @@ import { fromIsoDate } from './ranking-dates.js';
 
 type Tx = Prisma.TransactionClient;
 
+/** Unit table rule frozen on the snapshot so a later list edit cannot change how a published table reads. */
+export interface UnitRule {
+  aggregation: 'ALL' | 'TOP_N';
+  topN: number | null;
+  kind: 'PROVINCE' | 'SECTOR' | 'CLUB' | null;
+}
+
 /** Replaces the DRAFT of the same (list, asOf) with a new one holding `rows`; returns the new snapshot id. */
 export async function replaceDraftSnapshot(
   tx: Tx,
-  input: { listId: string; asOf: string; rows: SnapshotRowDraft[]; unitRows?: UnitSnapshotRowDraft[]; batchSize?: number },
+  input: { listId: string; asOf: string; rows: SnapshotRowDraft[]; unitRows?: UnitSnapshotRowDraft[]; unitRule?: UnitRule | null; batchSize?: number },
 ): Promise<string> {
   const asOfDate = fromIsoDate(input.asOf);
   await tx.rankingSnapshot.deleteMany({ where: { rankingListId: input.listId, asOfDate, status: 'DRAFT' } });
-  const snapshot = await tx.rankingSnapshot.create({ data: { rankingListId: input.listId, asOfDate, status: 'DRAFT' }, select: { id: true } });
+  const snapshot = await tx.rankingSnapshot.create({ data: {
+      rankingListId: input.listId,
+      asOfDate,
+      status: 'DRAFT',
+      ...(input.unitRule && { unitAggregation: input.unitRule.aggregation, unitTopN: input.unitRule.topN, unitTableKind: input.unitRule.kind }),
+    },
+    select: { id: true } });
 
   const batchSize = input.batchSize ?? DEFAULT_SNAPSHOT_BATCH_SIZE;
   for (let start = 0; start < input.rows.length; start += batchSize) {

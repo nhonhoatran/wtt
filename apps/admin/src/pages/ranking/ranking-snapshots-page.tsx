@@ -26,6 +26,9 @@ export interface SnapshotRecord {
   publishedBy: { id: string; name: string } | null;
   _count: { rows: number; unitRows?: number };
   dirtySubEvents: number;
+  /** Unit table rule frozen at draft build; null when the draft has no unit table. */
+  unitAggregation?: 'ALL' | 'TOP_N' | null;
+  unitTopN?: number | null;
 }
 
 export const formatSnapshotDate = (value: string) => dayjs(value.slice(0, 10)).format(DISPLAY_DATE_FORMAT);

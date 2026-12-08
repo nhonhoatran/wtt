@@ -57,7 +57,7 @@ export async function buildSnapshot(deps: RankingDeps, input: { listId: string; 
   const snapshotId = await deps.prisma.$transaction(
     async (tx) => {
       await advisoryLock(tx, `ranking-snapshot:${listId}:${asOf}`);
-      return replaceDraftSnapshot(tx, { listId, asOf, rows, unitRows, batchSize: deps.snapshotBatchSize });
+      return replaceDraftSnapshot(tx, { listId, asOf, rows, unitRows, unitRule: unitInput ? { aggregation: list.unitAggregation, topN: list.unitTopN, kind: list.unitTableKind } : null, batchSize: deps.snapshotBatchSize });
     },
     { timeout: RANKING_TX_TIMEOUT_MS, maxWait: RANKING_TX_MAX_WAIT_MS },
   );
