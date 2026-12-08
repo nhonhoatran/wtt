@@ -1,4 +1,4 @@
-/* Layout only: colours come from the antd tokens set as custom properties on .page (--r-*). */
+/* Layout only: colours come from custom properties on .page (--r-*): antd tokens in the light theme, the fixed dark palette in the dark theme. */
 .page {
   display: flex;
   flex-direction: column;
@@ -14,7 +14,7 @@
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 24px;
 }
@@ -153,4 +153,52 @@
 
 .page[data-idle] {
   cursor: none;
+}
+
+/* Header brand: sized by height so a wide logo never pushes the title off a 1366 px screen. */
+.headLeft {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logoWordmark {
+  flex: none;
+  width: auto;
+  height: clamp(28px, 3.2vw, 44px);
+  color: var(--r-text);
+}
+
+.logoImage {
+  display: block;
+  width: auto;
+  max-width: clamp(120px, 14vw, 240px);
+  height: auto;
+  max-height: clamp(36px, 4.4vw, 64px);
+  object-fit: contain;
+}
+
+.logoPlate {
+  display: inline-flex;
+  flex: none;
+  border-radius: 6px;
+}
+
+.logoPlate[data-theme='dark'] {
+  padding: 4px 8px;
+  background: #fff;
+}
+
+.logoText {
+  flex: none;
+  font-size: clamp(1.1rem, 1.6vw, 1.75rem);
+  font-weight: 800;
+  color: var(--r-text);
 }

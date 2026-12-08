@@ -1,14 +1,13 @@
 import { useGetIdentity } from '@refinedev/core';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Result, Skeleton, theme, Typography } from 'antd';
+import { Alert, Button, ConfigProvider, Result, Skeleton, theme } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { apiFetch } from '../../api/http-client';
 import { BackLink } from '../../components/back-link';
 import { LoadError } from '../../components/load-error';
-import { StatusTag } from '../../components/status-tag';
 import type { CurrentUser } from '../../providers/current-user';
-import { DRAW_STATUS_COLORS, DRAW_STATUS_LABELS, drawSectionTitle, drawsOverviewKey, drawViewKey } from '../event-hub/draw-labels';
+import { drawSectionTitle, drawsOverviewKey, drawViewKey } from '../event-hub/draw-labels';
 import type { BracketData, DrawOverviewRow, GroupsData } from '../event-hub/draw-types';
 import type { EntrySubEvent } from '../event-hub/entry-labels';
 import { subEventsKey, subEventTitle } from '../event-hub/sub-event-labels';
@@ -16,9 +15,13 @@ import { useScreenWakeLock } from '../umpire/use-screen-wake-lock';
 import { DrawRevealBracketBoard } from './draw-reveal-bracket-board';
 import { DrawRevealControls } from './draw-reveal-controls';
 import { DrawRevealGroupBoard } from './draw-reveal-group-board';
+import { DrawRevealHeader } from './draw-reveal-header';
 import { buildBracketReveal, buildGroupReveal, targetText, type RevealPlan, type RevealSwitch } from './draw-reveal-plan';
+import { updateRevealParams } from './draw-reveal-url-params';
 import { endOfPot, parseStep, revealedUpTo } from './draw-reveal-progress';
 import { DrawRevealStage } from './draw-reveal-stage';
+import { DARK_PALETTE, paletteVars } from './draw-reveal-theme';
+import { useDrawRevealTheme } from './use-draw-reveal-theme';
 import { useDrawRevealAutoplay, type AutoplaySpeed } from './use-draw-reveal-autoplay';
 import { useDrawRevealFullscreen } from './use-draw-reveal-fullscreen';
 import { useDrawRevealKeys } from './use-draw-reveal-keys';
@@ -81,25 +84,26 @@ export function DrawRevealPage() {
       const bounded = Math.min(Math.max(next, 0), total);
       stepRef.current = bounded;
       setChosen(bounded);
-      setParams((current) => {
-        const copy = new URLSearchParams(current);
-        if (bounded === 0) copy.delete('step');
-        else copy.set('step', String(bounded));
-        return copy;
-      }, { replace: true });
+      updateRevealParams(setParams, (copy) => (bounded === 0 ? copy.delete('step') : copy.set('step', String(bounded))));
     },
     [setParams, total],
   );
   const manual = useCallback((next: number) => { setPlaying(false); goTo(next); }, [goTo]);
   const next = useCallback(() => manual(stepRef.current + 1), [manual]);
   const back = useCallback(() => manual(stepRef.current - 1), [manual]);
-  useDrawRevealKeys(next, back);
+  const revealTheme = useDrawRevealTheme(params, setParams, (view.data ?? pinned)?.revealOptions?.theme);
+  useDrawRevealKeys(next, back, revealTheme.toggle);
   useDrawRevealAutoplay(playing, speed, () => { goTo(stepRef.current + 1); return stepRef.current < total; }, () => setPlaying(false));
-  const reload = () => { setPlaying(false); setChosen(0); stepRef.current = 0; setPinned(view.data ?? null); setParams(new URLSearchParams(), { replace: true }); };
+  const reload = () => { setPlaying(false); setChosen(0); stepRef.current = 0; setPinned(view.data ?? null); updateRevealParams(setParams, (copy) => copy.delete('step')); };
 
-  const vars = { '--r-page': token.colorBgLayout, '--r-card': token.colorBgContainer, '--r-text': token.colorText, '--r-muted': token.colorTextSecondary, '--r-border': token.colorBorderSecondary, '--r-accent': token.colorPrimary, '--r-accent-bg': token.colorPrimaryBg } as CSSProperties;
+  const dark = revealTheme.theme === 'dark';
+  const vars = dark ? paletteVars(DARK_PALETTE) : { '--r-page': token.colorBgLayout, '--r-card': token.colorBgContainer, '--r-text': token.colorText, '--r-muted': token.colorTextSecondary, '--r-border': token.colorBorderSecondary, '--r-accent': token.colorPrimary, '--r-accent-bg': token.colorPrimaryBg, '--r-flash': token.colorPrimary, '--r-empty': token.colorBorderSecondary } as CSSProperties;
   const hub = <BackLink to={`/events/${eventId}/draws`}>Về tab Bốc thăm</BackLink>;
-  const shell = (body: ReactNode) => <div className={styles.page} style={vars} data-idle={fullscreen.idle || undefined}>{body}</div>;
+  const shell = (body: ReactNode) => (
+    <ConfigProvider theme={dark ? { algorithm: theme.darkAlgorithm } : undefined}>
+      <div className={styles.page} style={vars} data-theme={revealTheme.theme} data-idle={fullscreen.idle || undefined}>{body}</div>
+    </ConfigProvider>
+  );
 
   if (!overview.data && overview.isLoading) return shell(<Skeleton active />);
   if (!overview.data && overview.isError) return shell(<LoadError title="Không tải được trạng thái bốc thăm" onRetry={() => overview.refetch()} />);
@@ -116,13 +120,7 @@ export function DrawRevealPage() {
   const title = subEvent ? `${subEvent.name ?? (fullSub ? subEventTitle(fullSub) : subEvent.code)} · ${drawSectionTitle(kind, subEvent.format)}` : '';
   return shell(
     <>
-      <header className={styles.header}>
-        <div>
-          <Typography.Text className={styles.muted}>{[user?.siteName?.vi, event.data?.name].filter(Boolean).join(' · ')}</Typography.Text>
-          <h1 className={styles.title}>{title} <StatusTag status={data.status} labels={DRAW_STATUS_LABELS} colors={DRAW_STATUS_COLORS} /></h1>
-        </div>
-        <Typography.Text strong aria-label="Tiến độ">Lượt {step}/{total}</Typography.Text>
-      </header>
+      <DrawRevealHeader siteName={user?.siteName?.vi ?? ''} eventName={event.data?.name} title={title} status={data.status} step={step} total={total} options={data.revealOptions} theme={revealTheme.theme} onToggleTheme={revealTheme.toggle} />
       {(view.isError || overview.isError) && <Alert type="warning" showIcon message="Mất kết nối. Bảng vẫn giữ kết quả đang chiếu." />}
       {stale && (
         <Alert type="warning" showIcon message="Kết quả bốc thăm đã thay đổi (bốc lại hoặc đổi chỗ). Tải lại để công bố từ đầu." action={<Button size="small" type="primary" onClick={reload}>Tải lại</Button>} />
