@@ -12,7 +12,7 @@ import { useDrawerBackGuard } from '../results/use-drawer-back-guard';
 import { useMatchActions } from '../results/use-match-actions';
 import { readSwapped, writeSwapped } from './live-point-queue-storage';
 import { orient } from './live-point-view';
-import { UmpireAlertSlot } from './umpire-alert-slot';
+import { UmpireAlertOverlay, UmpireAlertSlot } from './umpire-alert-slot';
 import { UmpireEditGameModal } from './umpire-edit-game-modal';
 import { UmpireFinishBar } from './umpire-finish-bar';
 import { UmpireGamesStrip } from './umpire-games-strip';
@@ -78,6 +78,7 @@ function UmpireScoringBody({ id }: { id: string }) {
     '--u-b': token.colorInfo, '--u-b-bg': token.colorInfoBg, '--u-b-active': token.colorInfoBgHover,
   } as CSSProperties;
 
+  const alertProps = { problem: actions.problem?.text ?? null, notice: live.notice, block: live.block, spare: view.decided || official, onDismissProblem: actions.clearProblem, onDismissNotice: live.dismissNotice };
   const toggleSwap = () => {
     writeSwapped(browserStorage(), id, !swapped);
     setSwapped(!swapped);
@@ -123,6 +124,7 @@ function UmpireScoringBody({ id }: { id: string }) {
         {([0, 1] as const).map((column) => (
           <UmpireSideColumn key={column} name={names[column]} points={points[column]} disabled={live.block !== null} onTap={() => live.tap(orient(swapped, 1 as const, 2 as const)[column])} />
         ))}
+        <UmpireAlertOverlay {...alertProps} />
       </div>
       <div className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">
         {shown ? `Ván ${shown.gameNo}: ${names[0]} ${points[0]}, ${names[1]} ${points[1]}` : ''}
@@ -131,7 +133,7 @@ function UmpireScoringBody({ id }: { id: string }) {
       <UmpireScoreToolbar canUndo={open && view.lastSeq > 0} canEdit={open && view.current !== null && live.block !== 'finished'} onUndo={live.undo} onEdit={() => setEditing(true)} onSwap={toggleSwap} />
       {server.status === 'LIVE' && server.canEnter && match.canEnter !== false && live.block !== 'stopped' && <UmpireFinishBar match={match} finishedAt={server.finishedAt !== undefined ? server.finishedAt : match.finishedAt} idle={idle} onDone={() => void live.reload()} />}
       <UmpireStatusLine points={live.points} pending={live.pending} sending={live.sending} offline={live.offline} serverError={live.serverError} />
-      <UmpireAlertSlot problem={actions.problem?.text ?? null} notice={live.notice} block={live.block} spare={view.decided || official} onDismissProblem={actions.clearProblem} onDismissNotice={live.dismissNotice} />
+      <UmpireAlertSlot {...alertProps} />
       {view.current && (
         <UmpireEditGameModal open={editing} gameNo={view.current.gameNo} names={names} initial={[points[0] ?? 0, points[1] ?? 0]} format={server.format} swapped={swapped} onCancel={() => setEditing(false)} onSave={(a, b) => { setEditing(false); live.setGame(a, b); }} />
       )}

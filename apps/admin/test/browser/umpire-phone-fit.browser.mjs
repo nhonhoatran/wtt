@@ -12,11 +12,11 @@ const right = (page) => page.getByRole('button', { name: 'Cộng 1 điểm cho B
 const finishBtn = (page) => page.locator('button.ant-btn-block', { hasText: 'Kết thúc trận' });
 const metrics = (page) => page.evaluate(() => ({ scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight }));
 
-/** No vertical scroll, and every button on the page is at least 48px tall. */
+/** No vertical scroll, and every button on the page is at least 48px tall (the antd alert's own close glyph is the one existing exception). */
 async function expectFits(page, label) {
   const m = await metrics(page);
   expect(m.scrollHeight, `${label}: scrollHeight ${m.scrollHeight} > innerHeight ${m.innerHeight}`).toBeLessThanOrEqual(m.innerHeight);
-  const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 47.5).map((b) => `${b.textContent}:${b.getBoundingClientRect().height}`));
+  const small = await page.evaluate(() => [...document.querySelectorAll('button:not(.ant-alert-close-icon)')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 47.5).map((b) => `${b.textContent}:${b.getBoundingClientRect().height}`));
   expect(small, `${label}: buttons under 48px`).toEqual([]);
   const side = (await left(page).boundingBox()).height;
   for (const b of await page.locator('button:visible').all()) {
@@ -54,6 +54,17 @@ describe('umpire phone page fits 360x640 in every state', () => {
     await expect(page.getByText('Trận đã đủ ván thắng')).toBeVisible();
     await expectFits(page, 'decided banner');
     expect((await left(page).boundingBox()).height).toBeGreaterThanOrEqual(2 * 48);
+
+    // A message arriving under the banner (Chốt kết quả refused) floats over the columns: no scroll, "Hoàn tác" stays put.
+    const undo = page.getByRole('button', { name: /Hoàn tác/ });
+    const undoBefore = await pagePos(page, undo);
+    await page.route('**/api/v1/admin/matches/m1/confirm', (route) => route.fulfill({ status: 422, json: { error: { code: 'SCORE_INVALID', message: 'Kết quả không hợp lệ' } } }));
+    await page.getByRole('button', { name: 'Chốt kết quả' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Chốt kết quả' }).click();
+    await expect(page.getByRole('alert').first()).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expectFits(page, 'decided banner + refused confirm');
+    expect(await pagePos(page, undo)).toEqual(undoBefore);
     await context.close();
   });
 

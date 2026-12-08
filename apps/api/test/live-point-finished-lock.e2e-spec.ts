@@ -40,8 +40,8 @@ describe('live points after "Kết thúc trận": refused by default, accepted w
     await unfinish(w.matchC).expect(200);
   });
 
-  it('setting on (default): POINT and SET get 409 MATCH_FINISHED with the state, UNDO works, unfinish reopens', async () => {
-    await setLock(true);
+  it('no stored row = default on: POINT and SET get 409 MATCH_FINISHED with the state, UNDO works, unfinish reopens', async () => {
+    await kit.prisma.appSetting.deleteMany({ where: { key: KEY } });
     const p = phone(w.matchD);
     expect((await p.send(point(1, 1, 3))).status).toBe(200);
     await finish(w.matchD).expect(200);

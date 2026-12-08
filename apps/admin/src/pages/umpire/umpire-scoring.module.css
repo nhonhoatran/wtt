@@ -35,6 +35,7 @@
 }
 
 .sides {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -136,7 +137,7 @@
   white-space: nowrap;
 }
 
-/* Short phones (360x640): tighter gaps, a smaller reserved alert slot and columns that may shrink, so the page needs no vertical scroll.
+/* Short phones (360x640): tighter gaps, columns that may shrink, so the page needs no vertical scroll.
    Placed before the landscape rule so that one still wins. Targets stay at least 48px and the columns stay the biggest ones. */
 @media (max-height: 700px) {
   .page {
@@ -171,12 +172,9 @@
     display: none;
   }
 
-  .alertSlot {
-    min-height: 56px;
-  }
-
-  /* The green "đủ ván thắng" banner takes the room that the (empty) reserved slot held; scoring is closed then, so nothing below moves under a thumb. */
-  .alertSlotSpare:empty {
+  /* While the green "đủ ván thắng" banner shows, the reserved slot is given to the banner (scoring is closed then). A message that
+     arrives meanwhile floats over the closed columns (.alertOverlay) instead of growing the page or moving the buttons. */
+  .alertSlot.alertSlotSpare {
     min-height: 0;
   }
 }
@@ -187,13 +185,13 @@
   }
 }
 
-.sides > :first-child {
+.sides > button:first-of-type {
   --u-side-border: var(--u-a);
   --u-side-bg: var(--u-a-bg);
   --u-side-active: var(--u-a-active);
 }
 
-.sides > :last-child {
+.sides > button:last-of-type {
   --u-side-border: var(--u-b);
   --u-side-bg: var(--u-b-bg);
   --u-side-active: var(--u-b-active);
@@ -218,4 +216,12 @@
 /* Banner buttons: same 48px minimum as the other targets. */
 .bannerButtons button {
   min-height: 48px;
+}
+
+.alertOverlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
 }
