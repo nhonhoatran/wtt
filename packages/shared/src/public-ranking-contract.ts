@@ -12,6 +12,8 @@ export interface PublicRankingListInfo extends PublicCoded {
   competitorKind: 'SINGLES' | 'DOUBLES';
   genderRule: 'MEN' | 'WOMEN' | 'MIXED' | 'OPEN';
   category: PublicCoded | null;
+  /** Unit ranking table is on for this list (06a). */
+  hasUnitTable: boolean;
 }
 
 /** Frozen points; event labels are redacted when their event is no longer public. */
@@ -145,4 +147,32 @@ export interface PublicEventRankingPoints {
       effectiveFrom: string;
     }[];
   }[];
+}
+
+export interface PublicUnitRankingContributor {
+  player: PublicRankingPlayer;
+  points: number;
+  results: number;
+  /** False when the unit rule (top N) leaves this player out of the unit total. */
+  counted: boolean;
+}
+
+export interface PublicUnitRankingRow {
+  rank: number;
+  previousRank: number | null;
+  movement: number | null;
+  points: number;
+  playersCounted: number;
+  unit: PublicUnit;
+  unitKind: 'PROVINCE' | 'SECTOR' | 'CLUB';
+  contributors: PublicUnitRankingContributor[];
+}
+
+export interface PublicUnitRankingList extends Omit<PublicRankingTop, 'items'> {
+  items: PublicUnitRankingRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  aggregation: 'ALL' | 'TOP_N';
+  topN: number | null;
 }

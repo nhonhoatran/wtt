@@ -75,3 +75,4 @@ export * from './team-tie-score.js';
 export * from './team-contract.js';
 export * from './unit-contract.js';
 export * from './live-scoring-contract.js';
+export * from './ranking-unit-table.js';

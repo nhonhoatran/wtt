@@ -1,6 +1,11 @@
 // Ranking lists, versioned points rules, the points ledger and published snapshots.
 // Partial unique indexes and immutability triggers live only in SQL (see the migrations).
 
+enum UnitAggregation {
+  ALL
+  TOP_N
+}
+
 model RankingList {
   id               String                @id @default(uuid())
   code             String                @unique
@@ -13,6 +18,13 @@ model RankingList {
   validityDays     Int
   // Separate group-stage codes per final group rank (GROUP-2) instead of a single GROUP.
   groupStageByRank Boolean               @default(false)
+  // Unit table built with each draft (06a); applies from the next draft only.
+  unitTableEnabled Boolean               @default(false)
+  unitAggregation  UnitAggregation       @default(ALL)
+  // 1..50 (CHECK in SQL); required when unitAggregation = TOP_N (service).
+  unitTopN         Int?
+  // null = every unit kind.
+  unitTableKind    UnitKind?
   order            Int                   @default(0)
   isActive         Boolean               @default(true)
   createdAt        DateTime              @default(now())
@@ -86,17 +98,18 @@ enum SnapshotStatus {
 
 // A PUBLISHED snapshot and its rows are immutable (DB triggers); at most one DRAFT per (list, asOfDate).
 model RankingSnapshot {
-  id            String               @id @default(uuid())
+  id            String                   @id @default(uuid())
   rankingListId String
-  rankingList   RankingList          @relation(fields: [rankingListId], references: [id], onDelete: Restrict)
-  asOfDate      DateTime             @db.Date
-  status        SnapshotStatus       @default(DRAFT)
+  rankingList   RankingList              @relation(fields: [rankingListId], references: [id], onDelete: Restrict)
+  asOfDate      DateTime                 @db.Date
+  status        SnapshotStatus           @default(DRAFT)
   publishedAt   DateTime?
   // User id; plain column so deleting a user never touches snapshots.
   publishedById String?
   note          String?
-  createdAt     DateTime             @default(now())
+  createdAt     DateTime                 @default(now())
   rows          RankingSnapshotRow[]
+  unitRows      RankingSnapshotUnitRow[]
 
   @@index([rankingListId, status, asOfDate])
 }
@@ -117,4 +130,28 @@ model RankingSnapshotRow {
   @@id([snapshotId, playerId])
   @@index([snapshotId, rank])
   @@index([playerId])
+}
+
+// Unit table frozen with the player rows of the same snapshot (06a). Labels are copied so renames never edit a period.
+// SQL: trigger "RankingSnapshotUnitRow_immutable_guard" reuses ranking_snapshot_row_guard().
+model RankingSnapshotUnitRow {
+  snapshotId     String
+  snapshot       RankingSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           Unit            @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  unitCode       String
+  unitName       String
+  unitNameEn     String?
+  unitKind       UnitKind
+  rank           Int
+  previousRank   Int?
+  movement       Int?
+  points         Int
+  playersCounted Int
+  // [{playerId, points, results, counted}] points desc
+  contributors   Json
+
+  @@id([snapshotId, unitId])
+  @@index([snapshotId, rank])
+  @@index([unitId])
 }
