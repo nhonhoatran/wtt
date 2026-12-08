@@ -18,7 +18,7 @@ export interface ProgressWriteOptions {
  * The write behind save-progress: replaces every Game row of the match, bumps the version once and audits it.
  * Shared by the desk route and the point log (a finished game); the caller has locked the match and checked scope and score.
  */
-export async function applyProgressGames(tx: Tx, audit: AuditService, m: MatchDetailRow, games: readonly GameScore[], { autoStart, via }: ProgressWriteOptions): Promise<void> {
+export async function applyProgressGames(tx: Tx, audit: AuditService, m: MatchDetailRow, games: readonly GameScore[], { autoStart, via }: ProgressWriteOptions): Promise<{ finishedAt?: Date | null }> {
   await tx.game.deleteMany({ where: { matchId: m.id } });
   if (games.length) {
     await tx.game.createMany({ data: games.map((g, i) => ({ matchId: m.id, number: i + 1, score1: g.score1, score2: g.score2 })) });
@@ -40,6 +40,7 @@ export async function applyProgressGames(tx: Tx, audit: AuditService, m: MatchDe
     },
     tx,
   );
+  return finished;
 }
 
 /** A first point opens a SCHEDULED match: LIVE, startedAt, one version bump, `match.start` audit with `via: 'points'`. */

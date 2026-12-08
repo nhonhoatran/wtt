@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { appSettingRegistry, contentSettings, publicAuthSettings, publicSiteDisplaySettings, publicSiteSettings, rankingSettings, SSR_SECRET_HEADER, tournamentSettings } from '@kamito/shared';
+import { appSettingRegistry, contentSettings, publicAuthSettings, publicPwaSettings, publicSiteDisplaySettings, publicSiteSettings, rankingSettings, SSR_SECRET_HEADER, tournamentSettings } from '@kamito/shared';
 import { Prisma, type AppSetting } from '@kamito/db';
 import { AppSettingsService } from '../src/modules/settings/app-settings.service.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
@@ -8,7 +8,7 @@ import { PUBLIC, publicGet, sortedPaths } from './support/public-api-kit.js';
 
 const SETTINGS = '/api/v1/admin/settings';
 const MAX_REQUESTS_KEY = publicSiteSettings.rateLimitMaxRequests.key;
-const SITE_SETTINGS = [appSettingRegistry.siteName, ...Object.values(publicSiteSettings), ...Object.values(publicSiteDisplaySettings), rankingSettings.expiringSoonDays, rankingSettings.pointsGuidePageSlug, tournamentSettings.defaultTimezone, tournamentSettings.featuredEventId, contentSettings.homeSections, publicAuthSettings.publicAccountsEnabled];
+const SITE_SETTINGS = [appSettingRegistry.siteName, ...Object.values(publicSiteSettings), ...Object.values(publicSiteDisplaySettings), rankingSettings.expiringSoonDays, rankingSettings.pointsGuidePageSlug, tournamentSettings.defaultTimezone, tournamentSettings.featuredEventId, contentSettings.homeSections, publicAuthSettings.publicAccountsEnabled, ...Object.values(publicPwaSettings)];
 const SITE_SETTING_KEYS = SITE_SETTINGS.map((setting) => setting.key);
 
 describe('public site config and sitemap API (real Postgres)', () => {
@@ -60,6 +60,7 @@ describe('public site config and sitemap API (real Postgres)', () => {
       'contactRateLimit', 'contactRateLimit.maxRequests', 'contactRateLimit.windowSeconds',
       'display', 'display.logo', 'display.logoStyle', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.showMatchPath', 'display.showMatchSummary', 'display.socialLinks', 'display.tagline', 'display.timezone',
       'publicAccountsEnabled',
+      'pwa', 'pwa.enabled', 'pwa.shortName',
       'rateLimit', 'rateLimit.maxRequests', 'rateLimit.maxTrackedIps', 'rateLimit.searchMaxRequests', 'rateLimit.windowSeconds', 'siteName', 'siteName.en', 'siteName.vi',
     ]);
   });
@@ -99,6 +100,22 @@ describe('public site config and sitemap API (real Postgres)', () => {
       await kit.write('delete', `${SETTINGS}/${key}`, cookie).expect(200);
     }
     expect((await site().expect(200)).body.data.publicAccountsEnabled).toBe(true);
+  });
+
+  it('reports the installable-site switch: off and empty by default, follows /settings, rejects a 13-char short name', async () => {
+    expect((await site().expect(200)).body.data.pwa).toEqual({ enabled: false, shortName: '' });
+    const enabledKey = publicPwaSettings.pwaEnabled.key;
+    const shortNameKey = publicPwaSettings.pwaShortName.key;
+    await kit.write('put', `${SETTINGS}/${shortNameKey}`, cookie, { value: '1234567890123' }).expect(422);
+    await kit.write('put', `${SETTINGS}/${enabledKey}`, cookie, { value: true }).expect(200);
+    await kit.write('put', `${SETTINGS}/${shortNameKey}`, cookie, { value: 'VTTF' }).expect(200);
+    try {
+      expect((await site().expect(200)).body.data.pwa).toEqual({ enabled: true, shortName: 'VTTF' });
+    } finally {
+      await kit.write('delete', `${SETTINGS}/${enabledKey}`, cookie).expect(200);
+      await kit.write('delete', `${SETTINGS}/${shortNameKey}`, cookie).expect(200);
+    }
+    expect((await site().expect(200)).body.data.pwa).toEqual({ enabled: false, shortName: '' });
   });
 
   it('serves display settings changed on /settings and rejects unsafe links', async () => {

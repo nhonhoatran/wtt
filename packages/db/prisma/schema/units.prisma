@@ -17,6 +17,7 @@ model Unit {
   history   PlayerUnitHistory[]
   entries   Entry[]
   teams     Team[]
+  snapshotUnitRows RankingSnapshotUnitRow[]
 }
 
 // Dated unit stints of a player (transfers). The current unit is the row with toDate NULL.

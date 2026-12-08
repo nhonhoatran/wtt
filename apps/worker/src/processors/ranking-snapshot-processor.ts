@@ -1,6 +1,7 @@
 import { advisoryLock, findDirtySubEventIds } from '@kamito/db';
-import { buildSnapshotRows } from '@kamito/ranking-engine';
+import { buildSnapshotRows, buildUnitSnapshotRows, type UnitSnapshotRowDraft } from '@kamito/ranking-engine';
 import { loadPreviousRanks, loadSnapshotLedger } from '../ranking/load-snapshot-ledger.js';
+import { loadUnitContributions } from '../ranking/load-unit-contributions.js';
 import { ISO_DATE_PATTERN } from '../ranking/ranking-dates.js';
 import { RANKING_TX_MAX_WAIT_MS, RANKING_TX_TIMEOUT_MS, type RankingDeps } from '../ranking/ranking-deps.js';
 import { replaceDraftSnapshot } from '../ranking/write-snapshot-rows.js';
@@ -17,28 +18,48 @@ export class SnapshotBlockedError extends Error {
   }
 }
 
-export type SnapshotOutcome = { outcome: 'built'; snapshotId: string; rows: number } | { outcome: 'missing' };
+export type SnapshotOutcome =
+  | { outcome: 'built'; snapshotId: string; rows: number; unitRows: number; unitUnattributed: number }
+  | { outcome: 'missing' };
 
 /** Builds (or replaces) the DRAFT snapshot of a list for `asOf`, recomputing dirty sub-events first. */
 export async function buildSnapshot(deps: RankingDeps, input: { listId: string; asOf: string }): Promise<SnapshotOutcome> {
   const { listId, asOf } = input;
   if (!ISO_DATE_PATTERN.test(asOf)) throw new RangeError(`invalid asOf date: ${asOf}`);
-  const list = await deps.prisma.rankingList.findUnique({ where: { id: listId }, select: { id: true } });
+  const list = await deps.prisma.rankingList.findUnique({
+    where: { id: listId },
+    select: { id: true, unitTableEnabled: true, unitAggregation: true, unitTopN: true, unitTableKind: true },
+  });
   if (!list) return { outcome: 'missing' };
 
   for (const subEventId of await findDirtySubEventIds(deps.prisma, listId)) await recomputeSubEvent(deps, subEventId);
   const stillDirty = await findDirtySubEventIds(deps.prisma, listId);
   if (stillDirty.length) throw new SnapshotBlockedError(listId, stillDirty);
 
-  const [ledger, previousRanks] = await Promise.all([loadSnapshotLedger(deps.prisma, listId, asOf), loadPreviousRanks(deps.prisma, listId)]);
+  const [ledger, previousRanks, unitInput] = await Promise.all([
+    loadSnapshotLedger(deps.prisma, listId, asOf),
+    loadPreviousRanks(deps.prisma, listId),
+    list.unitTableEnabled ? loadUnitContributions(deps.prisma, listId, asOf) : null,
+  ]);
   const rows = buildSnapshotRows({ ledger: ledger.rows, asOf, playerNames: ledger.playerNames, previousRanks });
+  let unitRows: UnitSnapshotRowDraft[] = [];
+  let unitUnattributed = 0;
+  if (unitInput) {
+    const built = buildUnitSnapshotRows({
+      ...unitInput,
+      asOf,
+      rule: { aggregation: list.unitAggregation, topN: list.unitTopN, kind: list.unitTableKind },
+    });
+    unitRows = built.rows;
+    unitUnattributed = built.unattributed;
+  }
 
   const snapshotId = await deps.prisma.$transaction(
     async (tx) => {
       await advisoryLock(tx, `ranking-snapshot:${listId}:${asOf}`);
-      return replaceDraftSnapshot(tx, { listId, asOf, rows, batchSize: deps.snapshotBatchSize });
+      return replaceDraftSnapshot(tx, { listId, asOf, rows, unitRows, unitRule: unitInput ? { aggregation: list.unitAggregation, topN: list.unitTopN, kind: list.unitTableKind } : null, batchSize: deps.snapshotBatchSize });
     },
     { timeout: RANKING_TX_TIMEOUT_MS, maxWait: RANKING_TX_MAX_WAIT_MS },
   );
-  return { outcome: 'built', snapshotId, rows: rows.length };
+  return { outcome: 'built', snapshotId, rows: rows.length, unitRows: unitRows.length, unitUnattributed };
 }

@@ -1,10 +1,11 @@
 import type { PrismaClient } from '@kamito/db';
-import { ACCOUNT_NOTICE_JOB, ACCOUNT_NOTICE_REDRIVE_JOB, PUBLIC_MAIL_SEND_JOB, QueueName, REGISTRATION_PAYMENT_EXPIRY_JOB, safeErrorSummary } from '@kamito/shared';
+import { ACCOUNT_NOTICE_JOB, ACCOUNT_NOTICE_REDRIVE_JOB, PENDING_RETENTION_JOB, PUBLIC_MAIL_SEND_JOB, QueueName, REGISTRATION_PAYMENT_EXPIRY_JOB, safeErrorSummary } from '@kamito/shared';
 import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 import { z } from 'zod';
 import { redriveUnsentAccountNotices } from './public-mail/account-notice-redrive.js';
+import { purgeStalePending } from './public-mail/pending-registration-retention.js';
 import { expireUnpaidRegistrations } from './public-mail/registration-payment-expiry.js';
 import { sendAccountNotice, type AccountNoticeDeps } from './public-mail/account-notice-processor.js';
 import { sendPublicMail, type PublicMailDeps } from './public-mail/public-mail-processor.js';
@@ -17,6 +18,9 @@ const ACCOUNT_NOTICE_REDRIVE_EVERY_MS = 900_000;
 
 const PAYMENT_EXPIRY_ID = 'registration-payment-expiry-5min';
 const PAYMENT_EXPIRY_EVERY_MS = 300_000;
+
+const PENDING_RETENTION_ID = 'pending-registration-retention-6h';
+const PENDING_RETENTION_EVERY_MS = 21_600_000;
 
 const mailIdSchema = z.uuid();
 
@@ -60,9 +64,15 @@ export async function startPublicMailWorker(env: WorkerEnv, redis: Redis, prisma
     { every: PAYMENT_EXPIRY_EVERY_MS },
     { name: REGISTRATION_PAYMENT_EXPIRY_JOB, data: {}, opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 100 } } },
   );
+  await queue.upsertJobScheduler(
+    PENDING_RETENTION_ID,
+    { every: PENDING_RETENTION_EVERY_MS },
+    { name: PENDING_RETENTION_JOB, data: {}, opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 100 } } },
+  );
   const handleJob = (job: Job) => {
     if (job.name === ACCOUNT_NOTICE_REDRIVE_JOB) return redriveUnsentAccountNotices(prisma, queue, logger);
     if (job.name === REGISTRATION_PAYMENT_EXPIRY_JOB) return expireUnpaidRegistrations(prisma, queue, logger);
+    if (job.name === PENDING_RETENTION_JOB) return purgeStalePending(prisma, logger);
     return handlePublicMailJob(deps, job);
   };
   const worker = new Worker(QueueName.PublicMail, handleJob, {

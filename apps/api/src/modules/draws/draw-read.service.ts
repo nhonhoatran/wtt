@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { isStructureLocked } from '@kamito/db';
+import { tournamentSettings } from '@kamito/shared';
+import { AppSettingsService } from '../settings/app-settings.service.js';
 import { loadBestPlaced, toAdminBestPlaced } from '../groups/best-placed-loader.js';
 import { GroupViewService } from '../groups/group-view.service.js';
 import { MatchQueryService } from '../matches/match-query.service.js';
@@ -15,6 +17,7 @@ export class DrawReadService {
     private readonly prisma: PrismaService,
     private readonly matches: MatchQueryService,
     private readonly groupViews: GroupViewService,
+    private readonly settings: AppSettingsService,
   ) {}
 
   private async loadDraw(drawId: string) {
@@ -25,7 +28,7 @@ export class DrawReadService {
 
   async bracket(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    const [positions, rounds, matches] = await Promise.all([
+    const [positions, rounds, matches, revealScreen] = await Promise.all([
       this.prisma.bracketPosition.findMany({
         where: { drawId },
         include: { entry: { select: ENTRY_BRIEF_SELECT } },
@@ -37,10 +40,12 @@ export class DrawReadService {
         orderBy: [{ scopeKey: 'asc' }, { number: 'asc' }],
       }),
       this.matches.listForDraw(drawId, { groupId: null }),
+      this.settings.get(tournamentSettings.drawRevealScreen),
     ]);
     return {
       data: {
         ...toDrawSummary(draw, locked, includeSeed),
+        revealScreen,
         positions: positions.map(({ entry, ...p }) => ({
           id: p.id,
           section: p.section,
@@ -65,8 +70,12 @@ export class DrawReadService {
 
   async groups(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    const [groups, table] = await Promise.all([this.groupViews.forDraw(drawId, draw), loadBestPlaced(this.prisma, drawId)]);
-    return { data: { ...toDrawSummary(draw, locked, includeSeed), groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
+    const [groups, table, revealScreen] = await Promise.all([
+      this.groupViews.forDraw(drawId, draw),
+      loadBestPlaced(this.prisma, drawId),
+      this.settings.get(tournamentSettings.drawRevealScreen),
+    ]);
+    return { data: { ...toDrawSummary(draw, locked, includeSeed), revealScreen, groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
   }
 
   /** Side menu of the Draw tab: every sub-event of the event with the status of its draws. */

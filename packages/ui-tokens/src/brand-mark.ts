@@ -40,13 +40,17 @@ export function brandWordmarkSvg(color: string = tokens.color.surface): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" fill="${color}">${body}</svg>`;
 }
 
-export type BrandIconVariant = 'monogram' | 'compact';
+export type BrandIconVariant = 'monogram' | 'compact' | 'maskable';
 
-/** monogram = "VT/TF" 2 x 2 (32 px and up); compact = a single "V" that stays legible at 16 px. */
+/**
+ * monogram = "VT/TF" 2 x 2 (32 px and up); compact = a single "V" that stays legible at 16 px;
+ * maskable = full-bleed square (the OS crops it) with the monogram kept inside the circular safe zone.
+ */
 export function brandIconSvg(variant: BrandIconVariant = 'monogram'): string {
-  const cell = 20;
-  const pad = 10;
-  const step = cell + 4;
+  const maskable = variant === 'maskable';
+  const cell = maskable ? 16 : 20;
+  const step = maskable ? 19.5 : cell + 4;
+  const pad = maskable ? (ICON_SIZE - (step + cell)) / 2 : 10;
   const letters =
     variant === 'compact'
       ? [{ letter: 'V' as const, x: 10, y: 12, scale: 4.4 }]
@@ -54,7 +58,7 @@ export function brandIconSvg(variant: BrandIconVariant = 'monogram'): string {
   const body = polygons(letters).map((points) => `<polygon points="${points}"/>`).join('');
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ICON_SIZE} ${ICON_SIZE}">` +
-    `<rect width="${ICON_SIZE}" height="${ICON_SIZE}" rx="${tokens.radius.card * 2}" fill="${tokens.color.primary}"/>` +
+    `<rect width="${ICON_SIZE}" height="${ICON_SIZE}"${maskable ? '' : ` rx="${tokens.radius.card * 2}"`} fill="${tokens.color.primary}"/>` +
     `<g fill="${tokens.color.surface}">${body}</g></svg>`
   );
 }

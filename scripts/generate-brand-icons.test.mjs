@@ -30,6 +30,15 @@ test('the committed favicon.ico holds 16, 32 and 48 px PNGs', () => {
   for (const png of icoPngs(ico)) assert.equal(png.subarray(1, 4).toString(), 'PNG');
 });
 
+test('the committed PWA icons are 192, 512 and a 512 maskable PNG', () => {
+  const sizes = { 'icon-192.png': 192, 'icon-512.png': 512, 'icon-maskable-512.png': 512 };
+  for (const [name, size] of Object.entries(sizes)) {
+    const png = readFileSync(new URL(`../apps/client/public/pwa/${name}`, import.meta.url));
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]);
+  }
+});
+
 test('--check passes on the committed files', () => {
   const run = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);

@@ -1,0 +1,156 @@
+/* Layout only: colours come from the antd tokens set as custom properties on .page (--r-*). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px 24px;
+  background: var(--r-page);
+  color: var(--r-text);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.8vw, 2rem);
+  line-height: 1.25;
+}
+
+.muted {
+  color: var(--r-muted);
+}
+
+.layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 1280px) {
+  .layout {
+    grid-template-columns: 35% 1fr;
+  }
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: var(--r-card);
+}
+
+.potTitle {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.6vw, 1.75rem);
+  color: var(--r-accent);
+}
+
+.potBalls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+}
+
+.drawn {
+  color: var(--r-muted);
+  text-decoration: line-through;
+}
+
+.ball {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 12rem;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--r-accent-bg);
+  animation: ball-in 500ms ease-out;
+}
+
+.ballName {
+  font-size: clamp(2.5rem, 3.6vw, 5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.ballSub {
+  font-size: clamp(1.1rem, 1.4vw, 1.75rem);
+  color: var(--r-muted);
+}
+
+.ballTarget {
+  font-size: clamp(1.25rem, 1.6vw, 2rem);
+  font-weight: 600;
+  color: var(--r-accent);
+}
+
+.controls {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 0;
+  background: var(--r-page);
+  transition: opacity 300ms;
+}
+
+.controls[data-idle] {
+  opacity: 0;
+}
+
+.controls[data-idle]:focus-within {
+  opacity: 1;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes ball-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ball,
+  .controls {
+    animation: none;
+    transition: none;
+  }
+}
+
+.page[data-idle] {
+  cursor: none;
+}

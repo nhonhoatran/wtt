@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { appSettingRegistry, contentSettings, publicAuthSettings, publicSiteDisplaySettings, publicSiteSettings, rankingSettings, tournamentSettings, type PublicSiteConfig, type PublicSitemap } from '@kamito/shared';
+import { appSettingRegistry, contentSettings, publicAuthSettings, publicPwaSettings, publicSiteDisplaySettings, publicSiteSettings, rankingSettings, tournamentSettings, type PublicSiteConfig, type PublicSitemap } from '@kamito/shared';
 import { API_ENV } from '../../common/config/app-config.module.js';
 import type { ApiEnv } from '../../common/config/env-schema.js';
 import { sanitizeRichHtmlOrNull } from '../../common/html/sanitize-rich-html.js';
@@ -22,7 +22,7 @@ export class PublicSiteQuery {
   ) {}
 
   async config(): Promise<PublicSiteConfig> {
-    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone, publicAccountsEnabled, logoMediaId, logoStyle] = await this.settings.getMany([
+    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone, publicAccountsEnabled, logoMediaId, logoStyle, pwaEnabled, pwaShortName] = await this.settings.getMany([
       appSettingRegistry.siteName,
       publicSiteSettings.rateLimitWindowSeconds,
       publicSiteSettings.rateLimitMaxRequests,
@@ -43,6 +43,8 @@ export class PublicSiteQuery {
       publicAuthSettings.publicAccountsEnabled,
       publicSiteDisplaySettings.logoMediaId,
       publicSiteDisplaySettings.logoStyle,
+      publicPwaSettings.pwaEnabled,
+      publicPwaSettings.pwaShortName,
     ]);
     // Missing or not-yet-READY media gives null, so the header falls back to `logoStyle`.
     const logoRow = logoMediaId ? await this.prisma.mediaAsset.findUnique({ where: { id: logoMediaId }, select: { status: true, variants: true, altText: true, altTextEn: true } }) : null;
@@ -52,6 +54,7 @@ export class PublicSiteQuery {
       contactRateLimit: { windowSeconds: contactWindowSeconds, maxRequests: contactMaxRequests },
       display: { logo: toPublicImage(logoRow, mediaPublicBaseUrl(this.env), LOGO_MIN_WIDTH), logoStyle, navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
       publicAccountsEnabled,
+      pwa: { enabled: pwaEnabled, shortName: pwaShortName },
     };
   }
 

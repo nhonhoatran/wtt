@@ -1,4 +1,4 @@
-import { contentSettings, publicAuthSettings, publicSiteDisplaySettings } from '@kamito/shared';
+import { contentSettings, publicAuthSettings, publicPwaSettings, publicSiteDisplaySettings } from '@kamito/shared';
 import type { ContentWorld, SettingJson } from './content-fixture';
 
 type HomeSections = typeof contentSettings.homeSections.defaultValue;
@@ -34,3 +34,6 @@ export const withPublicAccountsEnabled = (cms: ContentWorld, value: boolean, run
 
 export const withSiteLogoStyle = (cms: ContentWorld, value: 'WORDMARK' | 'TEXT', run: () => Promise<void>) =>
   withAppSetting(cms, publicSiteDisplaySettings.logoStyle.key, value, run);
+
+export const withPwaEnabled = (cms: ContentWorld, value: boolean, run: () => Promise<void>) =>
+  withAppSetting(cms, publicPwaSettings.pwaEnabled.key, value, run);

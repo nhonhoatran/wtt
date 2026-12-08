@@ -64,7 +64,8 @@ export interface BracketPosition {
   section: string;
   position: number;
   source: PositionSource;
-  sourceRef: string | null;
+  /** Set while the seat waits for a placeholder and kept once it is filled from groups / qualifying / best-placed. */
+  sourceRef: Extract<SideSource, { type: 'QUALIFIER' | 'GROUP_PLACE' | 'BEST_PLACED' }> | null;
   entry: EntryBrief | null;
 }
 

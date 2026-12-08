@@ -1,0 +1,85 @@
+/* Boards (group cards and bracket blocks): layout only, colours come from the --r-* custom props of the page. */
+.board {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--r-border);
+  border-radius: 8px;
+  background: var(--r-card);
+}
+
+.cardTitle {
+  margin: 0 0 4px;
+  font-size: clamp(1.25rem, 1.4vw, 1.5rem);
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 8px;
+  align-items: baseline;
+  min-height: 3rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: clamp(1.25rem, 1.1vw, 1.75rem);
+}
+
+.slotNo {
+  color: var(--r-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.slotSub {
+  display: block;
+  font-size: 0.8em;
+  color: var(--r-muted);
+}
+
+.empty {
+  color: var(--r-border);
+}
+
+.fixed {
+  color: var(--r-muted);
+  font-style: italic;
+}
+
+.slot[data-new] {
+  background: var(--r-accent-bg);
+  animation: landed 600ms ease-out;
+}
+
+.seed {
+  color: var(--r-muted);
+}
+
+@keyframes landed {
+  from {
+    background: var(--r-accent);
+  }
+  to {
+    background: var(--r-accent-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot[data-new] {
+    animation: none;
+  }
+}

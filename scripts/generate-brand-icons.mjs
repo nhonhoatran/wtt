@@ -72,16 +72,22 @@ export async function buildBrandIcons() {
   const sharp = createRequire(new URL('apps/api/package.json', root))('sharp');
   const monogram = brandIconSvg('monogram');
   const png = (svg, size) => sharp(Buffer.from(svg), { density: 384 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
-  const [small, medium, large, apple] = await Promise.all([
+  const [small, medium, large, apple, pwa192, pwa512, pwaMaskable] = await Promise.all([
     png(brandIconSvg('compact'), 16),
     png(monogram, 32),
     png(monogram, 48),
     png(monogram, 180),
+    png(monogram, 192),
+    png(monogram, 512),
+    png(brandIconSvg('maskable'), 512),
   ]);
   return {
     'apps/client/src/app/icon.svg': Buffer.from(monogram),
     'apps/admin/public/favicon.svg': Buffer.from(monogram),
     'apps/client/src/app/apple-icon.png': apple,
+    'apps/client/public/pwa/icon-192.png': pwa192,
+    'apps/client/public/pwa/icon-512.png': pwa512,
+    'apps/client/public/pwa/icon-maskable-512.png': pwaMaskable,
     'apps/client/src/app/favicon.ico': pngsToIco([{ size: 16, data: small }, { size: 32, data: medium }, { size: 48, data: large }]),
   };
 }

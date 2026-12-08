@@ -1,7 +1,51 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-07. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-08 — V5a: màn hình bốc thăm trực quan
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-draw-reveal.md`. Nhánh `v5/05a`, gộp `v5/int` `db40fe6` (review sẵn sàng). Chưa gộp `main`, gate chờ. Không có migration.
+
+### Thêm
+- Công tắc `draw.revealScreen.enabled` (mặc định tắt) và trường `revealScreen` trên `GET /admin/draws/:id/groups|bracket`.
+- Trang toàn màn hình `/events/:eventId/draws/:drawId/reveal` công bố kết quả đã bốc theo từng nhóm bốc, từng VĐV; nút "Bốc thăm trực quan" ở tab Bốc thăm. Chi tiết: [draws-and-groups](./draws-and-groups.md#màn-hình-bốc-thăm-trực-quan-v5a), hướng dẫn: [huong-dan-boc-tham-truc-quan](./huong-dan-boc-tham-truc-quan.md).
+- Tắt công tắc thì hành vi như trước.
+
+## 2026-12-08 — Phase 07: đuôi việc (khóa điểm sau kết thúc trận, dọn hồ sơ chờ, sửa test)
+
+Nhánh `v7/07-tail` (`967a75c`, sửa vòng 2 `f834d64`), gộp `v5/int`. Review 8.5. Chưa gộp `main`, gate chờ. Không có migration.
+
+- Feat: tùy chọn `liveScoring.refuseTapsAfterFinish` (mặc định tắt, hành vi cũ giữ nguyên). Bật thì ghi điểm sau "Kết thúc trận" bị từ chối 409 `MATCH_FINISHED`; điện thoại hiện lý do. `AdminLiveState` thêm `finishedAt` nên nút kết thúc luôn đúng khi BĐH kết thúc hoặc hủy (không còn nhãn cũ).
+- Fix: `applyProgressGames` trả dấu `finishedAt` mới để phản hồi của lô điểm quyết định không mang dấu cũ.
+- Fix (điện thoại trọng tài): tab không có Web Locks gửi nhịp ngay khi thức dậy; chỉ cắt ván SET bị từ chối khi nó thuộc lô lỗi và đúng ván máy chủ nêu; 404 của proxy không còn làm dừng trang (chỉ `MATCH_NOT_FOUND`).
+- Feat: job `pending-registration-retention` (6 giờ/lần), `dataRetention.pendingPurge.mode` mặc định `off` (`dry-run`, `apply`) và `dataRetention.pendingPurge.days` (mặc định 365, tạm). Chỉ đăng ký miễn phí và hồ sơ VĐV mới; không gửi email. Xem [deployment-env-reference.md](./deployment-env-reference.md).
+- Test: `session-lifecycle` không còn phụ thuộc số admin khác trong DB test dùng chung.
+
+## 2026-12-08 — V5 (05c): site công khai cài được như ứng dụng (PWA), mặc định tắt
+
+Nhánh `v5/05c`, gộp `v5/int` `8490cc3` (review 8.5). Chưa gộp `main`, gate chờ. Không có migration.
+
+### Thêm
+- Setting `site.pwa.enabled` (tắt) và `site.pwa.shortName`; `GET /site` trả `pwa`. Khi bật: manifest, `theme-color`, worker `/sw.js` (chỉ lưu tài nguyên tĩnh có hash, biểu tượng và trang ngoại tuyến), nút "Cài ứng dụng" ở chân trang. Chi tiết: [public-site-cache-seo-security.md](./public-site-cache-seo-security.md#site-cài-được-như-ứng-dụng-v5-05c).
+- Biến thể biểu tượng `maskable` và ba PNG ở `apps/client/public/pwa/`; CSP thêm `worker-src` và `manifest-src`.
+
+## 2026-12-08 — V5 (06a): bảng xếp hạng CLB/đơn vị, mặc định tắt
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-06a-club-unit-ranking-table.md`. Nhánh `v6/06a`, gộp `v5/int` `ac3c407` (sửa vòng 2 `2da7694`). Review 8.5. **Chưa gộp `main`, gate chờ.** Hai migration, chỉ thêm, có rollback trong comment: `20261208130100_add_ranking_unit_table`, `20261208130101_add_ranking_snapshot_unit_rule`. Rollback đã tập dượt trên DB `_test`.
+
+### Thêm
+- Công tắc `unitTableEnabled` trên từng bảng xếp hạng (mặc định tắt), `unitAggregation` (`ALL` | `TOP_N`), `unitTopN` (1–50), `unitTableKind`. Các trường nằm trong form cấu hình bảng; bản chụp có tab đơn vị.
+- Bảng đơn vị được dựng cùng bản nháp và công bố cùng kỳ với bảng VĐV. Luật cộng điểm đóng băng trên kỳ, nên đổi cấu hình sau khi công bố không đổi trang đã đăng.
+- Trang công khai `/rankings/[listCode]/units` và `GET /rankings/:listCode/units`. Mỗi đơn vị liệt kê tối đa 30 người đóng góp, phần còn lại được đếm.
+- Chi tiết: [public-site](./public-site.md#bảng-xếp-hạng-đơn-vị-v5-06a), [architecture-competition-and-public](./architecture-competition-and-public.md#bảng-xếp-hạng-đơn-vị-v5-06a), [runbook V5](./deployment-migration-runbooks.md#migration-v5-2026-12-08).
+
+### Vận hành
+- Trước khi bật: chạy backfill đơn vị (02a), bấm "Điền đơn vị" cho từng nội dung.
+
+### Còn mở
+- L2: lọc loại đơn vị không lùi về lịch sử đúng loại. L6: đơn vị đang ẩn vẫn vào bản nháp. Đôi cùng đơn vị đang tính cả hai VĐV (chờ owner xác nhận).
+- Client Playwright (`rankings-unit-table.spec.ts`) chưa chạy trong lane.
 
 ## 2026-12-07 — V4: link trực tiếp của trận (04a), giờ dự kiến và buổi nhanh (04b), chấm điểm từng quả và màn hình trọng tài (04c-1, 04c-2)
 

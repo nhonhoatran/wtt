@@ -64,7 +64,7 @@ export function useLivePointQueue(matchId: string) {
         setProblem(null);
       } catch (error) {
         if (!alive.current) return;
-        if (error instanceof ApiError && isStopStatus(error.statusCode)) stop(error.message);
+        if (error instanceof ApiError && isStopStatus(error.statusCode, error.code)) stop(error.message);
         if (!serverRef.current) setLoadError(error instanceof Error ? error.message : 'Không tải được trận');
       }
     },
@@ -90,7 +90,7 @@ export function useLivePointQueue(matchId: string) {
       } catch (error) {
         inFlight.current = 0;
         const failed = failedCall(error);
-        const outcome = planAfterError(failed, queueRef.current, batch.length);
+        const outcome = planAfterError(failed, queueRef.current, new Set(batch.map((item) => item.clientKey)));
         if (outcome.kind === 'retry') {
           setProblem(failed.statusCode === 0 ? 'network' : 'server');
           retryPending.current = true;

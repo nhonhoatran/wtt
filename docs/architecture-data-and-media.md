@@ -477,7 +477,7 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 
 ## Migration V3 (2026-12-07)
 
-**Trên nhánh tích hợp `v34/int`, chưa gộp `main`.** Hai migration, chỉ thêm; tổng 39. Nghiệp vụ: [CCCD và import hồ sơ VĐV](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a) và [hội viên](./membership-fees.md).
+**Đã gộp vào `main` (`e7870f5`, 2026-12-08).** Hai migration, chỉ thêm; tổng 39. Nghiệp vụ: [CCCD và import hồ sơ VĐV](./architecture-players-and-imports.md#cccd-của-vđv-v3-03a) và [hội viên](./membership-fees.md).
 
 | Migration | Thay đổi | Khóa và thời điểm | Rollback |
 |---|---|---|---|
@@ -504,7 +504,7 @@ Hai migration, đều chỉ thêm: không `DROP` trên dữ liệu cũ, cột m�
 
 ## Migration V4 (2026-12-07)
 
-**Trên nhánh tích hợp `v34/int`, chưa gộp `main`.** Ba migration, chỉ thêm, không đổi dữ liệu cũ. Tổng sau V4: 42. Runbook: [V4](./deployment-migration-runbooks.md#migration-v4-2026-12-07).
+**Đã gộp vào `main` (`e7870f5`, 2026-12-08).** Ba migration, chỉ thêm, không đổi dữ liệu cũ. Tổng sau V4: 42. Runbook: [V4](./deployment-migration-runbooks.md#migration-v4-2026-12-07).
 
 | Migration | Thay đổi | Rollback |
 |---|---|---|
@@ -521,3 +521,15 @@ Mô hình `MatchPoint`:
 Ghi chú vận hành:
 - Migration `20261207130300` được sửa trong nhánh trước khi gộp (CHECK `MatchPoint_shape_check` chặt hơn). DB nào đã áp dụng bản cũ phải lùi và áp lại. Hiện chỉ DB `_test` có trường hợp này.
 - Prisma không báo lệch checksum, nên `migrate status` không cho biết DB đã chạy bản cũ hay chưa. `migrate diff` cũng không thấy CHECK, vì CHECK không nằm trong schema Prisma.
+
+## Migration V5 (2026-12-08)
+
+**Trên nhánh tích hợp `v5/int` `8490cc3`, chưa gộp `main`.** Hai migration (06a), chỉ thêm. Tổng sau V5: 44. Runbook: [V5](./deployment-migration-runbooks.md#migration-v5-2026-12-08). Các phase 05a, 05c và 07 không có migration.
+
+| Migration | Thay đổi | Rollback |
+|---|---|---|
+| `20261208130100_add_ranking_unit_table` | Enum `UnitAggregation` (`ALL`, `TOP_N`). `RankingList`: `unitTableEnabled` (mặc định `false`), `unitAggregation` (mặc định `ALL`), `unitTopN` (null, CHECK 1–50), `unitTableKind` (null = mọi loại). Bảng `RankingSnapshotUnitRow` (khóa `snapshotId`+`unitId`, FK cascade tới kỳ, restrict tới `Unit`), trigger bất biến dùng lại `ranking_snapshot_row_guard()` | Xóa trigger, bảng, cột, enum theo thứ tự trong comment |
+| `20261208130101_add_ranking_snapshot_unit_rule` | `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind` (đều null). Ghi khi dựng bản nháp; trang công khai đọc luật từ đây, không đọc từ danh sách đang sửa | Xóa 3 cột; chạy trước `130100` |
+
+- **Luật đóng băng:** kỳ đã dựng giữ luật lúc dựng. Sửa `RankingList` sau đó chỉ áp dụng cho bản nháp kế tiếp. Kỳ cũ (`null`) không có bảng đơn vị.
+- **Dòng VĐV và dòng đơn vị** được ghi trong cùng giao dịch khi thay bản nháp; chỉ thao tác công bố đổi trạng thái.

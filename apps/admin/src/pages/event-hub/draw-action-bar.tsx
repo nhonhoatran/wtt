@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { apiFetch } from '../../api/http-client';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { ConfirmActionButton } from '../../components/confirm-action-button';
+import { DrawRevealButton, type RevealLink } from '../draw-reveal/draw-reveal-button';
 import { blockedText } from './draw-impact-text';
 import { drawSectionTitle } from './draw-labels';
 import type { DrawKind, DrawRef, DrawSummary } from './draw-types';
@@ -21,6 +22,8 @@ interface DrawActionBarProps {
   kind: DrawKind;
   draws: DrawRef[];
   draw: DrawSummary;
+  /** Set when the reveal switch is on; the button opens the reveal screen. */
+  reveal?: RevealLink | null;
   call: DrawCall;
   report: (error: unknown) => void;
   onChanged: () => Promise<unknown>;
@@ -29,7 +32,7 @@ interface DrawActionBarProps {
 }
 
 /** Draft: redraw + publish. Published: "…" menu. The main draw also gets the buttons that fill it from qualifying / groups. */
-export function DrawActionBar({ subEvent, kind, draws, draw, call, report, onChanged, onReroll, onUnpublish }: DrawActionBarProps) {
+export function DrawActionBar({ subEvent, kind, draws, draw, reveal, call, report, onChanged, onReroll, onUnpublish }: DrawActionBarProps) {
   const { message } = App.useApp();
   const [placing, setPlacing] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -70,6 +73,7 @@ export function DrawActionBar({ subEvent, kind, draws, draw, call, report, onCha
 
   return (
     <Flex gap="small" wrap align="center">
+      {reveal && <DrawRevealButton {...reveal} />}
       {kind === 'MAIN' && subEvent.hasQualifying && hasQualifyingDraw && (
         <Tooltip title={lockedReason ?? (noQualifierSlots ? 'Nhánh chính chưa dành suất nào cho vòng loại' : undefined)}>
           <span>

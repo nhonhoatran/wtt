@@ -1,6 +1,6 @@
 # Hội viên năm và phí hội viên — Kamito
 
-> Cập nhật: 2026-12-07 · Phase 03b (hội viên và QR phí) và 03c (điều kiện vào giải), plan `261204-1108-vttf-boss-feedback-priorities`. Nhánh tích hợp `v34/int`, chưa gộp vào `main`.
+> Cập nhật: 2026-12-07 · Phase 03b (hội viên và QR phí) và 03c (điều kiện vào giải), plan `261204-1108-vttf-boss-feedback-priorities`. Đã gộp vào `main` (`e7870f5`, 2026-12-08).
 > Liên quan: [registration-payments](./registration-payments.md) (cùng cách thu tay, không có webhook), [online-registration](./online-registration.md), [architecture-players-and-imports](./architecture-players-and-imports.md#điều-kiện-hội-viên-khi-đăng-ký-03c).
 
 ## Contents

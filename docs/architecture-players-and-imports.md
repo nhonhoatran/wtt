@@ -1,6 +1,6 @@
 # Kiến trúc: vận động viên, đăng ký và import
 
-> Bổ sung 2026-12-07 (V3, 03a–03c, nhánh `v34/int`, chưa gộp `main`): [CCCD](#cccd-của-vđv-v3-03a) và [import hồ sơ VĐV](#nhập-hồ-sơ-vđv-kind-players-v3-03a), [điều kiện hội viên khi đăng ký](#điều-kiện-hội-viên-khi-đăng-ký-03c). Hội viên và phí QR: [membership-fees](./membership-fees.md).
+> Bổ sung 2026-12-07 (V3, 03a–03c, đã gộp `main` `e7870f5`, 2026-12-08): [CCCD](#cccd-của-vđv-v3-03a) và [import hồ sơ VĐV](#nhập-hồ-sơ-vđv-kind-players-v3-03a), [điều kiện hội viên khi đăng ký](#điều-kiện-hội-viên-khi-đăng-ký-03c). Hội viên và phí QR: [membership-fees](./membership-fees.md).
 > Bổ sung 2026-12-03 (W7, P31b `56a1c1e`, P33a `e144604`): [Nội dung đồng đội](#nội-dung-đồng-đội-w7), gồm API đội, danh sách thành viên và màn admin.
 > Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
 > Mục đích: mô hình VĐV và đăng ký, module API, kiểm tra đăng ký, import Excel, thứ tự khóa, gộp VĐV và quyền xem dữ liệu cá nhân (phase 05).

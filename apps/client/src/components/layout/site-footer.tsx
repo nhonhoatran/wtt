@@ -7,10 +7,11 @@ import { resolveNavItems } from '../../lib/nav-items';
 import { getFooter, isUrlPart } from '../../lib/public-data';
 import type { SiteChromeDisplay } from '../../lib/site-display';
 import { SponsorStrip } from '../content/sponsor-strip';
+import { InstallAppButton } from '../pwa/install-app-button';
 import { FooterSocialLinks } from './footer-social-links';
 import styles from './footer.module.css';
 
-export async function SiteFooter({ siteName, locale, t, display }: { siteName: string; locale: Locale; t: Dictionary; display: Omit<SiteChromeDisplay, 'logo' | 'logoStyle'> }) {
+export async function SiteFooter({ siteName, locale, t, display, pwaEnabled = false }: { siteName: string; locale: Locale; t: Dictionary; display: Omit<SiteChromeDisplay, 'logo' | 'logoStyle'>; pwaEnabled?: boolean }) {
   const footer = await getFooter().catch(() => null);
   const groups = new Map<string, PublicFooter['pages']>();
   for (const page of footer?.pages ?? []) {
@@ -50,7 +51,14 @@ export async function SiteFooter({ siteName, locale, t, display }: { siteName: s
           <SponsorStrip sponsors={footer.sponsors} locale={locale} />
         </section>
       ) : null}
-      <div className={styles.bottom}>© {new Date().getFullYear()} {siteName}</div>
+      {pwaEnabled ? (
+        <div className={`${styles.bottom} ${styles.bottomInstall}`}>
+          <span>© {new Date().getFullYear()} {siteName}</span>
+          <InstallAppButton copy={t.pwa} />
+        </div>
+      ) : (
+        <div className={styles.bottom}>© {new Date().getFullYear()} {siteName}</div>
+      )}
     </footer>
   );
 }

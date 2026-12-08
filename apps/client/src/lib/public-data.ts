@@ -19,6 +19,7 @@ import {
   type PublicSitemap,
   type PublicRankingOverview,
   type PublicRankingList,
+  type PublicUnitRankingList,
   type PublicPlayerList,
   type PublicPlayerProfile,
   type PublicPlayerRedirect,
@@ -108,6 +109,12 @@ export const getRankings = cache(() =>
 export const getRankingList = cache((code: string, query = '', searching = false) =>
   publicGet<PublicRankingList>(`/rankings/${code}${query}`, {
     tags: [tags.ranking(code), tags.rankings(), tags.players(), tags.events(), tags.settings()], policy: searching ? 'none' : 'standard',
+  }),
+);
+
+export const getUnitRankingList = cache((code: string, query = '') =>
+  publicGet<PublicUnitRankingList>(`/rankings/${code}/units${query}`, {
+    tags: [tags.ranking(code), tags.rankings(), tags.players(), tags.events(), tags.settings()], policy: 'standard',
   }),
 );
 

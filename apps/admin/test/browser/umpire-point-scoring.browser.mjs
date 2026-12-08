@@ -3,7 +3,7 @@
 import { describe, it } from 'node:test';
 import { expect } from './request-foundation-support.mjs';
 import { useHarness } from './phone-score-entry-support.mjs';
-import { fakeServer, openUmpire, setNetwork } from './umpire-point-support.mjs';
+import { fakeServer, openUmpire, pagePos, setNetwork } from './umpire-point-support.mjs';
 
 useHarness();
 
@@ -155,7 +155,7 @@ for (const width of [360, 390]) {
       const finish = page.locator('button.ant-btn-block', { hasText: 'Kết thúc trận' });
       const box = await finish.boundingBox();
       expect(box.height).toBeGreaterThanOrEqual(48);
-      const before = await left(page).boundingBox();
+      const before = await pagePos(page, left(page));
       // Taps held on the phone: finishing is blocked until they are saved.
       await setNetwork(context, server, false);
       await left(page).click();
@@ -175,7 +175,7 @@ for (const width of [360, 390]) {
       await expect(page.getByRole('button', { name: 'Hủy kết thúc' })).toBeVisible();
       expect(server.s.finishCalls).toEqual(['POST']);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      expect(await left(page).boundingBox()).toEqual(before);
+      expect(await pagePos(page, left(page))).toEqual(before);
       await page.getByRole('button', { name: 'Hủy kết thúc' }).click();
       await expect(finish).toBeVisible();
       expect(server.s.finishCalls).toEqual(['POST', 'DELETE']);
