@@ -26,6 +26,15 @@ interface ListInput {
   categoryId?: string | null;
   validityDays?: number;
   groupStageByRank?: boolean;
+  unitAggregation?: RankingList['unitAggregation'];
+  unitTopN?: number | null;
+}
+
+/** TOP_N needs a player count; checked on the merged value so a PATCH that only flips the rule cannot leave it empty. */
+function assertUnitTopN(input: ListInput, existing: RankingList | null): void {
+  const aggregation = input.unitAggregation ?? existing?.unitAggregation ?? 'ALL';
+  const topN = input.unitTopN !== undefined ? input.unitTopN : (existing?.unitTopN ?? null);
+  if (aggregation === 'TOP_N' && topN === null) throw fieldError('unitTopN', 'Nhập số VĐV được tính (1–50)');
 }
 
 @Injectable()
@@ -53,6 +62,7 @@ export class RankingListsService extends CatalogCrudService<RankingList> {
 
   protected override async prepare(tx: Tx, input: ListInput, existing: RankingList | null) {
     if (input.categoryId) await assertExists(tx.category.count({ where: { id: input.categoryId } }), 'categoryId', 'Nhóm tuổi không tồn tại');
+    assertUnitTopN(input, existing);
     if (!existing) return { ...input, validityDays: input.validityDays ?? (await this.settings.get(rankingSettings.defaultValidityDays)) };
 
     // Only the kind guard lives here; the dirty marks for a rules change are taken by the runner (see rankingTargets).

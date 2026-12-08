@@ -87,6 +87,7 @@ export class RankingSnapshotPublishService {
       previous ? tx.rankingSnapshotRow.findMany({ where: { snapshotId: previous.id }, select: pick }) : Promise.resolve([]),
       tx.rankingSnapshotRow.findMany({ where: { snapshotId: id }, select: pick }),
     ]);
+    const unitRows = await tx.rankingSnapshotUnitRow.count({ where: { snapshotId: id } });
     const changed = changedPlayerIds(previousRows, rows);
     const slugs = changed.length ? await tx.player.findMany({ where: { id: { in: changed } }, select: { slug: true } }) : [];
 
@@ -98,7 +99,7 @@ export class RankingSnapshotPublishService {
         entity: 'RankingSnapshot',
         entityId: id,
         before: { status: 'DRAFT' },
-        after: { status: 'PUBLISHED', rankingListId: snapshot.rankingListId, asOfDate: toIsoDate(snapshot.asOfDate), rows: rows.length, changedPlayers: changed.length },
+        after: { status: 'PUBLISHED', rankingListId: snapshot.rankingListId, asOfDate: toIsoDate(snapshot.asOfDate), rows: rows.length, unitRows, changedPlayers: changed.length },
       },
       tx,
     );
