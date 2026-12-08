@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BLOCK_TEXT, editScoreProblem, foldView, orient, pointItem, pruneApplied, setItem, statusText, tapBlock, undoItem, undoMode } from '../src/pages/umpire/live-point-view.ts';
+import { BLOCK_TEXT, editScoreProblem, foldView, orient, pointItem, pruneApplied, setItem, statusText, tapBlock, undoHeld, undoItem, undoMode, heldText } from '../src/pages/umpire/live-point-view.ts';
 
 const format = { bestOf: 3, pointsPerGame: 11, winBy: 2 };
 const server = (over = {}) => ({ mode: 'POINT', status: 'LIVE', version: 3, format, games: [], current: { gameNo: 1, score1: 0, score2: 0 }, lastSeq: 0, decided: false, recentKeys: [], canEnter: true, ...over });
@@ -169,4 +169,27 @@ test('a finished match blocks taps only when the server says it refuses them; un
   assert.match(BLOCK_TEXT.finished, /Hủy kết thúc/);
   const decidedState = server({ finishedAt, lockedAfterFinish: true, games: [{ number: 1, score1: 11, score2: 0 }, { number: 2, score1: 11, score2: 0 }], current: null, decided: true });
   assert.equal(tapBlock(decidedState, foldView(decidedState, [])), 'decided');
+});
+
+test('undo on held taps removes the newest tap that still counts, with the pairs after it', () => {
+  const undone = (n) => ({ ...tap(n, 1), action: 'UNDO' });
+  assert.deepEqual(undoHeld([tap(1, 1), tap(2, 2)]).map((i) => i.clientKey), [tap(1, 1).clientKey]);
+  assert.deepEqual(undoHeld([tap(1, 1)]), []);
+  // [tap, tap, UNDO]: the second tap is already cancelled, so the first one is what the umpire takes back.
+  assert.deepEqual(undoHeld([tap(1, 1), tap(2, 2), undone(3)]), []);
+  assert.deepEqual(undoHeld([tap(1, 1), tap(2, 2), tap(3, 1), undone(4)]).map((i) => i.clientKey), [tap(1, 1).clientKey]);
+  // Only an UNDO of a tap the server holds: nothing to remove on the phone.
+  assert.equal(undoHeld([undone(1)]), null);
+  assert.equal(undoHeld([]), null);
+});
+
+test('the held message names how many points are still on the phone', () => {
+  assert.equal(heldText(3), 'Trận đã được báo kết thúc. Còn 3 điểm chưa gửi.');
+});
+
+test('while taps are held the status line says so instead of "Đang gửi"', () => {
+  const s = (over) => statusText({ points: 2, pending: 2, sending: false, offline: false, serverError: false, held: true, ...over });
+  assert.equal(s({}), 'Đang giữ 2 điểm trên máy, chưa gửi');
+  assert.equal(s({ points: 0 }), 'Đang giữ thao tác trên máy, chưa gửi');
+  assert.equal(s({ held: false }), 'Đang gửi 2 điểm');
 });

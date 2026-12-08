@@ -225,3 +225,39 @@
   left: 0;
   z-index: 1;
 }
+
+/* The alert's close (x): a 48x48 target around a 16px glyph. Negative margins keep the alert's own height. */
+.alertSlot :global(.ant-alert-close-icon),
+.alertOverlay :global(.ant-alert-close-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  margin: -13px -12px -13px 0;
+  font-size: 16px;
+  border-radius: 8px;
+}
+
+.alertSlot :global(.ant-alert-close-icon):focus-visible,
+.alertOverlay :global(.ant-alert-close-icon):focus-visible {
+  outline: 3px solid var(--u-focus);
+  outline-offset: -3px;
+}
+
+/* Held taps take the row of the finish button. On a short phone the row is as tall as that button plus the reserved message slot (the gaps between rows disappear with it) (which collapses meanwhile), so the columns and the toolbar keep their size. */
+@media (max-height: 700px) {
+  .heldRow {
+    min-height: 144px;
+  }
+}
+
+/* Compact: tight padding, no icon. */
+.heldAlert {
+  padding: 8px 12px;
+}
+
+.heldAlert :global(.ant-alert-description) {
+  margin-top: 8px;
+}

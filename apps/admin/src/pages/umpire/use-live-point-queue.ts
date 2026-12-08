@@ -1,19 +1,18 @@
 import { LIVE_POINT_BATCH_MAX, type AdminLiveState } from '@kamito/shared';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ApiError, apiFetch, MATCH_DAY_WRITE_TIMEOUT_MS } from '../../api/http-client';
 import { isOlder, isStopStatus, planAfterError, retryDelayMs } from './live-point-flush-plan';
 import { appendItem, clearQueue, dropSent, loadQueue, newClientKey, saveQueue, type QueuedPoint } from './live-point-queue-storage';
-import { BLOCK_TEXT, foldView, pointItem, pruneApplied, setItem, tapBlock, undoItem, undoMode } from './live-point-view';
-import { extraOf, failedCall, storage } from './live-point-queue-helpers';
+import { BLOCK_TEXT, foldView, pointItem, pruneApplied, setItem, tapBlock, undoHeld, undoItem, undoMode } from './live-point-view';
+import { extraOf, failedCall, HELD_UNDO_NOTICE, OFFLINE_UNDO_NOTICE, storage } from './live-point-queue-helpers';
+import { useLivePointWake } from './use-live-point-wake';
 import { useScreenWakeLock } from './use-screen-wake-lock';
-
-const IDLE_REFRESH_MS = 8000;
-const OFFLINE_UNDO_NOTICE = 'Cần có mạng để hoàn tác điểm đã gửi. Điểm chưa gửi vẫn hoàn tác được.';
 
 /**
  * Point scoring for one match. Every tap is stored on the phone first, then sent in order (one request at a time, up to 50 items);
  * the screen shows the server state with the queue applied by the engine's own reducer, so it never waits for the network.
- * Items the server lists in `recentKeys` count as done. A conflict drops the queue (taps are never rebased onto a new score).
+ * Items the server lists in `recentKeys` count as done. A conflict drops the queue (taps are never rebased onto a new score);
+ * a refusal because the match is finished only holds it (`held`): nothing is sent until the finish is cancelled or the taps are discarded.
  */
 export function useLivePointQueue(matchId: string) {
   const [server, setServerState] = useState<AdminLiveState | null>(null);
@@ -23,6 +22,7 @@ export function useLivePointQueue(matchId: string) {
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false);
+  const [held, setHeldState] = useState(false);
   const serverRef = useRef(server);
   const queueRef = useRef(queue);
   /** Keys that were ever put on the wire (or restored after a reload): they may be on the server whatever the answer was. */
@@ -31,11 +31,16 @@ export function useLivePointQueue(matchId: string) {
   const failures = useRef(0);
   const retryPending = useRef(false);
   const stoppedRef = useRef(false);
+  const heldRef = useRef(false);
+  /** Set after `flush` exists: lets `adopt` start sending when a read shows the finish was cancelled. */
+  const resume = useRef(() => {});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const alive = useRef(true);
 
+  const setHeld = (value: boolean) => ((heldRef.current = value), setHeldState(value));
   const setQueue = (next: QueuedPoint[]) => {
     queueRef.current = next;
+    if (next.length === 0 && heldRef.current) setHeld(false);
     if (next.length === 0) clearQueue(storage(), matchId);
     else saveQueue(storage(), matchId, next);
     setQueueState(next);
@@ -47,6 +52,11 @@ export function useLivePointQueue(matchId: string) {
     setServerState(next);
     setLoadError(null);
     setQueue(pruneApplied(queueRef.current, next));
+    // The finish was cancelled (here, at the desk or on another device): the held taps go out in order.
+    if (heldRef.current && !next.finishedAt) {
+      setHeld(false);
+      resume.current();
+    }
   };
   const stop = (message: string) => {
     stoppedRef.current = true;
@@ -59,7 +69,7 @@ export function useLivePointQueue(matchId: string) {
       try {
         const { data } = await apiFetch<{ data: AdminLiveState }>(`/admin/matches/${encodeURIComponent(matchId)}/live`, { background });
         // A background read that started before a send landed must not bring older numbers back.
-        if (!alive.current || (background && (inFlight.current > 0 || queueRef.current.length > 0))) return;
+        if (!alive.current || (background && (inFlight.current > 0 || (queueRef.current.length > 0 && !heldRef.current)))) return;
         adopt(data);
         setProblem(null);
       } catch (error) {
@@ -72,7 +82,7 @@ export function useLivePointQueue(matchId: string) {
   );
 
   const flush = useCallback(async () => {
-    if (inFlight.current > 0) return;
+    if (inFlight.current > 0 || heldRef.current) return;
     clearTimeout(timer.current);
     retryPending.current = false;
     while (alive.current && queueRef.current.length > 0) {
@@ -100,6 +110,14 @@ export function useLivePointQueue(matchId: string) {
         }
         failures.current = 0;
         setProblem(null);
+        if (outcome.kind === 'hold') {
+          // The server refused the whole batch, so none of it is on the server: an undo of a held tap is a local removal again.
+          for (const item of queueRef.current) sentKeys.current.delete(item.clientKey);
+          if (outcome.state) adopt(outcome.state, true);
+          else void refresh(false);
+          if (queueRef.current.length > 0) setHeld(true);
+          break;
+        }
         setNotice(outcome.notice);
         if (outcome.kind === 'trim') {
           setQueue(queueRef.current.slice(0, outcome.keep));
@@ -114,13 +132,19 @@ export function useLivePointQueue(matchId: string) {
     }
     setSending(false);
   }, [matchId, refresh]);
+  resume.current = () => void flush();
 
   const enqueue = (item: QueuedPoint | null) => {
     if (!item || stoppedRef.current) return;
     if (extraOf(false, queueRef.current.length)) return setNotice(BLOCK_TEXT['queue-full']);
     setQueue(appendItem(queueRef.current, item));
     // While a retry timer runs the taps only wait: the back-off (and a 429 Retry-After) is not skipped by a tap.
-    if (!retryPending.current) void flush();
+    if (!retryPending.current && !heldRef.current) void flush();
+  };
+  /** "Bỏ N điểm": the held taps are dropped and the screen shows the server's score. */
+  const discardHeld = () => {
+    setQueue([]);
+    void refresh(false);
   };
   const currentView = () => (serverRef.current ? foldView(serverRef.current, queueRef.current) : null);
 
@@ -136,35 +160,17 @@ export function useLivePointQueue(matchId: string) {
   const undo = () => {
     const view = currentView();
     if (!view || view.uncertain || stoppedRef.current) return;
+    if (heldRef.current) {
+      const rest = undoHeld(queueRef.current);
+      return rest ? setQueue(rest) : setNotice(HELD_UNDO_NOTICE);
+    }
     if (undoMode(queueRef.current, sentKeys.current) === 'remove-last') return setQueue(queueRef.current.slice(0, -1));
     if (problem === 'network' && queueRef.current.length === 0) return setNotice(OFFLINE_UNDO_NOTICE);
     enqueue(undoItem(view, newClientKey()));
   };
 
-  useEffect(() => {
-    alive.current = true;
-    void refresh(false);
-    if (queueRef.current.length > 0) void flush();
-    const wake = () => {
-      clearTimeout(timer.current);
-      retryPending.current = false;
-      failures.current = 0;
-      void (queueRef.current.length > 0 ? flush() : refresh(true));
-    };
-    const onVisible = () => document.hidden || wake();
-    const idle = setInterval(() => {
-      if (!document.hidden && !stoppedRef.current && inFlight.current === 0 && queueRef.current.length === 0) void refresh(true);
-    }, IDLE_REFRESH_MS);
-    window.addEventListener('online', wake);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      alive.current = false;
-      clearTimeout(timer.current);
-      clearInterval(idle);
-      window.removeEventListener('online', wake);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [flush, refresh]);
+  const wakeRefs = useMemo(() => ({ alive, timer, retryPending, failures, queueRef, inFlight, heldRef, stoppedRef }), []);
+  useLivePointWake(wakeRefs, flush, refresh);
   useScreenWakeLock();
 
   const view = useMemo(() => (server ? foldView(server, queue) : null), [server, queue]);
@@ -174,6 +180,8 @@ export function useLivePointQueue(matchId: string) {
     view,
     block,
     pending: queue.length,
+    /** Taps waiting because the match is finished (0 when nothing is held). */
+    held: held ? queue.length : 0,
     points: queue.filter((item) => item.action === 'POINT').length,
     unsentCount: () => queueRef.current.length,
     sending,
@@ -186,5 +194,6 @@ export function useLivePointQueue(matchId: string) {
     tap,
     undo,
     setGame,
+    discardHeld,
   };
 }

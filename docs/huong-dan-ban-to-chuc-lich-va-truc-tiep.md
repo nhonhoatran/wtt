@@ -146,7 +146,7 @@ Dùng khi trận đã đấu xong nhưng chưa chốt kết quả. Việc này g
 2. Bấm **Kết thúc trận**.
 3. Hộp xác nhận hiện:
    - Tiêu đề: **Kết thúc trận này?**
-   - Nội dung: "Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả. Điểm trên điện thoại trọng tài chưa kịp gửi sẽ không được ghi."
+   - Nội dung: "Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả. Điểm trên điện thoại trọng tài chưa kịp gửi được giữ lại trên máy; trọng tài chọn gửi (sau khi Hủy kết thúc) hoặc bỏ."
    - Nút: **Kết thúc trận** (xác nhận) hoặc **Hủy**.
 4. Sau khi xác nhận, máy báo **Đã kết thúc trận**.
 
@@ -157,7 +157,7 @@ Dùng khi trận đã đấu xong nhưng chưa chốt kết quả. Việc này g
 Lưu ý:
 
 - Kết thúc trận không chốt kết quả. Kết quả vẫn phải chốt riêng ở màn nhập tỷ số.
-- Khi trận đã kết thúc, điện thoại trọng tài không ghi thêm điểm cho tới khi bấm **Hủy kết thúc** (đây là cài đặt mặc định). Điểm trọng tài đã bấm nhưng chưa kịp gửi lên máy chủ lúc đó sẽ không được ghi; điện thoại báo "Trận đã được báo kết thúc, không ghi thêm điểm. Đã bỏ N điểm chưa gửi." Vì vậy chỉ bấm **Kết thúc trận** khi trận đã đấu xong.
+- Khi trận đã kết thúc, điện thoại trọng tài không ghi thêm điểm cho tới khi bấm **Hủy kết thúc** (đây là cài đặt mặc định). Điểm trọng tài đã bấm nhưng chưa kịp gửi lên máy chủ lúc đó **không bị mất**: điện thoại giữ lại và báo "Trận đã được báo kết thúc. Còn N điểm chưa gửi." Trọng tài chọn **Hủy kết thúc và gửi** (điểm được gửi theo đúng thứ tự) hoặc **Bỏ N điểm** (sau khi xác nhận). Nếu bạn bấm **Hủy kết thúc** ở màn nhập tỷ số, điện thoại tự gửi các điểm đang giữ trong vài giây. Nếu trong lúc đó tỷ số đã được sửa ở nơi khác, các điểm giữ lại bị bỏ và điện thoại báo rõ. Vẫn nên chỉ bấm **Kết thúc trận** khi trận đã đấu xong.
 - Chỉ có nút này cho trận đang đấu (trạng thái **LIVE**).
 - Trọng tài cũng có nút **Kết thúc trận** và **Hủy kết thúc** ngay trên màn hình bấm điểm, nhưng chỉ cho trận được phân cho mình và chỉ khi không còn điểm chờ gửi (xem hướng dẫn trọng tài).
 

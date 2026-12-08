@@ -110,6 +110,17 @@ export function undoMode(queue: readonly QueuedPoint[], sentKeys: ReadonlySet<st
   return last && last.action !== 'UNDO' && !sentKeys.has(last.clientKey) ? 'remove-last' : 'send';
 }
 
+/**
+ * "Hoàn tác" while taps are held (match finished): drops the newest tap that still counts, with any tap/undo pairs after it.
+ * Null when nothing held can be taken back on the phone (only UNDO rows for taps the server holds).
+ */
+export function undoHeld(queue: readonly QueuedPoint[]): QueuedPoint[] | null {
+  const counted: number[] = [];
+  queue.forEach((item, index) => (item.action === 'UNDO' ? counted.pop() : counted.push(index)));
+  const last = counted.pop();
+  return last === undefined ? null : queue.slice(0, last);
+}
+
 /** Queued items the server already lists in `recentKeys` are done; the rest stay. */
 export function pruneApplied(queue: readonly QueuedPoint[], state: Pick<AdminLiveState, 'recentKeys'>): QueuedPoint[] {
   const applied = new Set(state.recentKeys ?? []);
@@ -126,9 +137,12 @@ export interface StatusInput {
   offline: boolean;
   /** The server answered with an error and the send is being retried. */
   serverError: boolean;
+  /** Taps wait on the phone because the match is finished. */
+  held?: boolean;
 }
 
-export function statusText({ points, pending, sending, offline, serverError }: StatusInput): string {
+export function statusText({ points, pending, sending, offline, serverError, held }: StatusInput): string {
+  if (held && pending > 0) return points > 0 ? `Đang giữ ${points} điểm trên máy, chưa gửi` : 'Đang giữ thao tác trên máy, chưa gửi';
   if (offline && pending > 0) return points > 0 ? `Mất mạng: đã giữ ${points} điểm trên máy` : 'Mất mạng: thao tác được giữ trên máy';
   if (serverError && pending > 0) return 'Máy chủ lỗi, đang thử lại';
   if (sending || pending > 0) return points > 0 ? `Đang gửi ${points} điểm` : 'Đang gửi';
@@ -147,6 +161,8 @@ export const BLOCK_TEXT: Record<TapBlock, string> = {
   stopped: 'Không bấm điểm được cho trận này nữa. Nhờ BĐH kiểm tra phân công.',
   'queue-full': 'Hàng đợi trên máy đã đầy. Chờ có mạng để gửi bớt rồi bấm tiếp.',
 };
+
+export const heldText = (count: number): string => `Trận đã được báo kết thúc. Còn ${count} điểm chưa gửi.`;
 
 /** Why the score cannot be set by points, or null. A finished game is fine; a score that points could never finish is not. */
 export function editScoreProblem(a: number | null, b: number | null, format: ScoreFormat, gameNo: number): string | null {

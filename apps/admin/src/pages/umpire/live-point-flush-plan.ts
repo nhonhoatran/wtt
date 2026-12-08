@@ -2,11 +2,13 @@ import type { AdminLiveState } from '@kamito/shared';
 import type { QueuedPoint } from './live-point-queue-storage.ts';
 
 /**
- * What the sender does after a failed batch. `retry` keeps the queue; `trim` keeps the taps before the refused item;
+ * What the sender does after a failed batch. `retry` keeps the queue; `hold` keeps it too but pauses sending until the match is
+ * unlocked (the umpire sends or discards it); `trim` keeps the taps before the refused item;
  * `resync` and `stop` drop the queue (taps are never rebased onto a new score). `stop` also ends sending for this page.
  */
 export type FlushOutcome =
   | { kind: 'retry' }
+  | { kind: 'hold'; state: AdminLiveState | null }
   | { kind: 'trim'; keep: number; notice: string }
   | { kind: 'resync'; state: AdminLiveState | null; notice: string }
   | { kind: 'stop'; state: AdminLiveState | null; notice: string };
@@ -61,6 +63,8 @@ export function planAfterError(error: FailedCall, queue: readonly QueuedPoint[],
   if (isTransient(error)) return { kind: 'retry' };
   const state = asLiveState(error.state);
   if (isStopStatus(error.statusCode, error.code) || STOP_CODES.has(error.code)) return { kind: 'stop', state, notice: error.message || 'Không bấm điểm được cho trận này.' };
+  // "Kết thúc trận" with the lock on: the taps are not lost, they wait on the phone until the finish is cancelled (then they go out in order) or the umpire discards them.
+  if (error.code === 'MATCH_FINISHED') return { kind: 'hold', state };
   if (error.code === 'SCORE_INVALID' || error.statusCode === 400 || error.statusCode === 422) {
     // A refused edit-game (in this request, and the game the server named): the taps before it are fine, it and everything built on it are dropped.
     // A 422 caused by a POINT (a game that cannot end that way) names no SET of the batch, so it resyncs.
