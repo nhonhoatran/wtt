@@ -182,12 +182,12 @@ function SnapshotPreview({ id }: { id: string }) {
       {unitRowCount > 0 ? (
         <Tabs
           items={[
-            { key: 'players', label: 'Vận động viên', children: <SnapshotRankTable snapshotId={snapshot.id} /> },
+            { key: 'players', label: 'Vận động viên', children: <SnapshotRankTable snapshotId={snapshot.id} method={snapshot.method} /> },
             { key: 'units', label: 'Đơn vị', children: <SnapshotUnitRankTable snapshotId={snapshot.id} /> },
           ]}
         />
       ) : (
-        <SnapshotRankTable snapshotId={snapshot.id} />
+        <SnapshotRankTable snapshotId={snapshot.id} method={snapshot.method} />
       )}
     </Flex>
   );
