@@ -1,4 +1,5 @@
 import { defineCopy } from '../../i18n/define-copy.ts';
+import { PENDING_STATUS_LABELS } from './pending-match-status.ts';
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
@@ -41,10 +42,8 @@ export const DASHBOARD_COPY = defineCopy({
     colStatus: 'Trạng thái',
     colAction: 'Thao tác',
     enter: 'Nhập',
-    statusLabels: { LIVE: 'Đang đấu', OVERDUE: 'Chờ kết quả', UPCOMING: 'Sắp đấu' } as Readonly<Record<string, string>>,
+    statusLabels: PENDING_STATUS_LABELS as Readonly<Record<string, string>>,
     quickTitle: 'Thao tác nhanh',
-    quickLabels: { 'create-event': 'Thêm giải đấu', results: 'Nhập kết quả', imports: 'Lịch sử import', rankings: 'Bảng xếp hạng' } as Readonly<Record<string, string>>,
-    quickHints: { 'create-event': 'Khởi tạo giải mới', results: 'Cập nhật tỷ số', imports: 'Các lần nhập Excel', rankings: 'Xem và cập nhật điểm' } as Readonly<Record<string, string>>,
     activityTitle: 'Hoạt động gần đây',
     activityFailed: 'Không tải được hoạt động gần đây.',
     activityEmpty: 'Chưa có hoạt động nào',
@@ -59,15 +58,6 @@ export const DASHBOARD_COPY = defineCopy({
     queuesFailed: 'Không tải được hàng đợi xử lý.',
     failedUnit: 'lỗi',
     workerStale: 'Tiến trình nền không phản hồi.',
-    queueNames: {
-      maintenance: 'Bảo trì định kỳ',
-      media: 'Xử lý ảnh',
-      import: 'Nhập Excel',
-      revalidate: 'Làm mới trang công khai',
-      ranking: 'Tính lại bảng xếp hạng',
-      publishing: 'Đăng bài đã hẹn giờ',
-      'public-mail': 'Gửi email tài khoản',
-    } as Readonly<Record<string, string>>,
   },
   en: {
     title: 'Overview',
@@ -108,8 +98,6 @@ export const DASHBOARD_COPY = defineCopy({
     enter: 'Enter',
     statusLabels: { LIVE: 'Live', OVERDUE: 'Awaiting result', UPCOMING: 'Upcoming' } as Readonly<Record<string, string>>,
     quickTitle: 'Quick actions',
-    quickLabels: { 'create-event': 'Add tournament', results: 'Enter results', imports: 'Import history', rankings: 'Rankings' } as Readonly<Record<string, string>>,
-    quickHints: { 'create-event': 'Set up a new tournament', results: 'Update scores', imports: 'Past Excel imports', rankings: 'View and update points' } as Readonly<Record<string, string>>,
     activityTitle: 'Recent activity',
     activityFailed: 'Could not load recent activity.',
     activityEmpty: 'No activity yet',
@@ -124,14 +112,5 @@ export const DASHBOARD_COPY = defineCopy({
     queuesFailed: 'Could not load the job queues.',
     failedUnit: 'failed',
     workerStale: 'The background worker is not responding.',
-    queueNames: {
-      maintenance: 'Scheduled maintenance',
-      media: 'Image processing',
-      import: 'Excel import',
-      revalidate: 'Public page refresh',
-      ranking: 'Ranking recalculation',
-      publishing: 'Scheduled publishing',
-      'public-mail': 'Account emails',
-    } as Readonly<Record<string, string>>,
   },
 });

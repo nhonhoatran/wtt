@@ -1,4 +1,6 @@
+import { EVENT_LIFECYCLE_LABELS } from '@kamito/shared';
 import { defineCopy } from '../../i18n/define-copy.ts';
+import { LIFECYCLE_ALL_LABEL, PUBLISH_LABELS } from './event-labels.ts';
 
 /** Texts of the tournaments list. Tournament names, venues and type names stay as stored. */
 export const EVENT_LIST_COPY = defineCopy({
@@ -10,10 +12,10 @@ export const EVENT_LIST_COPY = defineCopy({
     year: 'Năm',
     eventType: 'Hạng giải',
     publication: 'Công bố',
-    draft: 'Bản nháp',
-    published: 'Đã công bố',
-    all: 'Tất cả',
-    lifecycle: { UPCOMING: 'Sắp diễn ra', ONGOING: 'Đang diễn ra', COMPLETED: 'Đã kết thúc', CANCELLED: 'Đã hủy' } as Readonly<Record<string, string>>,
+    draft: PUBLISH_LABELS.DRAFT as string,
+    published: PUBLISH_LABELS.PUBLISHED as string,
+    all: LIFECYCLE_ALL_LABEL,
+    lifecycle: EVENT_LIFECYCLE_LABELS as Readonly<Record<string, string>>,
     colName: 'Tên giải',
     registrations: (count: number) => `${count} lượt đăng ký`,
     colTime: 'Thời gian',

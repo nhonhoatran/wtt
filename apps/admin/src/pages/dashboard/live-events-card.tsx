@@ -51,7 +51,7 @@ export function LiveEventsCard({ events, total, canEdit }: LiveEventsCardProps) 
   const t = useCopy(DASHBOARD_COPY);
   return (
     <Card
-      title={<Space>{t.liveTitle} <Tag color="red">{t.liveCount(total)}</Tag></Space>}
+      title={<Space>{`${t.liveTitle} `}<Tag color="red">{t.liveCount(total)}</Tag></Space>}
       extra={<Link to="/events">{t.viewAll} <RightOutlined /></Link>}
       styles={{ body: { paddingTop: 0, paddingBottom: 0 } }}
     >

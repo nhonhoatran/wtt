@@ -64,7 +64,7 @@ export const COMMON_COPY = defineCopy({
     hideInstead: 'Hide instead of deleting',
     dependants: {
       events: 'tournaments',
-      subEvents: 'competition events',
+      subEvents: 'events',
       eventTypes: 'tournament types',
       tables: 'tables',
       matches: 'matches',
