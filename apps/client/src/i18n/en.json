@@ -537,11 +537,12 @@
     "elo": {
       "score": "Rating",
       "matches": "Matches",
+      "scoreInline": "rating",
       "change": "Change",
       "rule": "Ranked by Elo rating: every player starts at {initial}, K factor {k}. Only finished singles matches count; walkovers and disqualifications do not.",
       "date": "Event end",
       "breakdownTitle": "Rating by event – {name}",
-      "record": "{wins} wins / {matches} matches",
+      "record": "{wins} of {matches} won",
       "current": "Current rating",
       "noBreakdown": "No rated matches yet."
     },

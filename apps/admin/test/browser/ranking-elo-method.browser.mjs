@@ -194,7 +194,10 @@ test('picking doubles while ELO is selected falls back to PLACEMENT and sends un
     await page.getByRole('radio', { name: ELO_LABEL }).check();
     await page.getByRole('radio', { name: 'Đôi' }).check();
     await expect(page.getByRole('radio', { name: 'Theo thành tích (vòng đạt)' })).toBeChecked();
+    await page.getByRole('button', { name: 'Lưu' }).click();
+    await expect.poll(() => writes.length).toBe(1);
+    assert.equal(writes[0].unitTableEnabled, false);
+    assert.notEqual(writes[0].method, 'ELO');
     assert.deepEqual(errors, []);
-    assert.equal(writes.length, 0);
   } finally { await page.close(); }
 });

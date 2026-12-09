@@ -51,8 +51,10 @@ test.describe('ELO ranking method', () => {
     const { code, name } = world.placement;
     await page.goto(`/vi/rankings/${code}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-    await expect(page.getByText('Số giải', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Điểm', { exact: true }).first()).toBeVisible();
+    // Row summaries carry the column labels at every width (the header row is hidden on phones).
+    const summary = page.getByRole('list', { name }).getByRole('listitem').first().locator('summary');
+    await expect(summary).toContainText('Số giải');
+    await expect(summary).toContainText('Điểm');
     await expect(page.getByText('Điểm ELO')).toHaveCount(0);
     await expect(page.getByText('Xếp hạng theo điểm ELO')).toHaveCount(0);
   });
@@ -60,7 +62,7 @@ test.describe('ELO ranking method', () => {
   test('the English page uses the English wording', async ({ page }) => {
     await page.goto(`/en/rankings/${world.elo.code}`);
     await expect(page.getByText('Ranked by Elo rating: every player starts at 1500, K factor 32.', { exact: false })).toBeVisible();
-    await expect(page.getByText('Matches', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('list', { name: world.elo.name }).getByRole('listitem').first().locator('summary')).toContainText('Matches');
   });
 
   test('home and player profile relabel the score for an ELO list', async ({ page }) => {
@@ -68,7 +70,7 @@ test.describe('ELO ranking method', () => {
     await page.goto(`/vi?ranking=${encodeURIComponent(code)}`);
     await expect(page.getByRole('columnheader', { name: 'Điểm ELO' })).toBeVisible();
     await page.goto(`/vi/players/${topSlug}`);
-    await expect(page.getByText('1.516 Điểm ELO', { exact: false })).toBeVisible();
+    await expect(page.getByText('1.516 điểm ELO', { exact: false })).toBeVisible();
     await expect(page.locator('dl dt', { hasText: 'Điểm ELO' }).first()).toBeVisible();
   });
 
