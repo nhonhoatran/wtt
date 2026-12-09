@@ -95,6 +95,7 @@ export const APP_SETTING_GROUPS = [
   { key: 'content', label: 'Nội dung công khai' },
   { key: 'publicAccounts', label: 'Tài khoản người xem' },
   { key: 'membership', label: 'Hội viên' },
+  { key: 'adminUi', label: 'Giao diện quản trị' },
   { key: 'payments', label: 'Thanh toán' },
 ] as const;
 export type AppSettingGroupKey = (typeof APP_SETTING_GROUPS)[number]['key'];

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { defineAppSetting, type AppSettingDefinition } from './app-setting-definition.js';
+import { adminUiSettings } from './admin-ui-settings.js';
 import { authSettings } from './auth-settings.js';
 import { dashboardSettings } from './dashboard-settings.js';
 import { listSettings } from './list-settings.js';
@@ -48,6 +49,7 @@ export const appSettingRegistry = {
   ...publicSiteDisplaySettings,
   ...contentSettings,
   ...publicAuthSettings,
+  ...adminUiSettings,
   ...paymentSettings,
   ...membershipSettings,
   ...dataRetentionSettings,
