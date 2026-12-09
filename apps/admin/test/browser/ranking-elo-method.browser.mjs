@@ -146,3 +146,55 @@ test('a PLACEMENT snapshot keeps the original column labels', { timeout: 90_000 
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 });
+
+async function openBoard(method, summary, width = 1440) {
+  const { page, errors } = await openPage(width, (route, request, endpoint) => {
+    if (endpoint === '/admin/ranking-snapshots/snap-1/summary') return route.fulfill({ json: { data: summary } });
+    if (endpoint === '/admin/ranking-snapshots/snap-1/rows') return route.fulfill({ json: { data: [{ ...playerRow(method === 'ELO' ? [eloItem, lossItem] : []), previousPoints: 1490 }], total: 1, page: 1, pageSize: 20 } });
+    if (endpoint === '/admin/ranking-snapshots') return route.fulfill({ json: { data: [snapshot(method)], total: 1 } });
+    if (endpoint.startsWith('/admin/ranking-lists')) return route.fulfill({ json: { data: [{ id: 'list-1', code: 'NAM', name: 'Nam', isActive: true }], total: 1, page: 1, pageSize: 100 } });
+    return undefined;
+  });
+  await page.goto(`${origin}/rankings`);
+  await expect(page.getByText('VĐV 1').first()).toBeVisible();
+  return { page, errors };
+}
+
+const previous = { id: 'snap-0', asOfDate: '2026-11-13', publishedAt: '2026-11-13T00:00:00Z' };
+
+test('the ranking board of an ELO period uses ELO wording, a signed breakdown and no expiring-points card', { timeout: 90_000 }, async () => {
+  const { page, errors } = await openBoard('ELO', { rows: 1, changed: 0, newcomers: 0, expiredPoints: null, previous });
+  try {
+    await expect(page.getByRole('columnheader', { name: 'Điểm ELO', exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Điểm ELO kỳ trước' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Số trận' })).toBeVisible();
+    assert.equal(await page.getByRole('columnheader', { name: 'Số giải tính điểm' }).count(), 0);
+    assert.equal(await page.getByText('Điểm hết hạn trong kỳ').count(), 0);
+    await page.locator('.ant-table-row-expand-icon-collapsed').first().click();
+    await expect(page.getByRole('cell', { name: '+12', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '−8', exact: true })).toBeVisible();
+    assert.equal(await page.getByRole('columnheader', { name: 'Hiệu lực' }).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('the ranking board of a PLACEMENT period keeps its wording and the expiring-points card', { timeout: 90_000 }, async () => {
+  const { page, errors } = await openBoard('PLACEMENT', { rows: 1, changed: 0, newcomers: 0, expiredPoints: 0, previous });
+  try {
+    await expect(page.getByRole('columnheader', { name: 'Số giải tính điểm' })).toBeVisible();
+    await expect(page.getByText('Điểm hết hạn trong kỳ')).toBeVisible();
+    assert.equal(await page.getByRole('columnheader', { name: 'Điểm ELO', exact: true }).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('picking doubles while ELO is selected falls back to PLACEMENT and sends unitTableEnabled=false for a unit-table list', { timeout: 90_000 }, async () => {
+  const { page, errors, writes } = await editWith({ unitTableEnabled: true, unitAggregation: 'ALL' });
+  try {
+    await page.getByRole('radio', { name: ELO_LABEL }).check();
+    await page.getByRole('radio', { name: 'Đôi' }).check();
+    await expect(page.getByRole('radio', { name: 'Theo thành tích (vòng đạt)' })).toBeChecked();
+    assert.deepEqual(errors, []);
+    assert.equal(writes.length, 0);
+  } finally { await page.close(); }
+});
