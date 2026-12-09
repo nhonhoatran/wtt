@@ -529,6 +529,7 @@ Ghi chú vận hành:
 | Migration | Thay đổi | Rollback |
 |---|---|---|
 | `20261208130100_add_ranking_unit_table` | Enum `UnitAggregation` (`ALL`, `TOP_N`). `RankingList`: `unitTableEnabled` (mặc định `false`), `unitAggregation` (mặc định `ALL`), `unitTopN` (null, CHECK 1–50), `unitTableKind` (null = mọi loại). Bảng `RankingSnapshotUnitRow` (khóa `snapshotId`+`unitId`, FK cascade tới kỳ, restrict tới `Unit`), trigger bất biến dùng lại `ranking_snapshot_row_guard()` | Xóa trigger, bảng, cột, enum theo thứ tự trong comment |
+| `20261208140000_add_ranking_unit_rule_options` | Enum `UnitPairCounting`. `RankingList`: `unitPairCounting` (mặc định `PER_PLAYER`), `unitKindFallback` (mặc định `false`), `unitIncludeHidden` (mặc định `true`). `RankingSnapshot`: 3 cột tương ứng, null | Xóa 3 cột mỗi bảng và enum; SQL rollback nằm cuối file migration |
 | `20261208130101_add_ranking_snapshot_unit_rule` | `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind` (đều null). Ghi khi dựng bản nháp; trang công khai đọc luật từ đây, không đọc từ danh sách đang sửa | Xóa 3 cột; chạy trước `130100` |
 
 - **Luật đóng băng:** kỳ đã dựng giữ luật lúc dựng. Sửa `RankingList` sau đó chỉ áp dụng cho bản nháp kế tiếp. Kỳ cũ (`null`) không có bảng đơn vị.

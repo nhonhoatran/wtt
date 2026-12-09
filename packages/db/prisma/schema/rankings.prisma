@@ -6,6 +6,12 @@ enum UnitAggregation {
   TOP_N
 }
 
+// Same-unit doubles pair: PER_PLAYER counts both players, ONCE_PER_UNIT counts the higher one only (equal -> first by name).
+enum UnitPairCounting {
+  PER_PLAYER
+  ONCE_PER_UNIT
+}
+
 model RankingList {
   id               String                @id @default(uuid())
   code             String                @unique
@@ -25,6 +31,12 @@ model RankingList {
   unitTopN         Int?
   // null = every unit kind.
   unitTableKind    UnitKind?
+  // Phase 08 options; the defaults reproduce the original unit table exactly. Frozen on the snapshot at draft build.
+  unitPairCounting UnitPairCounting      @default(PER_PLAYER)
+  // With a kind filter: use the player's stint unit of that kind when the entry unit is another kind.
+  unitKindFallback Boolean               @default(false)
+  // false = hidden units (Unit.isActive=false) are left out of new drafts.
+  unitIncludeHidden Boolean              @default(true)
   order            Int                   @default(0)
   isActive         Boolean               @default(true)
   createdAt        DateTime              @default(now())
@@ -112,6 +124,9 @@ model RankingSnapshot {
   unitAggregation UnitAggregation?
   unitTopN        Int?
   unitTableKind   UnitKind?
+  unitPairCounting  UnitPairCounting?
+  unitKindFallback  Boolean?
+  unitIncludeHidden Boolean?
   rows          RankingSnapshotRow[]
   unitRows      RankingSnapshotUnitRow[]
 

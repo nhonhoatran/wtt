@@ -29,6 +29,11 @@ export interface SnapshotRecord {
   /** Unit table rule frozen at draft build; null when the draft has no unit table. */
   unitAggregation?: 'ALL' | 'TOP_N' | null;
   unitTopN?: number | null;
+  unitTableKind?: 'PROVINCE' | 'SECTOR' | 'CLUB' | null;
+  /** Phase 08 options; null on drafts built before they were stored (= defaults). */
+  unitPairCounting?: 'PER_PLAYER' | 'ONCE_PER_UNIT' | null;
+  unitKindFallback?: boolean | null;
+  unitIncludeHidden?: boolean | null;
 }
 
 export const formatSnapshotDate = (value: string) => dayjs(value.slice(0, 10)).format(DISPLAY_DATE_FORMAT);

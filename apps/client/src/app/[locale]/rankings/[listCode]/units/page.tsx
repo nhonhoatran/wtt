@@ -44,12 +44,17 @@ export default async function UnitRankingPage({ params, searchParams }: UnitRank
   const base = `/${locale}/rankings/${listCode}/units`;
   const name = pickLocalized(locale, data.list.name, data.list.nameEn);
   const rule = data.aggregation === 'TOP_N' && data.topN ? format(r.units.ruleTopN, { n: data.topN }) : r.units.ruleAll;
+  const options = [
+    data.pairCounting === 'ONCE_PER_UNIT' ? r.units.ruleOncePerUnit : null,
+    data.unitKind !== null && data.kindFallback ? r.units.ruleKindFallback : null,
+    data.includeHidden === false ? r.units.ruleHiddenExcluded : null,
+  ].filter(Boolean).join(' ');
   return (
     <main id="content" className="container">
       <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(r.updated, { date: formatFullDate(data.asOfDate, locale) }) : r.pending} guideHref={guide ? `/${locale}/pages/${guide.slug}` : null} />
       {overview && <RankingListSwitcher lists={overview.items} current={data.list} locale={locale} t={r} />}
       <RankingViewSwitch listCode={listCode} current="units" locale={locale} t={r} />
-      <p className={styles.intro}>{rule} {r.units.attribution}</p>
+      <p className={styles.intro}>{rule} {options} {r.units.attribution}</p>
       <h2 className="result-count">{format(t.common.resultCount, { n: data.total })}</h2>
       {data.items.length ? <UnitRankingAccordionList items={data.items} label={`${r.units.title} ${name}`} locale={locale} t={t} /> : <EmptyState text={data.asOfDate ? r.units.empty : r.pending} />}
       {data.items.length > 0 && <p className={styles.snapshot}>{r.snapshotNote}</p>}

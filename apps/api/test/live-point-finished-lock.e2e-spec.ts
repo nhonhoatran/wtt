@@ -6,7 +6,7 @@ import { setupLiveWorld, type LiveWorld } from './support/live-point-world.js';
 
 const KEY = 'liveScoring.refuseTapsAfterFinish';
 
-describe('live points after "Kết thúc trận": refused only when the setting is on (real Postgres)', () => {
+describe('live points after "Kết thúc trận": refused by default, accepted when the setting is off (real Postgres)', () => {
   let kit: AuthTestKit;
   let w: LiveWorld;
 
@@ -26,7 +26,8 @@ describe('live points after "Kết thúc trận": refused only when the setting 
     await kit?.close();
   }, 120_000);
 
-  it('setting off (default): taps after finish are accepted as before, state carries finishedAt without a lock', async () => {
+  it('setting off: taps after finish are accepted, state carries finishedAt without a lock', async () => {
+    await setLock(false);
     const p = phone(w.matchC);
     expect((await p.send(point(1, 1, 2))).status).toBe(200);
     await finish(w.matchC).expect(200);
@@ -39,8 +40,8 @@ describe('live points after "Kết thúc trận": refused only when the setting 
     await unfinish(w.matchC).expect(200);
   });
 
-  it('setting on: POINT and SET get 409 MATCH_FINISHED with the state, UNDO works, unfinish reopens', async () => {
-    await setLock(true);
+  it('no stored row = default on: POINT and SET get 409 MATCH_FINISHED with the state, UNDO works, unfinish reopens', async () => {
+    await kit.prisma.appSetting.deleteMany({ where: { key: KEY } });
     const p = phone(w.matchD);
     expect((await p.send(point(1, 1, 3))).status).toBe(200);
     await finish(w.matchD).expect(200);

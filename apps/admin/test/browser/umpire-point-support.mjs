@@ -9,8 +9,8 @@ const side = (id, displayName) => ({ id, displayName, players: [] });
 const MATCH = { id: 'm1', matchNo: 7, eventId: 'e1', subEventId: 's1', subEventCode: 'MS', subEventName: 'Đơn nam', tableId: 't1', tableCode: 'T1', tableName: 'Bàn 1', drawKind: 'MAIN', roundCode: 'R1', groupCode: null, resultType: null, winnerSide: null, games1: null, games2: null, side1: side('a', 'An Nguyễn'), side2: side('b', 'Bình Trần'), ready: true, canEnter: true, format: { name: 'BO3', ...FORMAT } };
 
 export function fakeServer() {
-  // `loseAnswers`: the next n POSTs are applied but their answer never arrives (a timeout after the commit). `forbid`: the umpire was unassigned.
-  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false, finishedAt: null, finishCalls: [], lockAfterFinish: false };
+  // `lockAfterFinish` mirrors the production default (on); a spec about the off behaviour sets it false. `loseAnswers`: the next n POSTs are applied but their answer never arrives (a timeout after the commit). `forbid`: the umpire was unassigned.
+  const s = { log: [], keys: new Set(), status: 'LIVE', version: 3, posts: [], confirms: [], loseAnswers: 0, forbid: false, offline: false, finishedAt: null, finishCalls: [], lockAfterFinish: true };
   const lastSeq = () => s.log.reduce((max, e) => Math.max(max, e.seq), 0);
   const games = () => {
     const out = [];
@@ -28,8 +28,15 @@ export function fakeServer() {
     return { mode: 'POINT', status: s.status, version: s.version, format: FORMAT, games: done, current: current && { gameNo: current.gameNo, score1: current.score1, score2: current.score2 }, lastSeq: lastSeq(), decided: isDecided, recentKeys: s.log.filter((e) => !e.clientKey.startsWith('desk:')).map((e) => e.clientKey), canEnter: s.status !== 'OFFICIAL', finishedAt: s.finishedAt, ...(s.lockAfterFinish && { lockedAfterFinish: true }) };
   };
   const conflict = () => ({ status: 409, json: { error: { code: 'POINT_SEQ_CONFLICT', message: 'Tỷ số đã thay đổi', state: state() } } });
+  // All or nothing per batch, like the real service: a refused item rolls back the items before it.
   const post = (items) => {
     s.posts.push(items.map((i) => i.clientKey));
+    const saved = { log: structuredClone(s.log), keys: new Set(s.keys) };
+    const answer = apply(items);
+    if (answer.status) Object.assign(s, saved);
+    return answer;
+  };
+  const apply = (items) => {
     for (const item of items) {
       if (s.keys.has(item.clientKey)) continue;
       if (item.expectedSeq !== lastSeq()) return conflict();

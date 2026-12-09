@@ -31,7 +31,7 @@ export function MatchFinishButton({ row, finishedAt: freshFinishedAt, disabled }
   return (
     <Popconfirm
       title="Kết thúc trận này?"
-      description="Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả."
+      description="Bàn sẽ hiện là trống trên trang công khai, kể cả khi chưa chốt kết quả. Điểm trên điện thoại trọng tài chưa kịp gửi được giữ lại trên máy; trọng tài chọn gửi (sau khi Hủy kết thúc) hoặc bỏ."
       okText="Kết thúc trận"
       cancelText="Hủy"
       disabled={busy || disabled}

@@ -3,6 +3,31 @@
 > Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-08 — Phase 08 (làn E): khóa điểm sau kết thúc mặc định bật, trang trọng tài vừa màn 360×640
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md`. Nhánh `v8/08e`. Không có migration.
+
+- Đổi: `liveScoring.refuseTapsAfterFinish` mặc định **bật** (quyết định BTC). Sau "Kết thúc trận", điện thoại trọng tài không ghi thêm điểm cho tới khi bấm "Hủy kết thúc"; tắt công tắc thì vẫn ghi điểm như trước. Cập nhật [hướng dẫn trọng tài](./huong-dan-trong-tai-bam-diem.md) và [match-results](./match-results.md).
+- Fix: trang bấm điểm của trọng tài không còn bị tràn 38px theo chiều dọc trên màn 360×640 ở mọi trạng thái (bình thường, giữ điểm khi mất mạng, trận đã báo kết thúc, banner đủ ván thắng). Máy cao hơn 700px giữ nguyên giao diện. Có test trình duyệt kiểm tra.
+
+## 2026-12-08 — Phase 08 (F): tùy chọn luật bảng xếp hạng đơn vị
+
+Nhánh `v8/08f`. Migration `20261208140000_add_ranking_unit_rule_options` (chỉ thêm, đã diễn tập lùi trên DB `_test`).
+
+- Feat: từng bảng có `unitPairCounting` (`PER_PLAYER` mặc định | `ONCE_PER_UNIT`: đôi cùng đơn vị chỉ tính một lần, lấy điểm cao hơn, bằng nhau thì xếp trước theo tên; VĐV còn lại hiện "Không tính"), `unitKindFallback` (mặc định tắt: lọc loại đơn vị thì lấy đơn vị đúng loại theo lịch sử tại ngày đạt điểm), `unitIncludeHidden` (mặc định bật; tắt thì đơn vị ẩn không vào bản nháp mới). Mặc định giống hệt hành vi cũ.
+- Form bảng xếp hạng: ba tùy chọn chỉ hiện khi bật bảng đơn vị (tùy chọn dự phòng chỉ hiện khi đã chọn loại đơn vị); chọn "Top N" tự điền gợi ý N = 5.
+- Luật đóng băng trên kỳ cùng `unitAggregation`; trang công khai và trang xem kỳ trong admin đọc từ kỳ và nêu thêm tùy chọn khác mặc định.
+- Test: engine từng tùy chọn, e2e API (dựng, đóng băng, kiểm tra đầu vào, luật công khai), trình duyệt admin.
+
+## 2026-12-08 — Phase 08 (G): màn hình bốc thăm trực quan giao diện tối và logo
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md` (mục 5). Nhánh `v8/08g`. Không có migration.
+
+### Thêm
+- Setting `draw.revealScreen.theme` (`light` mặc định | `dark`) và `draw.revealScreen.showLogo` (mặc định bật). `GET /admin/draws/:id/groups|bracket` thêm `revealOptions` (`theme`, `showLogo`, `logo`, `logoStyle`); `revealScreen` giữ nguyên.
+- Trang reveal: giao diện tối (chữ đạt WCAG AA ≥ 4.5:1), nút Sáng/Tối và phím `T` đổi riêng màn hình đang mở, ghi vào `?theme=`; logo site ở đầu trang (ảnh đã tải, dự phòng logo chữ hoặc tên site). Hướng dẫn: [huong-dan-boc-tham-truc-quan](./huong-dan-boc-tham-truc-quan.md#5-giao-diện-sáng-hoặc-tối-và-logo).
+- Mặc định giữ nguyên giao diện sáng như trước.
+
 ## 2026-12-08 — V5a: màn hình bốc thăm trực quan
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-05a-visual-lottery-draw-reveal.md`. Nhánh `v5/05a`, gộp `v5/int` `db40fe6` (review sẵn sàng). Chưa gộp `main`, gate chờ. Không có migration.

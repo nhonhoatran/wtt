@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { isStructureLocked } from '@kamito/db';
-import { tournamentSettings } from '@kamito/shared';
+import { API_ENV } from '../../common/config/app-config.module.js';
+import type { ApiEnv } from '../../common/config/env-schema.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
 import { loadBestPlaced, toAdminBestPlaced } from '../groups/best-placed-loader.js';
 import { GroupViewService } from '../groups/group-view.service.js';
@@ -8,6 +9,7 @@ import { MatchQueryService } from '../matches/match-query.service.js';
 import { ENTRY_BRIEF_SELECT, toEntryBrief } from '../matches/match-view.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { drawNotFound } from './draw-errors.js';
+import { loadDrawRevealOptions } from './draw-reveal-options.js';
 import { DRAW_INCLUDE, FORMAT_SELECT, formatOf } from './round-format-view.js';
 import { toDrawSummary } from './draw-view.js';
 
@@ -18,6 +20,7 @@ export class DrawReadService {
     private readonly matches: MatchQueryService,
     private readonly groupViews: GroupViewService,
     private readonly settings: AppSettingsService,
+    @Inject(API_ENV) private readonly env: ApiEnv,
   ) {}
 
   private async loadDraw(drawId: string) {
@@ -28,7 +31,7 @@ export class DrawReadService {
 
   async bracket(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    const [positions, rounds, matches, revealScreen] = await Promise.all([
+    const [positions, rounds, matches, reveal] = await Promise.all([
       this.prisma.bracketPosition.findMany({
         where: { drawId },
         include: { entry: { select: ENTRY_BRIEF_SELECT } },
@@ -40,12 +43,12 @@ export class DrawReadService {
         orderBy: [{ scopeKey: 'asc' }, { number: 'asc' }],
       }),
       this.matches.listForDraw(drawId, { groupId: null }),
-      this.settings.get(tournamentSettings.drawRevealScreen),
+      loadDrawRevealOptions(this.prisma, this.settings, this.env),
     ]);
     return {
       data: {
         ...toDrawSummary(draw, locked, includeSeed),
-        revealScreen,
+        ...reveal,
         positions: positions.map(({ entry, ...p }) => ({
           id: p.id,
           section: p.section,
@@ -70,12 +73,12 @@ export class DrawReadService {
 
   async groups(drawId: string, includeSeed: boolean) {
     const { draw, locked } = await this.loadDraw(drawId);
-    const [groups, table, revealScreen] = await Promise.all([
+    const [groups, table, reveal] = await Promise.all([
       this.groupViews.forDraw(drawId, draw),
       loadBestPlaced(this.prisma, drawId),
-      this.settings.get(tournamentSettings.drawRevealScreen),
+      loadDrawRevealOptions(this.prisma, this.settings, this.env),
     ]);
-    return { data: { ...toDrawSummary(draw, locked, includeSeed), revealScreen, groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
+    return { data: { ...toDrawSummary(draw, locked, includeSeed), ...reveal, groups, bestPlaced: table ? toAdminBestPlaced(table) : null } };
   }
 
   /** Side menu of the Draw tab: every sub-event of the event with the status of its draws. */

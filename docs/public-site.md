@@ -274,13 +274,18 @@ Trang `/rankings/[listCode]/units` (chuyển tab bằng `RankingViewSwitch`), AP
 
 - **Bật:** công tắc `unitTableEnabled` trên từng bảng (admin, mặc định tắt). Tắt thì trang không có dữ liệu và không có truy vấn đơn vị.
 - **Nguồn điểm:** dòng đơn vị đọc từ `RankingSnapshotUnitRow` của kỳ `PUBLISHED` mới nhất, cùng kỳ với bảng VĐV. Không tính lại từ sổ điểm.
-- **Luật hiển thị:** dòng "Cách cộng điểm" lấy từ luật đã đóng băng trên kỳ (`unitAggregation`, `unitTopN`). Đổi luật trong admin sau khi công bố chỉ có hiệu lực từ kỳ kế tiếp.
+- **Luật hiển thị:** dòng "Cách cộng điểm" lấy từ luật đã đóng băng trên kỳ (`unitAggregation`, `unitTopN`, `unitTableKind`, `unitPairCounting`, `unitKindFallback`, `unitIncludeHidden`); kỳ chưa lưu luật thì đọc từ bảng. Tùy chọn khác mặc định được nêu thêm một câu sau dòng đó. Đổi luật trong admin sau khi công bố chỉ có hiệu lực từ kỳ kế tiếp.
 - **Cách cộng:** `ALL` = tổng điểm mọi VĐV của đơn vị; `TOP_N` = tổng điểm N VĐV cao nhất (N từ 1 đến 50). VĐV ngoài N vẫn hiện nhưng không được tính.
-- **Gán đơn vị cho điểm:** đơn vị của đăng ký (`Entry.unitId`) được ưu tiên; khi đăng ký chưa có đơn vị, dùng lịch sử đơn vị của từng VĐV tại ngày thi đấu. Hai VĐV cùng đơn vị đều được tính (tổng theo VĐV, không theo đội).
+- **Gán đơn vị cho điểm:** đơn vị của đăng ký (`Entry.unitId`) được ưu tiên; khi đăng ký chưa có đơn vị, dùng lịch sử đơn vị của từng VĐV tại ngày thi đấu. Mặc định hai VĐV cùng đơn vị đều được tính (tổng theo VĐV, không theo đội); xem "Tùy chọn luật" bên dưới.
 - **Hạng:** theo điểm, hòa điểm thì xếp chung hạng (1, 2, 2, 4). Thứ tự hiển thị khi cùng điểm: ít VĐV được tính hơn xếp trên, rồi theo tên đơn vị (collator tiếng Việt).
 - **Người đóng góp:** mỗi đơn vị liệt kê tối đa 30 VĐV (điểm giảm dần), phần còn lại chỉ đếm và hiện "và N VĐV khác".
-- **Lọc loại đơn vị:** `unitTableKind` (trống = mọi loại). Đăng ký có đơn vị khác loại bị loại khỏi bảng, không tìm lịch sử đúng loại (xem việc còn mở bên dưới).
-- **Việc còn mở:** L2 (lọc loại không có lối lùi về lịch sử đúng loại), L6 (đơn vị đang ẩn vẫn vào bản nháp), đôi cùng đơn vị đang tính cả hai người (mặc định giữ, chờ owner xác nhận). Chi tiết: [plan](../plans/261204-1108-vttf-boss-feedback-priorities/phase-06a-club-unit-ranking-table.md).
+- **Lọc loại đơn vị:** `unitTableKind` (trống = mọi loại). Mặc định đăng ký có đơn vị khác loại bị loại khỏi bảng.
+- **Tùy chọn luật (phase 08, từng bảng, chỉ hiện khi bật bảng đơn vị; mặc định = hành vi cũ):**
+  - `unitPairCounting`: `PER_PLAYER` (mặc định) tính từng VĐV; `ONCE_PER_UNIT` thì đôi cùng đơn vị (cùng một đăng ký, cùng đơn vị) chỉ tính một lần, lấy điểm cao hơn của hai VĐV; bằng điểm thì VĐV xếp trước theo tên. VĐV còn lại vẫn được liệt kê với nhãn "Không tính" và không chiếm chỗ trong Top N. Đôi hai đơn vị khác nhau vẫn tính cho từng đơn vị.
+  - `unitKindFallback` (mặc định tắt, chỉ có nghĩa khi có lọc loại): đăng ký có đơn vị khác loại thì dùng đơn vị của VĐV theo lịch sử đơn vị, đúng loại đã lọc, tại ngày đạt điểm. Không có thì vẫn tính là không gán được.
+  - `unitIncludeHidden` (mặc định bật): tắt thì đơn vị đang ẩn không vào bản nháp dựng sau.
+  - Chọn "Top N" trong form tự điền gợi ý N = 5 (chỉ gợi ý, không lưu mặc định).
+  - Các tùy chọn đóng băng trên kỳ cùng luật cũ (migration `20261208140000`). Kỳ dựng trước migration có `unitAggregation` nhưng cột mới null thì đọc là mặc định; kỳ chưa có luật thì đọc từ bảng. Chi tiết: [plan](../plans/261204-1108-vttf-boss-feedback-priorities/phase-06a-club-unit-ranking-table.md).
 
 ## Tài khoản người xem và đăng ký trực tuyến
 

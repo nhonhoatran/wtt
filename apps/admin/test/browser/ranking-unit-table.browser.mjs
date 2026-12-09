@@ -140,3 +140,44 @@ for (const width of [1440, 390]) {
     } finally { await page.close(); }
   });
 }
+
+test('Top N pre-fills 5 as a suggestion and the phase 08 options show only with the table on', { timeout: 90_000 }, async () => {
+  const { page, errors, writes } = await saveWith({ unitPairCounting: 'PER_PLAYER', unitKindFallback: false, unitIncludeHidden: true });
+  try {
+    const toggle = page.getByRole('switch', { name: 'Bảng xếp hạng đơn vị' });
+    await toggle.waitFor();
+    assert.equal(await page.getByText('Đôi cùng đơn vị').count(), 0);
+    assert.equal(await page.getByText('Xếp hạng đơn vị đang ẩn').count(), 0);
+    await toggle.click();
+    await expect(page.getByText('Đôi cùng đơn vị', { exact: true })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Xếp hạng đơn vị đang ẩn' })).toBeChecked();
+    // The fallback only makes sense with a kind filter.
+    assert.equal(await page.getByText('Điểm của đơn vị khác loại').count(), 0);
+    await page.getByRole('radio', { name: 'Cộng điểm N VĐV cao nhất' }).check();
+    await expect(page.getByLabel('Số VĐV được tính')).toHaveValue('5');
+    await page.getByRole('radio', { name: 'Đôi cùng đơn vị chỉ tính một lần' }).check();
+    await page.getByRole('switch', { name: 'Xếp hạng đơn vị đang ẩn' }).click();
+    await page.getByRole('combobox').last().click();
+    await page.getByTitle('Câu lạc bộ').click();
+    await page.getByRole('switch', { name: 'Điểm của đơn vị khác loại' }).click();
+    await page.getByRole('button', { name: 'Lưu' }).click();
+    await expect.poll(() => writes.length).toBe(1);
+    assert.deepEqual([writes[0].unitTopN, writes[0].unitPairCounting, writes[0].unitIncludeHidden, writes[0].unitKindFallback, writes[0].unitTableKind], [5, 'ONCE_PER_UNIT', false, true, 'CLUB']);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('the snapshot preview names the unit options that differ from the defaults', { timeout: 90_000 }, async () => {
+  const { page, errors } = await openPage(1440, (route, request, endpoint) => {
+    if (endpoint === '/admin/ranking-snapshots/snap-1') return route.fulfill({ json: { data: { ...snapshot(1), unitPairCounting: 'ONCE_PER_UNIT', unitKindFallback: false, unitIncludeHidden: false } } });
+    if (endpoint === '/admin/ranking-snapshots/snap-1/rows') return route.fulfill({ json: { data: [playerRow], total: 1, page: 1, pageSize: 20 } });
+    return undefined;
+  });
+  try {
+    await page.goto(`${origin}/ranking-snapshots/snap-1`);
+    await expect(page.getByText('Quy tắc đơn vị khác mặc định')).toBeVisible();
+    await expect(page.getByText('Đôi cùng đơn vị chỉ tính một lần (lấy điểm cao hơn của hai VĐV).')).toBeVisible();
+    await expect(page.getByText('Đơn vị đang ẩn không được xếp hạng.')).toBeVisible();
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});

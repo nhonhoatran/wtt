@@ -28,7 +28,7 @@ export async function buildSnapshot(deps: RankingDeps, input: { listId: string; 
   if (!ISO_DATE_PATTERN.test(asOf)) throw new RangeError(`invalid asOf date: ${asOf}`);
   const list = await deps.prisma.rankingList.findUnique({
     where: { id: listId },
-    select: { id: true, unitTableEnabled: true, unitAggregation: true, unitTopN: true, unitTableKind: true },
+    select: { id: true, unitTableEnabled: true, unitAggregation: true, unitTopN: true, unitTableKind: true, unitPairCounting: true, unitKindFallback: true, unitIncludeHidden: true },
   });
   if (!list) return { outcome: 'missing' };
 
@@ -39,16 +39,25 @@ export async function buildSnapshot(deps: RankingDeps, input: { listId: string; 
   const [ledger, previousRanks, unitInput] = await Promise.all([
     loadSnapshotLedger(deps.prisma, listId, asOf),
     loadPreviousRanks(deps.prisma, listId),
-    list.unitTableEnabled ? loadUnitContributions(deps.prisma, listId, asOf) : null,
+    list.unitTableEnabled ? loadUnitContributions(deps.prisma, listId, asOf, { allStints: list.unitKindFallback }) : null,
   ]);
   const rows = buildSnapshotRows({ ledger: ledger.rows, asOf, playerNames: ledger.playerNames, previousRanks });
+  const rule = {
+    aggregation: list.unitAggregation,
+    topN: list.unitTopN,
+    kind: list.unitTableKind,
+    pairCounting: list.unitPairCounting,
+    kindFallback: list.unitKindFallback,
+    includeHidden: list.unitIncludeHidden,
+  };
   let unitRows: UnitSnapshotRowDraft[] = [];
   let unitUnattributed = 0;
   if (unitInput) {
     const built = buildUnitSnapshotRows({
       ...unitInput,
       asOf,
-      rule: { aggregation: list.unitAggregation, topN: list.unitTopN, kind: list.unitTableKind },
+      playerNames: ledger.playerNames,
+      rule,
     });
     unitRows = built.rows;
     unitUnattributed = built.unattributed;
@@ -57,7 +66,7 @@ export async function buildSnapshot(deps: RankingDeps, input: { listId: string; 
   const snapshotId = await deps.prisma.$transaction(
     async (tx) => {
       await advisoryLock(tx, `ranking-snapshot:${listId}:${asOf}`);
-      return replaceDraftSnapshot(tx, { listId, asOf, rows, unitRows, unitRule: unitInput ? { aggregation: list.unitAggregation, topN: list.unitTopN, kind: list.unitTableKind } : null, batchSize: deps.snapshotBatchSize });
+      return replaceDraftSnapshot(tx, { listId, asOf, rows, unitRows, unitRule: unitInput ? rule : null, batchSize: deps.snapshotBatchSize });
     },
     { timeout: RANKING_TX_TIMEOUT_MS, maxWait: RANKING_TX_MAX_WAIT_MS },
   );
