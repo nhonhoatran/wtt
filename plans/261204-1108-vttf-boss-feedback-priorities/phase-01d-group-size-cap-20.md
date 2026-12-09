@@ -3,7 +3,7 @@
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-01d-group-size-cap-20.md`
 Blocked by: phase 00 picks landed (W8 p37b edits `packages/competition-engine/src/types.ts` and `apps/api/src/modules/draws/draw-format-rules.ts`). Worktree `F:/wtt-wt/v1-p01d`, branch `v1/p01d`. Parallel with 01a, 01c, 01b (no shared files).
 
-> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01d` f601894, 55c5f72). Reviewed, review fixes applied. Awaiting owner review before merge into `main`. Review: [code-reviewer-261204-p01d-group-cap](reports/code-reviewer-261204-p01d-group-cap.md). Admin wizard check: [ui-verify-261204-v1-admin](reports/ui-verify-261204-v1-admin.md).
+> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01d` f601894, 55c5f72). Reviewed, review fixes applied. Merged into `main` `f0f9f39`; current remote history includes this change. Review: [code-reviewer-261204-p01d-group-cap](reports/code-reviewer-261204-p01d-group-cap.md). Admin wizard check: [ui-verify-261204-v1-admin](reports/ui-verify-261204-v1-admin.md).
 
 ## Context Links
 - plan.md row 1d; gap analysis row A1 (PDF: groups 3..20; DTO has no max; setting max 16)
@@ -11,7 +11,7 @@ Blocked by: phase 00 picks landed (W8 p37b edits `packages/competition-engine/sr
 - Engine: `packages/competition-engine/src/group-allocation.ts` (`MIN_GROUP_SIZE = 3`, `MAX_GROUPS = 26`, `groupSizes`), `draw-preview.ts` (`resolveGroupCount`, GROUP branch)
 
 ## Overview
-Priority P0 · status done on `v1/integration`, awaiting owner merge · effort S (~2 h).
+Priority P0 · status merged into `main` `f0f9f39` · effort S (~2 h).
 Refuse any group draw whose largest group would exceed 20 entries, at every layer (admin input, API DTO + Vietnamese message, engine guard), and let the default-size setting go up to 20. `MAX_GROUPS` stays 26.
 
 ## Key Insights

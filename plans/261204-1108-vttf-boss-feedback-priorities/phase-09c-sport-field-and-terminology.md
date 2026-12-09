@@ -1,6 +1,6 @@
 # Phase 09c — Trường `sport` và bộ từ ngữ theo môn (P3, lane C)
 
-**Status:** done on v9/int (2026-12-09; review 9/10, `reports/code-reviewer-261209-p09c.md`; gate chờ, chưa gộp main)
+**Status:** merged/pushed into main `9193c5aa` (2026-12-09; review 9/10, `reports/code-reviewer-261209-p09c.md`; gate xanh; merge/push verified 2026-12-09)
 **Priority:** P3 · **Size:** S (~1 ngày dev, 7–8 h) · **Migration:** 1 (slot `20261209130100_add_event_sport`)
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-09c-sport-field-and-terminology.md`
 Worktree `F:/wtt-wt/p09c`, branch `v9/p09c`, base `main`. Chạy song song lane A (admin EN), B (ELO), D (05b theme).
@@ -131,7 +131,7 @@ pnpm lint
 ```
 
 ## Todo
-- [x] F test đỏ · [x] shared helper · [x] schema + migration · [x] rollback tập dượt · [x] API · [x] client dictionary + 16 khóa · [x] hồi quy xanh (unit và API e2e; Playwright chờ gate lead) · [x] docs · [ ] verifying (Playwright: lead) · [x] review
+- [x] F test đỏ · [x] shared helper · [x] schema + migration · [x] rollback tập dượt · [x] API · [x] client dictionary + 16 khóa · [x] hồi quy xanh (unit và API e2e; Playwright chờ gate lead) · [x] docs · [x] verifying (Playwright: lane 86/86 + V9 gate; manual broader UI not implied) · [x] review
 
 ## Success Criteria
 - Mọi trang công khai, vi và en, hiển thị chữ y như `main` (test chuỗi + Playwright hiện có xanh).

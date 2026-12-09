@@ -79,7 +79,7 @@ pnpm --filter @kamito/api typecheck
 No DB, no Redis.
 
 ## Todo List
-- [ ] golden hashes from HEAD · [ ] per-half bye caps · [ ] search + relax · [ ] placement wiring · [ ] preview limits · [ ] property + performance tests
+- [x] golden hashes from HEAD · [x] per-half bye caps · [x] search + relax · [x] placement wiring · [x] preview limits · [x] property + performance tests
 
 ## Success Criteria
 - Any combination of 1–4 places and up to G − 1 best-placed slots produces a valid bracket; 1st/2nd/3rd/4th of a group can meet in the semifinal at the earliest when the bracket allows, never in the first round (G ≥ 2); old draws replay identically.
@@ -100,3 +100,7 @@ No DB, no Redis.
 ## Unresolved questions
 - Q6 (placement rule) — **if Q6 = B**: drop rule 4 and the quarter search (keep halves, first-round avoidance and best-slot rule 5).
 - Q3 — the engine stays generic (any `advance + 1`); the API limits best-placed to 2 per group if Q3 = B.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

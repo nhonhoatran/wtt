@@ -1,6 +1,6 @@
 # Phase 09a — Trang quản trị hiển thị được tiếng Anh (P3, lane A)
 
-**Status:** done on v9/int (cook 2026-12-09; review 8/10, đã sửa M1–M3 theo `reports/code-reviewer-261209-p09a.md`; gate chờ, chưa gộp main) · **Priority:** P3 · **Size:** M (~1,5 ngày, 1 dev) · **Migration:** không
+**Status:** merged/pushed into main `9193c5aa` (cook 2026-12-09; review 8/10, đã sửa M1–M3 theo `reports/code-reviewer-261209-p09a.md`; gate xanh; merge/push verified 2026-12-09) · **Priority:** P3 · **Size:** M (~1,5 ngày, 1 dev) · **Migration:** không
 
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-09a-admin-english-locale.md`
 Worktree `F:/wtt-wt/p09a`, branch `v9/p09a` từ `main` mới nhất (sau khi `v8/int` đã gộp). Chạy song song lane B (ELO), C (trường `sport`), D (05b theme): xem "Đụng file với lane khác".

@@ -63,7 +63,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/umpire-score-entry.brow
 Browser specs mock routes (no DB); never alongside 30d's browser run if they share the harness port.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] info line + amended line · [ ] umpire field · [ ] canEnter + alert · [ ] abandon/reopen/start gating · [ ] desk filter + umpire empty text · [ ] ui verifying
+- [ ] F tests red on HEAD · [x] info line + amended line · [x] umpire field · [x] canEnter + alert · [x] abandon/reopen/start gating · [x] desk filter + umpire empty text · [ ] ui verifying
 
 ## Success Criteria
 - An umpire on a phone sees only their matches, enters and confirms them, and is never offered amend, reopen, walkover or another umpire's match; the desk sees who umpires and who amended and can filter by umpire.
@@ -84,3 +84,7 @@ Browser specs mock routes (no DB); never alongside 30d's browser run if they sha
 ## Unresolved questions
 - Q2 = B: abandon modal keeps all types for the umpire (follows `resultTypesFor`).
 - Q4 = C (no per-match change): drop `match-umpire-field.tsx` and its tests.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W6 GREEN result in `plan.md` (2026-12-03). Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

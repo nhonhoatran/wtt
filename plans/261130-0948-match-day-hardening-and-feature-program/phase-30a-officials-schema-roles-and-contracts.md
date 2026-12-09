@@ -121,7 +121,7 @@ DROP TYPE "UserRole_old"; DELETE FROM "_prisma_migrations" WHERE "migration_name
 Use the constraint/index names the generated migration actually has.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] schema + migration on `_test` · [ ] rollback rehearsed on `_test` · [ ] shared roles/scope/contract · [ ] API context + helpers + event field · [ ] fixtures · [ ] compile-through green
+- [ ] F tests red on HEAD · [x] schema + migration on `_test` · [x] rollback rehearsed on `_test` · [x] shared roles/scope/contract · [x] API context + helpers + event field · [x] fixtures · [x] compile-through green
 
 ## Success Criteria
 - Migration applies and rolls back cleanly on a `_test` DB; all packages typecheck; ADMIN can create the two new roles; `/auth/me` shows the grants; existing suites unchanged.
@@ -142,3 +142,7 @@ Use the constraint/index names the generated migration actually has.
 
 ## Unresolved questions
 - Q5 = B (nothing public) → drop `Event.chiefRefereeName`, its DTO/view/public field and the client fixtures edit.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W6 GREEN result in `plan.md` (2026-12-03). Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

@@ -134,7 +134,7 @@ pnpm --filter @kamito/worker typecheck && pnpm --filter @kamito/ranking-engine t
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] schema + migration on `_test` · [ ] engine types + regions · [ ] shared contracts · [ ] API/admin/client compile-through · [ ] all typechecks green
+- [x] F tests red on HEAD · [x] schema + migration on `_test` · [x] engine types + regions · [x] shared contracts · [x] API/admin/client compile-through · [x] all typechecks green
 
 ## Success Criteria
 - Migration applies and rolls back cleanly on a `_test` DB (rollback SQL below); every package and app typechecks; the new labels render in both apps; existing draw/reopen/public suites unchanged.
@@ -156,3 +156,7 @@ Rollback SQL sketch (rehearse on `_test`): `ALTER TABLE "Match" DROP COLUMN "los
 
 ## Unresolved questions
 - Q1 (home of the switch) only moves the column (SubEvent vs Draw); Q8 wording may change "Tranh hạng Ba".
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

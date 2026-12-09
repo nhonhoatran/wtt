@@ -67,7 +67,7 @@ pnpm --filter @kamito/worker typecheck && pnpm --filter @kamito/api typecheck
 No DB, no Redis.
 
 ## Todo List
-- [ ] addThirdPlaceMatch · [ ] reopen loser cascade · [ ] ranking stage · [ ] tests red → green
+- [x] addThirdPlaceMatch · [x] reopen loser cascade · [x] ranking stage · [x] tests red → green
 
 ## Success Criteria
 - A main knockout can carry a 3P match fed by the semifinal losers; reopening a semifinal frees or (forced) resets the 3P match; semifinal losers keep SF points.
@@ -86,3 +86,7 @@ No DB, no Redis.
 
 ## Unresolved questions
 - Q2 decides the ranking branch.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

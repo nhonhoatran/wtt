@@ -107,10 +107,10 @@ Client e2e uses the shared `_test` DB: do not overlap with P17/P21 API e2e runs 
 
 ## Todo List
 - [ ] F tests red on HEAD (recorded)
-- [ ] AutoRefresh + placement (EventShell, match page)
-- [ ] Board model, route, kiosk CSS
-- [ ] Dictionaries
-- [ ] Rate-limit answer applied (A: docs hand-off)
+- [x] AutoRefresh + placement (EventShell, match page)
+- [x] Board model, route, kiosk CSS
+- [x] Dictionaries
+- [x] Rate-limit answer applied (A: docs hand-off)
 - [ ] E2E, Lighthouse, ui-consistency verifying
 
 ## Success Criteria
@@ -141,3 +141,7 @@ Client e2e uses the shared `_test` DB: do not overlap with P17/P21 API e2e runs 
 1. Rate-limit approach (A runbook / B refresh bucket / C higher default) and the match-day number.
 2. TV board: public vs admin-only; many tables (> 8) → one dense grid vs rotating pages (`?tables=` filter).
 3. Refresh period: default = matchday TTL (`MATCHDAY_REVALIDATE_SECONDS=30` in `.env.example:116`); confirm.
+
+## PM sync — 2026-12-09
+
+Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.

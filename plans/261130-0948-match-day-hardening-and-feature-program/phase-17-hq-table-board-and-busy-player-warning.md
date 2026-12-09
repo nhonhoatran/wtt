@@ -104,10 +104,10 @@ Dev worker stopped. The API e2e must not overlap P21's API e2e (one shared `_tes
 
 ## Todo List
 - [ ] F tests red on HEAD (recorded)
-- [ ] API warnings + startedAt
-- [ ] Extractions (clockInZone, MatchBody)
-- [ ] Model + board tab + cards
-- [ ] Conditional steps 7 / 9 per validation answers
+- [x] API warnings + startedAt
+- [x] Extractions (clockInZone, MatchBody)
+- [x] Model + board tab + cards
+- [x] Conditional steps 7 / 9 per validation answers
 - [ ] Browser + ui-consistency verifying
 
 ## Success Criteria
@@ -135,3 +135,7 @@ Read endpoint unchanged (`matches.list`). Start still needs `matches.update`. Wa
 1. Q2: hub default tab when ONGOING (board vs "Thông tin").
 2. Q1 extractions (`schedule-match-body.tsx`, `clockInZone` move, board files): approved with W3 validation?
 3. Copy for the two warning labels (step 8).
+
+## PM sync — 2026-12-09
+
+Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.

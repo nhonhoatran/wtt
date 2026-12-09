@@ -54,7 +54,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/team-events.spec.ts 
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] side helpers · [ ] scoreboard · [ ] tie rubbers + line-ups · [ ] team page · [ ] lists/counts/standings · [ ] i18n vi+en · [ ] Playwright · [ ] ui verifying
+- [ ] F tests red on HEAD · [x] side helpers · [x] scoreboard · [x] tie rubbers + line-ups · [x] team page · [x] lists/counts/standings · [x] i18n vi+en · [x] Playwright · [ ] ui verifying
 
 ## Success Criteria
 - Every public surface of a team event names teams; tie and team pages pass axe; singles/doubles pages unchanged (existing specs green).
@@ -75,3 +75,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/team-events.spec.ts 
 ## Unresolved questions
 - Q7 B: profile rubber rows with "Đội: {team}" (`player-results-table.tsx` + 34a profile query).
 - Q8 shared `.chip` extraction in `global.css` (checklist Q1): default local copy.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

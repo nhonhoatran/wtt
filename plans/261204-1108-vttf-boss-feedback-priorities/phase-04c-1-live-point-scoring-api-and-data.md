@@ -1,6 +1,6 @@
 # Phase 04c-1 — Point-by-point live scoring: data, engine and API (Wave V4, group V4-A)
 
-**Status: done and reviewed (code review 7.5; re-review 8 after fix round 1; fix round 2 applied to N1–N4, no separate re-review), merged into v34/int `ce97d7e` (branch v4/04c-1 `644fba1`); not in main; integration gate pending** · **Schema migration: YES** (additive: enums `LiveScoringMode`, `MatchPointKind`; table `MatchPoint`; `Event.liveScoringMode` default `GAME`)
+**Status: merged into main `e7870f5` (2026-12-08); V3/V4 integration gate GREEN (`tester-261207-v34-integration-gate.md`), subsequent V5/V8/V9 regression recorded** · **Schema migration: YES** (additive: enums `LiveScoringMode`, `MatchPointKind`; table `MatchPoint`; `Event.liveScoringMode` default `GAME`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04c-1-live-point-scoring-api-and-data.md`
 Blocked by: V0. Parallel with 04a (file-disjoint) — **schema lane:** start step 2 after 04a's migration is committed (both edit `draws-and-matches.prisma`). 04c-2 depends on this phase.
 (Phase 04c was split: 04c-1 = this file; 04c-2 = umpire UI + public display.)
@@ -94,7 +94,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_live_point_s
 Saved games stay in `Game` (written through save-progress), so no score is lost; only the in-progress game of a LIVE match is (desk re-enters it).
 
 ## Todo List
-- [x] F tests red · [x] schema/rollback rehearsed · [x] engine reducer · [x] contract · [x] extract progress core (no behaviour change) · [x] lock variant · [x] point service · [x] desk sync hooks · [x] admin + public routes · [x] event field · [x] code review and fix rounds 1–2 (H1 switch lock, M1/M2, Q3, L1–L7; round 2 N1 `FOR KEY SHARE`, N2, N3, N4) · [ ] integration gate on v34/int (lint, typecheck, full API suite, competition-engine perf tests run alone if flaky)
+- [x] F tests red · [x] schema/rollback rehearsed · [x] engine reducer · [x] contract · [x] extract progress core (no behaviour change) · [x] lock variant · [x] point service · [x] desk sync hooks · [x] admin + public routes · [x] event field · [x] code review and fix rounds 1–2 (H1 switch lock, M1/M2, Q3, L1–L7; round 2 N1 `FOR KEY SHARE`, N2, N3, N4) · [x] integration gate on v34/int (GREEN, report `tester-261207-v34-integration-gate.md`)
 
 Report: [fullstack-developer-261207-p04c-1.md](reports/fullstack-developer-261207-p04c-1.md) · [code-reviewer-261207-p04c-1.md](reports/code-reviewer-261207-p04c-1.md)
 

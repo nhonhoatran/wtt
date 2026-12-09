@@ -58,7 +58,7 @@ pnpm --filter @kamito/competition-engine build
 No DB: `PHASE_TEST_ENV` not needed.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] countGames extraction · [ ] tie contribution · [ ] criteria · [ ] calculator rows · [ ] build
+- [ ] F tests red on HEAD · [x] countGames extraction · [x] tie contribution · [x] criteria · [x] calculator rows · [x] build
 
 ## Success Criteria
 - Team groups rank by ITTF order with no manual tiebreak in the common 3-way tie; every pre-W7 engine test passes unchanged.
@@ -78,3 +78,7 @@ No DB: `PHASE_TEST_ENV` not needed.
 ## Unresolved questions
 - Q5 B (no rubbers level): skip this phase; 32b maps rubbers into `games` and rubber games into `points` (labels then mislead, points level lost).
 - Q1 alternative "play all rubbers": no change here (all OFFICIAL rubbers count either way).
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

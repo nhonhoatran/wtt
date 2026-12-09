@@ -1,6 +1,6 @@
 # Phase 06a — Club / unit ranking table (BXH CLB / đơn vị) (P3)
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `ac3c407` (fix `2da7694`; migrations `20261208130100` + `20261208130101`); review 8.5; client Playwright not run; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main** · **Priority P3** (row "BXH CLB" of plan.md P3) · **Effort ~3 d** · **Schema migration: YES** (additive, reserved timestamp `20261208130100`)
+**Status: merged into main `1ae447c`; V5 gate GREEN; unit-table client/admin browser specs and rollback rehearsal recorded** · **Priority P3** (row "BXH CLB" of plan.md P3) · **Effort ~3 d** · **Schema migration: YES** (additive, reserved timestamp `20261208130100`)
 Cook: `/ck:cook f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-06a-club-unit-ranking-table.md`
 Blocked by: 02a (units, `Entry.unitId`, `PlayerUnitHistory`; on `main` 78045be). Runs in parallel with V5a (visual draw reveal), V5c (PWA), tail-fix bundle: see "Shared files" below.
 
@@ -158,15 +158,17 @@ Order: code rollback (revert merge) first, then SQL; old code never reads these.
 
 ## Todo List
 - [ ] F tests red on HEAD (engine, shared, API e2e)
-- [ ] schema + migration `20261208130100` + rollback rehearsed on `_test`
-- [ ] engine attribution + unit snapshot builder
-- [ ] shared constants + public contract
-- [ ] worker loader + `buildSnapshot` + `replaceDraftSnapshot`
-- [ ] API list config validation, admin unit-rows, public units endpoint, unit usage guard
-- [ ] admin form fields + snapshot "Đơn vị" tab (checklist → verifying)
-- [ ] client units page + view switch + i18n (checklist → verifying)
-- [ ] admin browser spec, client Playwright spec
-- [ ] docs-manager handoff
+- [x] schema + migration `20261208130100` + rollback rehearsed on `_test`
+- [x] engine attribution + unit snapshot builder
+- [x] shared constants + public contract
+- [x] worker loader + `buildSnapshot` + `replaceDraftSnapshot`
+- [x] API list config validation, admin unit-rows, public units endpoint, unit usage guard
+- [x] Admin form fields + snapshot “Đơn vị” tab (browser gate passed)
+- [ ] Complete admin visual-checklist verification (partial code/UI checks exist)
+- [x] Client units page + view switch + i18n; desktop/mobile Playwright includes no-JS, 390px fit and axe
+- [ ] Complete client visual-checklist verification beyond those automated cases
+- [x] admin browser spec, client Playwright spec
+- [x] docs-manager handoff
 
 ## Success Criteria
 Engine unit (F):
@@ -228,3 +230,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/rankings-unit-table.
 - Should 0-unit "unattributed" points be visible to BTC in the admin preview (needs a column on `RankingSnapshot`)? Plan: job result + worker log only.
 - Default N for TOP_N suggested to BTC (3? 5?). Plan: no default, admin must enter.
 - Show unit table on the public rankings overview / home? Plan: no (follow-up).
+
+## PM sync — 2026-12-09
+
+V5 hand-back records client 42/42 and admin 5/5 after fixes, followed by the full integration gate (unit-table spec also present in raw client log). Two migrations were rollback-rehearsed on `_test`. Phase 08 later adds owner-selected club-rule options. Historical red-on-base evidence and a complete calibrated checklist hand-back are not inferred from green tests.

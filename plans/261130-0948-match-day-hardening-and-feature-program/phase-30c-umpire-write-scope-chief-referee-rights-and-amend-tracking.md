@@ -80,7 +80,7 @@ pnpm --filter @kamito/api exec vitest run src/modules/match-results/match-write-
 Not while 30b runs its e2e on the same DB.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] scope helper + errors · [ ] controller actor wiring · [ ] freeze + amend stamps + reopen clears · [ ] force via `canForceReopen` · [ ] check-in refusal · [ ] regression green
+- [ ] F tests red on HEAD · [x] scope helper + errors · [x] controller actor wiring · [x] freeze + amend stamps + reopen clears · [x] force via `canForceReopen` · [x] check-in refusal · [x] regression green
 
 ## Success Criteria
 - An umpire can run only their own matches (normal result or retirement); the desk keeps every right; a chief referee amends and reopens without forcing; the drawer can say who amended; a finished match keeps the umpire it was played with.
@@ -101,3 +101,7 @@ Not while 30b runs its e2e on the same DB.
 ## Unresolved questions
 - Q2 = B (umpire may also give walkovers/disqualify): `resultTypesFor('UMPIRE')` returns all four (30a), drop the RESULT_TYPE test here.
 - Q3 = C (chief referee without reopen): 30a removes `reopen` from CHIEF_REFEREE; the reopen tests here become 403 checks.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W6 GREEN result in `plan.md` (2026-12-03). Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

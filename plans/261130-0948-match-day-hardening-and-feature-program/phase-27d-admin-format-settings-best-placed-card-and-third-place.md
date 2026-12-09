@@ -58,7 +58,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/knockout-formats.browse
 Browser specs mock routes (no DB). If a spec needs the real API, print the DB target and refuse non-`_test` first; never alongside P27e's Playwright run.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] wizard + summaries · [ ] switch + list · [ ] best card + extraction · [ ] P1 / branches · [ ] browser + ui verifying
+- [ ] F tests red on HEAD · [x] wizard + summaries · [x] switch + list · [x] best card + extraction · [x] P1 / branches · [ ] browser + ui verifying
 
 ## Success Criteria
 - BTC can set up "nhất đến hạng 3/4", "N hạng 3 tốt nhất" and "Có trận tranh hạng Ba" without help text outside the screens, sees why a shape is refused, and follows the best-placed table to the knockout.
@@ -77,3 +77,7 @@ Browser specs mock routes (no DB). If a spec needs the real API, print the DB ta
 
 ## Unresolved questions
 - Q1, Q3, Q5, Q7, Q8 (and Q2 B) branches above.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

@@ -79,7 +79,7 @@ pnpm --filter @kamito/competition-engine test && pnpm --filter @kamito/competiti
 No DB, no Redis.
 
 ## Todo List
-- [ ] candidate · [ ] ranking + lot · [ ] assignment + exchange · [ ] exports · [ ] exhaustive tests
+- [x] candidate · [x] ranking + lot · [x] assignment + exchange · [x] exports · [x] exhaustive tests
 
 ## Success Criteria
 - The same inputs always give the same table and the same slots; groups of different sizes compare per match; no best-placed player meets their own group in the first round on a first placement.
@@ -99,3 +99,7 @@ No DB, no Redis.
 
 ## Unresolved questions
 - Q4 and Q5 branches as above; Q3 does not change this phase (generic place).
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

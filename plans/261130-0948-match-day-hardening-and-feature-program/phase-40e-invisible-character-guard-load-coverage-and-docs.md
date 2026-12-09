@@ -1,6 +1,6 @@
 # Phase 40e — Invisible-character guard, load coverage, standalone start and docs (Group AG)
 
-**Status: done on w8/p40e 4a903ba, reviewed (7.5, fixed), merged into v34/int (7c12fec); not yet on main** (k6 run and Docker image not done on this host) · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** code part (steps 1–4) on main 6e69bd3; docs part (step 5) after 40a–40d are merged. File-disjoint from 40a–40d.
+**Status: merged into main `e7870f5`; V3/V4 gate GREEN; k6 rerun, actual staging image/ops acceptance remain separate** (k6 run and Docker image not done on this host) · **Schema migration: none** · **Effort ~1.5 d** · **Depends on:** code part (steps 1–4) on main 6e69bd3; docs part (step 5) after 40a–40d are merged. File-disjoint from 40a–40d.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-40e-invisible-character-guard-load-coverage-and-docs.md`
 Worktree `F:/wtt-wt/p40e`, branch `w8/p40e` from main.

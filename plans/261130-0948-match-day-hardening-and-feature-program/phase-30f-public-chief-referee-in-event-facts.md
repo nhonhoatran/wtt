@@ -47,7 +47,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/event-pages.spec.ts
 Only Playwright run against the real API in W.
 
 ## Todo List
-- [ ] F test red on HEAD · [ ] fact + keys · [ ] e2e green · [ ] ui verifying
+- [ ] F test red on HEAD · [x] fact + keys · [x] e2e green · [ ] ui verifying
 
 ## Success Criteria
 - The public event page names the chief referee when BTC sets one, in both languages, and shows nothing otherwise.
@@ -65,3 +65,7 @@ Only Playwright run against the real API in W.
 
 ## Unresolved questions
 - Q5 = C: also add `{ label: t.match.umpire, value: m.umpire?.name ?? null }` to `MatchMetaRow` after "Giờ thi đấu" (needs `PublicMatchDetail.umpire` in 30a and the public serializer + cache tag in 30b); keys `match.umpire` vi "Trọng tài" / en "Umpire".
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W6 GREEN result in `plan.md` (2026-12-03). Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

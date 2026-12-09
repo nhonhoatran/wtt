@@ -1,6 +1,6 @@
 # Phase 05c — Public site as an installable app (PWA) (Wave V5, item 5c)
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `8490cc3` (fix `be64994`); review 8.5; client Playwright PWA spec not run; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main**
+**Status: merged into main `1ae447c`; V5 gate GREEN; desktop PWA Playwright 6/6 under production CSP enforce; physical install/Lighthouse/visual checks still open**
 
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-05c-progressive-web-app.md`
 Blocked by: 01b on `main` (brand mark, icon generator, proxy icon exclusions). Worktree `F:/wtt-wt/v5-p05c`, branch `v5/p05c`. No migration.
@@ -17,7 +17,7 @@ Blocked by: 01b on `main` (brand mark, icon generator, proxy icon exclusions). W
 - UI checklist: [ui-consistency-checklist-p05c.md](ui-consistency-checklist-p05c.md)
 
 ## Overview
-Priority P2 · status pending · effort M (~9 h).
+Priority P2 · status implementation merged; operational acceptance pending · effort M (~9 h).
 Visitors can add the public site to the home screen and open it full screen with the VTTF icon. A small service worker keeps build assets for speed and shows an offline page when the network is gone. It never stores pages, live scores, account, or payment data. Everything sits behind one admin switch, default **off**, so a deploy changes nothing until ops turns it on.
 
 ## Key Insights
@@ -216,23 +216,26 @@ Tiered gate (owner rule 2026-12-07): affected specs only in the phase; the full 
 
 ## Todo List
 - [x] Checklist p05c (planning)
-- [ ] Settings + registry + API `pwa` + e2e whitelist
-- [ ] Maskable variant + 3 PNGs + Dockerfile `public/` copy
-- [ ] Policy, offline page, worker source (active/retire), 3 routes
-- [ ] CSP directives, proxy exclusions
-- [ ] Layout metadata/viewport + registrar
-- [ ] Footer install button + i18n `pwa` block
-- [ ] Unit tests, API e2e, Playwright spec
-- [ ] Lighthouse run with switch on; docs + changelog
+- [x] Settings + registry + API `pwa` + e2e whitelist
+- [x] Maskable variant + 3 PNGs + Dockerfile `public/` copy
+- [x] Policy, offline page, worker source (active/retire), 3 routes
+- [x] CSP directives, proxy exclusions
+- [x] Layout metadata/viewport + registrar
+- [x] Footer install button + i18n `pwa` block
+- [x] Unit tests, API e2e, Playwright spec
+- [x] Docs + changelog committed with implementation
+- [ ] Lighthouse run with switch on (no retained measurement for this criterion)
 - [ ] `ui-consistency:verifying`
 
 ## Success Criteria
-- [ ] Fresh deploy (switch off): `/vi` HTML head identical to `main` except the CSP string; 0 service-worker registrations (Playwright case 1)
-- [ ] Switch on: Chromium reports no installability errors (case 2); manifest and icons load 200 without redirect
-- [ ] No page, `/api/*`, RSC or account response is ever stored in a `vttf-*` cache (case 3)
-- [ ] Offline navigation shows the bilingual offline page; online again loads the live page (case 4)
-- [ ] Switch off after on: worker and caches gone within two visits (case 5)
-- [ ] Client e2e with `CSP_MODE=enforce` shows no CSP violation from `/sw.js` or the manifest
+- [x] Switch off: no manifest/theme-color/install button, manifest 404, retire worker and 0 service-worker registrations (Playwright case 1)
+- [ ] Full pre/post HTML head identity beyond those assertions (not measured)
+- [x] Switch on: Chromium reports no installability errors (case 2); manifest and icons load 200 without redirect
+- [x] Case 3: stored cache URLs stay inside the static allowlist after `/vi/news`, `/vi/events`, `/vi/sign-in`, `/en` and `/api/health`; unit policy guards cover page/API/RSC bypass
+- [ ] Browser coverage of authenticated account and live-score requests from the full planned case-3 matrix (not present in the current spec)
+- [x] Offline navigation shows the bilingual offline page; online again loads the live page (case 4)
+- [x] Switch off after on: worker and caches gone within two visits (case 5)
+- [x] Client e2e with `CSP_MODE=enforce` shows no CSP violation from `/sw.js` or the manifest
 - [ ] Lighthouse perf/a11y/SEO thresholds unchanged on `/vi` with the switch on
 - [ ] Owner installs the site on one Android and one iPhone on staging (manual, recorded in the report)
 
@@ -282,3 +285,7 @@ Tiered gate (owner rule 2026-12-07): affected specs only in the phase; the full 
 2. Is the 5c-2 admin umpire manifest wanted, and should it be controlled by the same switch?
 3. Short name: is "VTTF" fine as ops' value (the setting default stays '')?
 4. iOS status bar: `black-translucent` (dark header behind the clock) vs `default`. The plan picks `black-translucent` to match the ink header; it needs a check on a real iPhone.
+
+## PM sync — 2026-12-09
+
+Gate V5 proves all six desktop cases; mobile project skips these global-switch tests by design. The gate uses production client and CSP enforce. Real Android/iPhone install, airplane-mode behavior from an installed app, full visual checklist and PWA-on Lighthouse remain open; local browser coverage does not close them.

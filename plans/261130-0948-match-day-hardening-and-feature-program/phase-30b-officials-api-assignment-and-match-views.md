@@ -77,7 +77,7 @@ pnpm --filter @kamito/api exec vitest run src/modules/matches/match-people.test.
 Not while 30c runs its e2e on the same DB.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] session tables keep umpires · [ ] officials module · [ ] match people + scope + filter · [ ] scheduling M10 · [ ] sheets · [ ] regression green
+- [ ] F tests red on HEAD · [x] session tables keep umpires · [x] officials module · [x] match people + scope + filter · [x] scheduling M10 · [x] sheets · [x] regression green
 
 ## Success Criteria
 - A chief referee or admin assigns one umpire per table per session and, when needed, another umpire to one match; every admin payload shows who umpires and whether the caller may enter it; an umpire's list holds only their matches.
@@ -98,3 +98,7 @@ Not while 30c runs its e2e on the same DB.
 ## Unresolved questions
 - Q4 = B (stored per match, bulk per table): replace the table route by `PUT /events/:eventId/sessions/:sessionId/tables/:tableId/umpire` writing `Match.umpireUserId` on open matches and returning `{count}`; drop `EventSessionTable.umpireUserId` reads.
 - Q5 = C: add `umpire: {name}|null` to the public match detail and tag the match on assignment changes (`CACHE_TAGS`), owner this phase.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W6 GREEN result in `plan.md` (2026-12-03). Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

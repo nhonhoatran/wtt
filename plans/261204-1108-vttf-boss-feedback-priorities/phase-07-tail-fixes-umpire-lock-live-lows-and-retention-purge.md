@@ -1,6 +1,6 @@
 # Phase 07 — Tail fixes: red API test, umpire finish lock, 04c-2 Lows, retention purge switch
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `967a75c` (fix `f834d64`), base `main` `db43521`; review 8.5; 360/390/1440 browser specs need the gate run; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main** · **Schema migration: none** (reserved if ever needed: `20261208130200`) · **Risk: medium (07.4 touches personal data; ships switched off)**
+**Status: merged into main `1ae447c`; review/fixes and V5 gate GREEN, umpire/scoring browser 76/76 before full gate; defaults later superseded by phase 08** · **Schema migration: none** (reserved if ever needed: `20261208130200`) · **Risk: medium (07.4 touches personal data; ships switched off)**
 Cook: `/ck:cook --auto f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-07-tail-fixes-umpire-lock-live-lows-and-retention-purge.md`
 Branch: `v5/tail-fixes` from `main`. Runs beside V5a (draw pages), V5c (client PWA shell), club ranking (ranking-engine/API/public). Sub-items 07.1–07.4 own disjoint files; one developer can run them in order, or 07.1 / 07.2+07.3 / 07.4 as three lanes (07.2 and 07.3 share `use-live-point-queue.ts`, `live-point-flush-plan.ts` → same lane).
 
@@ -161,15 +161,15 @@ Tests to extend: `apps/api/test/live-point-guards.e2e-spec.ts` (or new `live-poi
 1. `docs/match-results.md` live-point section: one line "Sau khi mở lại một trận đã quyết định, điện thoại không hoàn tác được điểm quyết định; BĐH sửa ván ở màn nhập tỷ số." Skip if the section already says it.
 
 ## Todo
-- [ ] 07.1 test precondition fix (bystander admins off/on)
-- [ ] 07.2 API: `matchFinished`, guard, `applyProgressGames` returns change, `finishedAt` in state + contract
-- [ ] 07.2 API e2e: finish → POINT 409 MATCH_FINISHED with state.finishedAt; SET 409; UNDO 200; unfinish → POINT 200; deciding tap after unfinish stamps finishedAt; UNDO of deciding tap → answer `finishedAt: null`; decided match still answers MATCH_ALREADY_DECIDED
-- [ ] 07.2 admin: TapBlock `finished`, notice, page/bar wiring, node tests, browser spec
-- [ ] 07.3 N2 listeners, N3 batch keys + issueGame, N5 404 rule, flush-plan tests
-- [ ] 07.4 settings file + test, registry/index, processor + real-DB test, scheduler wiring
-- [ ] Docs: match-results, umpire guide, deployment-env-reference, phase 39 note, changelog
+- [x] 07.1 test precondition fix (bystander admins off/on)
+- [x] 07.2 API: `matchFinished`, guard, `applyProgressGames` returns change, `finishedAt` in state + contract
+- [x] 07.2 API e2e: finish → POINT 409 MATCH_FINISHED with state.finishedAt; SET 409; UNDO 200; unfinish → POINT 200; deciding tap after unfinish stamps finishedAt; UNDO of deciding tap → answer `finishedAt: null`; decided match still answers MATCH_ALREADY_DECIDED
+- [x] 07.2 admin: TapBlock `finished`, notice, page/bar wiring, node tests, browser spec
+- [x] 07.3 N2 listeners, N3 batch keys + issueGame, N5 404 rule, flush-plan tests
+- [x] 07.4 settings file + test, registry/index, processor + real-DB test, scheduler wiring
+- [x] Docs: match-results, umpire guide, deployment-env-reference, phase 39 note, changelog
 - [ ] ui-consistency:adjusting run by implementer before 07.2 UI edit (checklist below); ui-consistency:verifying after
-- [ ] code-reviewer; affected-only gate; browser spec for umpire
+- [x] code-reviewer; affected-only gate; browser spec for umpire
 
 ## Success Criteria (targeted tests, `_test` DB, affected-only per tiered gate)
 - `pnpm --filter @kamito/api exec vitest run test/session-lifecycle.e2e-spec.ts` green twice in a row on the DB that showed "got 4"; `SELECT count(*) FROM "User" WHERE role='ADMIN' AND "isActive"` same before/after.
@@ -237,3 +237,7 @@ Tests to extend: `apps/api/test/live-point-guards.e2e-spec.ts` (or new `live-poi
 2. Retention days and time origin (phase 39 gate 3) still not chosen by owner; 365 days is only a placeholder while mode is `off`.
 3. Should the purge also clear `Registration.answers` (phone numbers) and `partnerFullName`/`proposedFullName`? Plan keeps phase 39 scope (gender + birth date only).
 4. Should a purged registrant get an email? Plan: no.
+
+## PM sync — 2026-12-09
+
+Implementation, retained real-DB retention tests, affected browser coverage and docs are closed by V5 gate. Owner decisions in phase 08 supersede the earlier “without a setting” question: finish lock exists and defaults true; retention days are adjustable (30–3650), mode stays off until ops dry-run/apply. Paid pending registrations remain excluded and need a separate policy. Complete independent UI-checklist verification is still open.

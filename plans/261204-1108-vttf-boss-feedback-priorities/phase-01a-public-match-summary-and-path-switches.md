@@ -4,7 +4,7 @@ Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/ph
 Blocked by: phase 00 picks landed (develop in worktree `F:/wtt-wt/v1-p01a`, branch `v1/p01a`; merge after the W8 gate is GREEN).
 Parallel with: 01d. Before: 01c, 01b (they extend the same site-config files).
 
-> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01a` af69306, f1f7ac8). Reviewed, review fixes applied. Awaiting owner review before merge into `main`. Review: [code-reviewer-261204-p01a-match-switches](reports/code-reviewer-261204-p01a-match-switches.md). Gate: [tester-261204-v1-regression-gate](reports/tester-261204-v1-regression-gate.md).
+> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01a` af69306, f1f7ac8). Reviewed, review fixes applied. Merged into `main` `f0f9f39`; current remote history includes this change. Review: [code-reviewer-261204-p01a-match-switches](reports/code-reviewer-261204-p01a-match-switches.md). Gate: [tester-261204-v1-regression-gate](reports/tester-261204-v1-regression-gate.md).
 
 ## Context Links
 - plan.md decision **D1** (exception to the default rule: summary hidden on deploy)
@@ -13,7 +13,7 @@ Parallel with: 01d. Before: 01c, 01b (they extend the same site-config files).
 - UI checklist example: `plans/261130-0948-match-day-hardening-and-feature-program/ui-consistency-checklist-w7.md`
 
 ## Overview
-Priority P0 · status done on `v1/integration`, awaiting owner merge · effort S (~2.5 h).
+Priority P0 · status merged into `main` `f0f9f39` · effort S (~2.5 h).
 Two global switches gate the two blocks under the score table on the public match page. Components stay; only rendering is gated.
 
 ## Key Insights
@@ -92,7 +92,7 @@ pnpm --filter @kamito/client test && pnpm --filter @kamito/client test:e2e event
 ## Success Criteria
 - [x] Fresh DB: match page shows no "Tóm tắt" line, path block as before (Playwright default assertion)
 - [x] Flipping either switch at `/settings` changes the page, no deploy (Playwright flips via `withAppSetting`, passed). Revalidation timing not measured separately
-- [ ] All checks green (V1 gate red on 2 API specs, gate DB row `auth.login.ipMaxAttempts`=500)
+- [x] Later full regression green: V5 API 1822 and complete gate passed, including both login-limit specs; initial V1 failure kept in its historical report
 - [ ] New tests fail on HEAD (not recorded)
 
 ## Risk Assessment

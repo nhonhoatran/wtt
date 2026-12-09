@@ -1,6 +1,6 @@
 # Phase 04c-2 — Umpire point-scoring phone UI, desk indicator and public live score (Wave V4, group V4-C)
 
-**Status: done and reviewed (code review 7.5; re-review NOT READY with one High, N1 "tap lost after reload"; N1 fixed in `f819d63`, not re-reviewed), merged into v34/int `ce97d7e` (fix round 1 `902560c`, N1 fix `f819d63`); not in main; integration gate and browser specs pending** · **Schema migration: no**
+**Status: merged into main `e7870f5` (2026-12-08); V3/V4 integration gate GREEN (`tester-261207-v34-integration-gate.md`), subsequent V5/V8/V9 regression recorded** · **Schema migration: no**
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04c-2-umpire-point-scoring-ui-and-public-live-score.md`
 Blocked by: 04c-1 (API, contract `packages/shared/src/live-scoring-contract.ts`, engine `live-point-state.ts`), 04a (same public match page), 04b (same i18n files, `match-action-bar.tsx`). Runs alone in V4-C.
 
@@ -52,7 +52,7 @@ Public page (server) ─ getLiveScore(slug,n) once ─▶ <LivePointScore initia
 7. **ui-consistency:verifying** at 360×640 and 390×844 (one-hand reach, 48 px min targets, contrast in sunlight theme), 1440 desk drawer, public page 390/1440.
 
 ## Todo List
-- [x] finding-patterns (checklist written by hand) · [x] F tests red · [x] queue storage · [x] queue hook · [x] umpire page · [x] desk indicator + links · [x] event field · [x] public route + poller · [x] code review and fix round 1 (`902560c`: `recentKeys`, sent-key undo, stop state, tab owner, poll budget 6000/min) · [x] N1 key-based drop (`f819d63`) · [ ] re-review of the N1 fix · [ ] verifying (browser, lead: ui-consistency:verifying at 360x640, 390x844, 1440; browser spec not run) · [ ] integration gate on v34/int
+- [x] finding-patterns (checklist written by hand) · [x] F tests red · [x] queue storage · [x] queue hook · [x] umpire page · [x] desk indicator + links · [x] event field · [x] public route + poller · [x] code review and fix round 1 (`902560c`: `recentKeys`, sent-key undo, stop state, tab owner, poll budget 6000/min) · [x] N1 key-based drop (`f819d63`) · [x] re-review of the N1 fix (READY, `code-reviewer-261207-p04c-2-n1-fix.md`) · [ ] verifying (browser, lead: ui-consistency:verifying at 360x640, 390x844, 1440; browser suite passed, complete separate visual checklist not signed off) · [x] integration gate on v34/int (GREEN, report `tester-261207-v34-integration-gate.md`)
 
 Report: [fullstack-developer-261207-p04c-2.md](reports/fullstack-developer-261207-p04c-2.md) · [code-reviewer-261207-p04c-2.md](reports/code-reviewer-261207-p04c-2.md)
 
@@ -98,3 +98,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/match-live-point-sco
 ## Lead decisions (Session 2 — override defaults above where they differ)
 - Public polling 3 s. TV board does not show live points in v1.
 See [decisions](decisions.md).
+
+## PM sync — 2026-12-09
+
+N1 re-review and the integration gate are closed by the linked reports. Browser suites ran on V3/V4 and later V5/V8; the separate full visual checklist at every named viewport has no complete hand-back, so its checkbox stays open.

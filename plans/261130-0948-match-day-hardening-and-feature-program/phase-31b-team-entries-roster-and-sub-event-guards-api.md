@@ -73,7 +73,7 @@ pnpm --filter @kamito/worker typecheck && pnpm --filter @kamito/worker test
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] team routes + view · [ ] sub-event rules + lock · [ ] refusals (entries, registration, import, best-placed, ranking) · [ ] merge · [ ] event players / check-in · [ ] export + brief · [ ] permission coverage
+- [ ] F tests red on HEAD · [x] team routes + view · [x] sub-event rules + lock · [x] refusals (entries, registration, import, best-placed, ranking) · [x] merge · [x] event players / check-in · [x] export + brief · [x] permission coverage
 
 ## Success Criteria
 - A TEAM sub-event with 4 teams × 3–5 members can be built through the API only; every singles/doubles suite stays green; no team path falls into a PLAYER/PAIR branch silently (`[]` players).
@@ -95,3 +95,7 @@ pnpm --filter @kamito/worker typecheck && pnpm --filter @kamito/worker test
 - Q2 B (online registration by a captain): a new registration path (team name + roster) — a W8+ feature, not this phase.
 - Q2 C (limits per sub-event): read `SubEvent.teamMinPlayers/MaxPlayers` before the preset.
 - Captain refusal code: `VALIDATION_FAILED` (field `playerId`) chosen; lead may prefer a dedicated code.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

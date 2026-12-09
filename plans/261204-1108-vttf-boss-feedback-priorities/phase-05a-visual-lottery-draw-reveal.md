@@ -1,6 +1,6 @@
 # Phase 05a — Visual lottery-style draw reveal screen (Wave V5, row 5a)
 
-**Status: implemented + reviewed (2026-12-08) on `v5/int` `db40fe6` (fix rounds `48b5576`, `aeb58af`); review 7.5 → 8 → ready; gate V5 xanh 2026-12-08 (tester-261208-v5-integration-gate.md), not in main** · **Priority P2** · **Effort ~2 d** · **Schema migration: NO** (timestamp `20261208130000` stays reserved and unused)
+**Status: merged into main `1ae447c`; review fixes applied, V5 gate GREEN (2026-12-08), browser 10/10 including projector sizes** · **Priority P2** · **Effort ~2 d** · **Schema migration: NO** (timestamp `20261208130000` stays reserved and unused)
 Cook: `/ck:cook --auto f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-05a-visual-lottery-draw-reveal.md`
 Blocked by: 02b, 02c, 02e on `main` (done). Develop in worktree `F:/wtt-wt/v5-p05a`, branch `v5/p05a`.
 Parallel with: V5c PWA (client app shell), club ranking table (ranking engine/API/public), tail-fix bundle. **This phase touches no file in `apps/client`, no i18n message file and no `app-setting-registry.ts`** (see Related Code Files, shared-file notes).
@@ -130,17 +130,17 @@ Added inside `tournamentSettings` (spread into the registry already) → registr
 13. Code review (code-reviewer), fix, then lead merges.
 
 ## Todo List
-- [ ] Setting `draw.revealScreen.enabled` in `tournament-settings.ts`
-- [ ] `revealScreen` on `GET /admin/draws/:id/groups|bracket`
-- [ ] API e2e `draw-reveal-switch.e2e-spec.ts`
-- [ ] `draw-reveal-plan.ts` + `draw-reveal-progress.ts`
-- [ ] Unit tests (plan, progress) + engine identity test
-- [ ] Page, stage, boards, controls, keys, autoplay, CSS module
-- [ ] Route in `app.tsx`; button in `draw-action-bar.tsx`; props in `draw-panel.tsx`
-- [ ] Browser spec + fixture + html; screenshots 1920×1080 / 1366×768
+- [x] Setting `draw.revealScreen.enabled` in `tournament-settings.ts`
+- [x] `revealScreen` on `GET /admin/draws/:id/groups|bracket`
+- [x] API e2e `draw-reveal-switch.e2e-spec.ts`
+- [x] `draw-reveal-plan.ts` + `draw-reveal-progress.ts`
+- [x] Unit tests (plan, progress) + engine identity test
+- [x] Page, stage, boards, controls, keys, autoplay, CSS module
+- [x] Route in `app.tsx`; button in `draw-action-bar.tsx`; props in `draw-panel.tsx`
+- [x] Browser spec + fixture + html; screenshots 1920×1080 / 1366×768
 - [ ] Walk `ui-consistency-checklist-p05a.md`
-- [ ] Docs: guide, draws-and-groups section, changelog, roadmap
-- [ ] Code review + fixes
+- [x] Docs: guide, draws-and-groups section, changelog, roadmap
+- [x] Code review + fixes
 
 ## Success Criteria
 **Unit (node:test, `apps/admin/test`)**
@@ -204,3 +204,7 @@ Added inside `tournamentSettings` (spread into the registry already) → registr
 2. Pot wording: "Nhóm bốc 1" vs "Nhóm hạt giống 1" vs "Pot 1" — owner to pick (default "Nhóm bốc").
 3. Should the page show sponsor/brand logo (01b brand mark) in the header for livestream branding?
 4. Should "Bốc thăm trực quan" also be allowed for roles with only `tournaments.read` (e.g. media staff running the projector) — current plan: yes, same as draw view.
+
+## PM sync — 2026-12-09
+
+Implementation, API/unit tests, review/fixes, docs and full browser gate are mapped to `tester-261208-v5-integration-gate.md`. B9 projector cases pass at 1920×1080 and 1366×768; screenshot files are retained in `F:/wtt-wt/v9-int/test-results/draw-reveal-{1920x1080,1366x768}.png`. Full checklist sign-off remains open; a passing browser suite is not a complete calibrated visual review.

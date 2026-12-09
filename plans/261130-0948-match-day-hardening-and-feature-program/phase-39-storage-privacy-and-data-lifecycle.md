@@ -1,6 +1,6 @@
 # Phase 39 — Storage privacy and data lifecycle (Group AF)
 
-**Status: partially completed (safe parts, W8 cook 2026-12-04; retention deferred)** · **Schema migration: none** · **Risk: high; do data lifecycle work only after retention semantics are recorded.**
+**Status: safe parts on main; free-registration/NEW_PROFILE retention shipped OFF in VTTF phase 07, adjustable days in phase 08; paid-pending policy and real S3 migration remain open** · **Schema migration: none** · **Risk: high; do data lifecycle work only after retention semantics are recorded.**
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-39-storage-privacy-and-data-lifecycle.md`
 
@@ -50,3 +50,7 @@ Retention: shipped switched off (phase 07.4 of plan 261204-1108); owner decides 
 Deferred (explicit gate, not implemented): retention purge of never-decided `PENDING` registrations and erasure of `NEW_PROFILE` partner/claimant birth date and gender. The owner has not chosen a duration or a time origin (creation date, event end, other). No job, no migration, no tests until recorded.
 
 Not verified: S3 move against a real bucket (staging rehearsal first); client receipt e2e not run locally (needs the full dev stack and ports shared with other agents).
+
+## PM sync — 2026-12-09
+
+Safe storage changes landed on main and phase 07 of plan 261204 shipped bounded purge OFF for free registrations/NEW_PROFILE claims; retention days are adjustable per phase 08. The older “no job/no tests” paragraph is a pre-07 snapshot, superseded by phase 07. Paid pending rows and a real private-bucket move/staging rehearsal remain open.

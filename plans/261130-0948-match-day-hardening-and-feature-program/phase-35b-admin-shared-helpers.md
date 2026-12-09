@@ -1,6 +1,6 @@
 # Phase 35b — Admin shared helpers (Group AB)
 
-**Status: implemented on w8/p35b (API search escaping deferred, see notes)** · **Schema migration: no** · **Depends on:** 35a establishes the custom-screen mutation pattern.
+**Status: landed on main `3ef3f2b`; W8 gate GREEN; API LIKE-escaping requirement 5 remains deferred** · **Schema migration: no** · **Depends on:** 35a establishes the custom-screen mutation pattern.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-35b-admin-shared-helpers.md`
 

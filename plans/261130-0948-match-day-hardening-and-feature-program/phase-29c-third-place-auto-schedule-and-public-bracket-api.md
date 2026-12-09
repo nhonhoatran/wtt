@@ -59,7 +59,7 @@ pnpm --filter @kamito/api exec vitest run src/modules/scheduling src/modules/pub
 No DB (unit tests only). P29b re-runs `auto-scheduling.e2e-spec.ts` and `public-bracket.e2e-spec.ts` with a real 3P draw.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] auto-schedule losers · [ ] 3P ordering · [ ] serializer split · [ ] regression unit green
+- [ ] F tests red on HEAD · [x] auto-schedule losers · [x] 3P ordering · [x] serializer split · [x] regression unit green
 
 ## Success Criteria
 - "Gợi ý xếp lịch" schedules the 3P match after both semifinals and before the final; the public bracket never treats the 3P match as the final.
@@ -78,3 +78,7 @@ No DB (unit tests only). P29b re-runs `auto-scheduling.e2e-spec.ts` and `public-
 
 ## Unresolved questions
 - None for the user.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

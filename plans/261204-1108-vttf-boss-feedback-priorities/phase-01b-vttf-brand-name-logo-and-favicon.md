@@ -3,7 +3,7 @@
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-01b-vttf-brand-name-logo-and-favicon.md`
 Blocked by: 01c merged (shares `public-site-contract.ts`, `public-site.query.ts`, `public-site.e2e-spec.ts`, `site-header.tsx`, `layout.tsx`). Worktree `F:/wtt-wt/v1-p01b`, branch `v1/p01b`.
 
-> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01b` 13668bb, 139d9e0). Reviewed, review fixes applied. Admin items re-checked clean. Awaiting owner review before merge into `main`. Review: [code-reviewer-261204-p01b-vttf-brand](reports/code-reviewer-261204-p01b-vttf-brand.md).
+> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01b` 13668bb, 139d9e0). Reviewed, review fixes applied. Admin items re-checked clean. Merged into `main` `f0f9f39`; current remote history includes this change. Review: [code-reviewer-261204-p01b-vttf-brand](reports/code-reviewer-261204-p01b-vttf-brand.md).
 
 ## Context Links
 - plan.md decision **D5**; gap analysis row C9
@@ -11,7 +11,7 @@ Blocked by: 01c merged (shares `public-site-contract.ts`, `public-site.query.ts`
 - Next icon conventions: `apps/client/node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/01-metadata/app-icons.md` (read before coding, per `apps/client/AGENTS.md`)
 
 ## Overview
-Priority P0 · status done on `v1/integration`, awaiting owner merge · effort S+ (~5 h).
+Priority P0 · status merged into `main` `f0f9f39` · effort S+ (~5 h).
 Ops renames the site through the existing `site.name` setting. This phase adds an uploadable logo setting, a VTTF SVG brand icon in `ui-tokens`, favicon + apple-touch icon on the public site, an admin favicon, and an admin `<title>` that follows `site.name`.
 
 ## Key Insights
@@ -93,7 +93,7 @@ pnpm --filter @kamito/client test && pnpm --filter @kamito/admin test && pnpm --
 - [ ] Admin title shows the site name after sign-in (code only, not tested; sider/tab update after reload)
 - [ ] Ops sets `site.name` = VTTF and uploads a logo at `/settings`, header changes without deploy (not run)
 - [x] `generate-brand-icons.mjs --check` passes (exit 0)
-- [ ] All tests green (V1 gate red on 2 API specs, gate DB row)
+- [x] Later full regression green: V5 gate passed all layers including both login-limit specs; original V1 run is historical
 
 ## Risk Assessment
 | Risk | L×I | Mitigation |

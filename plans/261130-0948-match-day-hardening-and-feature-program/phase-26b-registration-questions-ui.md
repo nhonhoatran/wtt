@@ -68,7 +68,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/registration-questio
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] admin editor · [ ] modal answers + export button · [ ] client fields + gate · [ ] card answers + copy · [ ] browser + e2e + ui verifying
+- [x] F tests red on HEAD · [x] admin editor · [x] modal answers + export button · [x] client fields + gate · [x] card answers + copy · [ ] browser + e2e + ui verifying (browser/e2e gate passed; full checklist scope not closed)
 
 ## Success Criteria
 - An organizer adds a required "Size áo" choice and sees every registrant's answer in the review and in Excel; registrants cannot submit without it.
@@ -96,3 +96,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/registration-questio
 
 ## Unresolved questions
 - None for the user. Validation Session 3: Q5 A, Q6 A, Q7 A, Q8 A.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W4: `reports/tester-261202-w4-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

@@ -11,7 +11,7 @@ Executed by: lead (picks) + `tester` (gate). Fixes go to the owning W8 phase age
 - Worktrees: `F:/wtt-wt/{p35a,p35b,p36a,p36b,p36c,p37a,p37b,p39}` (one per `w8/*` branch)
 
 ## Overview
-Priority P0 · status **DONE** (2026-12-04; landed on local `main`, not pushed) · effort M (picks + per-branch checks ~2 h, gate ~5 h wall clock).
+Priority P0 · status **DONE** (2026-12-04; landed on `main`; push now confirmed in remote history) · effort M (picks + per-branch checks ~2 h, gate ~5 h wall clock).
 Cherry-pick the eight reviewed W8 branches onto `main` in the decided order, check each step, then run one W8 regression gate on the landed tree. No push.
 
 ## Key Insights

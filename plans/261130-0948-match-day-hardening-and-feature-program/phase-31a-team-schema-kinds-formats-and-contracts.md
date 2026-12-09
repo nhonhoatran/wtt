@@ -156,7 +156,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261203100000_add_te
 The exact, one-statement-per-line SQL is the comment block at the end of `migrations/20261203100000_add_team_events/migration.sql` (rehearsed in one transaction with a TEAM sub-event + entry + a rule using the rubber criteria).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] schema + migration on `_test` · [x] rollback rehearsed on `_test` (W7 gate, transaction-only) · [ ] presets + score helper · [ ] contracts · [ ] competitors/seed · [ ] fixtures · [ ] compile-through green
+- [ ] F tests red on HEAD · [x] schema + migration on `_test` · [x] rollback rehearsed on `_test` (W7 gate, transaction-only) · [x] presets + score helper · [x] contracts · [x] competitors/seed · [x] fixtures · [x] compile-through green
 
 ## Success Criteria
 - Migration applies and rolls back cleanly on a `_test` DB; all packages typecheck; existing suites unchanged; presets and tie score covered by unit tests.
@@ -179,3 +179,7 @@ The exact, one-statement-per-line SQL is the comment block at the end of `migrat
 - Q2 C (roster limits per sub-event): add `SubEvent.teamMinPlayers/teamMaxPlayers Int?` overriding the preset.
 - Q5 B (rubbers counted as "ván"): drop `rubbersFor/Against` and the two criteria; the 32b loader maps rubbers into games.
 - Q7 C (rubbers as Matches): this design does not hold; replan 31a/32b.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

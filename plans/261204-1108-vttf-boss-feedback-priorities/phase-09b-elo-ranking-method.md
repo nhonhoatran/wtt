@@ -1,6 +1,6 @@
 # Phase 09b — Cách xếp hạng ELO (P3 lane B, `RankingList.method`)
 
-**Status:** done on v9/int (2026-12-09; review 7.5 → 9.2 READY sau vòng sửa, `reports/code-reviewer-261209-p09b.md`; gate chờ, chưa gộp main) · **Priority:** P3 (gap C8: "ELO sau, sếp nói chưa cần" → bật theo từng bảng, mặc định tắt) · **Effort:** ~2–2,5 ngày · **Migration:** 1, slot `20261209130000` (dự phòng `20261209130001` không dùng)
+**Status:** merged/pushed into main `9193c5aa` (2026-12-09; review 7.5 → 9.2 READY sau vòng sửa, `reports/code-reviewer-261209-p09b.md`; gate xanh; merge/push verified 2026-12-09) · **Priority:** P3 (gap C8: "ELO sau, sếp nói chưa cần" → bật theo từng bảng, mặc định tắt) · **Effort:** ~2–2,5 ngày · **Migration:** 1, slot `20261209130000` (dự phòng `20261209130001` không dùng)
 Cook: `/ck:cook f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-09b-elo-ranking-method.md`
 Blocked by: phase 08 trên `main` (b9aecec: `rankings.prisma` có tùy chọn BXH CLB). Chạy song song lane A (admin EN), C (`sport`), D (05b theme) — xem "File dùng chung".
 
@@ -176,3 +176,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/rankings-elo.spec.ts
 ## Unresolved questions
 - Hằng số E4 (K=32, 1500) và quy tắc RETIRED/DISQUALIFIED (E3) cần BTC xác nhận khi bật thật; đổi chỉ là tham số/1 dòng.
 - Lane A (admin EN) có chuẩn dịch chuỗi admin chưa? Nếu có trước 09b, chuỗi admin mới theo cơ chế đó.
+
+## PM sync — 2026-12-09
+
+Merge candidate `e8a2b435` was rechecked by the priority tester: actual focused ELO production run 10/10, zero retry (raw `test-results/priority-v9-release-261209/elo-rerun.log`); merged/pushed as `9193c5aa`. Parameters and publication of a real ELO period still require BTC confirmation.

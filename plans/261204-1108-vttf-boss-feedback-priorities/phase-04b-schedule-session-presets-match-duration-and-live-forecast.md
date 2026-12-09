@@ -1,6 +1,6 @@
 # Phase 04b — Session presets, per-match duration, finish time and live forecast (D6) (Wave V4, group V4-B)
 
-**Status: done and reviewed (code review 7; re-review 9 after fix round 1; fix round 2 by lead decision), merged into v34/int `ce97d7e`; not in main; integration gate pending** · **Schema migration: YES** (small, additive: `Match.estimatedMinutesOverride`, `Match.finishedAt`, `EventSessionTable.delayMinutes`)
+**Status: merged into main `e7870f5` (2026-12-08); V3/V4 integration gate GREEN (`tester-261207-v34-integration-gate.md`), subsequent V5/V8/V9 regression recorded** · **Schema migration: YES** (small, additive: `Match.estimatedMinutesOverride`, `Match.finishedAt`, `EventSessionTable.delayMinutes`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04b-schedule-session-presets-match-duration-and-live-forecast.md`
 Blocked by: V4-A (04a, 04c-1): shares `draws-and-matches.prisma`, `match-card.tsx`, client i18n, public contract/serializer, `match-progress.service.ts`, `reopen-apply.ts`. Runs alone in V4-B.
 
@@ -74,7 +74,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_schedule_for
 Before code rollback with overrides set: run "recompute" (any session edit) so `scheduledAt` returns to format estimates.
 
 ## Todo List
-- [x] finding-patterns (checklist written by hand) · [x] F tests red · [x] schema/rollback (rehearsed with rows, `scripts/rehearse-v4b-rollback.mjs`) · [x] settings · [x] duration override · [x] forecast pure+loader · [x] finish/delay/presets API · [x] read attach · [x] admin UI · [x] client UI · [x] code review and fix rounds 1–2 (`97553fa`, `ed0bdfa`) · [ ] verifying (ui-consistency:verifying at 1920×1080 with 8 tables and 390 px cards; not run) · [ ] integration gate on v34/int
+- [x] finding-patterns (checklist written by hand) · [x] F tests red · [x] schema/rollback (rehearsed with rows, `scripts/rehearse-v4b-rollback.mjs`) · [x] settings · [x] duration override · [x] forecast pure+loader · [x] finish/delay/presets API · [x] read attach · [x] admin UI · [x] client UI · [x] code review and fix rounds 1–2 (`97553fa`, `ed0bdfa`) · [ ] verifying (ui-consistency:verifying at 1920×1080 with 8 tables and 390 px cards; broad browser gate passed, named visual fixture not signed off) · [x] integration gate on v34/int (GREEN, report `tester-261207-v34-integration-gate.md`)
 
 Report: [fullstack-developer-261207-p04b.md](reports/fullstack-developer-261207-p04b.md) · [code-reviewer-261207-p04b.md](reports/code-reviewer-261207-p04b.md)
 

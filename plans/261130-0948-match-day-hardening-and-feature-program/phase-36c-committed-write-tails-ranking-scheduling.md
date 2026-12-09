@@ -1,6 +1,6 @@
 # Phase 36c — Committed-write tails: ranking, scheduling, sessions (Group AC)
 
-**Status: implemented on w8/p36c (not landed)** · **Schema migration: no** · **Depends on:** 36a/36b runner conventions; serialize edits to `CommittedWriteModule` wiring.
+**Status: landed on main `16043b7` + `a2f1af8`; W8 gate GREEN** · **Schema migration: no** · **Depends on:** 36a/36b runner conventions; serialize edits to `CommittedWriteModule` wiring.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-36c-committed-write-tails-ranking-scheduling.md`
 

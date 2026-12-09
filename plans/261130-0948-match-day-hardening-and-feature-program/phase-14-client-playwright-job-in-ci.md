@@ -81,7 +81,7 @@ STORAGE_DRIVER=local CSP_MODE=enforce E2E_NEXT_MODE=start E2E_API_MODE=dist E2E_
 
 ## Todo List
 - [x] Job block (services, env, steps, artifacts, timeout)
-- [ ] actionlint clean — NOT run: docker via WSL denied by permission classifier; hand review only. Owner to run, or rely on first GitHub run.
+- [x] Full actionlint 1.7.7 with ShellCheck: exit 0 after fixes (`abaec8ac`); fresh command/timestamp/exit retained in `test-results/priority-ci-desktop-261209/actionlint-final.log` (2026-12-09).
 - [x] CI-equivalent local run recorded (170 tests: 154 pass / 16 skip; gate on main 176 / 22 skip)
 - [x] Handoff note for docs-manager (deployment guide §Playwright, open item 25)
 

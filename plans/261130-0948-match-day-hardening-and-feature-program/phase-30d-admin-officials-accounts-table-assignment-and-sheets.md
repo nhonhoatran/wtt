@@ -55,7 +55,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/officials-assignment.br
 Browser specs mock routes (no DB). If a spec needs the real API, source `PHASE_TEST_ENV`, print the DB target and refuse non-`_test`.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] users colours/help · [ ] chief referee field · [ ] board line + modal · [ ] sheets · [ ] audit labels · [ ] check-in gate · [ ] ui verifying
+- [ ] F tests red on HEAD · [x] users colours/help · [x] chief referee field · [x] board line + modal · [x] sheets · [x] audit labels · [x] check-in gate · [ ] ui verifying
 
 ## Success Criteria
 - Without help text outside the screens, BTC creates umpire accounts, assigns every table of a session in under a minute from the board, and prints sheets that name the umpire; umpires never see desk-only buttons.
@@ -75,3 +75,7 @@ Browser specs mock routes (no DB). If a spec needs the real API, source `PHASE_T
 ## Unresolved questions
 - Q4 = B: the modal counts "Áp dụng cho {n} trận chưa chốt…" and the card shows "Nhiều trọng tài" (checklist (D) as written).
 - Q5 = B: drop (B) and the field test.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W6 GREEN result in `plan.md` (2026-12-03). Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

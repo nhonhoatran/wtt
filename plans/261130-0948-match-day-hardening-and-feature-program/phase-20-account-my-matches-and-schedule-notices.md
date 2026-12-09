@@ -117,10 +117,11 @@ E2E_NEXT_MODE=start E2E_API_MODE=dist E2E_WORKER_MODE=dist pnpm --filter @kamito
 
 ## Todo List
 - [ ] F tests red on HEAD (recorded)
-- [ ] Shared contract + API endpoint + claim profileSlug
-- [ ] Account section, links, chips line
-- [ ] Schedule-change notes (A) or migration path (B, only if chosen)
-- [ ] Dictionaries, e2e, ui-consistency verifying
+- [x] Shared contract + API endpoint + claim profileSlug
+- [x] Account section, links, chips line
+- [x] Schedule-change notes (A) or migration path (B, only if chosen)
+- [x] Dictionaries and e2e (W3 GREEN rerun)
+- [ ] Complete ui-consistency verifying (LIVE/OFFICIAL, English and other listed states unverified)
 
 ## Success Criteria
 - After approval, a player opens `/account` and sees when and where the next match is, with a link to the event and to their profile.
@@ -148,3 +149,7 @@ E2E_NEXT_MODE=start E2E_API_MODE=dist E2E_WORKER_MODE=dist pnpm --filter @kamito
 ## Unresolved questions
 1. Schedule-change notice: A per-browser snapshot (default) / B server-stored previous time + table (migration) / C email (SMTP gate).
 2. Recent results window (7 days, 5 items): confirm.
+
+## PM sync — 2026-12-09
+
+Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.

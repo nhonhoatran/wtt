@@ -70,7 +70,7 @@ pnpm --filter @kamito/api exec vitest run test/draw-formats.e2e-spec.ts test/dra
 The only DB-backed suite run in R.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] rules module · [ ] params/planner/generation/view · [ ] sub-event switch + lock · [ ] e2e + regression green
+- [ ] F tests red on HEAD · [x] rules module · [x] params/planner/generation/view · [x] sub-event switch + lock · [x] e2e + regression green
 
 ## Success Criteria
 - BTC can preview and generate group draws with 1–4 per group and N best-placed, see Vietnamese refusals for impossible shapes, and get a main knockout with places 3–4, best-placed slots and an optional 3P match; nothing changes for existing draws.
@@ -90,3 +90,7 @@ The only DB-backed suite run in R.
 
 ## Unresolved questions
 - Q1 and Q3 branches above.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

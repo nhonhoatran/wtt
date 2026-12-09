@@ -3,7 +3,7 @@
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-01c-public-accounts-master-switch.md`
 Blocked by: 01a merged (same contract/query/e2e helper files). Worktree `F:/wtt-wt/v1-p01c`, branch `v1/p01c`. Before: 01b.
 
-> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01c` b2e2b48, 63d82fb). Reviewed, review fixes applied. Awaiting owner review before merge into `main`. Review: [code-reviewer-261204-p01c-public-accounts-switch](reports/code-reviewer-261204-p01c-public-accounts-switch.md).
+> **Status (2026-12-04):** Done on `v1/integration` (HEAD `ed4b76a`; branch `v1/p01c` b2e2b48, 63d82fb). Reviewed, review fixes applied. Merged into `main` `f0f9f39`; current remote history includes this change. Review: [code-reviewer-261204-p01c-public-accounts-switch](reports/code-reviewer-261204-p01c-public-accounts-switch.md).
 
 ## Context Links
 - plan.md row 1c; gap analysis row C1 (`public-auth-instance.ts:50 disableSignUp:false`)
@@ -11,7 +11,7 @@ Blocked by: 01a merged (same contract/query/e2e helper files). Worktree `F:/wtt-
 - Settings group `publicAccounts` already exists: `packages/shared/src/public-auth-settings.ts`
 
 ## Overview
-Priority P0 · status done on `v1/integration`, awaiting owner merge · effort S+ (~5 h).
+Priority P0 · status merged into `main` `f0f9f39` · effort S+ (~5 h).
 One global switch closes every visitor-account feature (sign-up, sign-in, email/password flows, claims, online registration, my matches). Staff-created players, admin inboxes and public pages stay as they are.
 
 ## Key Insights

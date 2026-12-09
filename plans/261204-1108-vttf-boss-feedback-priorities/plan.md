@@ -1,6 +1,9 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0–V5, 06a, 07, 08 đã gộp main b9aecec và push; wave 9 (09a admin EN, 09b ELO, 09c sport) xong trên v9/int, gate XANH, chờ duyệt merge; 05b chờ owner chọn theme; app Expo chờ duyệt)
+status: in-progress
+progress: "25/26 implementation phases merged; 05b A passed independent production-local QA and awaits commit/merge; staging/physical/owner gates remain open"
+branch: main
+tags: [vttf, release, theme]
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d · V3 ~7d · V4 ~10d · V5 (05a, 05c, 07) + 06a ~8d"
 created: 2026-12-04
@@ -46,12 +49,12 @@ blocks: []
 | P2 | 05a | [Màn hình bốc thăm trực quan](phase-05a-visual-lottery-draw-reveal.md) | M | `draw.revealScreen.enabled` (false) | 02b, 02c, 02e | **merged main** (1ae447c); không migration |
 | P2 | 05c | [Site cài được như ứng dụng (PWA)](phase-05c-progressive-web-app.md) | M | `site.pwa.enabled` (false), `site.pwa.shortName` | 01b | **merged main** (1ae447c); không migration |
 | P2 | 07 | [Đuôi việc: khóa kết thúc, dọn hồ sơ chờ, sửa test](phase-07-tail-fixes-umpire-lock-live-lows-and-retention-purge.md) | M | `liveScoring.refuseTapsAfterFinish` (false), `dataRetention.pendingPurge.mode` (off) | — | **merged main** (1ae447c) |
-| P2 | 5b | [Redesign giao diện (theme)](phase-05b-public-site-theme-redesign.md) | M | `site.theme` (CLASSIC) | 01b | **đề xuất 3 phương án** ([xem trước](visuals/05b-theme-options.html)); chờ owner chọn A/B/C |
-| P2 | 08 | [Quyết định owner: khóa điểm bật sẵn, giữ điểm chưa gửi, 360×640, luật BXH CLB, nền tối + logo](phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md) 🗄 | M | `liveScoring.refuseTapsAfterFinish` (**true**), `draw.revealScreen.theme` (light), `showLogo` (true), 3 tùy chọn BXH CLB (mặc định = cũ) | 06a, 05a, 07 | **xong, gate xanh** trên v8/int; chờ duyệt merge (migration `20261208140000`) |
+| P2 | 5b | [Redesign giao diện (theme)](phase-05b-public-site-theme-redesign.md) | M | `site.theme` (CLASSIC) | 01b | **QA production-local đạt**; source review 9,5/10; chưa commit/merge main |
+| P2 | 08 | [Quyết định owner: khóa điểm bật sẵn, giữ điểm chưa gửi, 360×640, luật BXH CLB, nền tối + logo](phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md) 🗄 | M | `liveScoring.refuseTapsAfterFinish` (**true**), `draw.revealScreen.theme` (light), `showLogo` (true), 3 tùy chọn BXH CLB (mặc định = cũ) | 06a, 05a, 07 | **merged + pushed main** (`b9aecec5`, gate V8 xanh; migration `20261208140000`) |
 | P3 | 06a | [BXH CLB / đơn vị](phase-06a-club-unit-ranking-table.md) 🗄 | M | `RankingList.unitTableEnabled` (false) | 02a | **merged main** (1ae447c, 2 migration) |
-| P3 | 09a | [Admin tiếng Anh (MVP)](phase-09a-admin-english-locale.md) | M | `admin.englishEnabled` (false) | — | **xong, gate xanh trên v9/int.** Review 8/10, đã sửa H1/M1–M3/L2–L4/L6; lead kiểm lại phần sửa + admin browser 67/67 → READY |
-| P3 | 09b | [ELO (`RankingList.method`)](phase-09b-elo-ranking-method.md) 🗄 | M | `RankingList.method` (PLACEMENT) | 06a, 08 | **xong, gate xanh trên v9/int.** Review 7.5 → 9.2, READY; N1–N4 đã sửa (`81bfee9a`) (migration `20261209130000`) |
-| P3 | 09c | [Trường `sport` + từ ngữ theo môn](phase-09c-sport-field-and-terminology.md) 🗄 | S+ | `Event.sport` (TABLE_TENNIS) | — | **xong, trên v9/int; gate xanh.** Review 9/10 (migration `20261209130100`) |
+| P3 | 09a | [Admin tiếng Anh (MVP)](phase-09a-admin-english-locale.md) | M | `admin.englishEnabled` (false) | — | **merged + pushed main `9193c5aa`; gate V9 xanh.** Review 8/10, đã sửa H1/M1–M3/L2–L4/L6; lead kiểm lại phần sửa + admin browser 67/67 → READY |
+| P3 | 09b | [ELO (`RankingList.method`)](phase-09b-elo-ranking-method.md) 🗄 | M | `RankingList.method` (PLACEMENT) | 06a, 08 | **merged + pushed main `9193c5aa`; gate V9 xanh.** Review 7.5 → 9.2, READY; N1–N4 đã sửa (`81bfee9a`) (migration `20261209130000`) |
+| P3 | 09c | [Trường `sport` + từ ngữ theo môn](phase-09c-sport-field-and-terminology.md) 🗄 | S+ | `Event.sport` (TABLE_TENNIS) | — | **merged + pushed main `9193c5aa`; gate V9 xanh.** Review 9/10 (migration `20261209130100`) |
 | P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) | L | — | GĐ1 ổn định | outline |
 
 🗄 = có migration. Phase 40 của plan 261130 chạy song song với V2 và đã gộp.
@@ -59,8 +62,8 @@ blocks: []
 ## Thứ tự chạy
 - **V0, V1, V2** đã gộp main (xem bảng). Migration theo thứ tự: 02a → 02d → 02b → 02e → 02c.
 - **V3 + V4 + 40e** gộp main `e7870f5` (từ `v34/int`). Migration: `20261207130000` (03a), `130100` (03b), `130200` (04a), `130300` (04c-1), `130400` (04b). Runbook: [V3](../../docs/deployment-migration-runbooks.md#migration-v3-2026-12-07), [V4](../../docs/deployment-migration-runbooks.md#migration-v4-2026-12-07).
-- **V5 + BXH CLB + đuôi việc** gộp main `1ae447c` (từ `v5/int`, [gate](reports/tester-261208-v5-integration-gate.md)). Migration: `20261208130100`, `130101`. **Phase 08** trên `v8/int` ([gate](reports/tester-261208-v8-integration-gate.md)); migration `20261208140000`.
-- **Wave 9 (09a, 09b, 09c)** trên `v9/int` = `main` `1fb0ede` + 09c + 09b + 09a, chưa gộp main. Migration theo thứ tự: `20261209130000` (09b, ELO), rồi `130100` (09c, môn thi đấu). Runbook: [V9](../../docs/deployment-migration-runbooks.md#migration-v9-2026-12-09). Lùi: bước 0 (tắt bảng ELO đã công bố), lùi code, SQL `130100`, rồi SQL `130000`.
+- **V5 + BXH CLB + đuôi việc** gộp main `1ae447c` (từ `v5/int`, [gate](reports/tester-261208-v5-integration-gate.md)). Migration: `20261208130100`, `130101`. **Phase 08** đã gộp/push main `b9aecec5` từ `v8/int` ([gate](reports/tester-261208-v8-integration-gate.md)); migration `20261208140000`.
+- **Wave 9 (09a, 09b, 09c)** đã gộp/push main `9193c5aa` từ `v9/int` `e8a2b435`; tree khớp candidate đã review/test. Xem [release](reports/git-manager-261209-priority-release.md). Migration theo thứ tự: `20261209130000` (09b, ELO), rồi `130100` (09c, môn thi đấu). Runbook: [V9](../../docs/deployment-migration-runbooks.md#migration-v9-2026-12-09). Lùi: bước 0 (tắt bảng ELO đã công bố), lùi code, SQL `130100`, rồi SQL `130000`.
 - **Gate** sau mỗi wave: lint, typecheck, build, toàn bộ test, admin browser, client Playwright. Wave có migration thì tập dượt rollback.
 
 ## Việc của người vận hành
@@ -81,12 +84,12 @@ blocks: []
 1. **Dọn hồ sơ chờ:** đăng ký có lệ phí còn "chờ" sau giải giữ giới tính, ngày sinh mãi — cần quy tắc.
 2. Màn bốc thăm: bản xem công khai cho khán giả (V5a-2) để sau.
 3. ~~Duyệt merge `v8/int` vào main và push.~~ Đã gộp main `b9aecec` (xem bảng phase).
-4. Còn từ trước: dry run drift trước deploy; bật CSP `enforce` ở prod; veto P37a 0/0 = 0 (đang giữ).
-5. **05b theme:** chọn phương án A, B hoặc C ([xem trước](visuals/05b-theme-options.html)). Chặn phase 05b.
+4. Trước deploy thật: dry-run drift trên dữ liệu đích; CSP `enforce` ở prod; veto P37a 0/0 = 0 (đang giữ). Local rehearsal mới đã kiểm 2 nhóm, phát hiện drift placed/unplaced và backup/restore 47 migration; không thay nghiệm thu staging ([preflight](reports/tester-261209-release-preflight.md)).
+5. **05b theme:** A “Quốc gia” đã đạt QA production-local và review source; chờ commit/merge rồi CI trên HEAD tích hợp, CLASSIC vẫn mặc định.
 6. **09c, môn thứ hai:** owner muốn môn nào (pickleball, cầu lông…)? Nếu chọn ngay thì thêm khoảng 0,5 ngày và phase chạy sau làn admin EN ([09c D3](phase-09c-sport-field-and-terminology.md)).
 7. **09c, từ tiếng Việt cho môn mới:** "game" hay "ván", "sân" hay "bàn". Owner duyệt trước khi thêm môn.
 8. **09b, thử ELO trên dữ liệu thật:** BĐH tạo một bảng ELO ở bản nháp (không công bố), xem số, rồi mới quyết bật.
 9. **09b, BTC xác nhận trước khi công bố kỳ ELO đầu tiên:** K = 32, điểm khởi đầu 1500; RETIRED tính khi có ít nhất một ván; DISQUALIFIED không tính. Đổi K hoặc điểm khởi đầu chỉ là sửa tham số của bảng.
 10. **09a, tiếng Anh dành cho ai:** ai là người dùng admin cần bản EN? Câu trả lời quyết lượt dịch thứ hai (nhập tỷ số, trọng tài, bốc thăm…) và thứ tự màn.
 
-**Người điều phối:** wave 9 (09a, 09b, 09c) xong trên `v9/int`, gate XANH ([báo cáo](reports/tester-261209-v9-integration-gate.md)); chờ owner duyệt merge vào main + push, và quyết mục 5–10. Sau đó: 05b (cần chọn theme), phần còn lại của P3.
+**Người điều phối:** wave 9 đã merge/push main `9193c5aa`; 05b A đạt QA production-local, source review 9,5/10 và chờ commit/merge. Remote `eb40207f` còn CI thất bại; hai bản sửa `1788dc64`/`c51dc608` đã commit local, cần lượt CI trên HEAD tích hợp. Staging/thiết bị thật và mục 6–10 vẫn mở. Full-plan sync: [PM đầu phiên](reports/pm-261209-priority-sync.md), [PM theme và CI](reports/pm-261209-theme-completion.md).

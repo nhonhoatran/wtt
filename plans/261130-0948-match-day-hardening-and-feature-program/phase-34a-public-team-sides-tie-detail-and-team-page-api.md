@@ -54,7 +54,7 @@ pnpm --filter @kamito/api exec vitest run test/public-team-events.e2e-spec.ts te
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] side team branch · [ ] tie live totals · [ ] tie detail · [ ] team page + tags · [ ] groups/entries/event detail · [ ] coverage
+- [ ] F tests red on HEAD · [x] side team branch · [x] tie live totals · [x] tie detail · [x] team page + tags · [x] groups/entries/event detail · [ ] coverage
 
 ## Success Criteria
 - No public payload prints a roster as a side name; a tie page has everything the client needs in one request; query count per card unchanged (`public-card-query-cost`).
@@ -76,3 +76,7 @@ pnpm --filter @kamito/api exec vitest run test/public-team-events.e2e-spec.ts te
 - Q7 B (rubbers on player profiles): extend `public-player-results-where.ts` with line-up rows + a `team` line; not in this phase.
 - Q7 C (rubbers own page/number): not supported by this design.
 - Q3 alternative "line-ups public before the tie": drop the SCHEDULED check.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

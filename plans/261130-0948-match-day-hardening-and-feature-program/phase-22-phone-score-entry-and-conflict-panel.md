@@ -115,11 +115,11 @@ Do not overlap P19's API e2e (shared `_test` DB).
 
 ## Todo List
 - [ ] F tests red on HEAD (recorded)
-- [ ] API officialBy/At + e2e
-- [ ] Pure helpers + tests
-- [ ] Phone rows, focus rule, auto-advance, quick mode (if yes)
-- [ ] Conflict panel + amend prefill
-- [ ] Back guard, xs filters
+- [x] API officialBy/At + e2e
+- [x] Pure helpers + tests
+- [x] Phone rows, focus rule, auto-advance, quick mode (if yes)
+- [x] Conflict panel + amend prefill
+- [x] Back guard, xs filters
 - [ ] Browser + ui-consistency verifying (360/390/1440); `match-drawer-body.tsx` < 200 lines
 
 ## Success Criteria
@@ -147,3 +147,7 @@ Do not overlap P19's API e2e (shared `_test` DB).
 1. Q3 quick mode on phones (default yes, xs only).
 2. Venue model (audit Q1): phone per table vs central desk. Affects whether phone mode is the default on tablets (`sm`).
 3. Copy "Chốt bởi {tên} lúc {HH:mm}" and "Điểm bên thua" (new, verify).
+
+## PM sync — 2026-12-09
+
+Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.

@@ -1,6 +1,6 @@
 # Phase 36a — Committed-write tails: content and media (Group AC)
 
-**Status: completed (branch w8/p36a, awaiting landing)** · **Schema migration: no** · **Depends on:** committed-write runner from phase 07.
+**Status: landed on main `fe5b366` + `be693e8`; W8 gate GREEN** · **Schema migration: no** · **Depends on:** committed-write runner from phase 07.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-36a-committed-write-tails-content-and-media.md`
 

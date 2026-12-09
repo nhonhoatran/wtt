@@ -120,10 +120,11 @@ Do not overlap P22's API e2e (shared `_test` DB).
 
 ## Todo List
 - [ ] F tests red on HEAD (recorded)
-- [ ] Shared mapper + upcoming endpoint
-- [ ] Profile section + AutoRefresh condition
-- [ ] Follow button, storage helper, chips
-- [ ] Dictionaries, e2e, ui-consistency verifying
+- [x] Shared mapper + upcoming endpoint
+- [x] Profile section + AutoRefresh condition
+- [x] Follow button, storage helper, chips
+- [x] Dictionaries and e2e (W3 GREEN rerun)
+- [ ] Complete ui-consistency verifying (report retains unrendered states)
 
 ## Success Criteria
 - A parent opens a player's page and sees the LIVE or next match with table and time, refreshed by tags.
@@ -150,3 +151,7 @@ Do not overlap P22's API e2e (shared `_test` DB).
 ## Unresolved questions
 1. Q2: chips placement (default: top of `/players` + a line on `/account`).
 2. Q3: empty "Trận kế tiếp" section shown vs hidden (default shown) and its title.
+
+## PM sync — 2026-12-09
+
+Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.

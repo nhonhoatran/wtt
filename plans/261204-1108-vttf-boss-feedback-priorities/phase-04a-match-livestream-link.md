@@ -1,6 +1,6 @@
 # Phase 04a — Per-match livestream link (Wave V4, group V4-A)
 
-**Status: done and reviewed (code review 7.5; re-review 9 after fix round 1), merged into v34/int `db73348`; not in main; integration gate pending** · **Schema migration: YES** (small, additive: `Match.streamUrl`, `Match.streamLabel`)
+**Status: merged into main `e7870f5` (2026-12-08); V3/V4 integration gate GREEN (`tester-261207-v34-integration-gate.md`), subsequent V5/V8/V9 regression recorded** · **Schema migration: YES** (small, additive: `Match.streamUrl`, `Match.streamLabel`)
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-04a-match-livestream-link.md`
 Blocked by: V0 (W8 landed). Parallel with 04c-1. **Schema lane:** this phase edits `draws-and-matches.prisma` and adds its migration first; 04c-1 starts its schema step after this migration is committed.
 
@@ -66,7 +66,7 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '<ts>_add_match_stream
 Loses stored links only; code rollback safe at any time (old code ignores the columns).
 
 ## Todo List
-- [x] finding-patterns · [x] F tests red · [x] schema/migration/rollback · [x] url wrapper + tests · [x] API route + tags + audit · [x] public serializer · [x] admin field + board icon · [x] client panel + card icon · [x] code review and fix round 1 (`ed1ecf8`, round 2 `54abc42`) · [ ] verifying (browser at 390 px and 1440 px, keyboard focus on the facade, icon contrast; not run) · [ ] integration gate on v34/int
+- [x] finding-patterns · [x] F tests red · [x] schema/migration/rollback · [x] url wrapper + tests · [x] API route + tags + audit · [x] public serializer · [x] admin field + board icon · [x] client panel + card icon · [x] code review and fix round 1 (`ed1ecf8`, round 2 `54abc42`) · [ ] verifying (browser at 390 px and 1440 px, keyboard focus on the facade, icon contrast; browser suite passed, complete visual/keyboard checklist not signed off) · [x] integration gate on v34/int (GREEN, report `tester-261207-v34-integration-gate.md`)
 
 Report: [fullstack-developer-261207-p04a.md](reports/fullstack-developer-261207-p04a.md) · [code-reviewer-261207-p04a.md](reports/code-reviewer-261207-p04a.md)
 

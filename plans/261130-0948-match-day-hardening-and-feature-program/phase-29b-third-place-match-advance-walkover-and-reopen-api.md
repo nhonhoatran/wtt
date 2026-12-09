@@ -68,7 +68,7 @@ pnpm --filter @kamito/api exec vitest run test/third-place-match.e2e-spec.ts tes
 Not while P28b runs its e2e (shared `_test` DB).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] advanceLoser + confirm · [ ] walkover settle + both-withdrawn · [ ] reopen restore · [ ] fixtures + e2e · [ ] regression green
+- [ ] F tests red on HEAD · [x] advanceLoser + confirm · [x] walkover settle + both-withdrawn · [x] reopen restore · [x] fixtures + e2e · [x] regression green
 
 ## Success Criteria
 - A sub-event with "Có trận tranh hạng Ba" plays its 3P match end to end: filled from the semifinals, scheduled before the final, scored like any match, shown under the final, safe under withdrawals and reopen; ranking points unchanged for semifinal losers.
@@ -88,3 +88,7 @@ Not while P28b runs its e2e (shared `_test` DB).
 
 ## Unresolved questions
 - None for the user beyond Q2 (handled by P29a).
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

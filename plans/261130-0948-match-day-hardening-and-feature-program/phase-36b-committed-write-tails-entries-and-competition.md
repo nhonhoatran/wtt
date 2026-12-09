@@ -1,6 +1,6 @@
 # Phase 36b — Committed-write tails: entries and competition (Group AC)
 
-**Status: completed (branch w8/p36b)** · **Schema migration: no** · **Depends on:** 36a runner usage remains stable; may run after 36a to simplify the common review.
+**Status: landed on main `38db6d6` + integration test fix `362c9dd`; W8 gate GREEN** · **Schema migration: no** · **Depends on:** 36a runner usage remains stable; may run after 36a to simplify the common review.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-36b-committed-write-tails-entries-and-competition.md`
 

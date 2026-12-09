@@ -210,8 +210,8 @@ Groups X → Y → Z → AA, at most 3 at once (Y, Z). 31a runs alone: one addit
 | 37a | [Team scoring and tie lifecycle](phase-37a-team-scoring-and-tie-lifecycle.md) | AD | landed on main (5098f1f, c5530ef); W8 gate green (2646eaa); 0/0 = 0 owner veto open |
 | 37b | [Draw errors, withdrawals and placement](phase-37b-draw-errors-withdrawals-and-placement.md) | AD | landed on main (6a05cbb, d5613c9); W8 gate green (2646eaa) |
 | 38 | [Team and officials follow-ups](phase-38-team-and-officials-follow-ups.md) | AE | split into 38a–38d; merged into main (ef9ff45, 2026-12-05) |
-| 39 | [Storage privacy and data lifecycle](phase-39-storage-privacy-and-data-lifecycle.md) | AF | landed on main (58bdf67, bd44c61); W8 gate green (2646eaa); retention purge deferred |
-| 40 | [Runtime, client and release hygiene](phase-40-runtime-client-and-release-hygiene.md) | AG | split into 40a–40e; 40a, 40b, 40d merged into main (27edbef; gate on w8/p40-int 0e39f45, 2026-12-05); 40c merged into main (9be245e, 2026-12-06; [combined gate](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-v2b-regression-gate.md)); 40e done on w8/p40e 4a903ba (code and docs), reviewed (7.5, fixed), merged into v34/int (7c12fec), not yet on main; req 3, 13, 14 already resolved; main post-merge gate GREEN on 23d631c ([report](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-main-postmerge-gate.md)) |
+| 39 | [Storage privacy and data lifecycle](phase-39-storage-privacy-and-data-lifecycle.md) | AF | landed on main (58bdf67, bd44c61); W8 gate green (2646eaa); free-registration/NEW_PROFILE purge shipped OFF in VTTF phase 07; paid-pending policy remains open |
+| 40 | [Runtime, client and release hygiene](phase-40-runtime-client-and-release-hygiene.md) | AG | split into 40a–40e; 40a, 40b, 40d merged into main (27edbef; gate on w8/p40-int 0e39f45, 2026-12-05); 40c merged into main (9be245e, 2026-12-06; [combined gate](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-v2b-regression-gate.md)); 40e merged main `e7870f5` with V3/V4, gate GREEN; req 3, 13, 14 already resolved; main post-merge gate GREEN on 23d631c ([report](../261204-1108-vttf-boss-feedback-priorities/reports/tester-261206-main-postmerge-gate.md)) |
 
 Groups AB (admin) and AC (post-commit tail migration) are independent. AD follows the relevant W5/W7 evidence; AE depends on recorded W7 results; AF has explicit storage and retention policy gates; AG closes the release checks after behavior changes. Phase 36 tails are partitioned by service family; share the runner conventions, but avoid concurrent edits to runner wiring. Read the [W8 detailing report](reports/planner-261203-w8-detailing.md) before starting.
 
@@ -228,7 +228,7 @@ Groups AB (admin) and AC (post-commit tail migration) are independent. AD follow
   - drift script exit 0, drift 0, but **0 groups checked**
 - **Flakes:** admin browser red twice on 3ef3f2b (`ERR_NO_BUFFER_SPACE`, 5 s locator timeout), each green in isolation; full run green on 2646eaa.
 - **Gaps:** drift check is vacuous on the gate DB; production drift dry run before deploy is an owner action; layers 1, 2, 5, 6, 7 not rerun on 2646eaa; API LIKE-escaping (35b req 5) not done.
-- **Still open:** phases 38 and 40 pending. The program is not done until both land: 38 before V2, 40 before V4 and the GĐ1 gate.
+- **Updated 2026-12-09:** 38 and all 40 lanes are now on main (38 `ef9ff45`, 40e `e7870f5`). Program remains in-progress for explicitly deferred follow-ups and staging/production acceptance; local tests do not close those gates.
 
 ## Later waves (outline, detailed before start)
 | Wave | Phases |
@@ -238,11 +238,11 @@ Groups AB (admin) and AC (post-commit tail migration) are independent. AD follow
 | W5 formats | done (phases 27a–29c; result above) |
 | W6 officials | done (result above) (phases 30a–30f) |
 | W7 team events | detailed above (phases 31a–34b) |
-| W8 cleanup | 35a–37b, 39 landed, gate green on 2646eaa (result above); 38 merged (ef9ff45); 40a, 40b, 40d merged (27edbef); 40c merged (9be245e); 40e done on w8/p40e 4a903ba, merged into v34/int (7c12fec) |
+| W8 cleanup | 35a–37b, 39 landed, gate green on 2646eaa (result above); 38 merged (ef9ff45); 40a, 40b, 40d merged (27edbef); 40c merged (9be245e); 40e merged main `e7870f5`, V3/V4 gate GREEN |
 
 ## Owner actions (the plan is not done until W3–W8 ship)
-1. Push `main`, watch the first GitHub CI run incl. new `client-e2e` job (~40 min cap).
-2. Run actionlint on `.github/workflows/ci.yml` (P14; agent docker call was denied).
+1. Main push confirmed through `eb40207f` after wave 9. That remote CI passed audit, image builds and desktop/mobile admin full-flow, but failed API session telemetry and client fixture login limits. Local fixes `1788dc64` and `c51dc608` have review/test evidence; verify a fresh CI run on the combined final HEAD with theme before claiming release. [Current PM mapping](../261204-1108-vttf-boss-feedback-priorities/reports/pm-261209-theme-completion.md).
+2. Full actionlint 1.7.7 with ShellCheck passed after workflow fixes (`abaec8ac`); fresh command/timestamp/exit retained in `test-results/priority-ci-desktop-261209/actionlint-final.log`. P14 actionlint item is closed; the historical skip-count acceptance remains explicit in its phase.
 3. Choose the DSN provider (sentry.io or GlitchTip); re-verify P12 reviewer I1–I4 before setting it.
 4. Backup: off-site copy, encryption, schedule and RPO (P13).
 5. Production Postgres pooler, `max_connections`, replica count; size `API_DB_POOL_MAX` (P03).

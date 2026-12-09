@@ -55,7 +55,7 @@ node --test --test-concurrency=1 apps/admin/test/browser/team-entries.browser.mj
 Browser specs mock routes (no DB). If one needs the real API, source `PHASE_TEST_ENV`, print the DB target, refuse non-`_test`.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] ranking kind maps · [ ] TEAM kind copy · [ ] unit/title maps · [ ] team format field · [ ] add team · [ ] roster modal · [ ] table · [ ] audit labels · [ ] ui verifying
+- [ ] F tests red on HEAD · [x] ranking kind maps · [x] TEAM kind copy · [x] unit/title maps · [x] team format field · [x] add team · [x] roster modal · [x] table · [x] audit labels · [ ] ui verifying
 
 ## Success Criteria
 - From the hub alone BTC sets up a 4-team event (format, teams, rosters, captains) in a few minutes; no "Đồng đội" option appears in ranking screens; no team row prints "VĐV".
@@ -75,3 +75,7 @@ Browser specs mock routes (no DB). If one needs the real API, source `PHASE_TEST
 ## Unresolved questions
 - Q2 C: two `InputNumber` fields "Số VĐV tối thiểu/tối đa mỗi đội" (checklist (C) [scope]).
 - Q8 B: checklist alternatives (drawer at shared width / expandable row for the roster).
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

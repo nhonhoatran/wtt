@@ -57,7 +57,7 @@ pnpm --filter @kamito/client exec playwright test tests/e2e/knockout-formats.spe
 The only DB-backed run in T; P27d's browser specs mock routes.
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] best-placed table + extraction · [ ] 3P li/chip/print · [ ] dictionaries · [ ] e2e + ui verifying
+- [ ] F tests red on HEAD · [x] best-placed table + extraction · [x] 3P li/chip/print · [x] dictionaries · [ ] e2e + ui verifying
 
 ## Success Criteria
 - Visitors see who goes through as best-placed and why it is provisional; the 3P match is visible and never mistaken for the final; no regression on bracket, schedule, board or accessibility specs.
@@ -76,3 +76,7 @@ The only DB-backed run in T; P27d's browser specs mock routes.
 
 ## Unresolved questions
 - Q4/Q5 notes depend on the answers; Q7/Q8 extractions and wording.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

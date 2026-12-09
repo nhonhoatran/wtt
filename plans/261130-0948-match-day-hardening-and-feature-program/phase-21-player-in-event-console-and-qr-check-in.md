@@ -139,10 +139,10 @@ Migration lands before P17/P18 run their API/client e2e on the shared `_test` DB
 
 ## Todo List
 - [ ] F tests red on HEAD (recorded)
-- [ ] Migration on `_test`, db build
-- [ ] API module + e2e
-- [ ] Console drawer, header action, `?player=`
-- [ ] Modal default, sheet QR, audit label
+- [x] Migration on `_test`, db build
+- [x] API module + e2e
+- [x] Console drawer, header action, `?player=`
+- [x] Modal default, sheet QR, audit label
 - [ ] Browser + ui-consistency verifying (incl. print)
 
 ## Success Criteria
@@ -173,3 +173,7 @@ Migration lands before P17/P18 run their API/client e2e on the shared `_test` DB
 1. Check-in per event (default) or per event day.
 2. QR meaning: sheet QR → match (default) vs per-player QR → console `?player=` vs player self check-in from `/account`.
 3. Who may check in: `matches.update` (operators + admins, default) vs admins only.
+
+## PM sync — 2026-12-09
+
+Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.

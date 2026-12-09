@@ -63,7 +63,7 @@ pnpm --filter @kamito/api exec vitest run src/modules/matches/tie-view.test.ts t
 ```
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] applyOfficialResult extraction · [ ] guards · [ ] line-up · [ ] rubbers + decision · [ ] tie view · [ ] standings · [ ] scheduling + sheets · [ ] coverage
+- [ ] F tests red on HEAD · [x] applyOfficialResult extraction · [x] guards · [x] line-up · [x] rubbers + decision · [x] tie view · [x] standings · [x] scheduling + sheets · [ ] coverage
 
 ## Success Criteria
 - A 4-team knockout and a 3-team group are played to the end through rubber routes only; brackets advance and standings rank exactly as a normal confirm would; no singles/doubles suite changes.
@@ -86,3 +86,7 @@ pnpm --filter @kamito/api exec vitest run src/modules/matches/tie-view.test.ts t
 - Q1 B (play all rubbers): decision waits for all rubbers or a "Chốt trận đồng đội" route; NOT_PLAYED disappears.
 - Q3 B (captains submit online): a public-account route per tie; not here.
 - Q4 B (separate tie confirm): `confirm` on a tie accepts NORMAL with games = rubber counts; drop the auto-apply.
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W7: `reports/tester-261204-w7-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.

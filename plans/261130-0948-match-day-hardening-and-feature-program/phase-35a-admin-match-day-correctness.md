@@ -1,6 +1,6 @@
 # Phase 35a — Admin match-day correctness (Group AB)
 
-**Status: pending** · **Schema migration: no** · **Depends on:** W6 complete; W7 P33b landed before shared admin regression runs.
+**Status: landed on main `c4c5106` + `c0801c8`; W8 gate GREEN `2646eaa`** · **Schema migration: no** · **Depends on:** W6 complete; W7 P33b landed before shared admin regression runs.
 
 Cook: `/ck:cook --auto F:/wtt/plans/261130-0948-match-day-hardening-and-feature-program/phase-35a-admin-match-day-correctness.md`
 

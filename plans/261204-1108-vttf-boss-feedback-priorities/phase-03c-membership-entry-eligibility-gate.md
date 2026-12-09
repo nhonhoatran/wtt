@@ -1,6 +1,6 @@
 # Phase 03c — Membership entry-eligibility gate (Wave V3, group V3-B)
 
-**Status: done on v3/03c 83d1013, reviewed, gated on v34/int pending** (03c review 7.5 → 8.5 after fix round 1; fix round 2 in 83d1013) · **Schema migration: no**
+**Status: merged into main `e7870f5` (2026-12-08); V3/V4 integration gate GREEN (`tester-261207-v34-integration-gate.md`), subsequent V5/V8/V9 regression recorded** (03c review 7.5 → 8.5 after fix round 1; fix round 2 in 83d1013) · **Schema migration: no**
 Cook: `/ck:cook --parallel f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-03c-membership-entry-eligibility-gate.md`
 Blocked by: 03b (needs `Membership`, `packages/shared/src/membership.ts`, `membership-settings.ts`). Runs alone in V3-B.
 

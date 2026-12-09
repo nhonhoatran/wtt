@@ -1,6 +1,6 @@
 # Phase 05b — Đổi giao diện (theme) site công khai (Wave V5, mục 5b)
 
-**Trạng thái (2026-12-09): đề xuất thiết kế, chờ owner chọn phương án. Chưa có code.**
+**Trạng thái (2026-12-09): A “Quốc gia” đã qua QA production-local độc lập; source review 9,5/10. Chưa commit/merge vào `main`; staging và thiết bị thật vẫn là cổng riêng.**
 
 Cook (sau khi owner chọn): `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-05b-public-site-theme-redesign.md`
 Phụ thuộc: 01b (brand mark, `site.logoStyle`), 05c (manifest đọc màu token). Worktree `F:/wtt-wt/v5-p05b`, nhánh `v5/p05b`. Không migration.
@@ -118,7 +118,7 @@ Cân nhắc: phải tách biến `--color-on-panel`, `--color-on-primary`, `--co
 ## Switch
 | Key | Kiểu / mặc định | Nhóm | Đọc ở | Tác dụng |
 |---|---|---|---|---|
-| `site.theme` | `'CLASSIC' \| '<CHOSEN>'`, **`'CLASSIC'`** | display | API `/site` → `display.theme` → `layout.tsx` | `CLASSIC` = HTML giống hệt hôm nay (không thêm thuộc tính). Giá trị khác = `<html data-site-theme="national">` → biến CSS + font của theme |
+| `site.theme` | `'CLASSIC' \| 'NATIONAL'`, **`'CLASSIC'`** | display | API `/site` → `display.theme` → `layout.tsx` | `CLASSIC` = HTML giống hệt hôm nay (không thêm thuộc tính). NATIONAL = `<html data-site-theme="national">` → biến CSS + font của theme |
 
 Nhãn admin (tiếng Việt, `/settings`): label "Giao diện site công khai"; mô tả "Đổi màu, kiểu chữ và bo góc của site công khai. 'Giao diện hiện tại' giữ nguyên như trước. Trang quản trị không đổi."; editor `choice`: `CLASSIC` → "Giao diện hiện tại", `NATIONAL` → "Quốc gia (đỏ – vàng)".
 Chỉ thêm đúng 1 giá trị cho phương án được chọn (YAGNI); không làm cả 3.
@@ -179,15 +179,23 @@ Selector `:root[data-site-theme]` (độ ưu tiên 0,2,0) thắng class font Arc
 - Lighthouse 4 route bắt buộc với theme mới ≥ 85/90/95; kiểm CLS không tăng do đổi font.
 - `test:print` 9/9 (bản in không đổi với A/B).
 
+## Điều chỉnh sau QA theme A
+
+Cold-load trên cùng build xác nhận CLASSIC không dịch chuyển, còn NATIONAL có CLS khoảng 0,267: font dự phòng làm badge hoặc tên giải đổi số hàng khi font thật tải xong. Regression trước sửa ghi nội dung dịch 31 px ở overview và 29,796875 px ở compact. Chỉ đổi fallback sang Arial không sửa được cả hai trường hợp.
+
+Kế hoạch sửa đã được reviewer duyệt trước source: NATIONAL ở `@media screen and (max-width:767px)` dùng hai track `minmax(0,1fr) fit-content(40%)` cho tier/type, trạng thái ở hàng riêng; compact hero xếp tier và tên theo cột. Item có giới hạn chiều rộng và ngắt từ để nhãn dài đọc được. Giữ font options, CLASSIC, desktop và print. Source `event-hero.module.css` đã review hẹp **READY 9,5/10**; không lấy điểm review thay runtime.
+
+Gate cuối bổ sung frozen-font regression vi/en tại 390/412 px, kiểm nhãn dài và Lighthouse bốn route ở cả hai theme, thêm tên giải dài. Giữ ngưỡng **85/90/95**, CLS **≤0,1**, và delta NATIONAL so CLASSIC **≤0,01** trên fixture chuẩn. Số dòng của mọi tiêu đề tùy ý không được coi là bất biến; kết luận theo đúng phạm vi đo. [Review source và test](reports/code-reviewer-261209-p05b-completion.md).
+
 ## Todo List
-- [ ] Owner chọn A / B / C (hoặc giữ hiện tại)
-- [ ] Checklist p05b + ghi giá trị hiện tại
-- [ ] contrast-ratio, shadow token, site-themes + CSS sinh tự động
-- [ ] Setting `site.theme`, `/site`, admin
-- [ ] Client: thuộc tính, font, viewport/manifest/offline
-- [ ] (B/C) sửa CSS cấu trúc
-- [ ] Test unit, API, Playwright, axe, Lighthouse, print
-- [ ] Docs + `ui-consistency:verifying`
+- [x] Owner chọn A “Quốc gia” trong phiên cook 2026-12-09
+- [x] Checklist p05b + ghi giá trị hiện tại (`ui-consistency-checklist-p05b.md`; phần verifying giữ riêng đến gate cuối)
+- [x] contrast-ratio, shadow token, site-themes + CSS sinh tự động (unit và build đạt)
+- [x] Setting `site.theme`, `/site`, editor lựa chọn trong admin dùng registry hiện có (API 12/12 đạt)
+- [x] Client: thuộc tính, font, viewport/manifest/offline (core 14/14, runtime 6/6 đã đạt; sửa mobile M2 đang kiểm lại trong gate cuối)
+- Không áp dụng: sửa CSS cấu trúc riêng cho B/C; owner đã chọn A
+- [x] Test unit, API, Playwright, axe, Lighthouse, print (`run20-final`: 10/10 steps exit 0; unit 40/40; API 12/12; build 8/8; Playwright 37 passed + 1 opt-in skip; axe 4/4; print 9/9; Lighthouse 9 reports, all 85/90/95 thresholds and CLS ≤0.001266)
+- [x] Docs + `ui-consistency:verifying` (docs-manager update and independent final QA)
 
 ## Success Criteria
 - Deploy với `site.theme` = CLASSIC: site giống hệt trước (Playwright + axe + print xanh).
@@ -210,10 +218,22 @@ Rollback: đặt `site.theme` = CLASSIC (tức thì); revert commit nếu cần 
 Chỉ ADMIN sửa setting; giá trị là enum (zod), không có chuỗi CSS tùy ý đi vào trang → không có đường chèn CSS/XSS. Font tải qua `next/font` (tự host lúc build), không thêm nguồn ngoài vào CSP.
 
 ## Next Steps
-Owner chọn phương án trên [visuals/05b-theme-options.html](visuals/05b-theme-options.html). Sau đó cập nhật bảng phase trong plan.md (người điều phối làm) và chạy cook.
+QA production-local đã đạt `run20-final`; bước tiếp theo là re-read diff, commit và merge/push có kiểm soát, rồi xác minh CI trên HEAD tích hợp. CLASSIC tiếp tục là mặc định; staging và thiết bị thật giữ gate riêng.
+
+## Bằng chứng QA hiện có
+
+Artifact dưới `F:/wtt-wt/v5-p05b/test-results/p05b-national-261209/`, không commit log hoặc ảnh.
+
+| Phạm vi | Kết quả đã có | Giới hạn |
+|---|---|---|
+| Core và NATIONAL print route thật | `run13-expanded-core`: 14/14, vi/en, desktop/mobile; A4/A3 có kiểm tên đọc được | Trước sửa CSS mobile cuối; có rerun trong gate cuối |
+| Legacy print | `run09-print`: 9/9 | Không thay NATIONAL print route thật |
+| POINT polling, worker/cache/offline/recovery thật | `run11-runtime`: 6/6 | Đóng/mở controlled document trong cùng context để hoàn tất lifecycle worker |
+| Axe NATIONAL | `run07-axe-print`: 72 trang, 0 vi phạm | Kiểm lại sau source cuối; không thay Lighthouse |
+| Unit, typecheck, lint, build, API sau source cuối | `run20-final`: unit 40/40, typecheck/lint exit 0, build 8/8, API 12/12 | Đạt trên DB test riêng `kamito_tt_national_theme_261209_test`; không thay staging |
+| Runtime, accessibility, print, Lighthouse | `run20-final`: Playwright 37 passed + 1 opt-in skip; axe 4/4; print 9/9; Lighthouse 9 reports, performance 97–100, accessibility/SEO 100, max CLS 0.0012659687, long-title CLS 0.000175907 | Đạt production-local; không xác nhận thiết bị thật hoặc production |
 
 ## Unresolved questions
-1. Owner chọn A, B hay C? (đề xuất A)
-2. Có muốn theme mới thành mặc định sau giải đầu tiên không? Nếu có thì đổi favicon/icon PWA cùng lúc.
-3. Có logo chính thức của liên đoàn (file vector, màu chuẩn) không? Nếu có, màu đỏ/vàng của A nên lấy theo logo đó.
-4. Nếu chọn C: dùng cho cả site hay chỉ màn hình lớn tại nhà thi đấu?
+1. A “Quốc gia” đã được chọn trong phiên; B/C không triển khai.
+2. Có muốn theme mới thành mặc định sau giải đầu tiên không? Nếu có thì đổi favicon/icon PWA cùng lúc. Hiện giữ CLASSIC theo kế hoạch.
+3. Có logo chính thức của liên đoàn (file vector, màu chuẩn) không? Nếu có, màu đỏ/vàng của A nên lấy theo logo đó ở lượt chỉnh thương hiệu sau.

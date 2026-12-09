@@ -70,7 +70,7 @@ pnpm --filter @kamito/api exec vitest run test/best-placed-qualifiers.e2e-spec.t
 Not while P29b runs its e2e (shared `_test` DB).
 
 ## Todo List
-- [ ] F tests red on HEAD · [ ] loader + sync · [ ] placement + refusals + spare BYE · [ ] guard/amend/reopen · [ ] views · [ ] e2e + regression green
+- [ ] F tests red on HEAD · [x] loader + sync · [x] placement + refusals + spare BYE · [x] guard/amend/reopen · [x] views · [x] e2e + regression green
 
 ## Success Criteria
 - With 2 best thirds configured, the table becomes final on the last group result, the right two players get "Đi tiếp", placement seats them without first-round rematches, and no later edit can silently change who qualified.
@@ -90,3 +90,7 @@ Not while P29b runs its e2e (shared `_test` DB).
 
 ## Unresolved questions
 - Q4 and Q5 branches; Q3 only changes the label word ("Nhì bảng" vs "hạng n").
+
+## PM sync — 2026-12-09
+
+PM backfill: implementation is on main; mapped to completed phase commit in plan.md and W5: `reports/tester-261202-w5-regression-gate.md`. Only checklist items with code/gate evidence are checked. Historical F-red claims without explicit retained proof, full UI-checklist sign-off and coverage-specific requirements remain open. Tests in these historical gates are not represented as a new run on today's changes.
