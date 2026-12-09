@@ -1,7 +1,14 @@
 # Development Roadmap — Kamito
 
-> Cập nhật: 2026-12-07. Nguồn: `plans/261111-1512-kamito-table-tennis-tournament-platform/plan.md` và đủ 12 file phase, đối chiếu code và báo cáo kiểm thử. Các số liệu gắn ngày trước là snapshot lịch sử.
+> Cập nhật: 2026-12-09. Nguồn: `plans/261111-1512-kamito-table-tennis-tournament-platform/plan.md` và đủ 12 file phase, đối chiếu code và báo cáo kiểm thử. Các số liệu gắn ngày trước là snapshot lịch sử.
 > Lịch sử thay đổi: [project-changelog.md](./project-changelog.md).
+>
+> Bổ sung 2026-12-09 (wave 9, plan 261204-1108, phase 09a–09c): trên nhánh tích hợp `v9/int` (= `main` `1fb0ede` + 09c + 09b + 09a), **chưa gộp `main`, gate chờ**. Không phase nào đổi hành vi khi tắt công tắc:
+> - 09a admin tiếng Anh (`admin.englishEnabled`, tắt mặc định), review 8/10 đã sửa, chưa có vòng review lại. Còn mở: nhãn và mô tả setting, thông báo lỗi API, các màn chưa dịch.
+> - 09b cách xếp hạng ELO (`RankingList.method`, mặc định `PLACEMENT`), review 7.5 → 9.2 READY. Chờ BTC xác nhận K = 32, điểm khởi đầu 1500 và luật RETIRED/DISQUALIFIED trước khi công bố kỳ ELO đầu tiên.
+> - 09c trường `Event.sport` và bộ từ theo môn (hiện chỉ bóng bàn), review 9/10. Chưa có môn thứ hai.
+>
+> Hai migration `20261209130000` (09b) và `20261209130100` (09c). Runbook và thứ tự lùi: [Migration V9](./deployment-migration-runbooks.md#migration-v9-2026-12-09). Chi tiết: [changelog 2026-12-09](./project-changelog.md).
 
 > Bổ sung 2026-12-07 (V4, plan 261204-1108, phase 04a, 04b, 04c-1, 04c-2): xong và đã review trên nhánh `v34/int` (HEAD `ce97d7e`), **đã gộp `main` `e7870f5` ngày 2026-12-08** cùng V3. Gồm link livestream của trận (04a), buổi nhanh Sáng/Chiều/Tối, thời lượng riêng, bàn trễ và giờ dự kiến sau công tắc `schedule.liveForecast`, tắt mặc định (04b), chấm điểm từng quả với `Event.liveScoringMode` mặc định `GAME` và màn hình trọng tài trên điện thoại kèm tỷ số trực tiếp công khai (04c-1, 04c-2). Ba migration (40–42), chỉ thêm. Việc còn mở: hướng dẫn tiếng Việt cho trọng tài và BTC, trần poll theo instance, dự kiến theo VĐV. Chi tiết: [changelog](./project-changelog.md), [match-results](./match-results.md#chấm-điểm-từng-quả-v4-04c-1-và-04c-2), [scheduling](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b).
 > Bổ sung 2026-12-07 (V3, plan 261204-1108, phase 03a–03c): xong và review trên nhánh `v34/int` (`7c12fec`), **đã gộp `main` `e7870f5` ngày 2026-12-08**. Gồm CCCD mã hóa và import hồ sơ VĐV (03a), hội viên năm và QR phí (03b), điều kiện hội viên khi đăng ký (03c). Hai migration (38, 39). Chi tiết: [changelog](./project-changelog.md), [hội viên](./membership-fees.md).
