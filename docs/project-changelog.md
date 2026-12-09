@@ -21,7 +21,7 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09b-elo-ranking-met
 - Quyết định E1–E11 theo đề xuất: chỉ đơn; tính theo giải (cùng điểm trước giải, áp cuối giải); `NORMAL` và `RETIRED` có ít nhất một ván được tính; `WALKOVER`, `DISQUALIFIED`, `BYE` không tính; K 32, điểm khởi đầu 1500; so kỳ trước cùng phương pháp; chi tiết tối đa 20 giải gần nhất.
 - Sửa (vòng review, 7.5 → 9.2): bảng admin hiểu ELO (nhãn, chi tiết); tóm tắt và danh sách dòng so kỳ trước cùng phương pháp; worker lọc phương pháp khi tính biến động; công khai trả số trận và số thắng theo giải; form tự chuyển về PLACEMENT khi chọn đôi.
 - Chưa làm: ELO đôi, K tạm thời, lọc VĐV lâu không đấu, sàn điểm, biểu đồ theo thời gian.
-- Ghi nhận: L1 (công khai lấy tham số của bảng khi snapshot thiếu) và L2 (hai lần lưu song song có thể để lại công tắc bảng đơn vị bật trên bảng ELO, trang công khai hiện lượt xem đơn vị trống; không ảnh hưởng số liệu) được chấp nhận. N1–N4 (chữ tiếng Anh, chú thích test) còn mở, không ảnh hưởng dữ liệu.
+- Ghi nhận: L1 (công khai lấy tham số của bảng khi snapshot thiếu) và L2 (hai lần lưu song song có thể để lại công tắc bảng đơn vị bật trên bảng ELO, trang công khai hiện lượt xem đơn vị trống; không ảnh hưởng số liệu) được chấp nhận. N1–N4 (chữ tiếng Anh, thứ hạng đơn vị kỳ trước chỉ lấy kỳ PLACEMENT, test lưu form) đã sửa ở `81bfee9a`.
 - Chờ BTC: xác nhận K = 32, 1500 và quy tắc RETIRED/DISQUALIFIED trước khi công bố kỳ ELO đầu tiên.
 - Kiểm (báo cáo của developer và vòng sửa): engine 89, shared 429, worker 164, admin unit 369, client vitest 486; API e2e ELO và hồi quy liên quan 56/56. Browser admin và Playwright client chưa chạy trong báo cáo, thuộc gate của lead.
 

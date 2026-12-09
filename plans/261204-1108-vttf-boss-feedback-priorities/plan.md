@@ -1,6 +1,6 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0–V5, 06a, 07, 08 đã gộp main b9aecec và push; wave 9 (09a admin EN, 09b ELO, 09c sport) xong trên v9/int, review xong, gate chờ; 05b chờ owner chọn theme; app Expo chờ duyệt)
+status: in-progress (V0–V5, 06a, 07, 08 đã gộp main b9aecec và push; wave 9 (09a admin EN, 09b ELO, 09c sport) xong trên v9/int, gate XANH, chờ duyệt merge; 05b chờ owner chọn theme; app Expo chờ duyệt)
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d · V3 ~7d · V4 ~10d · V5 (05a, 05c, 07) + 06a ~8d"
 created: 2026-12-04
@@ -49,9 +49,9 @@ blocks: []
 | P2 | 5b | [Redesign giao diện (theme)](phase-05b-public-site-theme-redesign.md) | M | `site.theme` (CLASSIC) | 01b | **đề xuất 3 phương án** ([xem trước](visuals/05b-theme-options.html)); chờ owner chọn A/B/C |
 | P2 | 08 | [Quyết định owner: khóa điểm bật sẵn, giữ điểm chưa gửi, 360×640, luật BXH CLB, nền tối + logo](phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md) 🗄 | M | `liveScoring.refuseTapsAfterFinish` (**true**), `draw.revealScreen.theme` (light), `showLogo` (true), 3 tùy chọn BXH CLB (mặc định = cũ) | 06a, 05a, 07 | **xong, gate xanh** trên v8/int; chờ duyệt merge (migration `20261208140000`) |
 | P3 | 06a | [BXH CLB / đơn vị](phase-06a-club-unit-ranking-table.md) 🗄 | M | `RankingList.unitTableEnabled` (false) | 02a | **merged main** (1ae447c, 2 migration) |
-| P3 | 09a | [Admin tiếng Anh (MVP)](phase-09a-admin-english-locale.md) | M | `admin.englishEnabled` (false) | — | **xong, trên v9/int; gate chờ.** Review 8/10, đã sửa (chưa có vòng review lại) |
-| P3 | 09b | [ELO (`RankingList.method`)](phase-09b-elo-ranking-method.md) 🗄 | M | `RankingList.method` (PLACEMENT) | 06a, 08 | **xong, trên v9/int; gate chờ.** Review 7.5 → 9.2, READY (migration `20261209130000`) |
-| P3 | 09c | [Trường `sport` + từ ngữ theo môn](phase-09c-sport-field-and-terminology.md) 🗄 | S+ | `Event.sport` (TABLE_TENNIS) | — | **xong, trên v9/int; gate chờ.** Review 9/10 (migration `20261209130100`) |
+| P3 | 09a | [Admin tiếng Anh (MVP)](phase-09a-admin-english-locale.md) | M | `admin.englishEnabled` (false) | — | **xong, gate xanh trên v9/int.** Review 8/10, đã sửa H1/M1–M3/L2–L4/L6; lead kiểm lại phần sửa + admin browser 67/67 → READY |
+| P3 | 09b | [ELO (`RankingList.method`)](phase-09b-elo-ranking-method.md) 🗄 | M | `RankingList.method` (PLACEMENT) | 06a, 08 | **xong, gate xanh trên v9/int.** Review 7.5 → 9.2, READY; N1–N4 đã sửa (`81bfee9a`) (migration `20261209130000`) |
+| P3 | 09c | [Trường `sport` + từ ngữ theo môn](phase-09c-sport-field-and-terminology.md) 🗄 | S+ | `Event.sport` (TABLE_TENNIS) | — | **xong, trên v9/int; gate xanh.** Review 9/10 (migration `20261209130100`) |
 | P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) | L | — | GĐ1 ổn định | outline |
 
 🗄 = có migration. Phase 40 của plan 261130 chạy song song với V2 và đã gộp.
@@ -89,4 +89,4 @@ blocks: []
 9. **09b, BTC xác nhận trước khi công bố kỳ ELO đầu tiên:** K = 32, điểm khởi đầu 1500; RETIRED tính khi có ít nhất một ván; DISQUALIFIED không tính. Đổi K hoặc điểm khởi đầu chỉ là sửa tham số của bảng.
 10. **09a, tiếng Anh dành cho ai:** ai là người dùng admin cần bản EN? Câu trả lời quyết lượt dịch thứ hai (nhập tỷ số, trọng tài, bốc thăm…) và thứ tự màn.
 
-**Người điều phối:** wave 9 (09a, 09b, 09c) xong trên `v9/int`, chờ gate của lead và owner quyết mục 6–10. Sau đó: 05b (cần chọn theme), phần còn lại của P3.
+**Người điều phối:** wave 9 (09a, 09b, 09c) xong trên `v9/int`, gate XANH ([báo cáo](reports/tester-261209-v9-integration-gate.md)); chờ owner duyệt merge vào main + push, và quyết mục 5–10. Sau đó: 05b (cần chọn theme), phần còn lại của P3.
