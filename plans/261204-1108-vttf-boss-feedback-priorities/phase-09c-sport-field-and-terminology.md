@@ -1,6 +1,6 @@
 # Phase 09c — Trường `sport` và bộ từ ngữ theo môn (P3, lane C)
 
-**Status:** pending (viết 2026-12-09, chưa code)
+**Status:** done (2026-12-09, nhánh v9/09c, chờ lead chạy Playwright)
 **Priority:** P3 · **Size:** S (~1 ngày dev, 7–8 h) · **Migration:** 1 (slot `20261209130100_add_event_sport`)
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-09c-sport-field-and-terminology.md`
 Worktree `F:/wtt-wt/p09c`, branch `v9/p09c`, base `main`. Chạy song song lane A (admin EN), B (ELO), D (05b theme).

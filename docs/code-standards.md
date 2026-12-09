@@ -614,6 +614,7 @@ return this.committed.run(
   - Mọi trang hiển thị nội dung gọi `pageMetadata()` hoặc `eventPageMetadata()` (`lib/page-metadata.ts`). Trang chỉ chuyển hướng và `not-found` được miễn. Không tự viết `metadata` lẻ trong từng trang.
   - Trang có `q` (tìm kiếm tự do) dùng policy `none`, không cache. Trang còn lại chọn `standard` hoặc `matchday` trong `publicGet()`.
   - Trận đang và sắp diễn ra (trang chủ, trang giải) đi qua `loadNowAndNext()` (`lib/load-now-and-next.ts`) và một component `NowAndNextMatches`. Không viết lại cặp fetch live/upcoming trong từng trang (phase 40d).
+  - Chữ trang giải có nhắc ván hoặc bàn dùng token `{@Game}`, `{@game}`, `{@Games}`, `{@games}`, `{@Court}`, `{@court}` trong `vi.json`/`en.json`; `getDictionary(locale, event.sport)` thay token một lần khi nạp (`fillSportTermsDeep` của `@kamito/shared`). Không viết cứng "ván"/"bàn" vào component. Môn lạ hoặc thiếu = bóng bàn.
   - `error.tsx` và `not-found.tsx` là client component: chữ lấy từ `i18n/boundary-copy.ts`, không import `getDictionary()`, để không đưa cả `vi.json` và `en.json` vào trình duyệt. Test so sánh với hai file JSON, nên đổi chữ phải sửa cả hai nơi (phase 40d).
   - Env client đọc theo request (`lib/server-env.ts`), không lúc build: Docker build không có env runtime.
   - Route nội bộ (`/api/revalidate`) kiểm Host ở `proxy.ts` và ở route. Secret so bằng `timingSafeEqual` trên SHA-256.

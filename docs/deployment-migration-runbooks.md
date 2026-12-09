@@ -117,6 +117,16 @@ Một migration, chỉ thêm: `20261208140000_add_ranking_unit_rule_options` (en
 
 Trước deploy: `pnpm db:backup`; `migrate deploy` rồi `migrate status` phải báo không còn chờ. Thứ tự: migration, api và worker, admin, client.
 
+### Migration 09c (2026-12-09)
+
+Một migration, chỉ thêm: `20261209130100_add_event_sport` (enum `Sport` với một giá trị `TABLE_TENNIS`; cột `Event.sport` `NOT NULL DEFAULT 'TABLE_TENNIS'`, Postgres không ghi lại bảng). Mặc định giữ nguyên chữ hiển thị nên deploy không đổi gì người dùng thấy. Client mới chạy với API cũ vẫn đúng (thiếu `sport` = bóng bàn).
+
+| Migration | Thay đổi | Rollback |
+|---|---|---|
+| `20261209130100_add_event_sport` | enum `Sport`, cột `Event.sport` | Không mất dữ liệu nào đang dùng (chỉ một giá trị). Lùi code trước, rồi chạy SQL ghi ở cuối file migration: `ALTER TABLE "Event" DROP COLUMN "sport"; DROP TYPE "Sport";` và xóa dòng `_prisma_migrations`. Đã diễn tập áp, lùi rồi áp lại trên DB `_test` 2026-12-09; giải có sẵn giữ `sport = TABLE_TENNIS` |
+
+Thêm môn thứ hai sau này: `ALTER TYPE "Sport" ADD VALUE`, một mục trong bảng từ `packages/shared/src/sport-terminology.ts` (compile báo thiếu từ), rồi mới hiện ô chọn ở admin.
+
 ### Migration V5 (2026-12-08)
 
 **Trên nhánh tích hợp `v5/int` `8490cc3` (gốc `main` `db43521`), chưa gộp `main`, gate chờ.** Hai migration, chỉ thêm, theo thứ tự: `20261208130100_add_ranking_unit_table` (06a: enum `UnitAggregation`, cột `RankingList.unitTableEnabled`, `unitAggregation`, `unitTopN`, `unitTableKind`, bảng `RankingSnapshotUnitRow` có trigger bất biến), rồi `20261208130101_add_ranking_snapshot_unit_rule` (06a: cột null `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind`, đóng băng luật khi dựng bản nháp). Tổng sau V5: 44. Mốc `20261208130000` (05a) và `20261208130200` (07) để trống, không có file.
