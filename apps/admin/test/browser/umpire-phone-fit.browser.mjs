@@ -127,6 +127,29 @@ describe('umpire phone page fits 360x640 in every state', () => {
     });
   }
 
+  it('held actions with the wider Linux fallback font keep the 360px columns and 48px targets', async () => {
+    const server = fakeServer();
+    const { page, context } = await openUmpire(server, 360);
+    try {
+      // Linux has DejaVu Sans; monospace reproduces the wider metrics on machines without it.
+      await page.addStyleTag({ content: '.ant-alert-description button { font-family: "DejaVu Sans", monospace !important; }' });
+      await expect(left(page)).toBeVisible();
+      const normal = await pagePos(page, left(page));
+      await setNetwork(context, server, false);
+      for (let i = 0; i < 22; i += 1) await left(page).click();
+      server.s.finishedAt = '2026-12-08T09:00:00.000Z';
+      await setNetwork(context, server, true);
+      await expect(page.getByText('Trận đã được báo kết thúc. Còn 22 điểm chưa gửi.')).toBeVisible({ timeout: 20_000 });
+      await expectFits(page, 'held with wider fallback font');
+      expect(await pagePos(page, left(page))).toEqual(normal);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      for (const button of await page.locator('.ant-alert-description button').all()) {
+        expect((await button.boundingBox()).width).toBeGreaterThanOrEqual(48);
+        expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+      }
+    } finally { await context.close(); }
+  });
+
   it('390x844 keeps the 40% columns', async () => {
     const { page, context } = await openUmpire(fakeServer(), 390);
     await expect(left(page)).toBeVisible();

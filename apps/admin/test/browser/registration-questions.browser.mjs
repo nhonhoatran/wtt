@@ -8,6 +8,15 @@ const SIZE = { id: 'abcd1234', label: 'Size áo', type: 'CHOICE', required: true
 const PHONE = { id: 'efgh5678', label: 'Số điện thoại liên hệ', labelEn: 'Contact phone', type: 'PHONE', required: false };
 const withAnswers = (id, name, answers) => ({ ...reg(id, name, 'sub-1', 'PENDING', null), answers });
 
+async function chooseQuestionType(page, number, label) {
+  const combo = page.getByRole('combobox', { name: `Loại câu hỏi ${number}` });
+  await combo.click({ force: true });
+  const listboxId = await combo.getAttribute('aria-controls');
+  assert.ok(listboxId, 'the question type combobox identifies its own popup');
+  const popup = page.locator('.ant-select-dropdown').filter({ has: page.locator(`[id="${listboxId}"]`) });
+  await popup.getByTitle(label, { exact: true }).click();
+}
+
 test('the editor lists, adds, reorders and removes questions, stops at 10 and saves ids as they are', { timeout: 120_000 }, async () => {
   const { page, context, state } = await open(harness, 1440, '/events/e1/info', { event: { registrationWindow: WINDOW, registrationQuestions: [SIZE, PHONE] } });
   try {
@@ -22,19 +31,16 @@ test('the editor lists, adds, reorders and removes questions, stops at 10 and sa
 
     await page.getByRole('button', { name: 'Thêm câu hỏi' }).click();
     await page.getByLabel('Câu hỏi 3', { exact: true }).fill('Ghi chú thêm');
-    await page.getByRole('combobox', { name: 'Loại câu hỏi 3' }).click({ force: true });
-    await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle('Đoạn văn').click();
+    await chooseQuestionType(page, 3, 'Đoạn văn');
     await page.getByRole('switch', { name: 'Bắt buộc: câu hỏi 3' }).click();
 
     await page.getByRole('button', { name: 'Thêm câu hỏi' }).click();
     await page.getByLabel('Câu hỏi 4', { exact: true }).fill('Ăn chay');
-    await page.getByRole('combobox', { name: 'Loại câu hỏi 4' }).click({ force: true });
-    await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle('Có / Không').click();
+    await chooseQuestionType(page, 4, 'Có / Không');
 
     await page.getByRole('button', { name: 'Thêm câu hỏi' }).click();
     await page.getByLabel('Câu hỏi 5', { exact: true }).fill('Cỡ giày');
-    await page.getByRole('combobox', { name: 'Loại câu hỏi 5' }).click({ force: true });
-    await page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').getByTitle('Chọn một').click();
+    await chooseQuestionType(page, 5, 'Chọn một');
     await page.getByLabel('Lựa chọn của câu hỏi 5').fill('40\n 41 \n\n42');
 
     await page.getByRole('button', { name: 'Xóa: Ăn chay' }).click();

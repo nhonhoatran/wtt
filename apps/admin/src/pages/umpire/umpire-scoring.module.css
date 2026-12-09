@@ -251,6 +251,19 @@
   .heldRow {
     min-height: 144px;
   }
+
+  /* Wider fallback fonts wrap labels inside the targets, never the action row into the scoring columns. */
+  .heldAlert .bannerButtons {
+    flex-wrap: nowrap;
+  }
+
+  .heldAlert .bannerButtons button {
+    flex: 1 1 0;
+    min-width: 48px;
+    height: auto;
+    padding-inline: 8px;
+    white-space: normal;
+  }
 }
 
 /* Compact: tight padding, no icon. */
