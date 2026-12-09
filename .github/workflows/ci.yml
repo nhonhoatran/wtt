@@ -51,11 +51,15 @@ jobs:
           test "$(code /api/v1/public/x)" = 404
           test "$(code /api/v1/health/ready)" = 404
           curl -s http://127.0.0.1:8080/config.json | tee /dev/stderr | grep -q '"ADMIN_PUBLIC_URL":"https://admin.test"'
-          ! curl -s http://127.0.0.1:8080/config.json | grep -q must-not-leak
+          if curl -s http://127.0.0.1:8080/config.json | grep -q must-not-leak; then
+            exit 1
+          fi
           curl -sI http://127.0.0.1:8080/ | grep -qi '^x-frame-options: DENY'
       - name: Migrate refuses a wrong target
         run: |
-          ! docker run --rm -e DATABASE_URL=postgresql://u:p@db.invalid:5432/x -e MIGRATE_CONFIRM_TARGET=other:5432/x kamito-tt-migrate
+          if docker run --rm -e DATABASE_URL=postgresql://u:p@db.invalid:5432/x -e MIGRATE_CONFIRM_TARGET=other:5432/x kamito-tt-migrate; then
+            exit 1
+          fi
 
   build-test:
     runs-on: ubuntu-24.04
@@ -136,7 +140,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ci-secret-key-only
           AWS_DEFAULT_REGION: us-east-1
         run: |
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             aws --endpoint-url "$S3_ENDPOINT" s3api create-bucket --bucket "$S3_BUCKET" && exit 0
             sleep 2
           done
