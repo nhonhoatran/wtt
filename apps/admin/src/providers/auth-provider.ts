@@ -2,6 +2,8 @@ import type { AuthProvider } from '@refinedev/core';
 import { ApiError, apiFetch } from '../api/http-client';
 import { hasReloginHandler, isReloginCode, requestRelogin } from '../api/relogin-request';
 import { browserStorage, clearAllStoredDrafts } from '../pages/results/match-draft-storage';
+import { pickCopy } from '../i18n/define-copy';
+import { LOGIN_COPY } from '../pages/login-copy';
 import { forgetCurrentUser, loadCurrentUser, rememberSignedOutReason } from './current-user';
 
 interface LoginParams {
@@ -11,12 +13,10 @@ interface LoginParams {
 }
 
 export function loginErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Không đăng nhập được. Thử lại sau.';
-  if (error.statusCode === 429) {
-    const wait = error.retryAfterSeconds ? ` sau ${error.retryAfterSeconds} giây` : ' sau ít phút';
-    return `Đăng nhập sai quá nhiều lần từ máy này. Thử lại${wait}.`;
-  }
-  if (error.statusCode === 401 || error.statusCode === 400) return 'Email hoặc mật khẩu không đúng.';
+  const t = pickCopy(LOGIN_COPY);
+  if (!(error instanceof ApiError)) return t.loginGeneric;
+  if (error.statusCode === 429) return t.loginTooMany(error.retryAfterSeconds ? t.waitSeconds(error.retryAfterSeconds) : t.waitMinutes);
+  if (error.statusCode === 401 || error.statusCode === 400) return t.badCredentials;
   return error.message;
 }
 
@@ -31,7 +31,7 @@ export const authProvider: AuthProvider = {
     try {
       await apiFetch('/auth/sign-in/email', { method: 'POST', body: { email, password } });
     } catch (error) {
-      return { success: false, error: { name: 'Đăng nhập thất bại', message: loginErrorMessage(error) } };
+      return { success: false, error: { name: pickCopy(LOGIN_COPY).loginFailedName, message: loginErrorMessage(error) } };
     }
     const user = await loadCurrentUser(true);
     if (user?.mustChangePassword) return { success: true, redirectTo: '/change-password' };
@@ -49,7 +49,7 @@ export const authProvider: AuthProvider = {
       return user ? { authenticated: true } : { authenticated: false, redirectTo: '/login', logout: true };
     } catch (error) {
       // Only a 401 means signed out; a 5xx or network failure must not bounce the user to /login.
-      return { authenticated: false, error: error instanceof Error ? error : new Error('Không kiểm tra được phiên đăng nhập') };
+      return { authenticated: false, error: error instanceof Error ? error : new Error(pickCopy(LOGIN_COPY).sessionCheckFailed) };
     }
   },
   onError: async (error: unknown) => {

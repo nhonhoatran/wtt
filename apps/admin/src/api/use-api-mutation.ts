@@ -2,13 +2,12 @@ import { useOnError } from '@refinedev/core';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { App } from 'antd';
 import { useMemo, useState } from 'react';
+import { requestText } from './request-copy';
 import { signedOutText } from '../components/re-login-modal';
 import { useStepUp } from '../components/step-up-modal';
 import { describeProblem, type ApiProblem } from './api-problem';
 import { isReloginCode, requestRelogin } from './relogin-request';
 import { showWarnings, warningsOf } from './write-warnings';
-
-const LANDED_TEXT = 'Đã lưu';
 
 export interface ApiMutationOptions<V, D> {
   call: (values: V) => Promise<D>;
@@ -99,7 +98,7 @@ export function useApiMutation<V, D>(options: ApiMutationOptions<V, D>): ApiMuta
       }
       const { data, landed } = result;
       try {
-        const text = landed ? LANDED_TEXT : typeof options.successText === 'function' ? options.successText(data, values) : options.successText;
+        const text = landed ? requestText().landed : typeof options.successText === 'function' ? options.successText(data, values) : options.successText;
         if (text) void message.success(text);
         showWarnings(message, warningsOf(data));
         const keys = typeof options.invalidate === 'function' ? options.invalidate(data, values) : (options.invalidate ?? []);

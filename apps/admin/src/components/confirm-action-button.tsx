@@ -1,20 +1,11 @@
 import { App, Button, type ButtonProps } from 'antd';
 import { useCallback, type ReactNode } from 'react';
 import { ApiError } from '../api/http-client';
+import { pickCopy, useCopy } from '../i18n/define-copy';
+import { COMMON_COPY } from './common-copy';
 
-/** Vietnamese names for the dependant counts the API returns with a 409 IN_USE. Unknown keys are shown raw. */
-const DEPENDANT_LABELS: Record<string, string> = {
-  events: 'giải',
-  subEvents: 'nội dung thi đấu',
-  eventTypes: 'hạng giải',
-  tables: 'bàn',
-  matches: 'trận đấu',
-  registrations: 'lượt đăng ký',
-  pointsEarned: 'dòng điểm',
-  snapshots: 'kỳ chốt',
-  rounds: 'vòng đấu',
-  draws: 'nhánh đấu',
-};
+/** Vietnamese names for the dependant counts the API returns with a 409 IN_USE (English ones live in `COMMON_COPY`). Unknown keys are shown raw. */
+export const DEPENDANT_LABELS: Readonly<Record<string, string>> = COMMON_COPY.vi.dependants;
 
 export interface ConfirmActionOptions {
   title: string;
@@ -29,14 +20,15 @@ export interface ConfirmActionOptions {
 }
 
 function DependantList({ dependants }: { dependants: Record<string, number> }) {
+  const t = useCopy(COMMON_COPY);
   const entries = Object.entries(dependants);
   return (
     <>
-      <p>Mục này đang được dùng bởi:</p>
+      <p>{t.inUseIntro}</p>
       <ul>
         {entries.map(([key, count]) => (
           <li key={key}>
-            {count} {DEPENDANT_LABELS[key] ?? key}
+            {count} {t.dependants[key] ?? key}
           </li>
         ))}
       </ul>
@@ -50,20 +42,21 @@ export function useConfirmAction(): (options: ConfirmActionOptions) => void {
 
   return useCallback(
     (options: ConfirmActionOptions) => {
-      const fail = (error: unknown) => message.error(error instanceof ApiError ? error.message : 'Không thực hiện được');
+      const t = pickCopy(COMMON_COPY);
+      const fail = (error: unknown) => message.error(error instanceof ApiError ? error.message : t.cannotDo);
 
       const offerHide = (error: ApiError) => {
         const content = <DependantList dependants={error.dependants ?? {}} />;
         if (!options.onHide) {
-          modal.info({ title: 'Không xóa được vì đang được dùng', content, okText: 'Đã hiểu' });
+          modal.info({ title: t.inUseTitle, content, okText: t.understood });
           return;
         }
         const hide = options.onHide;
         modal.confirm({
-          title: 'Không xóa được vì đang được dùng',
+          title: t.inUseTitle,
           content,
-          okText: 'Ẩn thay vì xóa',
-          cancelText: 'Đóng',
+          okText: t.hideInstead,
+          cancelText: t.close,
           onOk: async () => {
             try {
               await hide();
@@ -78,7 +71,7 @@ export function useConfirmAction(): (options: ConfirmActionOptions) => void {
         title: options.title,
         content: options.content,
         okText: options.okText,
-        cancelText: 'Hủy',
+        cancelText: t.cancel,
         okButtonProps: { danger: options.danger },
         onCancel: options.onCancel,
         onOk: async () => {

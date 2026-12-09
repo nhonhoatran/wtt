@@ -2,7 +2,9 @@ import { Breadcrumb } from 'antd';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { buildBreadcrumb } from './build-breadcrumb';
-import { SHELL_LABELS, type MenuGroupDef } from './menu-groups';
+import { useCopy } from '../i18n/define-copy';
+import type { MenuGroupDef } from './menu-groups';
+import { SHELL_COPY } from './shell-copy';
 
 interface BreadcrumbTailState {
   tail: string | undefined;
@@ -29,11 +31,12 @@ export function useBreadcrumbTail(label: string | undefined) {
 export function AdminBreadcrumb({ groups, homeTitle }: { groups: MenuGroupDef[]; homeTitle: string }) {
   const { pathname } = useLocation();
   const { tail } = useContext(BreadcrumbTailContext);
+  const t = useCopy(SHELL_COPY);
   const crumbs = buildBreadcrumb(pathname, groups, {
     tail,
     homeTitle,
-    rootTitle: SHELL_LABELS.root,
-    actionTitles: SHELL_LABELS.actions,
+    rootTitle: t.root,
+    actionTitles: t.actions,
   });
   const items = crumbs.map((crumb, index) => ({
     title: crumb.path && index < crumbs.length - 1 ? <Link to={crumb.path}>{crumb.title}</Link> : crumb.title,

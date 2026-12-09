@@ -1,18 +1,24 @@
 import { useGetIdentity, useLogout } from '@refinedev/core';
 import { tokens } from '@kamito/ui-tokens';
 import { Drawer, Grid, Layout, Spin, theme } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import type { CurrentUser } from '../providers/current-user';
 import { BreadcrumbProvider } from './admin-breadcrumb';
 import { AdminHeader } from './admin-header';
-import { AdminSider, BRAND_TAGLINE, SIDER_WIDTH } from './admin-sider';
-import { homeKind, SHELL_LABELS, visibleMenuGroups } from './menu-groups';
+import { useAdminLocale } from '../i18n/admin-locale-store';
+import { useCopy } from '../i18n/define-copy';
+import { AdminSider, SIDER_WIDTH } from './admin-sider';
+import { homeKind, visibleMenuGroups } from './menu-groups';
+import { localizeMenuGroups } from './menu-labels-en';
+import { SHELL_COPY } from './shell-copy';
 import { OfflineBanner } from './offline-banner';
 
 function AdminShell({ user }: { user: CurrentUser }) {
   const { mutate: logout } = useLogout();
   const { token } = theme.useToken();
+  const t = useCopy(SHELL_COPY);
+  const locale = useAdminLocale();
   // Below `lg` the menu is an overlay drawer, so opening it never squeezes the page.
   const compact = !Grid.useBreakpoint().lg;
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -22,18 +28,18 @@ function AdminShell({ user }: { user: CurrentUser }) {
   }, [compact]);
 
   // The tab title follows the site name once identity has loaded; index.html keeps the plain title until then.
-  const siteNameVi = user.siteName?.vi;
+  const siteName = user.siteName?.[locale];
   useEffect(() => {
-    if (!siteNameVi) return;
-    document.title = `${siteNameVi} · ${BRAND_TAGLINE}`;
+    if (!siteName) return;
+    document.title = `${siteName} · ${t.tagline}`;
     return () => {
-      document.title = BRAND_TAGLINE;
+      document.title = t.tagline;
     };
-  }, [siteNameVi]);
+  }, [siteName, t.tagline]);
 
-  const groups = visibleMenuGroups(user.role);
+  const groups = useMemo(() => localizeMenuGroups(visibleMenuGroups(user.role), locale), [user.role, locale]);
   const home = homeKind(user.role);
-  const homeTitle = home === 'results' ? (groups.flatMap((g) => g.items).find((item) => item.key === 'results')?.label ?? SHELL_LABELS.overview) : SHELL_LABELS.overview;
+  const homeTitle = home === 'results' ? (groups.flatMap((g) => g.items).find((item) => item.key === 'results')?.label ?? t.overview) : t.overview;
   const sider = <AdminSider groups={groups} showOverview={home === 'dashboard'} onNavigate={() => setDrawerOpen(false)} />;
 
   return (
@@ -41,7 +47,7 @@ function AdminShell({ user }: { user: CurrentUser }) {
       {compact ? (
         <Drawer
           placement="left"
-          aria-label="Menu quản trị"
+          aria-label={t.drawerLabel}
           width={SIDER_WIDTH}
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}

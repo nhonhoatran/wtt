@@ -1,4 +1,5 @@
 import { ADMIN_BACKGROUND_HEADER } from '@kamito/shared';
+import { requestText } from './request-copy.ts';
 
 /** Error shape Refine understands: statusCode + message, field errors under `errors`. */
 export class ApiError extends Error {
@@ -104,9 +105,9 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
 
   const failure = (): Error => {
     if (init.signal?.aborted) return init.signal.reason instanceof Error ? init.signal.reason : new DOMException('The operation was aborted.', 'AbortError');
-    if (timedOut) return new ApiError(0, 'TIMEOUT', 'Máy chủ không phản hồi kịp. Thao tác có thể đã được lưu, kiểm tra lại trước khi gửi lại.');
+    if (timedOut) return new ApiError(0, 'TIMEOUT', requestText().timeout);
     setNetworkFailed(true);
-    return new ApiError(0, 'NETWORK_ERROR', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    return new ApiError(0, 'NETWORK_ERROR', requestText().network);
   };
 
   try {

@@ -1,5 +1,6 @@
 import type { PermissionKey, UserRoleName } from '@kamito/shared';
 import { ApiError, apiFetch } from '../api/http-client';
+import { applyAdminEnglishFlag } from '../i18n/admin-locale-store';
 
 export interface CurrentUser {
   id: string;
@@ -12,6 +13,8 @@ export interface CurrentUser {
   siteName: { vi: string; en: string };
   /** `site.logoStyle`: WORDMARK shows the VTTF icon in the sider, TEXT the first letter of the site name. */
   logoStyle: 'WORDMARK' | 'TEXT';
+  /** `admin.englishEnabled`: when true the account menu offers the English admin interface. Missing (older API) means false. */
+  adminEnglishEnabled?: boolean;
 }
 
 let pending: Promise<CurrentUser | null> | null = null;
@@ -21,7 +24,11 @@ const REASON_KEY = 'kamito.admin.signedOutReason';
 export function loadCurrentUser(force = false): Promise<CurrentUser | null> {
   if (!pending || force) {
     pending = apiFetch<{ data: CurrentUser }>('/auth/me')
-      .then((res) => res.data)
+      .then((res) => {
+        // The switch decides whether a remembered English choice still applies; older APIs omit it (= off).
+        applyAdminEnglishFlag(res.data.adminEnglishEnabled === true);
+        return res.data;
+      })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.statusCode === 401) {
           rememberSignedOutReason(error.code);
