@@ -81,3 +81,4 @@ export * from './data-retention-settings.js';
 export * from './ranking-unit-table.js';
 export * from './sport-terminology.js';
 export * from './ranking-method.js';
+export { SITE_THEME_NAMES, resolveSiteTheme, type SiteThemeName } from './site-theme.js';

@@ -1,12 +1,11 @@
-import { tokens } from '@kamito/ui-tokens';
+import { tokens, type Tokens } from '@kamito/ui-tokens';
 
 export const OFFLINE_PAGE_PATH = '/offline.html';
 /** No script, no external resource; only the brand icon from the same origin. */
 export const OFFLINE_PAGE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'";
 
-const { color, radius, font } = tokens;
-
-const STYLE = `
+function pageStyle({ color, radius, font }: Tokens): string {
+  return `
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:${color.surfaceMuted};color:${color.ink};font-family:${font.family}}
 main{width:100%;max-width:480px;padding:24px;background:${color.surface};border:1px solid ${color.border};border-radius:${radius.card}px;text-align:center}
@@ -19,11 +18,12 @@ a:focus-visible{outline:2px solid ${color.ink};outline-offset:2px}
 section[lang=en]{margin-top:24px;padding-top:24px;border-top:1px solid ${color.border}}
 @media(min-width:640px){main{padding:32px}img{width:64px;height:64px}h1{font-size:22px}a{display:inline-flex}}
 `.replace(/\n/g, '');
+}
 
 /** Bilingual (vi first) offline fallback. `href=""` reloads the URL the visitor asked for. */
-export function offlinePageHtml(): string {
+export function offlinePageHtml(palette: Tokens = tokens): string {
   return `<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="${color.ink}"><title>VTTF</title><style>${STYLE}</style></head>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="${palette.color.ink}"><title>VTTF</title><style>${pageStyle(palette)}</style></head>
 <body><main>
 <img src="/icon.svg" alt="" width="64" height="64">
 <section lang="vi"><h1>Không có kết nối mạng</h1><p>Kiểm tra Wi-Fi hoặc dữ liệu di động rồi thử lại. Tỷ số trực tiếp chỉ cập nhật khi có mạng.</p><a href="">Thử lại</a></section>

@@ -58,7 +58,7 @@ describe('public site config and sitemap API (real Postgres)', () => {
     const { data } = (await site().expect(200)).body;
     expect(sortedPaths(data)).toEqual([
       'contactRateLimit', 'contactRateLimit.maxRequests', 'contactRateLimit.windowSeconds',
-      'display', 'display.logo', 'display.logoStyle', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.showMatchPath', 'display.showMatchSummary', 'display.socialLinks', 'display.tagline', 'display.timezone',
+      'display', 'display.logo', 'display.logoStyle', 'display.matchRelatedLimit', 'display.navItems', 'display.navItems[].key', 'display.rankingExpiringSoonDays', 'display.rankingPointsGuideSlug', 'display.registrationUrl', 'display.showMatchPath', 'display.showMatchSummary', 'display.socialLinks', 'display.tagline', 'display.theme', 'display.timezone',
       'publicAccountsEnabled',
       'pwa', 'pwa.enabled', 'pwa.shortName',
       'rateLimit', 'rateLimit.maxRequests', 'rateLimit.maxTrackedIps', 'rateLimit.searchMaxRequests', 'rateLimit.windowSeconds', 'siteName', 'siteName.en', 'siteName.vi',
@@ -75,6 +75,7 @@ describe('public site config and sitemap API (real Postgres)', () => {
       maxTrackedIps: publicSiteSettings.rateLimitMaxTrackedIps.defaultValue,
     });
     expect(data.display).toEqual({
+      theme: 'CLASSIC',
       logo: null,
       logoStyle: 'WORDMARK',
       navItems: publicSiteDisplaySettings.navItems.defaultValue,
@@ -88,6 +89,20 @@ describe('public site config and sitemap API (real Postgres)', () => {
       showMatchPath: true,
       timezone: tournamentSettings.defaultTimezone.defaultValue,
     });
+  });
+
+  it('switches only the public theme through audited settings and rejects unknown CSS values', async () => {
+    const key = publicSiteDisplaySettings.theme.key;
+    await kit.write('put', `${SETTINGS}/${key}`, cookie, { value: 'NATIONAL' }).expect(200);
+    try {
+      expect((await site().expect(200)).body.data.display.theme).toBe('NATIONAL');
+      await kit.write('put', `${SETTINGS}/${key}`, cookie, { value: 'red;display:none' }).expect(422);
+      expect((await site().expect(200)).body.data.display.theme).toBe('NATIONAL');
+      expect(await kit.prisma.auditLog.count({ where: { entityId: key } })).toBeGreaterThan(0);
+    } finally {
+      await kit.write('delete', `${SETTINGS}/${key}`, cookie).expect(200);
+    }
+    expect((await site().expect(200)).body.data.display.theme).toBe('CLASSIC');
   });
 
   it('reports the public accounts master switch: open by default, follows /settings', async () => {

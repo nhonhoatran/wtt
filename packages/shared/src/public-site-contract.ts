@@ -1,7 +1,10 @@
 import type { PublicImage } from './public-event-contract.js';
 import type { SiteLogoStyle, SiteNavKey, SiteSocialPlatform } from './public-site-display-settings.js';
+import type { SiteThemeName } from './site-theme.js';
 
 export interface PublicSiteDisplay {
+  /** Missing in cached pre-theme responses; consumers fall back to CLASSIC. */
+  theme?: SiteThemeName;
   /** Uploaded logo (site.logoMediaId); null = none, the header uses `logoStyle`. */
   logo: PublicImage | null;
   /** WORDMARK = VTTF SVG wordmark, TEXT = site name as text; ignored while `logo` is set. */

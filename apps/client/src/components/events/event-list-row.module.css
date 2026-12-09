@@ -7,6 +7,16 @@
   overflow: hidden;
 }
 
+:global(html[data-site-theme='national']) .row {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+:global(html[data-site-theme='national']) .date {
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+}
+
 .date {
   display: flex;
   flex-direction: column;

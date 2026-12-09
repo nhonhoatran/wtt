@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { defineAppSetting, defineNumberSetting } from './app-setting-definition.js';
 import { httpsUrlSchema } from './https-url.js';
+import { SITE_THEME_NAMES, type SiteThemeName } from './site-theme.js';
 
 export const SITE_NAV_KEYS = ['news', 'videos', 'players', 'events', 'calendar', 'rankings', 'contact'] as const;
 export const SITE_SOCIAL_PLATFORMS = ['facebook', 'youtube', 'tiktok', 'instagram', 'zalo'] as const;
@@ -55,6 +56,12 @@ const registrationUrlSchema = z.union([z.literal(''), httpsUrlSchema]);
 
 /** Defaults are examples; admins change them on /settings. */
 export const publicSiteDisplaySettings = {
+  theme: defineAppSetting({
+    key: 'site.theme', group: 'display', label: 'Giao diện site công khai',
+    description: "Đổi màu, kiểu chữ và bo góc của site công khai. 'Giao diện hiện tại' giữ nguyên như trước. Trang quản trị không đổi.",
+    schema: z.enum(SITE_THEME_NAMES), defaultValue: 'CLASSIC' as SiteThemeName,
+    editor: { kind: 'choice', options: [{ value: 'CLASSIC', label: 'Giao diện hiện tại' }, { value: 'NATIONAL', label: 'Quốc gia (đỏ – vàng)' }] },
+  }),
   logoMediaId: defineAppSetting({
     key: 'site.logoMediaId',
     group: 'display',

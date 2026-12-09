@@ -5,6 +5,10 @@
   overflow: hidden;
 }
 
+:global(html[data-site-theme='national']) .card {
+  box-shadow: var(--shadow-card);
+}
+
 .link {
   display: flex;
   flex-direction: column;

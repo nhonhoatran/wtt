@@ -1,9 +1,9 @@
 import '@kamito/ui-tokens/tokens.css';
+import '@kamito/ui-tokens/site-themes.css';
 import './global.css';
 import { PUBLIC_SESSION_COOKIE } from '@kamito/shared';
-import { tokens } from '@kamito/ui-tokens';
 import type { Metadata, Viewport } from 'next';
-import { Archivo } from 'next/font/google';
+import { Archivo, Be_Vietnam_Pro } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
@@ -19,11 +19,17 @@ import { getPwaState } from '../../lib/pwa/pwa-config';
 import { serverEnv } from '../../lib/server-env';
 import { getSiteChromeDisplay } from '../../lib/site-display';
 import { getSiteName } from '../../lib/site-name';
+import { getSiteTheme, themeAttribute, themeTokens } from '../../lib/site-theme';
 
 const archivo = Archivo({
   subsets: ['latin', 'vietnamese'],
   weight: ['300', '400', '500', '600', '700', '800'],
   display: 'swap',
+});
+
+const nationalFont = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'], weight: ['400', '500', '600', '700', '800'],
+  display: 'swap', preload: false, variable: '--font-site-national',
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -37,7 +43,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export async function generateViewport(): Promise<Viewport> {
-  return (await getPwaState()).state === 'on' ? { themeColor: tokens.color.ink } : {};
+  const [pwa, theme] = await Promise.all([getPwaState(), getSiteTheme()]);
+  return pwa.state === 'on' ? { themeColor: themeTokens(theme).color.ink } : {};
 }
 
 // Rendered per request: the header reads the results strip from the API, which the Docker build cannot reach.
@@ -58,8 +65,9 @@ export default async function LocaleLayout({
   const t = getDictionary(locale);
   const trackingDsn = serverEnv.errorTrackingBrowserDsn();
   const [siteName, display, accountsOpen, pwa] = await Promise.all([getSiteName(locale), getSiteChromeDisplay(), arePublicAccountsOpen(), getPwaState()]);
+  const national = themeAttribute(display.theme);
   return (
-    <html lang={locale} className={archivo.className}>
+    <html lang={locale} className={national ? `${archivo.className} ${nationalFont.variable}` : archivo.className} data-site-theme={national}>
       <body>
         {trackingDsn && <ErrorTrackingInit dsn={trackingDsn} environment={serverEnv.errorTrackingEnvironment()} />}
         <PwaRegistrar state={pwa.state} />

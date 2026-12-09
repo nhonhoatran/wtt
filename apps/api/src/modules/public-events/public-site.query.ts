@@ -19,7 +19,7 @@ export class PublicSiteQuery {
   ) {}
 
   async config(): Promise<PublicSiteConfig> {
-    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone, publicAccountsEnabled, logoMediaId, logoStyle, pwaEnabled, pwaShortName] = await this.settings.getMany([
+    const [siteName, windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps, contactWindowSeconds, contactMaxRequests, navItems, socialLinks, tagline, registrationUrl, expiringSoonDays, pointsGuideSlug, matchRelatedLimit, showMatchSummary, showMatchPath, timezone, publicAccountsEnabled, logoMediaId, logoStyle, pwaEnabled, pwaShortName, theme] = await this.settings.getMany([
       appSettingRegistry.siteName,
       publicSiteSettings.rateLimitWindowSeconds,
       publicSiteSettings.rateLimitMaxRequests,
@@ -42,6 +42,7 @@ export class PublicSiteQuery {
       publicSiteDisplaySettings.logoStyle,
       publicPwaSettings.pwaEnabled,
       publicPwaSettings.pwaShortName,
+      publicSiteDisplaySettings.theme,
     ]);
     // Missing or not-yet-READY media gives null, so the header falls back to `logoStyle`.
     const logo = await loadSiteLogo(this.prisma, this.env, logoMediaId);
@@ -49,7 +50,7 @@ export class PublicSiteQuery {
       siteName,
       rateLimit: { windowSeconds, maxRequests, searchMaxRequests, maxTrackedIps },
       contactRateLimit: { windowSeconds: contactWindowSeconds, maxRequests: contactMaxRequests },
-      display: { logo, logoStyle, navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
+      display: { theme, logo, logoStyle, navItems, socialLinks, tagline, registrationUrl, rankingExpiringSoonDays: expiringSoonDays, rankingPointsGuideSlug: pointsGuideSlug || null, matchRelatedLimit, showMatchSummary, showMatchPath, timezone },
       publicAccountsEnabled,
       pwa: { enabled: pwaEnabled, shortName: pwaShortName },
     };

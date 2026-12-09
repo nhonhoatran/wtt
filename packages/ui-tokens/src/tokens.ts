@@ -31,6 +31,9 @@ export const tokens = {
   radius: { button: 4, card: 8, hero: 20, pill: 999 },
   space: { sectionDesktop: 64, sectionMobile: 40 },
   layout: { containerMax: 1520, gutterDesktop: 40, gutterMobile: 16 },
+  shadow: { card: 'none' },
 } as const;
 
-export type Tokens = typeof tokens;
+type Widen<T> = T extends string ? string : T extends number ? number : T extends readonly (infer V)[] ? readonly Widen<V>[] : { readonly [K in keyof T]: Widen<T[K]> };
+/** Same keys as CLASSIC, with primitive values widened for an independent site theme. */
+export type Tokens = Widen<typeof tokens>;
