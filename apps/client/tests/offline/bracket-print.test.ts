@@ -1,7 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createElement, Fragment } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium } from '@playwright/test';
 import { expect, it, vi } from 'vitest';
 import type { PublicBracket, PublicBracketMatch, PublicBracketRound, PublicEventDetail } from '@kamito/shared';
@@ -23,6 +22,7 @@ import heroClasses from '../../src/components/events/event-hero.module.css';
 import tierClasses from '../../src/components/events/tier-badge.module.css';
 import navClasses from '../../src/components/common/pill-nav.module.css';
 import { clientRoot, moduleCss, productionFonts } from './offline-css';
+import { renderServerMarkup } from './render-server-markup';
 import { getDictionary } from '../../src/i18n/get-dictionary';
 import { pickLocalized } from '../../src/i18n/pick-localized';
 
@@ -30,6 +30,11 @@ const output = path.join(clientRoot, 'test-results/bracket-print');
 
 // The shell auto-refresh calls useRouter(), which needs a mounted app router; this check renders with plain react-dom/server.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+// Supply the real server data boundary without network access; CLASSIC is the legacy default.
+vi.mock('../../src/lib/public-data', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../src/lib/public-data')>(),
+  getSiteConfig: vi.fn(async () => ({ display: { theme: 'CLASSIC' } })),
+}));
 vi.stubEnv('MATCHDAY_REVALIDATE_SECONDS', process.env.MATCHDAY_REVALIDATE_SECONDS ?? '30');
 
 function fixture(size: number, doubles: boolean, withThirdPlace = false): PublicBracket {
@@ -90,6 +95,7 @@ function fullEvent(bracket: PublicBracket): PublicEventDetail {
 
 it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets', async () => {
   await mkdir(output, { recursive: true });
+  const fetchSpy = vi.spyOn(globalThis, 'fetch');
   const css = (await Promise.all([
     productionFonts(),
     readFile(path.join(clientRoot, '../../packages/ui-tokens/dist/tokens.css'), 'utf8'),
@@ -116,7 +122,7 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
         const bracket = fixture(64, doubles, true);
         const event = fullEvent(bracket);
         const t = getDictionary(locale);
-        const html = renderToStaticMarkup(createElement(EventShell, { event, locale, t, active: 'draws', children: createElement(Fragment, null,
+        const html = await renderServerMarkup(createElement(EventShell, { event, locale, t, active: 'draws', children: createElement(Fragment, null,
           createElement(SubEventChooser, { subEvents: event.subEvents, current: bracket.subEvent.code, hrefFor: (code: string) => `/draws/${code}`, locale, t }),
           createElement('h2', { className: 'section-title', 'data-bracket-title': true }, `${t.bracket.title} · ${pickLocalized(locale, bracket.subEvent.name, bracket.subEvent.nameEn)}`),
           createElement(PillNav, { label: t.bracket.title, items: [{ href: '?draw=main', label: t.bracket.kind.MAIN, current: true }, { href: '?draw=qualifying', label: t.bracket.kind.QUALIFYING, current: false }] }),
@@ -169,7 +175,7 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
           await page.screenshot({ path: path.join(output, `${id}-${paper}-print.png`), fullPage: true });
         }
         // Small draws keep the ordinary event hero/title on paper; only split prints suppress them.
-        const small = renderToStaticMarkup(createElement(EventShell, { event, locale, t, active: 'draws', children: createElement(Fragment, null,
+        const small = await renderServerMarkup(createElement(EventShell, { event, locale, t, active: 'draws', children: createElement(Fragment, null,
           createElement('h2', { className: 'section-title', 'data-bracket-title': true }, t.bracket.title),
           createElement(BracketBoard, { bracket: fixture(8, doubles), locale, t: t.bracket }),
         ) }));
@@ -195,5 +201,7 @@ it('keeps 64-slot singles and doubles readable on screen and A4/A3 print sheets'
     }
   } finally {
     await browser.close();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   }
 });

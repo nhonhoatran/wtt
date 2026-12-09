@@ -152,6 +152,30 @@
   }
 }
 
+/* Keep mobile hero rows stable while the national font replaces its fallback. */
+@media screen and (max-width: 767px) {
+  :global(html[data-site-theme='national']) .badges {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
+  }
+  :global(html[data-site-theme='national']) .badges > *,
+  :global(html[data-site-theme='national']) .compactTitle > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    justify-self: start;
+  }
+  :global(html[data-site-theme='national']) .badges > :last-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  :global(html[data-site-theme='national']) .compactTitle {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
 /* Paper copy: no dark block or photo, just the event's name and dates in ink. */
 @media print {
   .hero {

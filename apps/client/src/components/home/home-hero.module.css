@@ -5,6 +5,20 @@
   color: var(--color-surface);
 }
 
+:global(html[data-site-theme='national']) .hero {
+  background: linear-gradient(115deg, var(--color-data-deep), var(--color-ink));
+}
+
+:global(html[data-site-theme='national']) .primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+:global(html[data-site-theme='national']) .primary:hover {
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+}
+
 /* Fixed overlay: the photo is dimmed to 30% so white text stays readable whatever the image. */
 .banner {
   position: absolute;

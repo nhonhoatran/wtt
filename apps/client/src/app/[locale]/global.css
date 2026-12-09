@@ -10,6 +10,25 @@ body {
   background: var(--color-surface);
 }
 
+/* Site variants are opt-in. CLASSIC never matches these selectors. */
+:root[data-site-theme='national'] body {
+  background: var(--color-surface-alt);
+}
+
+:root[data-site-theme='national'] :is(h1, h2, h3) {
+  letter-spacing: -0.01em;
+}
+
+:root[data-site-theme='national'] .btn-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+:root[data-site-theme='national'] .btn-primary:hover {
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+}
+
 .container {
   max-width: var(--layout-container-max);
   margin: 0 auto;

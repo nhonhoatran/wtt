@@ -37,3 +37,6 @@ export const withSiteLogoStyle = (cms: ContentWorld, value: 'WORDMARK' | 'TEXT',
 
 export const withPwaEnabled = (cms: ContentWorld, value: boolean, run: () => Promise<void>) =>
   withAppSetting(cms, publicPwaSettings.pwaEnabled.key, value, run);
+
+export const withSiteTheme = (cms: ContentWorld, value: 'CLASSIC' | 'NATIONAL', run: () => Promise<void>) =>
+  withAppSetting(cms, publicSiteDisplaySettings.theme.key, value, run);

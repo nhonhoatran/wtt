@@ -21,6 +21,10 @@
   color: var(--color-surface);
 }
 
+:global(html[data-site-theme='national']) .header {
+  border-bottom: 3px solid var(--color-live);
+}
+
 .headerInner {
   display: flex;
   align-items: center;

@@ -12,7 +12,8 @@
       "types": "./dist/antd-theme.d.ts",
       "default": "./dist/antd-theme.js"
     },
-    "./tokens.css": "./dist/tokens.css"
+    "./tokens.css": "./dist/tokens.css",
+    "./site-themes.css": "./dist/site-themes.css"
   },
   "files": ["dist"],
   "scripts": {

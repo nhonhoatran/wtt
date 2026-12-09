@@ -1,9 +1,10 @@
 import { OFFLINE_PAGE_CSP, offlinePageHtml } from '../../lib/pwa/offline-page-html';
+import { getSiteTheme, themeTokens } from '../../lib/site-theme';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
-export function GET() {
-  return new Response(offlinePageHtml(), {
+export async function GET() {
+  return new Response(offlinePageHtml(themeTokens(await getSiteTheme())), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-cache',
