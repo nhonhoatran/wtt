@@ -59,12 +59,15 @@ export function isRatedResult(m: EloMatchInput): boolean {
   return false;
 }
 
+/** Code-unit comparison: the order never depends on ICU locale data. */
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 function compareEvents(a: EloEventInfo, b: EloEventInfo): number {
-  return a.endDate.localeCompare(b.endDate) || a.startDate.localeCompare(b.startDate) || a.eventId.localeCompare(b.eventId);
+  return cmp(a.endDate, b.endDate) || cmp(a.startDate, b.startDate) || cmp(a.eventId, b.eventId);
 }
 
 function compareMatches(a: EloMatchInput, b: EloMatchInput): number {
-  return a.matchNo - b.matchNo || a.matchId.localeCompare(b.matchId);
+  return a.matchNo - b.matchNo || cmp(a.matchId, b.matchId);
 }
 
 /**

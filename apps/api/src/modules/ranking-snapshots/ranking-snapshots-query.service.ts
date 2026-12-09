@@ -52,9 +52,9 @@ export class RankingSnapshotsQueryService {
 
   /** `filter[changed]=true` keeps players whose rank moved, plus newcomers when a previous period exists. */
   async rows(snapshotId: string, query: PaginationQueryShape) {
-    const snapshot = await this.prisma.rankingSnapshot.findUnique({ where: { id: snapshotId }, select: { id: true, rankingListId: true, publishedAt: true } });
+    const snapshot = await this.prisma.rankingSnapshot.findUnique({ where: { id: snapshotId }, select: { id: true, rankingListId: true, publishedAt: true, method: true } });
     if (!snapshot) throw new NotFoundException({ code: 'RANKING_SNAPSHOT_NOT_FOUND', message: 'Không tìm thấy bản chốt' });
-    const previous = await findPreviousSnapshot(this.prisma, snapshot);
+    const previous = await findPreviousSnapshot(this.prisma, snapshot, { sameMethod: true });
     const q = query.q;
     const contains = (field: string) => ({ [field]: { contains: q, mode: 'insensitive' as const } });
     const changed = booleanFilter('changed')(query.filter.changed ?? 'false').changed === true;

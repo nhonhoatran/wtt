@@ -30,6 +30,9 @@ export interface PublicPointsBreakdown {
   points: number;
   earnedAt: string;
   expiresAt: string;
+  /** ELO items only: rated matches and wins in that event (09b). */
+  matches?: number;
+  wins?: number;
 }
 
 export interface PublicRankingRow {

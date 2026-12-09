@@ -41,7 +41,7 @@ export async function buildSnapshot(deps: RankingDeps, input: { listId: string; 
 
   const [ledger, previousRanks, unitInput] = await Promise.all([
     loadSnapshotLedger(deps.prisma, listId, asOf),
-    loadPreviousRanks(deps.prisma, listId),
+    loadPreviousRanks(deps.prisma, listId, 'PLACEMENT'),
     list.unitTableEnabled ? loadUnitContributions(deps.prisma, listId, asOf, { allStints: list.unitKindFallback }) : null,
   ]);
   const rows = buildSnapshotRows({ ledger: ledger.rows, asOf, playerNames: ledger.playerNames, previousRanks });

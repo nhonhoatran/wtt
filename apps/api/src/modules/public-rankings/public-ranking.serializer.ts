@@ -71,6 +71,7 @@ export function publicBreakdown(raw: Prisma.JsonValue, publicEvents: ReadonlyMap
       points: value.points,
       earnedAt: value.earnedAt,
       expiresAt: value.expiresAt,
+      ...(typeof value.matches === 'number' && typeof value.wins === 'number' && { matches: value.matches, wins: value.wins }),
     }];
   });
 }
