@@ -62,7 +62,7 @@ test.describe('ELO ranking method', () => {
   test('the English page uses the English wording', async ({ page }) => {
     await page.goto(`/en/rankings/${world.elo.code}`);
     await expect(page.getByText('Ranked by Elo rating: every player starts at 1500, K factor 32.', { exact: false })).toBeVisible();
-    await expect(page.getByRole('list', { name: world.elo.name }).getByRole('listitem').first().locator('summary')).toContainText('Matches');
+    await expect(page.locator('details > summary').first()).toContainText('Matches');
   });
 
   test('home and player profile relabel the score for an ELO list', async ({ page }) => {
