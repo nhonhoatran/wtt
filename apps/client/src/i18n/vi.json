@@ -534,6 +534,18 @@
     "expiringSoon": "Sắp hết hạn",
     "total": "Tổng điểm",
     "breakdownTitle": "Điểm theo từng giải – {name}",
+    "elo": {
+      "score": "Điểm ELO",
+      "matches": "Số trận",
+      "scoreInline": "điểm ELO",
+      "change": "Thay đổi",
+      "rule": "Xếp hạng theo điểm ELO: mỗi VĐV bắt đầu {initial} điểm, hệ số K {k}. Chỉ tính trận đơn đã có kết quả; bỏ cuộc trước khi đấu và truất quyền không tính.",
+      "date": "Ngày kết thúc",
+      "breakdownTitle": "Điểm ELO theo từng giải – {name}",
+      "record": "{wins} thắng / {matches} trận",
+      "current": "Điểm hiện tại",
+      "noBreakdown": "Chưa có trận được tính."
+    },
     "viewProfile": "Xem hồ sơ vận động viên",
     "pointsGuide": "Cách tính điểm",
     "listsNav": "Chọn bảng xếp hạng",

@@ -534,6 +534,18 @@
     "expiringSoon": "Expiring soon",
     "total": "Total points",
     "breakdownTitle": "Points by event – {name}",
+    "elo": {
+      "score": "Rating",
+      "matches": "Matches",
+      "scoreInline": "rating",
+      "change": "Change",
+      "rule": "Ranked by Elo rating: every player starts at {initial}, K factor {k}. Only finished singles matches count; walkovers and disqualifications do not.",
+      "date": "Event end",
+      "breakdownTitle": "Rating by event – {name}",
+      "record": "{wins} of {matches} won",
+      "current": "Current rating",
+      "noBreakdown": "No rated matches yet."
+    },
     "viewProfile": "View player profile",
     "pointsGuide": "How points work",
     "listsNav": "Choose a ranking",

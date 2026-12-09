@@ -12,6 +12,12 @@ enum UnitPairCounting {
   ONCE_PER_UNIT
 }
 
+// How a list turns results into points: PLACEMENT = stage reached (default), ELO = per-match rating built at draft time (09b).
+enum RankingMethod {
+  PLACEMENT
+  ELO
+}
+
 model RankingList {
   id               String                @id @default(uuid())
   code             String                @unique
@@ -37,6 +43,10 @@ model RankingList {
   unitKindFallback Boolean               @default(false)
   // false = hidden units (Unit.isActive=false) are left out of new drafts.
   unitIncludeHidden Boolean              @default(true)
+  // Phase 09b: applies from the next draft only; frozen on the snapshot. K 1..100 and start rating 100..3000 (CHECK in SQL).
+  method           RankingMethod         @default(PLACEMENT)
+  eloK             Int                   @default(32)
+  eloInitialRating Int                   @default(1500)
   order            Int                   @default(0)
   isActive         Boolean               @default(true)
   createdAt        DateTime              @default(now())
@@ -127,6 +137,10 @@ model RankingSnapshot {
   unitPairCounting  UnitPairCounting?
   unitKindFallback  Boolean?
   unitIncludeHidden Boolean?
+  // Method frozen at draft build (09b); the public page labels the period from here, not from the live list. ELO params null for PLACEMENT.
+  method          RankingMethod            @default(PLACEMENT)
+  eloK            Int?
+  eloInitialRating Int?
   rows          RankingSnapshotRow[]
   unitRows      RankingSnapshotUnitRow[]
 

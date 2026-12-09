@@ -115,7 +115,7 @@ describe('public players and profiles (real Postgres)', () => {
     expect(data).toMatchObject({ slug: profileSlug, name: `Nguyễn Văn Ánh ${world.tag}`, nameEn: null, noindex: true, handedness: 'LEFT', age: null, bio: 'Tiểu sử thuần văn bản' });
     expect(sortedPaths(data)).toEqual([
       'slug', 'name', 'nameEn', 'club', 'photo', 'gender', 'ranks', 'noindex', 'countryCode', 'handedness', 'age', 'bio', 'bioEn', 'record', 'record.wins', 'record.losses',
-      ...['rank', 'points', 'movement', 'asOfDate', 'list', 'list.code', 'list.name', 'list.nameEn', 'list.competitorKind', 'list.genderRule', 'list.category'].map((key) => `ranks[].${key}`),
+      ...['rank', 'points', 'movement', 'asOfDate', 'list', 'list.code', 'list.name', 'list.nameEn', 'list.competitorKind', 'list.genderRule', 'list.category', 'list.method', 'list.elo'].map((key) => `ranks[].${key}`),
       'events', ...['slug', 'name', 'nameEn', 'startDate', 'endDate'].map((key) => `events[].${key}`),
       'unit', 'unitHistory',
     ].sort());

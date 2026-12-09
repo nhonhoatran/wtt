@@ -8,7 +8,7 @@ import { useTableScroll } from '../../components/use-table-scroll';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import { playerCodeName } from '../../resources/players/player-labels';
 import { formatDelta, pointsDelta } from './ranking-board-labels';
-import { SnapshotBreakdownTable, type BreakdownItem } from './snapshot-breakdown-table';
+import { SnapshotBreakdownTable, type BreakdownItem, type SnapshotMethod } from './snapshot-breakdown-table';
 import { SnapshotMovementCell } from './snapshot-movement-cell';
 
 interface BoardRow {
@@ -24,7 +24,8 @@ interface BoardRow {
 }
 
 /** Server-side searched, filtered, sorted and paged rows of one snapshot, compared with the previous period. */
-export function RankingBoardTable({ snapshotId, hasPrevious }: { snapshotId: string; hasPrevious: boolean }) {
+export function RankingBoardTable({ snapshotId, hasPrevious, method = 'PLACEMENT' }: { snapshotId: string; hasPrevious: boolean; method?: SnapshotMethod }) {
+  const elo = method === 'ELO';
   const { token } = theme.useToken();
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
@@ -88,7 +89,7 @@ export function RankingBoardTable({ snapshotId, hasPrevious }: { snapshotId: str
         scroll={tableScroll}
         expandable={{
           rowExpandable: (row) => row.breakdown.length > 0,
-          expandedRowRender: (row) => <SnapshotBreakdownTable items={row.breakdown} />,
+          expandedRowRender: (row) => <SnapshotBreakdownTable items={row.breakdown} method={method} />,
         }}
       >
         <Table.Column<BoardRow> dataIndex="rank" title="Hạng" sorter defaultSortOrder={getDefaultSortOrder('rank', sorters)} />
@@ -101,10 +102,10 @@ export function RankingBoardTable({ snapshotId, hasPrevious }: { snapshotId: str
         />
         <Table.Column<BoardRow> key="player" title="VĐV" render={(_, row) => playerCodeName(row.player)} />
         <Table.Column<BoardRow> key="club" title="CLB" render={(_, row) => row.player.club ?? '—'} />
-        <Table.Column<BoardRow> dataIndex="points" title="Điểm" align="right" sorter defaultSortOrder={getDefaultSortOrder('points', sorters)} />
-        <Table.Column<BoardRow> key="previousPoints" title="Điểm kỳ trước" align="right" render={(_, row) => (hasPrevious ? (row.previousPoints ?? '—') : '—')} />
+        <Table.Column<BoardRow> dataIndex="points" title={elo ? 'Điểm ELO' : 'Điểm'} align="right" sorter defaultSortOrder={getDefaultSortOrder('points', sorters)} />
+        <Table.Column<BoardRow> key="previousPoints" title={elo ? 'Điểm ELO kỳ trước' : 'Điểm kỳ trước'} align="right" render={(_, row) => (hasPrevious ? (row.previousPoints ?? '—') : '—')} />
         <Table.Column<BoardRow> key="delta" title="Chênh lệch" align="right" render={(_, row) => formatDelta(pointsDelta(row.points, row.previousPoints, hasPrevious))} />
-        <Table.Column<BoardRow> dataIndex="resultsCounted" title="Số giải tính điểm" align="right" sorter defaultSortOrder={getDefaultSortOrder('resultsCounted', sorters)} />
+        <Table.Column<BoardRow> dataIndex="resultsCounted" title={elo ? 'Số trận' : 'Số giải tính điểm'} align="right" sorter defaultSortOrder={getDefaultSortOrder('resultsCounted', sorters)} />
       </Table>
     </Flex>
   );

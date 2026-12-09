@@ -61,10 +61,10 @@ export async function loadUnitContributions(
   return { ledger, stints, units, previousRanks: await loadPreviousUnitRanks(prisma, listId) };
 }
 
-/** unitId -> rank in the latest PUBLISHED snapshot of the list (empty when it has no unit rows). */
+/** unitId -> rank in the latest PUBLISHED PLACEMENT snapshot of the list (unit tables exist only there; empty when it has no unit rows). */
 export async function loadPreviousUnitRanks(prisma: PrismaClient, listId: string): Promise<Map<string, number>> {
   const latest = await prisma.rankingSnapshot.findFirst({
-    where: { rankingListId: listId, status: 'PUBLISHED' },
+    where: { rankingListId: listId, status: 'PUBLISHED', method: 'PLACEMENT' },
     orderBy: [{ asOfDate: 'desc' }, { publishedAt: 'desc' }],
     select: { id: true },
   });

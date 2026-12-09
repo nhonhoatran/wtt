@@ -44,10 +44,10 @@ export async function loadSnapshotLedger(prisma: PrismaClient, listId: string, a
   return { rows, playerNames: new Map(players.map((player) => [player.id, player.fullName])) };
 }
 
-/** playerId -> rank in the latest PUBLISHED snapshot of the list. */
-export async function loadPreviousRanks(prisma: PrismaClient, listId: string): Promise<Map<string, number>> {
+/** playerId -> rank in the latest PUBLISHED snapshot of the list (of the given method when passed; 09b). */
+export async function loadPreviousRanks(prisma: PrismaClient, listId: string, method?: 'PLACEMENT' | 'ELO'): Promise<Map<string, number>> {
   const latest = await prisma.rankingSnapshot.findFirst({
-    where: { rankingListId: listId, status: 'PUBLISHED' },
+    where: { rankingListId: listId, status: 'PUBLISHED', ...(method && { method }) },
     orderBy: [{ asOfDate: 'desc' }, { publishedAt: 'desc' }],
     select: { id: true },
   });

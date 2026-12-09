@@ -9,6 +9,9 @@ export const PUBLIC_RANKING_LIST_SELECT = {
   competitorKind: true,
   genderRule: true,
   unitTableEnabled: true,
+  method: true,
+  eloK: true,
+  eloInitialRating: true,
   category: { select: { code: true, name: true, nameEn: true } },
 } satisfies Prisma.RankingListSelect;
 
@@ -25,8 +28,17 @@ export const PUBLIC_RANKING_ROW_SELECT = {
 type ListRow = Prisma.RankingListGetPayload<{ select: typeof PUBLIC_RANKING_LIST_SELECT }>;
 export type RankingRow = Prisma.RankingSnapshotRowGetPayload<{ select: typeof PUBLIC_RANKING_ROW_SELECT }>;
 
-export function toPublicRankingList(list: ListRow): PublicRankingListInfo {
+/** Snapshot columns that freeze the method (09b); selected next to the latest published snapshot. */
+export const PUBLIC_SNAPSHOT_METHOD_SELECT = { method: true, eloK: true, eloInitialRating: true } satisfies Prisma.RankingSnapshotSelect;
+type SnapshotMethod = Prisma.RankingSnapshotGetPayload<{ select: typeof PUBLIC_SNAPSHOT_METHOD_SELECT }>;
+
+/** Method and ELO parameters come from the snapshot being shown; the live list only answers when nothing is published yet. */
+export function toPublicRankingList(list: ListRow, snapshot?: SnapshotMethod | null): PublicRankingListInfo {
+  const source = snapshot ?? list;
+  const elo = source.method === 'ELO' ? { k: source.eloK ?? list.eloK, initialRating: source.eloInitialRating ?? list.eloInitialRating } : null;
   return {
+    method: source.method,
+    elo,
     code: list.code,
     name: list.name,
     nameEn: list.nameEn,
@@ -59,6 +71,7 @@ export function publicBreakdown(raw: Prisma.JsonValue, publicEvents: ReadonlyMap
       points: value.points,
       earnedAt: value.earnedAt,
       expiresAt: value.expiresAt,
+      ...(typeof value.matches === 'number' && typeof value.wins === 'number' && { matches: value.matches, wins: value.wins }),
     }];
   });
 }

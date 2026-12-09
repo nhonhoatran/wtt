@@ -80,3 +80,4 @@ export * from './live-scoring-contract.js';
 export * from './data-retention-settings.js';
 export * from './ranking-unit-table.js';
 export * from './sport-terminology.js';
+export * from './ranking-method.js';

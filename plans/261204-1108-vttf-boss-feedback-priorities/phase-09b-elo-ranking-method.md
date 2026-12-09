@@ -1,6 +1,6 @@
 # Phase 09b — Cách xếp hạng ELO (P3 lane B, `RankingList.method`)
 
-**Status:** pending (plan 2026-12-09) · **Priority:** P3 (gap C8: "ELO sau, sếp nói chưa cần" → bật theo từng bảng, mặc định tắt) · **Effort:** ~2–2,5 ngày · **Migration:** 1, slot `20261209130000` (dự phòng `20261209130001` không dùng)
+**Status:** implemented on v9/09b (2026-12-09), awaiting browser gate · **Priority:** P3 (gap C8: "ELO sau, sếp nói chưa cần" → bật theo từng bảng, mặc định tắt) · **Effort:** ~2–2,5 ngày · **Migration:** 1, slot `20261209130000` (dự phòng `20261209130001` không dùng)
 Cook: `/ck:cook f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-09b-elo-ranking-method.md`
 Blocked by: phase 08 trên `main` (b9aecec: `rankings.prisma` có tùy chọn BXH CLB). Chạy song song lane A (admin EN), C (`sport`), D (05b theme) — xem "File dùng chung".
 

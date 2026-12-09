@@ -63,8 +63,8 @@ export function RankingBoardPage() {
         )}
         {snapshot && (
           <>
-            <RankingBoardStats summary={summary} loading={summaryQuery.isLoading || summaryQuery.isPlaceholderData} />
-            <RankingBoardTable key={snapshot.id} snapshotId={snapshot.id} hasPrevious={Boolean(summary?.previous)} />
+            <RankingBoardStats summary={summary} method={snapshot.method} loading={summaryQuery.isLoading || summaryQuery.isPlaceholderData} />
+            <RankingBoardTable key={snapshot.id} snapshotId={snapshot.id} hasPrevious={Boolean(summary?.previous)} method={snapshot.method} />
           </>
         )}
       </Flex>

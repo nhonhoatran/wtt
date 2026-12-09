@@ -14,6 +14,10 @@ export interface PublicRankingListInfo extends PublicCoded {
   category: PublicCoded | null;
   /** Unit ranking table is on for this list (06a). */
   hasUnitTable: boolean;
+  /** Method of the snapshot shown (the list's own when nothing is published yet); 09b. */
+  method: 'PLACEMENT' | 'ELO';
+  /** Frozen ELO parameters of that snapshot; null for PLACEMENT. */
+  elo: { k: number; initialRating: number } | null;
 }
 
 /** Frozen points; event labels are redacted when their event is no longer public. */
@@ -26,6 +30,9 @@ export interface PublicPointsBreakdown {
   points: number;
   earnedAt: string;
   expiresAt: string;
+  /** ELO items only: rated matches and wins in that event (09b). */
+  matches?: number;
+  wins?: number;
 }
 
 export interface PublicRankingRow {
