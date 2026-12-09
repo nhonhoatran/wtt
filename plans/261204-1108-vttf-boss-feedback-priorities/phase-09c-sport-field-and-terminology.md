@@ -1,6 +1,6 @@
 # Phase 09c — Trường `sport` và bộ từ ngữ theo môn (P3, lane C)
 
-**Status:** pending (viết 2026-12-09, chưa code)
+**Status:** done (2026-12-09, nhánh v9/09c, chờ lead chạy Playwright)
 **Priority:** P3 · **Size:** S (~1 ngày dev, 7–8 h) · **Migration:** 1 (slot `20261209130100_add_event_sport`)
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-09c-sport-field-and-terminology.md`
 Worktree `F:/wtt-wt/p09c`, branch `v9/p09c`, base `main`. Chạy song song lane A (admin EN), B (ELO), D (05b theme).
@@ -41,7 +41,7 @@ Chuẩn bị nền đa môn, không đổi gì người dùng thấy. Thêm `Eve
 Không có AppSetting (D4). Không đổi hành vi nào khi deploy.
 
 ## Requirements
-- R1 `packages/shared/src/sport-terminology.ts` (≤ 80 dòng): `SPORTS = ['TABLE_TENNIS'] as const`, `type Sport`, `DEFAULT_SPORT`, `type SportTerms = { sportName; Game; game; Games; games; Court; court }`, `sportTerms(sport: string | null | undefined, locale: 'vi' | 'en'): SportTerms` (lạ/null → mặc định), `fillSportTerms(template, terms)` (thay `{@Key}`, giữ nguyên token lạ), `fillSportTermsDeep<T>(obj: T, terms): T` (đi sâu object/array, trả bản mới).
+- R1 `packages/shared/src/sport-terminology.ts` (≤ 80 dòng): `SPORTS = ['TABLE_TENNIS'] as const`, `type SportCode`, `DEFAULT_SPORT`, `type SportTerms = { sportName; Game; game; Games; games; Court; court }`, `sportTerms(sport: string | null | undefined, locale: 'vi' | 'en'): SportTerms` (lạ/null → mặc định), `fillSportTerms(template, terms)` (thay `{@Key}`, giữ nguyên token lạ), `fillSportTermsDeep<T>(obj: T, terms): T` (đi sâu object/array, trả bản mới).
   - vi: `Bóng bàn`, `Ván`, `ván`, `Ván`, `ván`, `Bàn`, `bàn`. en: `Table tennis`, `Game`, `game`, `Games`, `games`, `Table`, `table`.
 - R2 Prisma: `enum Sport { TABLE_TENNIS }` và `Event.sport Sport @default(TABLE_TENNIS)` (comment 1 dòng) trong `tournament-event.prisma`.
 - R3 API: DTO `sport: z.enum(SPORTS).optional()`; view admin trả `sport`; public event detail và match detail trả `sport`.
@@ -108,7 +108,7 @@ admin (sau này, 09c-2): dictionary lane A ─▶ fillSportTermsDeep(…, sportT
 7. Test (F = đỏ trên HEAD):
    - **F** `sport-terminology.test.ts`: lạ/null → bóng bàn; `fillSportTerms('{@Game} {n}', vi)` = `Ván {n}`; token lạ `{@x}` giữ nguyên; `{n}` không đổi; `fillSportTermsDeep` không sửa object gốc; bộ từ giả `{ Game: 'Séc', … }` cho `Séc {n}` (chứng minh đường đi cho môn khác).
    - **F** `sport-dictionary.test.ts`: với vi/en, 16 khóa sau `getDictionary(l)` bằng đúng chuỗi cũ (ghi nguyên văn); `getDictionary(l, 'TABLE_TENNIS') === getDictionary(l)`; `getDictionary(l, 'XYZ')` ra chữ bóng bàn; duyệt toàn bộ từ điển không còn chuỗi chứa `{@`.
-   - **F** `event-sport.e2e-spec.ts`: tạo giải không gửi `sport` → view admin `TABLE_TENNIS`; PATCH `sport: 'BADMINTON'` → 400; PATCH `TABLE_TENNIS` → 200; `GET /public/events/:slug` có `sport`; chi tiết trận có `event.sport`; parity enum.
+   - **F** `event-sport.e2e-spec.ts`: tạo giải không gửi `sport` → view admin `TABLE_TENNIS`; PATCH `sport: 'BADMINTON'` → 422 (mã lỗi kiểm tra dữ liệu của API); PATCH `TABLE_TENNIS` → 200; `GET /public/events/:slug` có `sport`; chi tiết trận có `event.sport`; parity enum.
    - Hồi quy không đổi: `public-events.e2e-spec.ts`, `public-matches.e2e-spec.ts`, client unit toàn bộ, Playwright công khai trang trận/nhánh/bảng/lịch (chữ "Ván 1", "Bàn T01" vẫn thấy).
 8. Docs (step trên), rồi `ui-consistency:verifying` theo checklist, rồi review.
 
@@ -135,7 +135,7 @@ pnpm lint
 
 ## Success Criteria
 - Mọi trang công khai, vi và en, hiển thị chữ y như `main` (test chuỗi + Playwright hiện có xanh).
-- `Event.sport` có trong DB, API admin, 2 payload công khai; giá trị lạ bị 400.
+- `Event.sport` có trong DB, API admin, 2 payload công khai; giá trị lạ bị 422.
 - Thêm một môn sau này chỉ cần: 1 migration `ADD VALUE`, 1 mục trong bảng từ, (tuỳ D4) ô chọn admin — compile báo thiếu từ.
 
 ## Risk Assessment
@@ -152,6 +152,7 @@ Không đổi quyền: `sport` đi qua DTO admin hiện có (cùng quyền sửa
 
 ## Next Steps
 - 09c-2 (khi owner chọn môn thứ hai, sau lane A): `ALTER TYPE "Sport" ADD VALUE`, bộ từ môn mới (owner duyệt), ô chọn admin (D4), chặn đổi môn (D8), token hóa admin/umpire/PDF/lỗi API, SEO "bóng bàn" theo môn, chặn `POINT` nếu môn không tính điểm rally.
+- 09c-2, trang ngoài giải vẫn dùng từ điển mặc định (bóng bàn) và cần nhận `sport` của giải khi có môn thứ hai: match-card trang chủ, `/players/[slug]`, tài khoản `my-matches-section.tsx:34`, trang tìm kiếm.
 
 ## Unresolved questions
 - D3: owner muốn môn thứ hai nào (pickleball/cầu lông)? Nếu chọn thêm ngay → +0,5 ngày, D4 đổi sang hiện ô chọn và phase phải chạy sau lane A.

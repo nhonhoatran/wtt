@@ -35,7 +35,7 @@ export const MATCH_CARD_KEYS = [
 /** Sub-keys of `table` when the match has a table (null in most worlds). */
 export const MATCH_TABLE_KEYS = ['table.code', 'table.displayName'];
 export const MATCH_SOURCE_KEYS = ['side1Source.type', 'side1Source.matchNo', 'side2Source.type', 'side2Source.matchNo'];
-export const MATCH_DETAIL_KEYS = ['event', 'event.slug', 'event.name', 'event.nameEn', 'event.timezone', 'startedAt', 'officialAt', 'session', 'tie'];
+export const MATCH_DETAIL_KEYS = ['event', 'event.slug', 'event.name', 'event.nameEn', 'event.timezone', 'event.sport', 'startedAt', 'officialAt', 'session', 'tie'];
 export const ENTRY_ITEM_KEYS = ['seed', 'quota', 'players', 'players[].name', 'players[].nameEn', 'players[].club', 'players[].slug', 'team'];
 
 export function publicGet(kit: AuthTestKit, secret: string, path: string) {

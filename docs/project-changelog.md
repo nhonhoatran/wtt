@@ -1,7 +1,16 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-09. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-09 — Phase 09c: trường môn thi đấu `Event.sport` và bộ từ ngữ theo môn
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09c-sport-field-and-terminology.md`. Nhánh `v9/09c`. Một migration, chỉ thêm: `20261209130100_add_event_sport`.
+
+- Thêm: `Event.sport` (enum `Sport`, hiện chỉ `TABLE_TENNIS`, mặc định `TABLE_TENNIS`); API admin nhận và trả `sport`, giá trị lạ bị từ chối; trang giải và trang trận công khai trả `sport`.
+- Thêm: bộ từ ngữ theo môn ở `packages/shared` (`sportTerms`, `fillSportTerms`, `fillSportTermsDeep`). 16 nhãn "ván"/"bàn" trên các trang giải công khai (vi và en) đi qua token `{@…}`; với bóng bàn, chữ hiển thị giữ nguyên từng byte.
+- Chưa làm: ô chọn môn ở admin, môn thứ hai, chặn đổi môn giữa giải (chỉ có một môn).
+- Kiểm: test chuỗi so nguyên văn 16 khóa × 2 ngôn ngữ; API e2e; diễn tập lùi migration trên DB `_test`.
 
 ## 2026-12-08 — Phase 08 (làn E): khóa điểm sau kết thúc mặc định bật, trang trọng tài vừa màn 360×640
 

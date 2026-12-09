@@ -1,3 +1,8 @@
+// Keep in sync with SPORTS in packages/shared/src/sport-terminology.ts.
+enum Sport {
+  TABLE_TENNIS
+}
+
 enum PublishStatus {
   DRAFT
   PUBLISHED
@@ -37,6 +42,8 @@ model Event {
   showInfoTab   Boolean               @default(true)
   // GAME = umpire enters finished games (today); POINT = umpire taps every point (MatchPoint log).
   liveScoringMode LiveScoringMode     @default(GAME)
+  // Sport played at this event; drives game/table wording on public pages (only table tennis today).
+  sport         Sport                 @default(TABLE_TENNIS)
   // Online registration window (UTC instants); both null = online registration closed.
   registrationOpensAt  DateTime?
   registrationClosesAt DateTime?
