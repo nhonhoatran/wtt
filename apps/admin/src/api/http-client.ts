@@ -1,7 +1,22 @@
 import { ADMIN_BACKGROUND_HEADER } from '@kamito/shared';
-import { requestText } from './request-copy.ts';
 
 /** Error shape Refine understands: statusCode + message, field errors under `errors`. */
+/**
+ * Transport failures are worded here, not in `request-copy.ts`, so the public client (which also compiles this file) needs none of the admin
+ * language store: the admin keeps `html[lang]` in step with its language, and that is what picks the wording.
+ */
+const FAILURE_TEXT = {
+  vi: {
+    timeout: 'Máy chủ không phản hồi kịp. Thao tác có thể đã được lưu, kiểm tra lại trước khi gửi lại.',
+    network: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
+  },
+  en: {
+    timeout: 'The server did not respond in time. The change may have been saved, so check before sending it again.',
+    network: 'Could not reach the server. Check your connection and try again.',
+  },
+};
+const failureText = () => FAILURE_TEXT[typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'vi'];
+
 export class ApiError extends Error {
   // Explicit fields (not parameter properties) so Node type stripping can load this file in tests.
   readonly statusCode: number;
@@ -105,9 +120,9 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
 
   const failure = (): Error => {
     if (init.signal?.aborted) return init.signal.reason instanceof Error ? init.signal.reason : new DOMException('The operation was aborted.', 'AbortError');
-    if (timedOut) return new ApiError(0, 'TIMEOUT', requestText().timeout);
+    if (timedOut) return new ApiError(0, 'TIMEOUT', failureText().timeout);
     setNetworkFailed(true);
-    return new ApiError(0, 'NETWORK_ERROR', requestText().network);
+    return new ApiError(0, 'NETWORK_ERROR', failureText().network);
   };
 
   try {
