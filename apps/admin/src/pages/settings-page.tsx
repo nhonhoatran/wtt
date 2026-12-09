@@ -1,11 +1,14 @@
+import { useInvalidateAuthStore } from '@refinedev/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Badge, Button, Card, Flex, Form, Skeleton, Tabs, Typography } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ApiError, apiFetch } from '../api/http-client';
+import { appSettingRegistry } from '@kamito/shared';
 import { useUnsavedGuard } from './ranking/ranking-rules-unsaved-guard';
 import { SettingField, type SettingValue, type SettingView } from './settings-field';
 import { LoadError } from '../components/load-error';
+import { loadCurrentUser } from '../providers/current-user';
 import { useAdminLocale } from '../i18n/admin-locale-store';
 import { pickCopy, useCopy } from '../i18n/define-copy';
 import { SETTING_GROUP_LABELS_EN, SETTINGS_COPY } from './settings-copy';
@@ -19,6 +22,8 @@ type SettingValues = Record<string, SettingValue>;
 
 const SETTINGS_KEY = ['admin-settings'];
 const GROUP_QUERY_PARAM = 'group';
+/** Read through /auth/me, so saving or restoring it must refresh the identity the header uses. */
+const IDENTITY_SETTING_KEYS: ReadonlySet<string> = new Set([appSettingRegistry.adminEnglishEnabled.key]);
 export const UNSAVED_MESSAGE = SETTINGS_COPY.vi.unsaved;
 
 // Key order is ignored: jsonb hands objects back with its own key order.
@@ -36,6 +41,11 @@ export function SettingsPage() {
   const t = useCopy(SETTINGS_COPY);
   const locale = useAdminLocale();
   const queryClient = useQueryClient();
+  const invalidateAuth = useInvalidateAuthStore();
+  const refreshIdentity = async () => {
+    await loadCurrentUser(true).catch(() => null);
+    await invalidateAuth();
+  };
   const [params, setParams] = useSearchParams();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: SETTINGS_KEY,
@@ -78,6 +88,7 @@ export function SettingsPage() {
           throw new SettingSaveError(item.key, error);
         }
       }
+      if (changed.some((item) => IDENTITY_SETTING_KEYS.has(item.key))) await refreshIdentity();
       message.success(t.saved(changed.length));
       return saved;
     } finally {
@@ -89,6 +100,7 @@ export function SettingsPage() {
   const resetOne = async (item: SettingView) => {
     await apiFetch(`/admin/settings/${encodeURIComponent(item.key)}`, { method: 'DELETE' });
     await queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
+    if (IDENTITY_SETTING_KEYS.has(item.key)) await refreshIdentity();
     message.success(t.restored(item.label));
   };
 

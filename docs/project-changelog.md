@@ -11,7 +11,7 @@ Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09a-admin-english-l
 - Khi bật: menu tài khoản ở header có mục "English" / "Tiếng Việt" (đứng đầu); lựa chọn nhớ theo trình duyệt (`kamito.admin.locale`), đổi ngay không tải lại trang, `html[lang]`, lịch và chữ của antd đổi theo. Trang đăng nhập theo lựa chọn đã nhớ. Tắt setting thì lần `/auth/me` kế tiếp mọi người về tiếng Việt và xóa lựa chọn đã nhớ.
 - Đã dịch: menu, header, breadcrumb, thông báo mất kết nối, đăng nhập, đổi mật khẩu, nhập lại mật khẩu, nút và thông báo chung của Refine, khung trang Cài đặt, Tổng quan, danh sách Giải đấu ("Giải đấu" = Tournaments, "Nội dung" = Events). Chưa dịch: các màn khác, nhãn và mô tả từng setting, thông báo lỗi của API (vẫn tiếng Việt).
 - Tắt (mặc định): giao diện và chữ y như trước; mọi chuỗi tiếng Việt giữ nguyên.
-- Hoàn tác: tắt `admin.englishEnabled` ở `/settings`, hiệu lực tức thì, không cần deploy.
+- Hoàn tác: tắt `admin.englishEnabled` ở `/settings`, không cần deploy. Người vừa lưu thấy hiệu lực ngay; người khác ở lần tải trang kế tiếp.
 
 ## 2026-12-08 — Phase 08 (làn E): khóa điểm sau kết thúc mặc định bật, trang trọng tài vừa màn 360×640
 
