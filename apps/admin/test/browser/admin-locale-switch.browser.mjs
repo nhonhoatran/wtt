@@ -9,7 +9,10 @@ import { createServer } from 'vite';
 const { chromium, expect } = createRequire(new URL('../../../client/package.json', import.meta.url))('@playwright/test');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const STORAGE_KEY = 'kamito.admin.locale';
-const SUMMARY = { liveEvents: 0, pendingToday: 0, overdueToday: 0, finishedToday: 0, activePlayers: 0, events: [], recentActivityLimit: 0 };
+const LIVE_EVENT = { id: 'e1', name: 'QA Open', eventType: { name: 'Open', colorHex: null, tier: { name: 'A', colorHex: '#1677ff' } }, startDate: '2026-12-01', endDate: '2026-12-20', venue: null, matches: { total: 0, official: 0 } };
+const SUMMARY = { liveEvents: 1, pendingToday: 0, overdueToday: 0, finishedToday: 0, activePlayers: 0, events: [LIVE_EVENT], recentActivityLimit: 0 };
+const JOB_HEALTH = { queues: [], worker: { status: 'up', lastBeatAt: null } };
+const USER_ROW = { id: 'u1', email: 'u1@example.test', name: 'Người dùng', role: 'RESULTS_OPERATOR', isActive: true, status: 'ACTIVE', mustChangePassword: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' };
 const harness = {};
 
 before(async () => {
@@ -33,6 +36,8 @@ async function open(width, { flag, stored, path: start = '/' } = {}) {
   await page.route('**/api/v1/**', (route) => {
     const endpoint = new URL(route.request().url()).pathname;
     if (endpoint === '/api/v1/auth/me') return route.fulfill({ json: { data: me } });
+    if (endpoint === '/api/v1/admin/job-health') return route.fulfill({ json: { data: JOB_HEALTH } });
+    if (endpoint === '/api/v1/admin/users/u1') return route.fulfill({ json: { data: USER_ROW } });
     if (endpoint === '/api/v1/admin/dashboard/summary') return route.fulfill({ json: { data: SUMMARY } });
     if (endpoint === '/api/v1/admin/dashboard/pending-matches') return route.fulfill({ json: { data: [], total: 0, page: 1, pageSize: 20 } });
     return route.fulfill({ json: { data: [], total: 0 } });
@@ -42,7 +47,7 @@ async function open(width, { flag, stored, path: start = '/' } = {}) {
 }
 
 const accountMenu = (page) => page.getByRole('button', { name: /^(Tài khoản|Account) Browser QA$/ });
-const menuItems = async (page) => { await accountMenu(page).click(); return page.getByRole('menuitem'); };
+const menuItems = async (page) => { await accountMenu(page).click(); return page.locator('.ant-dropdown').getByRole('menuitem'); };
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test('switch off: the account menu has exactly its two entries, the page stays Vietnamese', async () => {
@@ -53,6 +58,9 @@ test('switch off: the account menu has exactly its two entries, the page stays V
     assert.equal(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY), null, 'a remembered English choice is dropped');
     const items = await menuItems(page);
     await expect(items).toHaveText(['Đổi mật khẩu', 'Đăng xuất']);
+    // Same DOM as before the English work: the live-tournaments card title has exactly its two items (text, tag).
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.ant-card-head-title', { hasText: 'Giải đang diễn ra' }).locator('.ant-space-item')).toHaveCount(2);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -70,8 +78,8 @@ test('switch on: one extra "English" entry first; choosing it translates the fra
   try {
     await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible();
     await expect(await menuItems(page)).toHaveText(['English', 'Đổi mật khẩu', 'Đăng xuất']);
-    await expect(page.getByRole('menuitem', { name: 'English' }).locator('[lang="en"]')).toHaveCount(1);
-    await page.getByRole('menuitem', { name: 'English' }).click();
+    await expect(page.locator('.ant-dropdown').getByRole('menuitem', { name: 'English' }).locator('[lang="en"]')).toHaveCount(1);
+    await page.locator('.ant-dropdown').getByRole('menuitem', { name: 'English' }).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
@@ -79,6 +87,10 @@ test('switch on: one extra "English" entry first; choosing it translates the fra
     await expect(page.getByRole('menuitem', { name: 'Tournaments' }).first()).toBeVisible();
     await expect(page.getByText('Tournament admin')).toBeVisible();
     await expect(page.getByText('Quick actions')).toBeVisible();
+    await expect(page.locator('.ant-card-head-title', { hasText: 'Tournaments running' }).locator('.ant-space-item')).toHaveCount(2);
+    // Sider labels are not cut by an ellipsis.
+    const cut = await page.locator('.ant-menu-title-content').evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent));
+    assert.deepEqual(cut, []);
     assert.equal(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY), 'en');
     await expect(await menuItems(page)).toHaveText(['Tiếng Việt', 'Change password', 'Sign out']);
     await page.keyboard.press('Escape');
@@ -90,6 +102,12 @@ test('switch on: one extra "English" entry first; choosing it translates the fra
     await expect(page.getByRole('button', { name: 'Add tournament' })).toBeVisible();
     await expect(page.getByPlaceholder('Search by name or slug')).toBeVisible();
     await expect(page.getByRole('tab', { name: /^All/ })).toBeVisible();
+    // antd's own text follows the language (empty table: 'No data'), and so does Refine's (edit button tooltip).
+    await expect(page.locator('.ant-empty-description', { hasText: 'No data' })).toBeVisible();
+    // Refine draws the Refresh button of an edit page from its own dictionary ('Tải lại' in Vietnamese).
+    await page.goto(`${harness.origin}/users/u1/edit`);
+    await expect(page.getByRole('button', { name: /Refresh$/ })).toBeVisible();
+    await page.goto(`${harness.origin}/events`);
 
     await (await menuItems(page)).first().click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
