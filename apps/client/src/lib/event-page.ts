@@ -9,7 +9,7 @@ export async function loadEventPage(params: Promise<{ locale: string; slug: stri
   if (!isLocale(locale) || !isUrlPart(slug)) notFound();
   const event = await getEvent(slug);
   if (!event) notFound();
-  return { locale, event, t: getDictionary(locale) };
+  return { locale, event, t: getDictionary(locale, event.sport) };
 }
 
 /** Sub-event code from the URL, checked against the event's own list (no API call for unknown codes). */
