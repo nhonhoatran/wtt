@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,6 +11,8 @@ export async function withContentAdmin(cms: ContentWorld, request: APIRequestCon
   const id = randomUUID();
   const password = `Pw-${randomUUID()}`;
   const email = `${cms.tag}-admin@test.kamito.local`;
+  // The local Playwright stack trusts one proxy hop, like AuthTestKit. Each fixture owns its login limit.
+  const ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
   const requireApi = createRequire(path.resolve(import.meta.dirname, '../../../../api/package.json'));
   const { hashPassword } = await import(pathToFileURL(requireApi.resolve('better-auth/crypto')).href) as { hashPassword: (value: string) => Promise<string> };
   await cms.db.user.create({ data: {
@@ -20,7 +22,7 @@ export async function withContentAdmin(cms: ContentWorld, request: APIRequestCon
   try {
     const api = process.env.API_INTERNAL_URL!.replace(/\/+$/, '');
     const signIn = await request.post(`${api}/api/v1/auth/sign-in/email`, {
-      headers: { Origin: new URL(process.env.ADMIN_PUBLIC_URL!).origin }, data: { email, password },
+      headers: { Origin: new URL(process.env.ADMIN_PUBLIC_URL!).origin, 'X-Forwarded-For': ip }, data: { email, password },
     });
     expect(signIn.status()).toBe(200);
     const cookie = signIn.headersArray().filter((header) => header.name.toLowerCase() === 'set-cookie')

@@ -15,6 +15,8 @@ process.env.API_INTERNAL_URL = `http://localhost:${apiPort}`;
 
 const serverEnv = {
   ...(process.env as Record<string, string>),
+  // Test fixtures act as the single local proxy so independent admin logins keep distinct client IPs.
+  TRUST_PROXY_HOPS: '1',
   API_FETCH_TIMEOUT_MS: '5000',
   PUBLIC_SITE_URL: siteUrl,
   API_INTERNAL_URL: `http://localhost:${apiPort}`,
