@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { findPreviousSnapshot } from '../src/modules/ranking-snapshots/ranking-snapshot-previous.js';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import { addEloEvent, addEloMatch, addEloMatchesBulk, cleanupEloWorld, createEloWorld, ELO_AS_OF, type EloWorld } from './support/ranking-elo-fixtures.js';
 import { dirtyAt, loadRankingProcessors, type RankingDeps, type RankingProcessors } from './support/ranking-test-kit.js';
@@ -126,6 +127,31 @@ describe('ranking method ELO: worker build, admin validation, freeze (real Postg
     expect((await rowsOf(later.snapshotId)).map((r) => [r.previousRank, r.movement])).toEqual([[1, 0], [2, 0], [3, 0]]);
   });
 
+  it('keeps movement and the admin previous period per method (ELO -> PLACEMENT -> ELO)', async () => {
+    // Published so far: PLACEMENT 06-01, ELO 07-01 (publish 06-02 time is shared, so order by asOfDate below).
+    await configure({ method: 'PLACEMENT' });
+    const placement = await build(e, '2099-09-01');
+    // The PLACEMENT draft compares only with the PLACEMENT period: the manual row holder was rank 1 there.
+    expect((await rowsOf(placement.snapshotId)).map((r) => [r.rank, r.previousRank])).toEqual([[1, 1]]);
+    await kit.prisma.rankingSnapshot.update({ where: { id: placement.snapshotId }, data: { status: 'PUBLISHED', publishedAt: new Date('2099-09-02') } });
+    await configure({ method: 'ELO' });
+    const elo = await build(e, '2099-10-01');
+    // ELO compares with the newest ELO period (2099-08-01 ranks 3,2,1... all were movement 0), never with the PLACEMENT one.
+    expect((await rowsOf(elo.snapshotId)).every((r) => r.previousRank !== null)).toBe(true);
+    const summary = (await kit.get(`${API}/ranking-snapshots/${elo.snapshotId}/summary`, cookie).expect(200)).body.data;
+    expect(summary.expiredPoints).toBeNull();
+    const placementSummary = (await kit.get(`${API}/ranking-snapshots/${placement.snapshotId}/summary`, cookie).expect(200)).body.data;
+    expect(placementSummary.previous.id).not.toBe(summary.previous.id);
+    const rows = (await kit.get(`${API}/ranking-snapshots/${elo.snapshotId}/rows`, cookie).expect(200)).body.data as { points: number; previousPoints: number | null }[];
+    expect(rows.every((r) => r.previousPoints !== null && r.previousPoints > 1000)).toBe(true);
+    // Publish keeps the any-method comparison (what the public pages show now): the newest published period is the PLACEMENT one.
+    const eloRow = await kit.prisma.rankingSnapshot.findUniqueOrThrow({ where: { id: elo.snapshotId } });
+    const anyMethod = await findPreviousSnapshot(kit.prisma, { ...eloRow, publishedAt: new Date('2099-12-01') });
+    const sameMethod = await findPreviousSnapshot(kit.prisma, { ...eloRow, publishedAt: new Date('2099-12-01') }, { sameMethod: true });
+    expect(anyMethod!.id).toBe(placement.snapshotId);
+    expect(sameMethod!.id).not.toBe(placement.snapshotId);
+  });
+
   it('validates the config: singles only, no unit table, K and start rating ranges', async () => {
     const url = `${API}/ranking-lists/${e.w.listId}`;
     const dUrl = `${API}/ranking-lists/${doubles.w.listId}`;
@@ -153,7 +179,7 @@ describe('ranking method ELO: worker build, admin validation, freeze (real Postg
     await kit.write('patch', `${API}/ranking-lists/${e.w.listId}`, cookie, { method: 'ELO' }).expect(200);
     expect(await dirtyAt(kit, e.w.subEventId)).toBeNull();
     for (const snapshot of published) expect((await kit.prisma.rankingSnapshot.findUniqueOrThrow({ where: { id: snapshot.id } })).method).toBe(snapshot.method);
-    expect(published.map((p) => p.method).sort()).toEqual(['ELO', 'PLACEMENT']);
+    expect(new Set(published.map((p) => p.method))).toEqual(new Set(['ELO', 'PLACEMENT']));
   });
 
   it('builds 5,000 matches among 300 players in under 3 seconds', async () => {

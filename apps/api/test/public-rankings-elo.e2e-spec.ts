@@ -73,7 +73,7 @@ describe('public ranking pages with the ELO method (real Postgres)', () => {
     expect(rank).toMatchObject({ rank: 1, points: 1412 });
   });
 
-  it('passes ELO breakdown rows (negative changes too) through the public serializer and drops internal keys', async () => {
+  it('passes ELO breakdown rows (negative changes, matches and wins) through the public serializer and drops internal keys', async () => {
     const second = await addEloEvent(kit, e, { endDate: '2099-05-20' });
     await addEloMatch(kit, second, { p1: e.playerIds[0]!, p2: e.playerIds[1]!, winner: 2 });
     await kit.prisma.event.update({ where: { id: second.eventId }, data: { publishStatus: 'PUBLISHED' } });
@@ -82,9 +82,10 @@ describe('public ranking pages with the ELO method (real Postgres)', () => {
     await publish(id, '2099-08-02');
     const loser = (await list()).items.find((row) => row.rank === 2)!;
     expect(loser.breakdown).toHaveLength(2);
-    expect(loser.breakdown.every((b) => Object.keys(b).sort().join() === 'earnedAt,eventName,eventNameEn,eventSlug,eventTypeCode,expiresAt,points,stageCode')).toBe(true);
+    expect(loser.breakdown.every((b) => Object.keys(b).sort().join() === 'earnedAt,eventName,eventNameEn,eventSlug,eventTypeCode,expiresAt,matches,points,stageCode,wins')).toBe(true);
+    expect(loser.breakdown.every((b) => b.matches === 1 && (b.wins === 0 || b.wins === 1))).toBe(true);
     expect(loser.breakdown.map((b) => b.points).some((p) => p < 0)).toBe(true);
-    expect(JSON.stringify(loser)).not.toMatch(/elo:|ratingAfter|wins|matchId/);
+    expect(JSON.stringify(loser)).not.toMatch(/elo:|ratingAfter|matchId/);
   });
 
   it('leaves ELO lists out of the event points table', async () => {
