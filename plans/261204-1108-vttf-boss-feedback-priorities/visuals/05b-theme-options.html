@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chọn giao diện site giải — 3 phương án</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+  /* ---------- Trang trình bày (không thuộc giao diện nào) ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #ECEEF1; color: #16181D; }
+  .page-head { max-width: 1680px; margin: 0 auto; padding: 32px 24px 8px; }
+  .page-head h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.2; }
+  .page-head p { margin: 0 0 6px; max-width: 900px; color: #3D424C; line-height: 1.55; }
+  .switcher { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+  .switcher label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #C9CDD4; border-radius: 999px; background: #fff; font-weight: 600; cursor: pointer; }
+  .switcher input { width: 18px; height: 18px; }
+  .grid { max-width: 1680px; margin: 0 auto; padding: 16px 24px 48px; display: grid; gap: 20px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1500px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+  body.hide-current .col[data-key="current"] { display: none; }
+  @media (min-width: 1500px) { body.hide-current .grid { grid-template-columns: repeat(3, 1fr); } }
+  .col-head { padding: 14px 16px; border-radius: 12px 12px 0 0; background: #fff; border: 1px solid #D5D9DF; border-bottom: 0; }
+  .col-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .col-head .mood { margin: 4px 0 0; color: #4A505B; font-size: 14px; line-height: 1.5; }
+  .badge-rec { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #14532D; color: #fff; }
+  .badge-ref { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #E2E5EA; color: #333944; }
+  .facts { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: #333944; }
+  .facts b { color: #16181D; }
+  .frame { border: 1px solid #D5D9DF; border-radius: 0 0 12px 12px; overflow: hidden; }
+  .notes { margin: 0; padding: 12px 16px; background: #fff; border: 1px solid #D5D9DF; border-top: 0; border-radius: 0 0 12px 12px; font-size: 13px; line-height: 1.55; color: #333944; }
+  .notes h3 { margin: 0 0 4px; font-size: 13px; }
+  .notes ul { margin: 0 0 8px; padding-left: 18px; }
+  .col.has-notes .frame { border-radius: 0; }
+
+  /* ---------- Bộ biến cho từng giao diện (đúng tên biến site đang dùng) ---------- */
+  .theme {
+    --font-body: var(--font-family);
+    --font-score: var(--font-family);
+    --shadow-card: none;
+    --on-primary: var(--color-surface);
+    --on-panel: #FFFFFF;
+    --page-bg: var(--color-surface);
+    --raised: var(--color-surface);
+  }
+  .t-current {
+    --color-primary: #EC1E24; --color-primary-strong: #A31115; --color-primary-text: #D71920;
+    --color-ink: #0A0A0A; --color-data: #0F285D; --color-data-deep: #0F2452; --color-live: #E3F42A;
+    --color-border: #E5E5E5; --color-line-strong: #A3A3A3; --color-text-muted: #404040; --color-text-subtle: #737373;
+    --color-surface: #FFFFFF; --color-surface-alt: #FAFAFA; --color-surface-muted: #F5F5F5;
+    --color-success-on-dark: #4ADE80; --color-danger-on-dark: #FF8A8A;
+    --radius-button: 4px; --radius-card: 8px; --radius-hero: 20px; --radius-pill: 999px;
+    --font-family: 'Archivo', system-ui, sans-serif;
+    --hero-bg: var(--color-ink);
+  }
+  .t-a {
+    --color-primary: #DA251D; --color-primary-strong: #9E1A14; --color-primary-text: #B81D17;
+    --color-ink: #1A1210; --color-data: #7A1712; --color-data-deep: #5E110D; --color-live: #FFCD00;
+    --color-border: #E9E1D8; --color-line-strong: #9F8F86; --color-text-muted: #4A403C; --color-text-subtle: #6E625D;
+    --color-surface: #FFFFFF; --color-surface-alt: #FBF7F2; --color-surface-muted: #F4EDE4;
+    --color-success-on-dark: #4ADE80; --color-danger-on-dark: #FF8A8A;
+    --radius-button: 6px; --radius-card: 12px; --radius-hero: 20px; --radius-pill: 999px;
+    --font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    --shadow-card: 0 1px 2px rgb(26 18 16 / 0.06);
+    --hero-bg: linear-gradient(135deg, #7A1712 0%, #1A1210 78%);
+  }
+  .t-b {
+    --color-primary: #1F56D6; --color-primary-strong: #1A49B8; --color-primary-text: #1A49B8;
+    --color-ink: #0B1A33; --color-data: #0B2F6B; --color-data-deep: #082451; --color-live: #FF8A3D;
+    --color-border: #DDE4EE; --color-line-strong: #9AA6BA; --color-text-muted: #3E4A5E; --color-text-subtle: #64708A;
+    --color-surface: #FFFFFF; --color-surface-alt: #F4F7FB; --color-surface-muted: #EAF0F7;
+    --color-success-on-dark: #4ADE80; --color-danger-on-dark: #FF8A8A;
+    --radius-button: 10px; --radius-card: 14px; --radius-hero: 24px; --radius-pill: 999px;
+    --font-family: 'Lexend', system-ui, sans-serif;
+    --shadow-card: 0 1px 2px rgb(11 26 51 / 0.06), 0 6px 18px rgb(11 26 51 / 0.07);
+    --page-bg: #F4F7FB;
+    --hero-bg: linear-gradient(160deg, #0B2F6B 0%, #0B1A33 85%);
+  }
+  .t-c {
+    --color-primary: #FF4D5A; --color-primary-strong: #E23A47; --color-primary-text: #FF4D5A;
+    --color-ink: #F2F4F8; --color-data: #1C2740; --color-data-deep: #141D31; --color-live: #C8F31D;
+    --color-border: #262E3D; --color-line-strong: #3A4457; --color-text-muted: #A3ADBF; --color-text-subtle: #7C879B;
+    --color-surface: #151A24; --color-surface-alt: #10141C; --color-surface-muted: #1B2230;
+    --color-success-on-dark: #4ADE80; --color-danger-on-dark: #FF8A8A;
+    --radius-button: 8px; --radius-card: 12px; --radius-hero: 16px; --radius-pill: 999px;
+    --font-family: 'Barlow', system-ui, sans-serif;
+    --font-score: 'Barlow Condensed', 'Barlow', sans-serif;
+    --on-primary: #0B0E14;
+    --page-bg: #0B0E14;
+    --raised: #151A24;
+    --hero-bg: linear-gradient(160deg, #1C2740 0%, #0B0E14 80%);
+  }
+
+  /* ---------- Thành phần mẫu (dùng chung cho mọi giao diện) ---------- */
+  .theme { font-family: var(--font-body); background: var(--page-bg); color: var(--color-ink); }
+  .theme :focus-visible { outline: 2px solid var(--color-live); outline-offset: 2px; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 56px; background: var(--t-topbar, #0A0A0A); color: #fff; }
+  .t-current .topbar { --t-topbar: #0A0A0A; }
+  .t-a .topbar { --t-topbar: #1A1210; border-bottom: 3px solid var(--color-live); }
+  .t-b .topbar { --t-topbar: #FFFFFF; color: var(--color-ink); border-bottom: 1px solid var(--color-border); }
+  .t-c .topbar { --t-topbar: #0B0E14; border-bottom: 1px solid var(--color-border); }
+  .wordmark { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: 0.02em; }
+  .wordmark i { width: 26px; height: 26px; border-radius: 6px; background: var(--color-primary); display: inline-block; position: relative; }
+  .wordmark i::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
+  .t-a .wordmark i::after { background: var(--color-live); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); border-radius: 0; inset: 5px; }
+  .nav { display: flex; gap: 14px; margin-left: auto; font-size: 13px; font-weight: 600; }
+  .nav span { opacity: 0.85; }
+  .nav span.on { opacity: 1; box-shadow: inset 0 -2px 0 var(--color-primary); padding-bottom: 2px; }
+  @media (max-width: 420px) { .nav span:not(.on) { display: none; } }
+  .strip { display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: var(--color-data); color: var(--on-panel); font-size: 12px; overflow: hidden; white-space: nowrap; }
+  .strip .chip { border: 1px solid rgb(255 255 255 / 0.2); border-radius: var(--radius-card); padding: 4px 8px; }
+  .strip .chip.live { border-color: var(--color-live); }
+  .strip b { color: var(--color-live); }
+  .body { padding: 14px; display: grid; gap: 14px; }
+  .label { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-subtle); }
+
+  .hero { border-radius: var(--radius-hero); background: var(--hero-bg); color: #fff; padding: 18px; position: relative; overflow: hidden; }
+  .t-c .hero { border: 1px solid var(--color-border); }
+  .hero .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--color-live); color: #0B0E14; }
+  .hero h3 { margin: 10px 0 6px; font-size: 22px; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+  .hero p { margin: 0; font-size: 13px; color: rgb(255 255 255 / 0.85); line-height: 1.5; }
+  .hero .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-button); font: inherit; font-size: 14px; font-weight: 700; border: 0; cursor: pointer; transition: transform .15s ease, background-color .15s ease; }
+  .btn-primary { background: var(--color-primary); color: var(--on-primary); }
+  .btn-primary:hover { background: var(--color-primary-strong); }
+  .btn-ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); }
+  .btn:active { transform: translateY(1px); }
+  .t-a .btn-primary { color: #fff; }
+
+  .card { background: var(--raised); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+  .event { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 12px; }
+  .date { border-radius: var(--radius-button); background: var(--color-surface-muted); text-align: center; padding: 6px 0; }
+  .date b { display: block; font-size: 22px; line-height: 1; font-family: var(--font-score); }
+  .date small { font-size: 11px; color: var(--color-text-muted); font-weight: 600; }
+  .event h4 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; }
+  .event .meta { font-size: 12px; color: var(--color-text-muted); }
+  .tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--color-surface-muted); color: var(--color-text-muted); }
+  .tag.open { background: var(--color-primary); color: var(--on-primary); }
+  .t-a .tag.open { color: #fff; }
+
+  .score { background: var(--color-data); color: var(--on-panel); border-radius: var(--radius-card); padding: 12px; box-shadow: var(--shadow-card); }
+  .score-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgb(255 255 255 / 0.8); }
+  .live-dot { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--color-live); letter-spacing: 0.06em; }
+  .live-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-live); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
+  @media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } .btn { transition: none; } }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgb(255 255 255 / 0.12); }
+  .row:first-of-type { border-top: 0; }
+  .who b { display: block; font-size: 14px; }
+  .who small { font-size: 12px; color: rgb(255 255 255 / 0.75); }
+  .games { font-family: var(--font-score); font-size: 22px; font-weight: 800; width: 28px; text-align: center; }
+  .pts { font-family: var(--font-score); font-size: 22px; font-weight: 800; min-width: 44px; text-align: center; padding: 2px 6px; border-radius: var(--radius-button); background: var(--color-surface); color: var(--color-data); }
+  .t-c .pts { background: var(--color-live); color: #0B0E14; }
+  .serve::after { content: " ●"; color: var(--color-live); font-size: 10px; }
+  .score-foot { margin-top: 6px; font-size: 12px; color: rgb(255 255 255 / 0.75); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  caption { text-align: left; padding: 12px 12px 8px; font-weight: 800; font-size: 15px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-subtle); padding: 6px 12px; border-bottom: 1px solid var(--color-border); }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--color-border); }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.rank { font-family: var(--font-score); font-weight: 800; width: 36px; }
+  tr.top td.rank { color: var(--color-primary-text); }
+  .t-c tr.top td.rank { color: var(--color-live); }
+  .up { color: #15803D; font-weight: 700; }
+  .t-c .up { color: var(--color-success-on-dark); }
+  .unit { color: var(--color-text-muted); }
+  .link { color: var(--color-primary-text); font-weight: 700; font-size: 13px; padding: 10px 12px; display: block; text-decoration: none; border-top: 1px solid var(--color-border); }
+  .t-current .link { color: var(--color-data); }
+  .t-b .link { color: var(--color-primary-text); }
+
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sw { border-radius: var(--radius-button); padding: 8px; font-size: 11px; line-height: 1.35; border: 1px solid var(--color-border); }
+  .sw b { display: block; font-size: 12px; }
+  .type-sample { padding: 12px; }
+  .type-sample .d { font-size: 24px; font-weight: 800; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .type-sample .b { font-size: 15px; line-height: 1.55; margin: 0; color: var(--color-text-muted); }
+  .type-sample .n { font-family: var(--font-score); font-size: 32px; font-weight: 800; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Chọn giao diện cho site giải</h1>
+  <p>Ba phương án A, B, C đặt cạnh nhau, cùng một nội dung mẫu: thanh đầu trang, thẻ giải, tỷ số trực tiếp và bảng xếp hạng. Cột "Hiện tại" để so sánh. Tên người, câu lạc bộ, số liệu đều là mẫu.</p>
+  <p>Mọi cặp chữ/nền đã đo độ tương phản theo chuẩn WCAG AA (chữ thường ≥ 4,5:1). Chọn xong, giao diện mới chỉ hiện khi bật trong Cài đặt; chưa bật thì site giữ nguyên như hôm nay.</p>
+  <div class="switcher" role="group" aria-label="Tùy chọn hiển thị">
+    <label><input type="checkbox" id="toggle-current" checked> Hiện cột "Hiện tại"</label>
+  </div>
+</header>
+
+<main class="grid" id="grid" aria-label="Các phương án giao diện"></main>
+
+<template id="mock">
+  <div class="topbar">
+    <span class="wordmark"><i aria-hidden="true"></i>VTTF</span>
+    <nav class="nav" aria-label="Menu mẫu"><span class="on">Giải đấu</span><span>Lịch</span><span>Xếp hạng</span><span>Tin tức</span></nav>
+  </div>
+  <div class="strip" aria-label="Dải kết quả mẫu">
+    <span class="chip live"><b>TRỰC TIẾP</b> Bàn 3 · 2–1</span>
+    <span class="chip">Bàn 5 · 3–0</span>
+    <span class="chip">Bàn 1 · 3–2</span>
+  </div>
+  <div class="body">
+    <section>
+      <p class="label">Trang chủ · ảnh đầu trang</p>
+      <div class="hero">
+        <span class="pill">Đang đăng ký</span>
+        <h3>Giải Vô địch Bóng bàn Toàn quốc 2027</h3>
+        <p>12–18/03/2027 · Nhà thi đấu Trung tâm · 7 nội dung · 164 vận động viên</p>
+        <div class="actions"><button class="btn btn-primary" type="button">Đăng ký thi đấu</button><button class="btn btn-ghost" type="button">Xem lịch</button></div>
+      </div>
+    </section>
+    <section>
+      <p class="label">Trang giải · thẻ giải</p>
+      <article class="card event">
+        <div class="date"><b>12</b><small>TH 3</small></div>
+        <div>
+          <h4>Giải Các câu lạc bộ mạnh mở rộng</h4>
+          <div class="meta">Nhà thi đấu Khu vực Hai · Hạng mục A</div>
+          <div class="tags"><span class="tag open">Mở đăng ký</span><span class="tag">Đơn nam</span><span class="tag">Đôi nữ</span><span class="tag">Đồng đội</span></div>
+        </div>
+      </article>
+    </section>
+    <section>
+      <p class="label">Trận đấu · tỷ số trực tiếp</p>
+      <article class="score" aria-label="Tỷ số trực tiếp mẫu">
+        <div class="score-top"><span>Đơn nam · Tứ kết · Bàn 3</span><span class="live-dot">TRỰC TIẾP</span></div>
+        <div class="row"><div class="who"><b class="serve">Vận động viên A</b><small>CLB Một</small></div><div class="games">2</div><div class="pts">9</div></div>
+        <div class="row"><div class="who"><b>Vận động viên B</b><small>CLB Hai</small></div><div class="games">1</div><div class="pts">7</div></div>
+        <div class="score-foot">Ván 4 · 11-8, 9-11, 11-6</div>
+      </article>
+    </section>
+    <section>
+      <p class="label">Bảng xếp hạng</p>
+      <div class="card">
+        <table>
+          <caption>Đơn nam · Điểm xếp hạng</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Vận động viên</th><th scope="col" class="num">Điểm</th><th scope="col" class="num">±</th></tr></thead>
+          <tbody>
+            <tr class="top"><td class="rank">1</td><td>Vận động viên C<br><span class="unit">Đơn vị Bắc</span></td><td class="num">2.480</td><td class="num up">▲2</td></tr>
+            <tr class="top"><td class="rank">2</td><td>Vận động viên D<br><span class="unit">Đơn vị Nam</span></td><td class="num">2.315</td><td class="num">–</td></tr>
+            <tr class="top"><td class="rank">3</td><td>Vận động viên Đ<br><span class="unit">Đơn vị Trung</span></td><td class="num">2.120</td><td class="num up">▲1</td></tr>
+            <tr><td class="rank">4</td><td>Vận động viên Ê<br><span class="unit">Đơn vị Tây</span></td><td class="num">1.985</td><td class="num">–</td></tr>
+          </tbody>
+        </table>
+        <a class="link" href="#" onclick="return false">Xem toàn bộ bảng xếp hạng →</a>
+      </div>
+    </section>
+    <section>
+      <p class="label">Chữ · tiếng Việt có dấu</p>
+      <div class="card type-sample">
+        <p class="d">Vòng loại trực tiếp — Đơn nữ</p>
+        <p class="b">Những trận đấu hấp dẫn nhất sẽ được cập nhật từng điểm. Ưu tiên đọc rõ trên điện thoại, ngoài trời.</p>
+        <p class="n">11 – 9</p>
+      </div>
+    </section>
+    <section>
+      <p class="label">Bảng màu · độ tương phản</p>
+      <div class="swatches" data-swatches></div>
+    </section>
+  </div>
+</template>
+
+<script>
+  // Dữ liệu từng phương án: màu chính + tỷ lệ tương phản đã đo (WCAG 2.1).
+  const OPTIONS = [
+    { key: 'current', cls: 't-current', name: 'Hiện tại', tag: 'ref', mood: 'Đen · đỏ · xanh navy, điểm nhấn vàng chanh. Đang chạy trên site.',
+      facts: ['Chữ: Archivo', 'Bo góc: nút 4 · thẻ 8 · ảnh đầu 20', 'Đổ bóng: không'],
+      sw: [['Đỏ chính', '#EC1E24', '#FFFFFF', 'chữ trắng 4,40 — chưa đạt chữ nhỏ'], ['Đỏ chữ', '#D71920', '#FFFFFF', '5,19 trên trắng'], ['Navy', '#0F285D', '#FFFFFF', 'chữ trắng 14,17'], ['Đen', '#0A0A0A', '#FFFFFF', '19,80'], ['Vàng chanh', '#E3F42A', '#0F285D', '11,63 trên navy'], ['Xám chữ', '#737373', '#FFFFFF', '4,74 trên trắng']],
+      notes: null },
+    { key: 'a', cls: 't-a', name: 'A · Quốc gia', tag: 'rec', mood: 'Đỏ cờ, vàng sao, đỏ sẫm. Trang trọng, nhận ra ngay là giải cấp quốc gia.',
+      facts: ['Chữ: Be Vietnam Pro (thiết kế cho tiếng Việt)', 'Bo góc: nút 6 · thẻ 12 · ảnh đầu 20', 'Đổ bóng: rất nhẹ', 'Công sức: S–M · chỉ đổi màu, chữ, bo góc'],
+      sw: [['Đỏ cờ', '#DA251D', '#FFFFFF', 'chữ trắng 4,93 ✓'], ['Đỏ chữ', '#B81D17', '#FFFFFF', '6,51 trên trắng ✓'], ['Đỏ sẫm', '#7A1712', '#FFFFFF', 'chữ trắng 10,72 ✓'], ['Nâu đen', '#1A1210', '#FFFFFF', '18,45 ✓'], ['Vàng sao', '#FFCD00', '#7A1712', '7,14 trên đỏ sẫm ✓'], ['Xám ấm', '#6E625D', '#FFFFFF', '5,89 trên trắng ✓']],
+      notes: { good: ['Đúng tinh thần giải Vô địch Quốc gia', 'Sửa luôn nút đỏ hiện tại chưa đủ tương phản (4,40 → 4,93)', 'Cấu trúc giữ nguyên, rủi ro thấp nhất'], bad: ['Đỏ nhiều dễ nặng nếu lạm dụng; vàng chỉ dùng trên nền tối'] } },
+    { key: 'b', cls: 't-b', name: 'B · Mặt bàn', tag: '', mood: 'Xanh mặt bàn thi đấu, cam quả bóng. Hiện đại, sáng, thân thiện như ứng dụng thể thao.',
+      facts: ['Chữ: Lexend (dễ đọc, có tiếng Việt)', 'Bo góc: nút 10 · thẻ 14 · ảnh đầu 24', 'Đổ bóng: mềm hai lớp', 'Công sức: M · thêm biến đổ bóng, đầu trang nền trắng'],
+      sw: [['Xanh chính', '#1F56D6', '#FFFFFF', 'chữ trắng 6,25 ✓'], ['Xanh đậm', '#1A49B8', '#FFFFFF', '7,81 ✓'], ['Navy bàn', '#0B2F6B', '#FFFFFF', 'chữ trắng 12,86 ✓'], ['Mực', '#0B1A33', '#FFFFFF', '17,36 ✓'], ['Cam bóng', '#FF8A3D', '#0B2F6B', '5,48 trên navy ✓'], ['Xám xanh', '#64708A', '#FFFFFF', '4,97 trên trắng ✓']],
+      notes: { good: ['Gợi đúng môn bóng bàn (bàn xanh, bóng cam)', 'Tương phản dư dả nhất ở nút chính'], bad: ['Mất màu đỏ thương hiệu; đỏ chỉ còn cho cảnh báo', 'Đầu trang đổi nền trắng: phải sửa CSS đầu trang'] } },
+    { key: 'c', cls: 't-c', name: 'C · Trận đêm', tag: '', mood: 'Nền tối kiểu màn hình truyền hình, số lớn chữ hẹp, vàng chanh nổi bật cho tỷ số.',
+      facts: ['Chữ: Barlow + Barlow Condensed cho số', 'Bo góc: nút 8 · thẻ 12 · ảnh đầu 16', 'Đổ bóng: không (dùng viền)', 'Công sức: L · phải tách thêm biến chữ/nền'],
+      sw: [['Nền trang', '#0B0E14', '#F2F4F8', 'chữ sáng 17,54 ✓'], ['Nền thẻ', '#151A24', '#F2F4F8', 'chữ sáng 15,83 ✓'], ['Đỏ', '#FF4D5A', '#0B0E14', 'chữ tối 5,94 ✓ (chữ trắng chỉ 3,25)'], ['Panel', '#1C2740', '#F2F4F8', '13,49 ✓'], ['Vàng chanh', '#C8F31D', '#151A24', '13,52 trên nền thẻ ✓'], ['Xám', '#A3ADBF', '#151A24', '7,71 ✓']],
+      notes: { good: ['Rất hợp màn hình lớn tại nhà thi đấu và xem buổi tối', 'Tỷ số nổi bật nhất'], bad: ['Tốn công nhất: site đang dùng "nền trắng" làm cả màu chữ trên panel', 'Bản in và ảnh/logo nhà tài trợ nền trắng cần xử lý riêng', 'Ngoài trời nắng khó đọc hơn nền sáng'] } },
+  ];
+
+  const tpl = document.getElementById('mock');
+  const grid = document.getElementById('grid');
+  for (const o of OPTIONS) {
+    const col = document.createElement('section');
+    col.className = 'col' + (o.notes ? ' has-notes' : '');
+    col.dataset.key = o.key;
+    col.setAttribute('aria-labelledby', 'h-' + o.key);
+    const badge = o.tag === 'rec' ? '<span class="badge-rec">Đề xuất</span>' : o.tag === 'ref' ? '<span class="badge-ref">Để so sánh</span>' : '';
+    col.innerHTML = `<div class="col-head"><h2 id="h-${o.key}">${o.name} ${badge}</h2><p class="mood">${o.mood}</p><ul class="facts">${o.facts.map((f) => `<li>${f.replace(/^([^:]+):/, '<b>$1:</b>')}</li>`).join('')}</ul></div>`;
+    const frame = document.createElement('div');
+    frame.className = 'frame theme ' + o.cls;
+    frame.appendChild(tpl.content.cloneNode(true));
+    frame.querySelector('[data-swatches]').innerHTML = o.sw.map(([n, bg, fg, ratio]) => `<div class="sw" style="background:${bg};color:${fg}"><b>${n}</b>${bg}<br>${ratio}</div>`).join('');
+    col.appendChild(frame);
+    if (o.notes) {
+      const notes = document.createElement('div');
+      notes.className = 'notes';
+      notes.innerHTML = `<h3>Điểm mạnh</h3><ul>${o.notes.good.map((x) => `<li>${x}</li>`).join('')}</ul><h3>Cần cân nhắc</h3><ul>${o.notes.bad.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+      col.appendChild(notes);
+    }
+    grid.appendChild(col);
+  }
+  document.getElementById('toggle-current').addEventListener('change', (e) => document.body.classList.toggle('hide-current', !e.target.checked));
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
-status: in-progress (V0–V4, 40e, nút kết thúc trận, V5 (05a, 05c), BXH CLB (06a) và đuôi việc (07) đã gộp main 1ae447c và push; phase 08 (quyết định owner 2026-12-08) xong trên v8/int, gate xanh, chờ duyệt merge; 05b và phần còn lại của P3 chưa làm)
+status: in-progress (V0–V5, 06a, 07, 08 đã gộp main b9aecec và push; wave 9 (09a admin EN, 09b ELO, 09c sport) đang code; 05b chờ owner chọn theme; app Expo chờ duyệt)
 priority: P1
 effort: "V0 ~1d · V1 ~2d · V2 ~11.5d · V3 ~7d · V4 ~10d · V5 (05a, 05c, 07) + 06a ~8d"
 created: 2026-12-04
@@ -46,10 +46,13 @@ blocks: []
 | P2 | 05a | [Màn hình bốc thăm trực quan](phase-05a-visual-lottery-draw-reveal.md) | M | `draw.revealScreen.enabled` (false) | 02b, 02c, 02e | **merged main** (1ae447c); không migration |
 | P2 | 05c | [Site cài được như ứng dụng (PWA)](phase-05c-progressive-web-app.md) | M | `site.pwa.enabled` (false), `site.pwa.shortName` | 01b | **merged main** (1ae447c); không migration |
 | P2 | 07 | [Đuôi việc: khóa kết thúc, dọn hồ sơ chờ, sửa test](phase-07-tail-fixes-umpire-lock-live-lows-and-retention-purge.md) | M | `liveScoring.refuseTapsAfterFinish` (false), `dataRetention.pendingPurge.mode` (off) | — | **merged main** (1ae447c) |
-| P2 | 5b | Redesign giao diện (theme) | M–L | — | 01b | chưa viết chi tiết |
+| P2 | 5b | [Redesign giao diện (theme)](phase-05b-public-site-theme-redesign.md) | M | `site.theme` (CLASSIC) | 01b | **đề xuất 3 phương án** ([xem trước](visuals/05b-theme-options.html)); chờ owner chọn A/B/C |
 | P2 | 08 | [Quyết định owner: khóa điểm bật sẵn, giữ điểm chưa gửi, 360×640, luật BXH CLB, nền tối + logo](phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md) 🗄 | M | `liveScoring.refuseTapsAfterFinish` (**true**), `draw.revealScreen.theme` (light), `showLogo` (true), 3 tùy chọn BXH CLB (mặc định = cũ) | 06a, 05a, 07 | **xong, gate xanh** trên v8/int; chờ duyệt merge (migration `20261208140000`) |
 | P3 | 06a | [BXH CLB / đơn vị](phase-06a-club-unit-ranking-table.md) 🗄 | M | `RankingList.unitTableEnabled` (false) | 02a | **merged main** (1ae447c, 2 migration) |
-| P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) · admin EN · ELO (`RankingList.method`) · trường `sport` | L | `RankingList.method` (PLACEMENT) | GĐ1 ổn định | outline |
+| P3 | 09a | [Admin tiếng Anh (MVP)](phase-09a-admin-english-locale.md) | M | `admin.englishEnabled` (false) | — | **đang code** (wave 9, lead chốt DP1–DP10 theo đề xuất) |
+| P3 | 09b | [ELO (`RankingList.method`)](phase-09b-elo-ranking-method.md) 🗄 | M | `RankingList.method` (PLACEMENT) | 06a, 08 | **đang code** (wave 9, E1–E11 theo đề xuất; migration `20261209130000`) |
+| P3 | 09c | [Trường `sport` + từ ngữ theo môn](phase-09c-sport-field-and-terminology.md) 🗄 | S+ | `Event.sport` (TABLE_TENNIS) | — | **đang code** (wave 9, D1–D8 theo đề xuất; migration `20261209130100`) |
+| P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) | L | — | GĐ1 ổn định | outline |
 
 🗄 = có migration. Phase 40 của plan 261130 chạy song song với V2 và đã gộp.
 
