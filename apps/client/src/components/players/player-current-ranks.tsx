@@ -15,7 +15,7 @@ export function PlayerCurrentRanks({ ranks, locale, t }: { ranks: PublicPlayerRa
     <ul className={styles.currentRanks}>{ranks.map((rank) => <li key={rank.list.code}>
       <Link className="text-link" href={`/${locale}/rankings/${rank.list.code}`}>{pickLocalized(locale, rank.list.name, rank.list.nameEn)}</Link>
       <div className={styles.rankValue}><strong>#{rank.rank}</strong><RankMovement movement={rank.movement} t={t.rankings} /></div>
-      <p>{rank.points.toLocaleString(locale)} {rankingScoreLabels(t.rankings, rank.list.method).score.toLowerCase()}</p>
+      <p>{rank.points.toLocaleString(locale)} {rankingScoreLabels(t.rankings, rank.list.method).scoreInline}</p>
       <p className={styles.muted}>{format(t.rankings.updated, { date: formatFullDate(rank.asOfDate, locale) })}</p>
     </li>)}</ul>
   );

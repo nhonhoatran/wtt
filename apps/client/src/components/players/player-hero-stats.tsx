@@ -11,7 +11,7 @@ export function PlayerHeroStats({ player, locale, t, rankings }: { player: Publi
   const { wins, losses } = player.record;
   const stats = [
     top ? { label: format(t.profile.rankIn, { list: pickLocalized(locale, top.list.name, top.list.nameEn) }), value: String(top.rank), accent: true } : null,
-    top ? { label: top.list.method === 'ELO' && rankings ? rankingScoreLabels(rankings, 'ELO').score : t.profile.points, value: top.points.toLocaleString(locale), accent: false } : null,
+    top ? { label: rankings ? rankingScoreLabels(rankings, top.list.method, t.profile.points).score : t.profile.points, value: top.points.toLocaleString(locale), accent: false } : null,
     wins + losses > 0 ? { label: t.profile.record, value: `${wins}–${losses}`, accent: false } : null,
   ].filter((s) => s !== null);
   if (stats.length === 0) return null;

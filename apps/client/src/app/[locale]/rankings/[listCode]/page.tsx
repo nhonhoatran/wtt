@@ -57,7 +57,7 @@ export default async function RankingPage({ params, searchParams }: RankingProps
   const name = pickLocalized(locale, data.list.name, data.list.nameEn);
   return (
     <main id="content" className="container">
-      <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(t.rankings.updated, { date: formatFullDate(data.asOfDate, locale) }) : t.rankings.pending} guideHref={guide ? `/${locale}/pages/${guide.slug}` : null} />
+      <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(t.rankings.updated, { date: formatFullDate(data.asOfDate, locale) }) : t.rankings.pending} guideHref={guide && data.list.method !== 'ELO' ? `/${locale}/pages/${guide.slug}` : null} />
       {overview && <RankingListSwitcher lists={overview.items} current={data.list} locale={locale} t={t.rankings} />}
       {data.list.hasUnitTable && <RankingViewSwitch listCode={listCode} current="players" locale={locale} t={t.rankings} />}
       {data.list.method === 'ELO' && data.list.elo && <p className={styles.intro}>{format(t.rankings.elo.rule, { initial: data.list.elo.initialRating, k: data.list.elo.k })}</p>}
@@ -67,7 +67,7 @@ export default async function RankingPage({ params, searchParams }: RankingProps
       ]} />
       <h2 className="result-count">{format(t.common.resultCount, { n: data.total })}</h2>
       {data.items.length ? <RankingAccordionList items={data.items} label={name} locale={locale} t={t} today={todayIn(timezone)} expiringSoonDays={expiringSoonDays} method={data.list.method} /> : <EmptyState text={data.asOfDate ? t.rankings.filteredEmpty : t.rankings.pending} />}
-      {data.items.length > 0 && <p className={styles.snapshot}>{t.rankings.snapshotNote}</p>}
+      {data.items.length > 0 && data.list.method !== 'ELO' && <p className={styles.snapshot}>{t.rankings.snapshotNote}</p>}
       <PaginationLinks {...data} t={t.common} hrefFor={(page) => {
         const next = new URLSearchParams(filterQuery);
         if (page > 1) next.set('page', String(page));

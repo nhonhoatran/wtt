@@ -1,7 +1,16 @@
 import type { PublicRankingListInfo } from '@kamito/shared';
 import type { Dictionary } from './get-dictionary';
 
-/** Column labels of a ranking: ELO periods read "Điểm ELO / Số trận", placement periods keep "Điểm / Số giải". */
-export function rankingScoreLabels(r: Dictionary['rankings'], method: PublicRankingListInfo['method'] | undefined): { score: string; count: string } {
-  return method === 'ELO' ? { score: r.elo.score, count: r.elo.matches } : { score: r.points, count: r.tournaments };
+/**
+ * Labels of a ranking: ELO periods read "Điểm ELO / Số trận", placement periods keep "Điểm / Số giải".
+ * `scoreInline` is for running text (lowercase for placement; "ELO" stays upper case).
+ * `placementScore` lets a caller keep its own placement wording (the player hero says "Điểm xếp hạng").
+ */
+export function rankingScoreLabels(
+  r: Dictionary['rankings'],
+  method: PublicRankingListInfo['method'] | undefined,
+  placementScore: string = r.points,
+): { score: string; scoreInline: string; count: string } {
+  if (method === 'ELO') return { score: r.elo.score, scoreInline: r.elo.score, count: r.elo.matches };
+  return { score: placementScore, scoreInline: placementScore.toLowerCase(), count: r.tournaments };
 }

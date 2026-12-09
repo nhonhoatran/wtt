@@ -33,9 +33,10 @@ test.describe('ELO ranking method', () => {
     await page.goto(`/vi/rankings/${code}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await expect(page.getByText('Xếp hạng theo điểm ELO: mỗi VĐV bắt đầu 1500 điểm, hệ số K 32.', { exact: false })).toBeVisible();
-    await expect(page.getByText('Số trận', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Điểm ELO', { exact: true }).first()).toBeVisible();
     const row = page.getByRole('list', { name }).getByRole('listitem').filter({ hasText: topName });
+    // The column header row is hidden on phones; every row summary carries the same labels for screen readers at any width.
+    await expect(row.locator('summary')).toContainText('Số trận');
+    await expect(row.locator('summary')).toContainText('Điểm ELO');
     await row.locator('summary').click();
     await expect(row.getByRole('heading', { name: `Điểm ELO theo từng giải – ${topName}` })).toBeVisible();
     const table = row.getByRole('table');
@@ -67,7 +68,7 @@ test.describe('ELO ranking method', () => {
     await page.goto(`/vi?ranking=${encodeURIComponent(code)}`);
     await expect(page.getByRole('columnheader', { name: 'Điểm ELO' })).toBeVisible();
     await page.goto(`/vi/players/${topSlug}`);
-    await expect(page.getByText('1.516 điểm elo', { exact: false })).toBeVisible();
+    await expect(page.getByText('1.516 Điểm ELO', { exact: false })).toBeVisible();
     await expect(page.locator('dl dt', { hasText: 'Điểm ELO' }).first()).toBeVisible();
   });
 

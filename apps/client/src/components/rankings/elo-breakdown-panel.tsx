@@ -35,11 +35,12 @@ export function EloBreakdownPanel({ row, name, locale, t }: PanelProps) {
           <tbody>{row.breakdown.map((item, i) => {
             const eventName = item.eventName ? pickLocalized(locale, item.eventName, item.eventNameEn) : r.manual;
             const date = formatFullDate(item.earnedAt, locale);
+            const record = item.matches !== undefined && item.wins !== undefined ? format(r.elo.record, { wins: item.wins, matches: item.matches }) : null;
             return (
               <tr key={i}>
                 <th scope="row">
                   {item.eventName && item.eventSlug ? <Link className="text-link" href={`/${locale}/events/${item.eventSlug}`}>{eventName}</Link> : eventName}
-                  <span className={styles.meta}>{[item.eventTypeCode, date].filter(Boolean).join(' · ')}</span>
+                  <span className={styles.meta}>{[item.eventTypeCode, date, record].filter(Boolean).join(' · ')}</span>
                 </th>
                 <td className={styles.wideCol}>{item.eventTypeCode ? <span className={styles.tier}>{item.eventTypeCode}</span> : '–'}</td>
                 <td className={`${styles.wideCol} ${styles.date}`}><time dateTime={item.earnedAt}>{date}</time></td>
