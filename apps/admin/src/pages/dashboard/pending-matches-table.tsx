@@ -4,6 +4,7 @@ import { Button, Card, Empty, Flex, Result, Table, Tag, Typography } from 'antd'
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { apiFetch } from '../../api/http-client';
+import { useCopy } from '../../i18n/define-copy';
 import { useTableScroll } from '../../components/use-table-scroll';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import { roundTitle } from '../event-hub/draw-labels';
@@ -11,10 +12,11 @@ import { tableDisplayName } from '../event-hub/table-display-name';
 import { pendingMatchesKey, type PendingMatchesPage, type PendingMatchRow } from './dashboard-types';
 import { matchTimeText, PENDING_STATUS_COLORS, PENDING_STATUS_LABELS, pendingMatchStatus, resultsLink } from './pending-match-status';
 import { StatusTag } from '../../components/status-tag';
-
-const side = (entry: PendingMatchRow['side1']) => entry?.displayName ?? 'Chờ xác định';
+import { DASHBOARD_COPY } from './dashboard-copy';
 
 export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
+  const t = useCopy(DASHBOARD_COPY);
+  const side = (entry: PendingMatchRow['side1']) => entry?.displayName ?? t.tbd;
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
   const [page, setPage] = useState(1);
@@ -31,9 +33,9 @@ export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
   const nowMs = dataUpdatedAt || Date.now();
 
   return (
-    <Card title={<Flex align="center" gap="small">Trận chờ kết quả hôm nay {data && <Tag color="gold">{data.total} trận</Tag>}</Flex>} styles={{ body: { padding: 0 } }}>
+    <Card title={<Flex align="center" gap="small">{t.pendingTitle} {data && <Tag color="gold">{t.matchCount(data.total)}</Tag>}</Flex>} styles={{ body: { padding: 0 } }}>
       {isError ? (
-        <Result status="warning" title="Không tải được danh sách trận" extra={<Button onClick={() => refetch()}>Thử lại</Button>} />
+        <Result status="warning" title={t.pendingFailed} extra={<Button onClick={() => refetch()}>{t.retry}</Button>} />
       ) : (
         <Table<PendingMatchRow>
           rowKey="id"
@@ -41,22 +43,22 @@ export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
           loading={isLoading}
           dataSource={data?.data ?? []}
           scroll={tableScroll}
-          locale={{ emptyText: <Empty description={<>Hôm nay chưa có trận nào. Xem <Link to="/events">danh sách giải</Link> để xếp lịch.</>} /> }}
+          locale={{ emptyText: <Empty description={<>{t.pendingEmpty}<Link to="/events">{t.pendingEmptyLink}</Link>{t.pendingEmptyEnd}</>} /> }}
           pagination={{ current: page, pageSize: data?.pageSize ?? pageSize ?? 20, total: data?.total ?? 0, showSizeChanger: false, hideOnSinglePage: true, onChange: setPage }}
           columns={[
             {
               key: 'when',
-              title: 'Giờ / Bàn',
+              title: t.colWhen,
               render: (_, row) => (
                 <Flex vertical>
                   <Typography.Text strong>{matchTimeText(row.scheduledAt, row.timezone)}</Typography.Text>
-                  <Typography.Text type="secondary">{(row.table && tableDisplayName(row.table)) || 'Chưa xếp bàn'}</Typography.Text>
+                  <Typography.Text type="secondary">{(row.table && tableDisplayName(row.table)) || t.noTable}</Typography.Text>
                 </Flex>
               ),
             },
             {
               key: 'round',
-              title: 'Nội dung · Vòng',
+              title: t.colRound,
               render: (_: unknown, row: PendingMatchRow) => (
                 <Flex vertical>
                   <Typography.Text>{row.subEvent.name} · {roundTitle(row.round.code, row.round.number)}</Typography.Text>
@@ -66,7 +68,7 @@ export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
             },
             {
               key: 'sides',
-              title: 'Hai bên thi đấu',
+              title: t.colSides,
               render: (_, row) => (
                 <Flex vertical>
                   <Typography.Text>{side(row.side1)}</Typography.Text>
@@ -76,16 +78,16 @@ export function PendingMatchesTable({ showEvent }: { showEvent: boolean }) {
             },
             {
               key: 'status',
-              title: 'Trạng thái',
+              title: t.colStatus,
               render: (_, row) => {
                 const status = pendingMatchStatus(row, nowMs);
-                return <StatusTag status={status} labels={PENDING_STATUS_LABELS} colors={PENDING_STATUS_COLORS} />;
+                return <StatusTag status={status} labels={t.statusLabels as typeof PENDING_STATUS_LABELS} colors={PENDING_STATUS_COLORS} />;
               },
             },
             {
               key: 'action',
-              title: 'Thao tác',
-              render: (_, row) => <Link to={resultsLink(row)}><Button size="small" icon={<EditOutlined />}>Nhập</Button></Link>,
+              title: t.colAction,
+              render: (_, row) => <Link to={resultsLink(row)}><Button size="small" icon={<EditOutlined />}>{t.enter}</Button></Link>,
             },
           ]}
         />

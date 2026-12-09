@@ -1,4 +1,4 @@
-import { authSettings } from '@kamito/shared';
+import { appSettingRegistry, authSettings } from '@kamito/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppSettingsService } from '../src/modules/settings/app-settings.service.js';
 import { AuthTestKit, randomIp } from './support/auth-test-kit.js';
@@ -28,7 +28,7 @@ describe('auth: sign-in, throttling, password rules (real Postgres + Redis)', ()
     expect(me.body.data.permissions).toContain('matches.confirm');
     expect(me.body.data.permissions).not.toContain('users.list');
     expect(Object.keys(me.body.data).sort()).toEqual(
-      ['email', 'id', 'listDefaultPageSize', 'logoStyle', 'mustChangePassword', 'name', 'permissions', 'role', 'siteName'].sort(),
+      ['adminEnglishEnabled', 'email', 'id', 'listDefaultPageSize', 'logoStyle', 'mustChangePassword', 'name', 'permissions', 'role', 'siteName'].sort(),
     );
 
     const row = await kit.prisma.user.findUnique({ where: { id: user.id }, select: { lastLoginAt: true } });
@@ -36,6 +36,19 @@ describe('auth: sign-in, throttling, password rules (real Postgres + Redis)', ()
 
     await kit.write('post', '/api/v1/auth/sign-out', cookie).expect(200);
     await kit.get(ME, cookie).expect(401);
+  });
+
+  it('/me reports adminEnglishEnabled: false by default, true once an admin turns the setting on', async () => {
+    const user = await kit.createUser({ role: 'ADMIN' });
+    const cookie = await kit.signIn(user);
+    expect((await kit.get(ME, cookie).expect(200)).body.data.adminEnglishEnabled).toBe(false);
+    await settings.update(appSettingRegistry.adminEnglishEnabled, true, user.id);
+    try {
+      expect((await kit.get(ME, cookie).expect(200)).body.data.adminEnglishEnabled).toBe(true);
+    } finally {
+      await settings.reset(appSettingRegistry.adminEnglishEnabled);
+    }
+    expect((await kit.get(ME, cookie).expect(200)).body.data.adminEnglishEnabled).toBe(false);
   });
 
   it('sets HttpOnly, Secure, SameSite=Lax on the session cookie', async () => {

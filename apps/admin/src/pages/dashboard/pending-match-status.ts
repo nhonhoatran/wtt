@@ -27,8 +27,8 @@ export function matchTimeText(iso: string | null, timeZone: string): string {
 }
 
 /** "Thứ Tư, 25/11/2026" for the page subtitle. */
-export function todayText(now: Date, timeZone?: string): string {
-  const parts = new Intl.DateTimeFormat('vi-VN', { timeZone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(now);
+export function todayText(now: Date, timeZone?: string, locale: 'vi' | 'en' = 'vi'): string {
+  const parts = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'vi-VN', { timeZone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(now);
   const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
   const weekday = part('weekday').replace(/^./, (char) => char.toUpperCase());
   return `${weekday}, ${part('day')}/${part('month')}/${part('year')}`;

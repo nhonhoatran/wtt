@@ -1,6 +1,8 @@
 import { Form, Input, Modal } from 'antd';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { ApiError, apiFetch } from '../api/http-client';
+import { pickCopy, useCopy } from '../i18n/define-copy';
+import { COMMON_COPY } from './common-copy';
 
 type RunWithStepUp = <T>(action: () => Promise<T>) => Promise<T>;
 
@@ -14,6 +16,7 @@ const StepUpContext = createContext<RunWithStepUp | null>(null);
  * modal and retries the same call, so whatever the user was typing on the page stays untouched.
  */
 export function StepUpProvider({ children }: { children: ReactNode }) {
+  const t = useCopy(COMMON_COPY);
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm<{ password: string }>();
@@ -40,7 +43,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       setOpen(false);
       waiter.current?.resolve();
     } catch (error) {
-      const message = error instanceof ApiError ? (error.errors?.password ?? error.message) : 'Không xác nhận được';
+      const message = error instanceof ApiError ? (error.errors?.password ?? error.message) : pickCopy(COMMON_COPY).stepUpFailed;
       form.setFields([{ name: 'password', errors: [message] }]);
     } finally {
       setSubmitting(false);
@@ -49,7 +52,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
 
   const cancel = () => {
     setOpen(false);
-    waiter.current?.reject(new Error('Đã hủy xác nhận mật khẩu'));
+    waiter.current?.reject(new Error(pickCopy(COMMON_COPY).stepUpCancelled));
   };
 
   return (
@@ -57,9 +60,9 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
       {children}
       <Modal
         open={open}
-        title="Nhập lại mật khẩu để tiếp tục"
-        okText="Xác nhận"
-        cancelText="Hủy"
+        title={t.stepUpTitle}
+        okText={t.stepUpOk}
+        cancelText={t.cancel}
         confirmLoading={submitting}
         onOk={submit}
         onCancel={cancel}
@@ -67,7 +70,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
         destroyOnHidden
       >
         <Form form={form} layout="vertical" preserve={false} onFinish={submit}>
-          <Form.Item name="password" label="Mật khẩu của bạn" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+          <Form.Item name="password" label={t.stepUpField} rules={[{ required: true, message: t.enterPassword }]}>
             <Input.Password autoFocus autoComplete="current-password" />
           </Form.Item>
         </Form>

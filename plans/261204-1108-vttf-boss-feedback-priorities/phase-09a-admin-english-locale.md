@@ -1,6 +1,6 @@
 # Phase 09a — Trang quản trị hiển thị được tiếng Anh (P3, lane A)
 
-**Status:** pending (plan viết 2026-12-09) · **Priority:** P3 · **Size:** M (~1,5 ngày, 1 dev) · **Migration:** không
+**Status:** done on v9/09a (cook 2026-12-09, review fixes applied; chờ gộp sau 09b, 09c) · **Priority:** P3 · **Size:** M (~1,5 ngày, 1 dev) · **Migration:** không
 
 Cook: `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-09a-admin-english-locale.md`
 Worktree `F:/wtt-wt/p09a`, branch `v9/p09a` từ `main` mới nhất (sau khi `v8/int` đã gộp). Chạy song song lane B (ELO), C (trường `sport`), D (05b theme): xem "Đụng file với lane khác".
@@ -93,14 +93,14 @@ Object chữ: `defineCopy({ vi: {...}, en: {...} })` (kiểu `en` phải có đ�
 9. Docs + changelog. Review (`code-reviewer`). Không commit lên main, không push khi chưa hỏi.
 
 ## Todo
-- [ ] Setting + nhóm + test shared
-- [ ] `/auth/me` + e2e
-- [ ] Store, copy helper, Refine EN, antd/dayjs locale
-- [ ] Shell + mục chọn ngôn ngữ
-- [ ] Components chung + api + auth-provider
-- [ ] Login, đổi mật khẩu, role home, Cài đặt, Tổng quan, Giải đấu
-- [ ] Unit + browser spec mới; suite admin bị ảnh hưởng xanh
-- [ ] Verify checklist, docs, review
+- [x] Setting + nhóm + test shared
+- [x] `/auth/me` + e2e
+- [x] Store, copy helper, Refine EN, antd/dayjs locale
+- [x] Shell + mục chọn ngôn ngữ
+- [x] Components chung + api + auth-provider
+- [x] Login, đổi mật khẩu, role home, Cài đặt, Tổng quan, Giải đấu
+- [x] Unit + browser spec mới; suite admin bị ảnh hưởng xanh
+- [x] Verify checklist, docs, review
 
 ## Success Criteria
 - Cờ tắt (mặc định): không có mục ngôn ngữ; `html[lang=vi]`; các browser spec admin hiện có xanh, không sửa assertion nào.

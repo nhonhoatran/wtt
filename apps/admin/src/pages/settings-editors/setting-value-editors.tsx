@@ -2,6 +2,8 @@ import { useSelect } from '@refinedev/antd';
 import { Form, Input, InputNumber, Select, Switch } from 'antd';
 import { useEffect, useState } from 'react';
 import { useMemo } from 'react';
+import { useCopy } from '../../i18n/define-copy';
+import { SETTINGS_COPY } from '../settings-copy';
 
 interface ControlProps<T> {
   value?: T;
@@ -17,7 +19,8 @@ export function TextSettingEditor({ value, onChange, maxLength }: ControlProps<s
 }
 
 export function BooleanSettingEditor({ value, onChange }: ControlProps<boolean>) {
-  return <Switch checked={value} checkedChildren="Bật" unCheckedChildren="Tắt" onChange={onChange} />;
+  const t = useCopy(SETTINGS_COPY);
+  return <Switch checked={value} checkedChildren={t.on} unCheckedChildren={t.off} onChange={onChange} />;
 }
 
 export function NumberSettingEditor({ value, onChange, min, max, unit }: ControlProps<number> & { min: number; max: number; unit: string }) {
@@ -29,12 +32,14 @@ export function ChoiceSettingEditor({ value, onChange, options }: ControlProps<s
 }
 
 export function TimezoneSettingEditor({ value, onChange }: ControlProps<string>) {
+  const t = useCopy(SETTINGS_COPY);
   const options = useMemo(() => Intl.supportedValuesOf('timeZone').map((zone) => ({ value: zone, label: zone })), []);
-  return <Select showSearch value={value} options={options} onChange={onChange} style={{ width: CONTROL_WIDTH }} placeholder="Chọn múi giờ" />;
+  return <Select showSearch value={value} options={options} onChange={onChange} style={{ width: CONTROL_WIDTH }} placeholder={t.pickTimezone} />;
 }
 
 /** Picks a tournament by name; clearing stores null so the site falls back to its automatic choice. */
 export function EventSettingEditor({ value, onChange }: ControlProps<string | null>) {
+  const t = useCopy(SETTINGS_COPY);
   const { selectProps } = useSelect({
     resource: 'events',
     optionLabel: 'name',
@@ -52,7 +57,7 @@ export function EventSettingEditor({ value, onChange }: ControlProps<string | nu
       onSearch={selectProps.onSearch}
       value={value ?? undefined}
       onChange={(next) => onChange?.(next ?? null)}
-      placeholder="Tự động chọn"
+      placeholder={t.auto}
       style={{ width: CONTROL_WIDTH }}
     />
   );
@@ -63,6 +68,7 @@ export function JsonSettingEditor({ value, onChange, settingKey }: ControlProps<
   const [text, setText] = useState(() => JSON.stringify(value ?? null, null, 2));
   const [error, setError] = useState<string>();
   const form = Form.useFormInstance();
+  const t = useCopy(SETTINGS_COPY);
 
   useEffect(() => {
     setText(JSON.stringify(value ?? null, null, 2));
@@ -76,7 +82,7 @@ export function JsonSettingEditor({ value, onChange, settingKey }: ControlProps<
       setError(undefined);
       form.setFields([{ name: settingKey, errors: [] }]);
     } catch {
-      const message = 'JSON chưa hợp lệ';
+      const message = t.invalidJson;
       setError(message);
       form.setFields([{ name: settingKey, errors: [message] }]);
     }

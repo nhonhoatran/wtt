@@ -3,26 +3,28 @@ import { Card, Empty, Flex, List, Skeleton, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { Link } from 'react-router';
 import { apiFetch } from '../../api/http-client';
+import { useCopy } from '../../i18n/define-copy';
 import { AUDIT_ACTION_LABELS, auditActorText } from '../../resources/audit-logs/audit-log-labels';
+import { DASHBOARD_COPY } from './dashboard-copy';
 import { recentActivityKey, type RecentActivityRow } from './dashboard-types';
-
-const actorText = (row: RecentActivityRow) => auditActorText(row, 'Người dùng đã xóa');
 
 /** Rendered only for roles that may list audit logs; the API enforces the same permission. */
 export function RecentActivityCard({ limit }: { limit: number }) {
+  const t = useCopy(DASHBOARD_COPY);
+  const actorText = (row: RecentActivityRow) => auditActorText(row, t.deletedUser);
   const { data, isLoading, isError } = useQuery({
     queryKey: recentActivityKey(limit),
     queryFn: async () => (await apiFetch<{ data: RecentActivityRow[] }>(`/admin/audit-logs?page=1&pageSize=${limit}&sort=createdAt:desc`)).data,
     refetchOnWindowFocus: true,
   });
   return (
-    <Card title="Hoạt động gần đây" extra={<Link to="/audit-logs">Xem tất cả</Link>}>
+    <Card title={t.activityTitle} extra={<Link to="/audit-logs">{t.viewAll}</Link>}>
       {isLoading ? (
         <Skeleton active paragraph={{ rows: 3 }} />
       ) : isError ? (
-        <Typography.Text type="secondary">Không tải được hoạt động gần đây.</Typography.Text>
+        <Typography.Text type="secondary">{t.activityFailed}</Typography.Text>
       ) : !data || data.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có hoạt động nào" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t.activityEmpty} />
       ) : (
         <List
           size="small"

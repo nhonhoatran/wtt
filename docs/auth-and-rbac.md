@@ -363,6 +363,7 @@ Hai API:
 | `public.entries.showTeamRoster` | display | tắt | bật/tắt | dòng thành viên dưới tên mỗi đội ở tab đăng ký công khai của nội dung đồng đội (38d). Xem [public-site](./public-site.md#đội-và-trận-đồng-đội-w7-p34b) |
 | `site.logoStyle` | display | `WORDMARK` | `WORDMARK` (logo chữ VTTF), `TEXT` (tên site dạng chữ) | chỉ dùng khi chưa có ảnh logo. Mặc định `WORDMARK` là ngoại lệ có chủ đích (quyết định D5): header đổi sang logo chữ sau deploy nếu chưa đặt `TEXT` |
 | `site.logoMediaId` | display | trống (`null`) | id ảnh đã xử lý xong (mục đích `site-logo`), hoặc trống | ảnh logo đầu trang. Có ảnh thì bỏ qua `site.logoStyle` |
+| `admin.englishEnabled` | adminUi | tắt | bật/tắt | cho chọn tiếng Anh ở trang quản trị. Bật thì menu tài khoản có mục "English", mỗi người tự chọn và trình duyệt nhớ lựa chọn. Tắt thì mọi người về tiếng Việt ở lần tải trang kế tiếp. `GET /auth/me` trả `adminEnglishEnabled`. Mới dịch khung admin, Tổng quan và danh sách Giải đấu; màn khác, nhãn từng setting và thông báo lỗi của API vẫn tiếng Việt |
 | `publicAccounts.enabled` | publicAccounts | bật | bật/tắt | công tắc tổng tài khoản người xem. Tắt thì API trả 403 `PUBLIC_ACCOUNTS_CLOSED` (trừ đăng xuất), phiên cũ giữ nguyên. Xem [public-site](./public-site-account-viewer.md#công-tắc-tổng-publicaccountsenabled) |
 | `publicAuth.rateLimit.windowSeconds` | publicAccounts | 900 | 60–86400 | giây. Cửa sổ dùng chung cho mọi giới hạn tài khoản người xem |
 | `publicAuth.signIn.ipMaxRequests` | publicAccounts | 20 | 3–1000 | lần mỗi IP. Đăng nhập, xác minh, đặt lại mật khẩu |

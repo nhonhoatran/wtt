@@ -1,17 +1,16 @@
-import { antdTheme } from '@kamito/ui-tokens/antd-theme';
 import { useNotificationProvider } from '@refinedev/antd';
 import { Refine } from '@refinedev/core';
 import routerProvider from '@refinedev/react-router';
-import { App as AntdApp, ConfigProvider } from 'antd';
-import viVN from 'antd/es/locale/vi_VN';
-import dayjs from 'dayjs';
-import 'dayjs/locale/vi';
+import { App as AntdApp } from 'antd';
+import { useMemo } from 'react';
 import { createBrowserRouter, matchPath, Navigate, Route, RouterProvider, Routes } from 'react-router';
 import { AuthGate } from './components/auth-gate';
 import { RequireAccess } from './components/require-access';
 import { ReloginProvider } from './components/re-login-modal';
 import { StepUpProvider } from './components/step-up-modal';
-import { i18nProvider } from './i18n/vi';
+import { createAdminI18nProvider } from './i18n/admin-i18n-provider';
+import { AdminLocaleConfig } from './i18n/admin-locale-config';
+import { useAdminLocale } from './i18n/admin-locale-store';
 import { AdminLayout } from './layout/admin-layout';
 import { ChangePasswordPage } from './pages/change-password-page';
 import { LoginPage } from './pages/login-page';
@@ -46,8 +45,6 @@ import { ArticleList, StaticPageList, VideoList } from './resources/content/cont
 import { ContactMessageList } from './resources/content/contact-message-list';
 import { SponsorCreate, SponsorEdit } from './resources/sponsors/sponsor-form';
 import { SponsorList } from './resources/sponsors/sponsor-list';
-
-dayjs.locale('vi');
 
 const resources = [
   { name: 'users', list: '/users', create: '/users/create', edit: '/users/:id/edit', meta: { label: 'Tài khoản nhân viên' } },
@@ -84,8 +81,11 @@ const adminRouterProvider = {
 };
 
 function AdminApplication() {
+  const locale = useAdminLocale();
+  // A new provider per language makes Refine re-render the texts it draws itself.
+  const i18nProvider = useMemo(() => createAdminI18nProvider(locale), [locale]);
   return (
-      <ConfigProvider theme={antdTheme} locale={viVN}>
+      <AdminLocaleConfig>
         <AntdApp>
           <Refine
             dataProvider={dataProvider}
@@ -148,7 +148,7 @@ function AdminApplication() {
             </ReloginProvider>
           </Refine>
         </AntdApp>
-      </ConfigProvider>
+      </AdminLocaleConfig>
   );
 }
 

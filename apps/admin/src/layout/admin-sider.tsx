@@ -8,13 +8,17 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { CurrentUser } from '../providers/current-user';
 import { findMenuEntry } from './build-breadcrumb';
-import { SHELL_LABELS, type MenuGroupDef, type MenuItemDef } from './menu-groups';
+import { useCopy } from '../i18n/define-copy';
+import { useAdminLocale } from '../i18n/admin-locale-store';
+import type { MenuGroupDef, MenuItemDef } from './menu-groups';
+import { SHELL_COPY } from './shell-copy';
 
 export const SIDER_WIDTH = 240;
 const OVERVIEW_KEY = '/';
 const EXTERNAL_PREFIX = 'external:';
 const RESULTS_ITEM_KEY = 'results';
-export const BRAND_TAGLINE = 'Quản trị giải đấu';
+/** Vietnamese tagline; the sider and the tab title read the active language from `SHELL_COPY`. */
+export const BRAND_TAGLINE = SHELL_COPY.vi.tagline;
 const BRAND_MARK_SIZE = 36;
 // Same file as the tab icon (apps/admin/public), so the sider needs no inline data URL.
 const BRAND_ICON_SRC = '/favicon.svg';
@@ -24,8 +28,8 @@ type MenuEntry = NonNullable<MenuProps['items']>[number];
 const itemKey = (item: MenuItemDef) => (item.external ? `${EXTERNAL_PREFIX}${item.path}` : item.path);
 const toLeaf = (item: MenuItemDef): MenuEntry => ({ key: itemKey(item), label: item.label, icon: <item.icon /> });
 
-function buildMainItems(groups: MenuGroupDef[], showOverview: boolean): MenuEntry[] {
-  const overview: MenuEntry[] = showOverview ? [{ key: OVERVIEW_KEY, label: SHELL_LABELS.overview, icon: <DashboardOutlined /> }] : [];
+function buildMainItems(groups: MenuGroupDef[], showOverview: boolean, overviewLabel: string): MenuEntry[] {
+  const overview: MenuEntry[] = showOverview ? [{ key: OVERVIEW_KEY, label: overviewLabel, icon: <DashboardOutlined /> }] : [];
   const sections = groups.map((group) => ({
     key: group.key,
     type: 'group' as const,
@@ -59,7 +63,9 @@ export function AdminSider({ groups, showOverview, onNavigate }: AdminSiderProps
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const identity = useGetIdentity<CurrentUser>().data;
-  const brandName = identity?.siteName?.vi ?? appSettingRegistry.siteName.defaultValue.vi;
+  const t = useCopy(SHELL_COPY);
+  const locale = useAdminLocale();
+  const brandName = identity?.siteName?.[locale] ?? appSettingRegistry.siteName.defaultValue[locale];
   const wordmark = (identity?.logoStyle ?? appSettingRegistry.logoStyle.defaultValue) === 'WORDMARK';
   const match = findMenuEntry(pathname, groups);
   const selected = match ? itemKey(match.item) : pathname === OVERVIEW_KEY ? (showOverview ? OVERVIEW_KEY : resultsHomeKey(groups)) : undefined;
@@ -97,10 +103,10 @@ export function AdminSider({ groups, showOverview, onNavigate }: AdminSiderProps
           )}
           <Flex vertical>
             <Typography.Text strong style={{ color: tokens.color.surface, lineHeight: 1.2 }}>{brandName}</Typography.Text>
-            <Typography.Text style={{ color: tokens.color.lineStrong, fontSize: 12 }}>{BRAND_TAGLINE}</Typography.Text>
+            <Typography.Text style={{ color: tokens.color.lineStrong, fontSize: 12 }}>{t.tagline}</Typography.Text>
           </Flex>
         </Flex>
-        <Menu {...common} style={{ borderInlineEnd: 0 }} items={buildMainItems(groups.filter((g) => g.placement === 'main'), showOverview)} />
+        <Menu {...common} style={{ borderInlineEnd: 0 }} items={buildMainItems(groups.filter((g) => g.placement === 'main'), showOverview, t.overview)} />
         <div style={{ flex: 1 }} />
         <Menu
           {...common}
