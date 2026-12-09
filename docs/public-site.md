@@ -29,6 +29,7 @@
 - [Tổng trọng tài trong thông tin giải (W6, P30f)](#tổng-trọng-tài-trong-thông-tin-giải-w6-p30f)
 - [Đội và trận đồng đội (W7, P34b)](#đội-và-trận-đồng-đội-w7-p34b)
 - [Thương hiệu VTTF (V1, P01b)](#thương-hiệu-vttf-v1-p01b)
+- [Giao diện Quốc gia (05b)](#giao-diện-quốc-gia-05b)
 - [Trực tiếp trên trang trận (V4, 04a, 04b, 04c-2)](#trực-tiếp-trên-trang-trận-v4-04a-04b-04c-2)
 - [Site cài được như ứng dụng (V5, 05c)](#site-cài-được-như-ứng-dụng-v5-05c)
 - [Dữ liệu, cache, proxy, SEO, in ấn và CSP](#dữ-liệu-cache-proxy-seo-in-ấn-và-csp) → [public-site-cache-seo-security.md](./public-site-cache-seo-security.md)
@@ -521,6 +522,18 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 ### Giờ dự kiến
 
 - Khi `schedule.liveForecast` bật và lệch ít nhất 5 phút so với giờ công bố, thẻ hiện "dự kiến 14:35" hoặc "có thể vào sớm": trên lịch, bảng TV, danh sách, chi tiết trận và "Lịch thi đấu của tôi". Chi tiết: [scheduling](./scheduling.md#thời-lượng-bàn-trễ-và-buổi-nhanh-v4-04b).
+
+## Giao diện Quốc gia (05b)
+
+Owner đã chọn A “Quốc gia” ngày 09/12/2026. Mã nguồn đã qua QA local trên nhánh `v5/p05b`; chưa merge/push và chưa coi là đã phát hành chỉ từ mô tả này.
+
+ADMIN mở `/settings` → “Hiển thị site công khai” → “Giao diện site công khai”. `CLASSIC` (“Giao diện hiện tại”) là mặc định; `NATIONAL` (“Quốc gia (đỏ – vàng)”) dùng đỏ cờ, vàng sao, nền giấy ấm, Be Vietnam Pro và thẻ bo góc có bóng nhẹ. Cài đặt có audit và chỉ tác động website công khai; không có migration. Đặt lại `CLASSIC` để quay về giao diện cũ.
+
+Trên điện thoại, NATIONAL đặt trạng thái giải ở hàng riêng dưới hạng giải/loại giải; đầu trang rút gọn đặt hạng giải trên tên giải. Bố cục này giữ thứ tự đọc khi font tải xong; nhãn dài được xuống dòng. Quy tắc chỉ áp cho NATIONAL dưới 768 px, không đổi CLASSIC, desktop hoặc bản in.
+
+Theme đi cùng màu thanh trình duyệt, manifest và trang offline khi bật PWA. Manifest có thể được trình duyệt giữ trong tối đa 5 phút. Trang offline của ứng dụng đã cài đổi màu sau khi worker mới hoạt động; worker có thể phải đợi trang đang nhận dữ liệu hoàn tất. Đóng rồi mở lại ứng dụng khi có mạng để hoàn tất lần cập nhật đang chờ; không cam kết đổi tức thì khi đang mất mạng. Nội dung trang/trận và dữ liệu tài khoản vẫn đi qua network như chính sách PWA hiện có. Icon VTTF giữ cùng bộ tài nguyên thương hiệu.
+
+Font được tự host qua build. CLASSIC dùng Archivo và không tải file Be Vietnam Pro; payload cũ thiếu `display.theme` hoặc API tạm không trả lời được sẽ về CLASSIC. Bằng chứng nghiệm thu được cập nhật trong [phase 05b](../plans/261204-1108-vttf-boss-feedback-priorities/phase-05b-public-site-theme-redesign.md).
 
 ## Site cài được như ứng dụng (V5, 05c)
 

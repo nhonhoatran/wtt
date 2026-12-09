@@ -19,21 +19,22 @@ Nền tảng quản lý giải bóng bàn, điều hành trận đấu và công
 
 WTT tập trung công việc của ban tổ chức vào một hệ thống: quản lý vận động viên, nhận danh sách đăng ký, bốc thăm, xếp lịch, nhập kết quả và tính điểm xếp hạng. Người xem theo dõi giải, bảng xếp hạng và hồ sơ vận động viên qua website công khai.
 
-**Trạng thái:** đang phát triển, đã triển khai mã nguồn đến trang xếp hạng và hồ sơ vận động viên công khai của phase 10. Staging và production chưa được triển khai; kết quả kiểm chứng và phần còn mở nằm trong [lộ trình](docs/development-roadmap.md).
+**Trạng thái (09/12/2026):** wave 9 đã gộp và push lên `main` (`9193c5aa`), gồm admin tiếng Anh MVP, ELO cho bảng đơn và trường môn thi đấu (hiện chỉ bóng bàn). Theme A “Quốc gia” đã qua QA local: 37 Playwright, 72 axe audit, 9 bản in, Lighthouse 9 route và CLS thấp nhất; đang chờ tích hợp/push cùng hai bản sửa CI. Staging/production chưa được nghiệm thu; tiến độ và giới hạn nằm trong [lộ trình](docs/development-roadmap.md).
 
 ## Tính năng
 
 | Phạm vi | Đã có trong mã nguồn |
 |---|---|
 | **Tổ chức giải** | Giải đấu, nội dung thi đấu, địa điểm, bàn, danh mục và cấu hình nghiệp vụ |
-| **Vận động viên** | Hồ sơ quản trị, cặp đôi, đăng ký thi đấu, nhập và xuất Excel, gộp hồ sơ |
+| **Vận động viên** | Hồ sơ, cặp đôi/đội, nhập và xuất Excel, gộp hồ sơ, CCCD mã hóa khi có khóa, hội viên năm |
+| **Tài khoản và đăng ký** | Email/xác minh/đặt lại mật khẩu, nhận hồ sơ VĐV, đăng ký trực tuyến, câu hỏi đăng ký, QR chuyển khoản, biên lai và BTC xác nhận |
 | **Bốc thăm** | Loại trực tiếp, vòng loại, chia bảng, hạt giống, BYE và xếp hạng vòng bảng |
-| **Điều hành** | Nhập, chốt, sửa và mở lại tỷ số; lịch theo phiên và bàn; in phiếu trận, xuất lịch và kết quả |
-| **Xếp hạng** | Ma trận quy tắc có phiên bản, sổ điểm, điểm thủ công, dựng và công bố kỳ chốt, gợi ý hạt giống |
-| **Website công khai** | Danh sách và lịch giải, nhánh và kết quả, lịch bàn và bản in, bảng xếp hạng với chi tiết điểm của kỳ đã công bố, danh sách và hồ sơ vận động viên, route Việt/Anh và nền tảng SEO |
-| **Quản trị hệ thống** | Đăng nhập bằng session, phân quyền, xác nhận lại mật khẩu cho thao tác nhạy cảm, nhật ký và hàng đợi nền |
+| **Điều hành** | Phân trọng tài, điểm danh QR, lịch theo phiên/bàn, nhập theo ván hoặc từng điểm, tỷ số live, trận đồng đội, phiếu in và xuất kết quả |
+| **Xếp hạng** | Ma trận quy tắc có phiên bản, sổ điểm, điểm thủ công, kỳ chốt bất biến, BXH CLB/đơn vị và ELO cho bảng đơn |
+| **Website công khai** | Giải, nhánh, lịch, kết quả, BXH, hồ sơ VĐV/đội, tìm kiếm, tin/bài/video, Việt/Anh và PWA có công tắc |
+| **Quản trị hệ thống** | Session/RBAC, xác nhận lại mật khẩu, nhật ký, hàng đợi nền, cài đặt có audit và admin tiếng Anh MVP |
 
-CMS là phần tiếp theo trong lộ trình. Quy chế điểm chính thức còn chờ xác nhận; dữ liệu seed xếp hạng hiện phục vụ thử nghiệm. Hồ sơ công khai tôn trọng tên thay thế, cờ ẩn hồ sơ và `noindex`; chưa đưa VĐV vào sitemap hoặc JSON-LD `Person`.
+Quy chế điểm chính thức và tham số ELO cần BTC xác nhận trước công bố; dữ liệu seed phục vụ thử nghiệm. Các tính năng có công tắc cần cấu hình trước khi sử dụng. Hồ sơ công khai tôn trọng tên thay thế, cờ ẩn hồ sơ và `noindex`; chưa đưa VĐV vào sitemap hoặc JSON-LD `Person`.
 
 ### Một góc giao diện
 

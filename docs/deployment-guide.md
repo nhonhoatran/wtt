@@ -1,12 +1,13 @@
 # Deployment Guide — Kamito
 
-> Cập nhật: 2026-11-20 · CMS và SEO/hardening phase 12 có trong working tree; API local thật 132 ca/21 spec, full public trước metadata 96/8 skip, focused SEO/axe build cuối 27/5 skip, axe 36 scan không violation; lát cắt API → BullMQ → SSR 133 ms. Lighthouse mobile bốn route đạt Performance 99–100, Accessibility/SEO 100. DB riêng `localhost:5433/kamito_tt_phase12_test` đủ migration có lúc đó (18); không áp migration mới vào dev/staging. Tải nhẹ có packet riêng; staging/production Dokploy và cổng ra mắt chưa được nghiệm thu.
+> Cập nhật: 2026-12-09 · wave 9 đã gộp/push `main` `9193c5aa`; preflight local trên DB test mới đã áp 47 migration, kiểm drift có dữ liệu và diễn tập backup/restore. Staging/production Dokploy và cổng ra mắt chưa được nghiệm thu. Số liệu kiểm gắn ngày trước là lịch sử; xem [bằng chứng phát hành hiện tại](#bằng-chứng-phát-hành-2026-12-09).
 > Nguồn đối chiếu: `docker-compose.yml`, `docker-compose.dev.yml`, `docker/*`, `scripts/print-db-target.mjs`, `.env.example`, `.github/workflows/ci.yml`, `apps/api/src/cli/create-admin.ts`.
 > Bổ sung 2026-11-27: migration19 `Discipline.colorHex` và migration20 default hồ sơ mới ẩn đã áp DB test riêng xác nhận; chưa áp dev/staging. Migration20 chỉ ALTER DEFAULT, không backfill; DB test lúc áp có 0 VĐV cũ, không suy từ đó đã test bảo toàn row cũ. Runner full-flow trong `scripts/` thay điểm vào ignored cũ; lệnh và giới hạn ở [runbook](./deployment-e2e-testing.md#admin-full-flow-có-runner-trong-git).
 > Bổ sung 2026-12-01 (W3): `API_DB_STATEMENT_TIMEOUT_MS` mặc định 15 000 ms; migration `20261201100000_add_event_check_ins` (xem [migration W3](./deployment-migration-runbooks.md#migration-w3-2026-12-01)); preflight health và Traefik cho bảng TV; runbook ngày thi đấu và tải matchday tách sang [vận hành ngày thi đấu](./matchday-runbook.md).
 > Kiến trúc và luồng khởi động xem [system-architecture.md](./system-architecture.md). Tiêu chuẩn migration xem [code-standards.md](./code-standards.md#database-và-migration).
 
 ## Contents
+- [Bằng chứng phát hành 2026-12-09](#bằng-chứng-phát-hành-2026-12-09)
 - [Môi trường](#môi-trường)
 - [Chạy dev local](#chạy-dev-local)
 - [Kiểm thử e2e và admin full-flow](#kiểm-thử-e2e-và-admin-full-flow) → [deployment-e2e-testing.md](./deployment-e2e-testing.md)
@@ -27,6 +28,21 @@
 - [Việc còn mở](#việc-còn-mở)
 
 Tài liệu được tách theo chủ đề: [deployment-e2e-testing.md](./deployment-e2e-testing.md), [deployment-env-reference.md](./deployment-env-reference.md), [deployment-migration-runbooks.md](./deployment-migration-runbooks.md).
+
+## Bằng chứng phát hành 2026-12-09
+
+Wave 9 (admin EN MVP, ELO, trường môn thi đấu) đã có trên `origin/main` `9193c5aa`. Gate local và ELO production mới 10/10 xác minh candidate; chi tiết ở [tester phát hành](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261209-priority-release.md).
+
+| Kiểm mới | Kết quả và giới hạn |
+|---|---|
+| Migration trên DB mới | 47/47, Prisma status up to date; DB test chuyên dụng, không áp staging |
+| Drift vòng bảng | Hai nhóm có dữ liệu, clean → phát hiện hai drift cố tình tạo → clean; dry-run giữ nguyên stored standings |
+| Backup/restore | Dump 215.572 byte, checksum đúng; restore drill khớp 47 migration và 16 bảng của manifest, DB tạm đã dọn |
+| Dữ liệu restore | Có giải, VĐV, entry, draw, match, game, standing; tài khoản/media/snapshot rỗng nên chưa chứng minh đường dữ liệu đó hoặc object storage |
+| Hạ tầng local | Redis PONG/`noeviction`; Mailpit/RustFS health 200, không thay SMTP hoặc bucket staging |
+| Cổng CI sau sửa | Audit 0 high/critical; full actionlint có ShellCheck exit 0; focused desktop 10/10. CI `eb40207f` bắt thêm session telemetry và fixture login 429; bản sửa có collector 4/4 và public affected 26/26. CI toàn bộ trên HEAD cuối vẫn cần kết quả riêng |
+
+[Báo cáo preflight](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261209-release-preflight.md) giữ lệnh tái lập và phạm vi dữ liệu. Chưa tìm được target/domain/credential staging từ cấu hình hiện có; cần chủ hạ tầng cung cấp target thật trước kiểm readiness, TLS/proxy, CSP enforce, migration và restore trên môi trường đó. Vẫn phải chốt backup off-site/mã hóa/RPO, SMTP domain và kiểm PWA/QR/chấm điểm trên thiết bị thật.
 
 ## Môi trường
 
@@ -469,7 +485,7 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 6 | Thiết kế upload | Phase 04 (2026-11-12) | Đã chốt (b): ảnh đi qua API. Không còn việc mở |
 | 7 | Hạ tầng PostgreSQL, Redis, MinIO có dùng chung không; role và quyền | Phase 01 bước 15 | Chưa có câu trả lời |
 | 8 | Client chưa truyền `ADMIN_PUBLIC_URL` trong compose (phase 01 bảng biến có ghi) | So sánh compose với bảng phase | Thêm nếu client cần đọc |
-| 9 | CI (`.github/workflows/ci.yml`) chỉ chạy khi push lên `main` hoặc mở PR. Repo hiện có remote `origin`; chưa có bằng chứng workflow GitHub thành công trong đợt này | Kiểm git baseline 2026-11-19 | Xác minh lượt CI thực tế trên GitHub khi phát hành, gồm job `client-e2e` (chưa có lượt đầu) và chạy actionlint trên `ci.yml` (docker qua WSL bị từ chối, chưa chạy). Chọn chạy job trên mọi PR (mặc định) hay chỉ `main` |
+| 9 | CI GitHub đã chạy sau push main; lượt wave 9 `48252418050` bắt lỗi phông chữ tại màn trọng tài 360px. Các sửa local đã review, chờ CI trên commit sửa cuối | [Chẩn đoán desktop](../plans/261204-1108-vttf-boss-feedback-priorities/reports/debugger-261209-ci-desktop.md) | Xác nhận mọi job của commit phát hành, gồm `client-e2e`; full actionlint có ShellCheck đã đạt sau sửa, không còn chờ lượt chạy đầu |
 | 10 | Tạo admin đầu tiên trong container `api` chưa kiểm chứng | [Tạo admin đầu tiên](#tạo-admin-đầu-tiên) | Thử trên staging |
 | 11 | Deploy staging: chưa áp dụng migration nào của repo lên dev/staging; danh sách và thứ tự đầy đủ nằm ở [mục dữ liệu](./architecture-data-and-media.md#dữ-liệu) (không ghi số ở đây vì số tăng theo phase). Đợt 2026-11-19 chỉ migrate trên `localhost:5433/kamito_tt_phase12_test` (lúc đó 18 migration) | Phase 03–12; [báo cáo API thật](../plans/261111-1512-kamito-table-tennis-tournament-platform/reports/tester-261119-phase-12-real-api.md) | Xác nhận target và sao lưu trước khi deploy đúng thứ tự; sau migrate chạy seed danh mục |
 | 12 | Sharp trên image Alpine (`node:24.22.3-alpine3.23`) chưa kiểm chứng | Phase 04 | Build image rồi xử lý một ảnh thật trong container api và worker trước khi dựa vào upload |
@@ -485,9 +501,9 @@ curl -fsS https://<client-domain>/robots.txt | grep -c 'account\|sign-in'       
 | 22 | `API_FETCH_TIMEOUT_MS` giữ ở env vì giới hạn request bootstrap API/settings | Đã đối chiếu 2026-11-15 | Không còn chờ quyết định; xem `plans/reports/reviewer-261115-phase08-review-debt-audit.md`. Timeout của revalidation nền do Next điều khiển vẫn là giới hạn riêng |
 | 23 | Phase 12 chưa nghiệm thu trên staging: CSP enforce, hiệu năng/axe/tải, E2E toàn luồng, rollback/restore | Phase 12 | Lighthouse/axe local ngày 2026-11-20 đã có bằng chứng; tiếp tục cổng [ra mắt](#cổng-nghiệm-thu-ra-mắt-phase-12) trên môi trường phát hành, không dùng local để đóng staging |
 | 24 | Tài khoản người xem: SMTP production, SPF/DKIM/DMARC, trang `chinh-sach-bao-mat`, migration `20261128130000_add_public_auth` và `20261128140000_public_auth_expiry_indexes`, env mới trên staging chưa làm | [Cổng tài khoản người xem](#cổng-tài-khoản-người-xem) | Làm theo cổng trước khi mở đăng ký |
-| 25 | ~~Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`~~. Đã đóng 2026-11-30 bằng job `client-e2e` (lượt GitHub đầu tiên còn chờ) | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Còn mở, không thuộc CI: CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản. Quyết định sau khi có dữ liệu staging |
+| 25 | ~~Tài khoản người xem: CI chưa chạy Playwright `public-account.spec.ts`~~. Có job `client-e2e` từ 2026-11-30 và đã có lượt GitHub thực tế; vẫn đối chiếu kết quả theo từng commit phát hành | [giới hạn](./auth-and-rbac.md#giới-hạn-tài-khoản-người-xem) | Còn mở, không thuộc CI: CAPTCHA, dọn tài khoản chưa xác minh, xóa tài khoản. Quyết định sau khi có dữ liệu staging |
 | 27 | Chuyển file import sang bucket riêng (`S3_IMPORTS_PRIVATE`) chưa chạy trên S3 thật | [Chuyển file import](./deployment-env-reference.md#chuyển-file-import-sang-bucket-riêng) | Diễn tập trên staging, rồi production theo runbook |
-| 28 | Dọn dữ liệu cá nhân của đăng ký `PENDING` không bao giờ được quyết định và VĐV mới (`NEW_PROFILE`) của đối tác/người nhận: **chưa làm, chờ chủ sở hữu chọn số ngày và mốc thời gian**. Không có purge, không migration | plan 261130 phase 39 | Ghi quyết định rồi mới viết job và test trên DB `_test` |
+| 28 | Job đóng đăng ký miễn phí/hồ sơ mới chờ quá hạn đã có ở phase 07; mặc định tắt, số ngày chỉnh trong Cài đặt. Đăng ký có lệ phí còn chờ vẫn cần quy tắc riêng | [Dọn hồ sơ chờ](./deployment-env-reference.md#tự-đóng-hồ-sơ-chờ-quá-hạn) | Chạy dry-run trước khi bật; không coi các đăng ký có lệ phí là đã được dọn |
 | 26 | Kết nối DB production: pooler có đứng giữa không, `max_connections`, số replica API (plan Q3). Quyết định `API_DB_POOL_MAX` và việc chuyển ba timeout sang role | Phase 03 (`plans/261130-0948-match-day-hardening-and-feature-program`) | Trả lời trước staging; làm [checklist kết nối database](#checklist-kết-nối-database) |
 
 ## Liên quan
