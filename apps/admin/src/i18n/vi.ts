@@ -56,7 +56,7 @@ export const vi: Record<string, string> = {
   'pages.error.backHome': 'Về trang chủ',
 };
 
-function interpolate(text: string, options: unknown): string {
+export function interpolate(text: string, options: unknown): string {
   if (!options || typeof options !== 'object') return text;
   return text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => String((options as Record<string, unknown>)[key] ?? ''));
 }

@@ -1,6 +1,8 @@
+import { ELO_INITIAL_DEFAULT, ELO_K_DEFAULT, type RankingMethod } from '@kamito/shared';
 import { App, Form, Input, InputNumber, Radio, Select, Switch } from 'antd';
 import { showWarnings, warningsOf } from '../../api/write-warnings';
 import { RANKING_KIND_OPTIONS, GENDER_RULE_OPTIONS, type RankingKind } from '../../pages/ranking/ranking-labels';
+import { RankingListMethodFields } from './ranking-list-method-fields';
 import { RankingListUnitTableFields } from './ranking-list-unit-table-fields';
 import { CatalogCreatePage, CatalogEditPage, IsActiveField } from '../catalog-common/catalog-form-pages';
 import { useCatalogSelect } from '../events/use-catalog-options';
@@ -16,6 +18,9 @@ export interface RankingListRecord {
   category: { id: string; code: string; name: string } | null;
   validityDays: number;
   groupStageByRank: boolean;
+  method?: RankingMethod;
+  eloK?: number;
+  eloInitialRating?: number;
   unitTableEnabled?: boolean;
   unitAggregation?: 'ALL' | 'TOP_N';
   unitTopN?: number | null;
@@ -69,7 +74,9 @@ function RankingListFields({ editing, categoryId }: { editing: boolean; category
       >
         <Switch />
       </Form.Item>
-      <RankingListUnitTableFields editing={editing} />
+      <RankingListMethodFields editing={editing}>
+        <RankingListUnitTableFields editing={editing} />
+      </RankingListMethodFields>
       <Form.Item name="order" normalize={(value: number | null) => value ?? undefined} label="Thứ tự hiển thị" extra="Số nhỏ hiện trước. Bỏ trống để xếp cuối.">
         <InputNumber min={0} precision={0} />
       </Form.Item>
@@ -85,7 +92,7 @@ export function RankingListCreate() {
       resource="ranking-lists"
       title="Thêm bảng xếp hạng"
       saveText="Tạo bảng xếp hạng"
-      initialValues={{ competitorKind: 'SINGLES', groupStageByRank: false, unitTableEnabled: false, unitAggregation: 'ALL', unitPairCounting: 'PER_PLAYER', unitKindFallback: false, unitIncludeHidden: true }}
+      initialValues={{ competitorKind: 'SINGLES', groupStageByRank: false, method: 'PLACEMENT', eloK: ELO_K_DEFAULT, eloInitialRating: ELO_INITIAL_DEFAULT, unitTableEnabled: false, unitAggregation: 'ALL', unitPairCounting: 'PER_PLAYER', unitKindFallback: false, unitIncludeHidden: true }}
       onSaved={(response) => showWarnings(message, warningsOf(response))}
     >
       <RankingListFields editing={false} />

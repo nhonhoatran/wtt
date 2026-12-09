@@ -8,7 +8,7 @@ import { addRules, cleanupRankingWorld, createRankingWorld, type RankingWorld } 
 
 const SETTINGS_KEY = rankingSettings.overviewTopN.key;
 const PLAYER_KEYS = ['slug', 'name', 'nameEn', 'club', 'photo'];
-const LIST_KEYS = ['code', 'name', 'nameEn', 'competitorKind', 'genderRule', 'category', 'hasUnitTable'];
+const LIST_KEYS = ['code', 'name', 'nameEn', 'competitorKind', 'genderRule', 'category', 'hasUnitTable', 'method', 'elo'];
 
 describe('public rankings and event points (real Postgres)', () => {
   let kit: AuthTestKit;

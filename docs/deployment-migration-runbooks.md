@@ -117,6 +117,32 @@ Một migration, chỉ thêm: `20261208140000_add_ranking_unit_rule_options` (en
 
 Trước deploy: `pnpm db:backup`; `migrate deploy` rồi `migrate status` phải báo không còn chờ. Thứ tự: migration, api và worker, admin, client.
 
+### Migration V9 (2026-12-09)
+
+Hai migration, chỉ thêm, chạy đúng theo thứ tự tên: `20261209130000_add_ranking_method_elo` (09b, cách xếp hạng ELO), rồi `20261209130100_add_event_sport` (09c, môn thi đấu). Chạy ngoài giờ thi đấu: cột thêm với mặc định hằng nên Postgres không ghi lại bảng, nhưng vẫn giữ khóa ngắn trên `RankingList`, `RankingSnapshot` và `Event`. Mặc định giữ nguyên hành vi: mọi bảng là `PLACEMENT`, mọi giải là `TABLE_TENNIS`, nên deploy không đổi số liệu hay chữ người dùng thấy. Không có biến môi trường mới. Công tắc `admin.englishEnabled` (09a) là `AppSetting`, tắt mặc định, không cần migration.
+
+| Migration | Thay đổi | Rollback |
+|---|---|---|
+| `20261209130000_add_ranking_method_elo` | enum `RankingMethod` (`PLACEMENT`, `ELO`); `RankingList.method` (mặc định `PLACEMENT`), `eloK` (mặc định 32, CHECK 1–100), `eloInitialRating` (mặc định 1500, CHECK 100–3000); `RankingSnapshot.method` (mặc định `PLACEMENT`), `eloK`, `eloInitialRating` (null) | Bước 0 bên dưới nếu đã có kỳ ELO công bố, rồi lùi code, rồi SQL ở cuối file. Mất lựa chọn ELO, tham số và kỳ ELO đã đóng băng; kỳ `PLACEMENT` không mất. Đã diễn tập áp, lùi, áp lại trên DB `_test` 2026-12-09, `migrate diff` không khác biệt |
+| `20261209130100_add_event_sport` | enum `Sport`, cột `Event.sport` | Không mất dữ liệu đang dùng (chỉ một giá trị). Lùi code trước, rồi SQL ở cuối file. Đã diễn tập áp, lùi, áp lại trên DB `_test` 2026-12-09; giải có sẵn giữ `sport = TABLE_TENNIS` |
+
+**Trước khi bật một bảng ELO:** BTC xác nhận hệ số K = 32, điểm khởi đầu 1500 và quy tắc bỏ cuộc (RETIRED) và truất quyền (DISQUALIFIED) trước khi công bố kỳ ELO đầu tiên. Đổi K hoặc điểm khởi đầu là sửa tham số của bảng và dựng bản nháp mới; kỳ đã công bố giữ nguyên. Chi tiết luật: [architecture-competition-and-public](./architecture-competition-and-public.md#bảng-xếp-hạng-elo-wave-9-09b).
+
+**Thứ tự lùi (ngược lại):**
+0. Chỉ khi đã có bảng ELO có kỳ `PUBLISHED`: tắt các bảng đó trước khi lùi code, để code cũ không hiện điểm ELO như điểm PLACEMENT. Qua admin (tắt bảng) hoặc SQL:
+   ```sql
+   UPDATE "RankingList" SET "isActive" = false
+   WHERE "method" = 'ELO'
+     AND "id" IN (SELECT "rankingListId" FROM "RankingSnapshot" WHERE "method" = 'ELO' AND "status" = 'PUBLISHED');
+   ```
+1. Lùi code: worker, api, client, admin.
+2. Chạy SQL rollback ở cuối `20261209130100_add_event_sport`, xóa dòng `_prisma_migrations` của nó.
+3. Chạy SQL rollback ở cuối `20261209130000_add_ranking_method_elo`, xóa dòng `_prisma_migrations` của nó.
+
+Client và admin mới đọc được payload cũ thiếu `method` (coi như `PLACEMENT`), và client mới chạy với API cũ vẫn đúng (thiếu `sport` = bóng bàn).
+
+Thêm môn thứ hai sau này: `ALTER TYPE "Sport" ADD VALUE`, một mục trong bảng từ `packages/shared/src/sport-terminology.ts` (compile báo thiếu từ), rồi mới hiện ô chọn ở admin.
+
 ### Migration V5 (2026-12-08)
 
 **Trên nhánh tích hợp `v5/int` `8490cc3` (gốc `main` `db43521`), chưa gộp `main`, gate chờ.** Hai migration, chỉ thêm, theo thứ tự: `20261208130100_add_ranking_unit_table` (06a: enum `UnitAggregation`, cột `RankingList.unitTableEnabled`, `unitAggregation`, `unitTopN`, `unitTableKind`, bảng `RankingSnapshotUnitRow` có trigger bất biến), rồi `20261208130101_add_ranking_snapshot_unit_rule` (06a: cột null `RankingSnapshot.unitAggregation`, `unitTopN`, `unitTableKind`, đóng băng luật khi dựng bản nháp). Tổng sau V5: 44. Mốc `20261208130000` (05a) và `20261208130200` (07) để trống, không có file.

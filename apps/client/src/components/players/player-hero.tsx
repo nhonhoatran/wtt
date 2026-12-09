@@ -8,7 +8,7 @@ import { FollowPlayerButton } from './follow-player-button';
 import { PlayerHeroStats } from './player-hero-stats';
 import styles from './players.module.css';
 
-export function PlayerHero({ player, locale, t }: { player: PublicPlayerProfile; locale: Locale; t: Dictionary['players'] }) {
+export function PlayerHero({ player, locale, t, rankings }: { player: PublicPlayerProfile; locale: Locale; t: Dictionary['players']; rankings?: Dictionary['rankings'] }) {
   const name = pickLocalized(locale, player.name, player.nameEn);
   const top = player.ranks[0];
   // A registered unit replaces the free-text club; profiles without one keep showing the club.
@@ -33,7 +33,7 @@ export function PlayerHero({ player, locale, t }: { player: PublicPlayerProfile;
             {facts.length > 0 && <dl className={styles.facts}>{facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
           </div>
           <div className={styles.heroSide}>
-            <PlayerHeroStats player={player} locale={locale} t={t} />
+            <PlayerHeroStats player={player} locale={locale} t={t} rankings={rankings} />
             {top && <Link className={styles.rankLink} href={`/${locale}/rankings/${top.list.code}?${new URLSearchParams({ q: player.name.slice(0, PUBLIC_SEARCH_MAX_LENGTH) })}`}>{t.profile.viewRanking}</Link>}
             <FollowPlayerButton slug={player.slug} name={name} label={t.profile.follow} />
           </div>

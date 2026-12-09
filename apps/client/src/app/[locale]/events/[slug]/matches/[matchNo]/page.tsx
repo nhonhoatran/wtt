@@ -37,7 +37,7 @@ async function load(params: MatchPageProps['params']) {
   if (!isLocale(locale) || !isUrlPart(slug) || !/^\d{1,9}$/.test(matchNo)) notFound();
   const match = await getMatch(slug, Number(matchNo));
   if (!match) notFound();
-  return { locale, match, t: getDictionary(locale) };
+  return { locale, match, t: getDictionary(locale, match.event.sport) };
 }
 
 export async function generateMetadata({ params }: MatchPageProps): Promise<Metadata> {

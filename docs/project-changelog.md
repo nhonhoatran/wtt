@@ -1,7 +1,39 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-09. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-09 — Phase 09c: trường môn thi đấu `Event.sport` và bộ từ ngữ theo môn
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09c-sport-field-and-terminology.md`. Nhánh `v9/09c`. Một migration, chỉ thêm: `20261209130100_add_event_sport`.
+
+- Thêm: `Event.sport` (enum `Sport`, hiện chỉ `TABLE_TENNIS`, mặc định `TABLE_TENNIS`); API admin nhận và trả `sport`, giá trị lạ bị từ chối; trang giải và trang trận công khai trả `sport`.
+- Thêm: bộ từ ngữ theo môn ở `packages/shared` (`sportTerms`, `fillSportTerms`, `fillSportTermsDeep`). 16 nhãn "ván"/"bàn" trên các trang giải công khai (vi và en) đi qua token `{@…}`; với bóng bàn, chữ hiển thị giữ nguyên từng byte.
+- Chưa làm: ô chọn môn ở admin, môn thứ hai, chặn đổi môn giữa giải (chỉ có một môn).
+- Kiểm: test chuỗi so nguyên văn 16 khóa × 2 ngôn ngữ; API e2e; diễn tập lùi migration trên DB `_test`.
+
+## 2026-12-09 — Phase 09b: cách xếp hạng ELO cho bảng đơn, mặc định PLACEMENT
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09b-elo-ranking-method.md`. Nhánh `v9/09b`. Một migration, chỉ thêm: `20261209130000_add_ranking_method_elo`. Runbook: [Migration V9](./deployment-migration-runbooks.md#migration-v9-2026-12-09).
+
+- Thêm: `RankingList.method` (`PLACEMENT` mặc định, đổi được sang `ELO`), `eloK` (mặc định 32, 1–100), `eloInitialRating` (mặc định 1500, 100–3000). Kỳ xếp hạng đóng băng phương pháp và tham số trên `RankingSnapshot`. Bảng ELO chỉ cho đơn: đôi trả 422 `ELO_SINGLES_ONLY`; bật bảng đơn vị trên bảng ELO trả 422.
+- Thêm: engine ELO (`packages/ranking-engine/src/elo-rating.ts`, `elo-snapshot-builder.ts`) và worker dựng bản nháp từ trận đơn đã có kết quả. API công khai trả `method` và `elo`. Trang bảng có nhãn "Điểm ELO", ghi chú luật và panel chi tiết theo giải.
+- Quyết định E1–E11 theo đề xuất: chỉ đơn; tính theo giải (cùng điểm trước giải, áp cuối giải); `NORMAL` và `RETIRED` có ít nhất một ván được tính; `WALKOVER`, `DISQUALIFIED`, `BYE` không tính; K 32, điểm khởi đầu 1500; so kỳ trước cùng phương pháp; chi tiết tối đa 20 giải gần nhất.
+- Sửa (vòng review, 7.5 → 9.2): bảng admin hiểu ELO (nhãn, chi tiết); tóm tắt và danh sách dòng so kỳ trước cùng phương pháp; worker lọc phương pháp khi tính biến động; công khai trả số trận và số thắng theo giải; form tự chuyển về PLACEMENT khi chọn đôi.
+- Chưa làm: ELO đôi, K tạm thời, lọc VĐV lâu không đấu, sàn điểm, biểu đồ theo thời gian.
+- Ghi nhận: L1 (công khai lấy tham số của bảng khi snapshot thiếu) và L2 (hai lần lưu song song có thể để lại công tắc bảng đơn vị bật trên bảng ELO, trang công khai hiện lượt xem đơn vị trống; không ảnh hưởng số liệu) được chấp nhận. N1–N4 (chữ tiếng Anh, thứ hạng đơn vị kỳ trước chỉ lấy kỳ PLACEMENT, test lưu form) đã sửa ở `81bfee9a`.
+- Chờ BTC: xác nhận K = 32, 1500 và quy tắc RETIRED/DISQUALIFIED trước khi công bố kỳ ELO đầu tiên.
+- Kiểm (báo cáo của developer và vòng sửa): engine 89, shared 429, worker 164, admin unit 369, client vitest 486; API e2e ELO và hồi quy liên quan 56/56. Browser admin và Playwright client chưa chạy trong báo cáo, thuộc gate của lead.
+
+## 2026-12-09 — Phase 09a: trang quản trị chọn được tiếng Anh
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09a-admin-english-locale.md`. Nhánh `v9/09a`. Không có migration.
+
+- Setting mới `admin.englishEnabled` (mặc định **tắt**, nhóm "Giao diện quản trị", đứng trước nhóm Thanh toán). `GET /auth/me` thêm `adminEnglishEnabled`.
+- Khi bật: menu tài khoản ở header có mục "English" / "Tiếng Việt" (đứng đầu); lựa chọn nhớ theo trình duyệt (`kamito.admin.locale`), đổi ngay không tải lại trang, `html[lang]`, lịch và chữ của antd đổi theo. Trang đăng nhập theo lựa chọn đã nhớ. Tắt setting thì lần `/auth/me` kế tiếp mọi người về tiếng Việt và xóa lựa chọn đã nhớ.
+- Đã dịch: menu, header, breadcrumb, thông báo mất kết nối, đăng nhập, đổi mật khẩu, nhập lại mật khẩu, nút và thông báo chung của Refine, khung trang Cài đặt, Tổng quan, danh sách Giải đấu ("Giải đấu" = Tournaments, "Nội dung" = Events). Chưa dịch: các màn khác, nhãn và mô tả từng setting, thông báo lỗi của API (vẫn tiếng Việt).
+- Tắt (mặc định): giao diện và chữ y như trước; mọi chuỗi tiếng Việt giữ nguyên.
+- Hoàn tác: tắt `admin.englishEnabled` ở `/settings`, không cần deploy. Người vừa lưu thấy hiệu lực ngay; người khác ở lần tải trang kế tiếp.
 
 ## 2026-12-08 — Phase 08 (làn E): khóa điểm sau kết thúc mặc định bật, trang trọng tài vừa màn 360×640
 

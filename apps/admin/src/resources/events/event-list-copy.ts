@@ -1,0 +1,51 @@
+import { EVENT_LIFECYCLE_LABELS } from '@kamito/shared';
+import { defineCopy } from '../../i18n/define-copy.ts';
+import { LIFECYCLE_ALL_LABEL, PUBLISH_LABELS } from './event-labels.ts';
+
+/** Texts of the tournaments list. Tournament names, venues and type names stay as stored. */
+export const EVENT_LIST_COPY = defineCopy({
+  vi: {
+    title: 'Giải đấu',
+    subtitle: 'Quản lý tất cả giải',
+    add: 'Thêm giải',
+    searchPlaceholder: 'Tìm theo tên hoặc slug',
+    year: 'Năm',
+    eventType: 'Hạng giải',
+    publication: 'Công bố',
+    draft: PUBLISH_LABELS.DRAFT as string,
+    published: PUBLISH_LABELS.PUBLISHED as string,
+    all: LIFECYCLE_ALL_LABEL,
+    lifecycle: EVENT_LIFECYCLE_LABELS as Readonly<Record<string, string>>,
+    colName: 'Tên giải',
+    registrations: (count: number) => `${count} lượt đăng ký`,
+    colTime: 'Thời gian',
+    colVenue: 'Địa điểm',
+    colEvents: 'Nội dung',
+    colStatus: 'Trạng thái',
+    colActions: 'Thao tác',
+    view: 'Xem',
+    edit: 'Sửa',
+  },
+  en: {
+    title: 'Tournaments',
+    subtitle: 'Manage all tournaments',
+    add: 'Add tournament',
+    searchPlaceholder: 'Search by name or slug',
+    year: 'Year',
+    eventType: 'Tournament type',
+    publication: 'Publication',
+    draft: 'Draft',
+    published: 'Published',
+    all: 'All',
+    lifecycle: { UPCOMING: 'Upcoming', ONGOING: 'Ongoing', COMPLETED: 'Completed', CANCELLED: 'Cancelled' } as Readonly<Record<string, string>>,
+    colName: 'Tournament',
+    registrations: (count: number) => `${count} ${count === 1 ? 'registration' : 'registrations'}`,
+    colTime: 'Dates',
+    colVenue: 'Venue',
+    colEvents: 'Events',
+    colStatus: 'Status',
+    colActions: 'Actions',
+    view: 'View',
+    edit: 'Edit',
+  },
+});

@@ -34,6 +34,10 @@ export interface SnapshotRecord {
   unitPairCounting?: 'PER_PLAYER' | 'ONCE_PER_UNIT' | null;
   unitKindFallback?: boolean | null;
   unitIncludeHidden?: boolean | null;
+  /** Method frozen at draft build (09b); older payloads omit it = PLACEMENT. */
+  method?: 'PLACEMENT' | 'ELO';
+  eloK?: number | null;
+  eloInitialRating?: number | null;
 }
 
 export const formatSnapshotDate = (value: string) => dayjs(value.slice(0, 10)).format(DISPLAY_DATE_FORMAT);

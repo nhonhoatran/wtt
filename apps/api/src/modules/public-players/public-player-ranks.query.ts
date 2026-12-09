@@ -4,7 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 
 /** The same latest-snapshot selection is used by names/rank sorting and by profile ranks. */
 export const PUBLIC_LATEST_SNAPSHOTS = Prisma.sql`
-  SELECT DISTINCT ON (s."rankingListId") s.id, s."rankingListId", s."asOfDate"
+  SELECT DISTINCT ON (s."rankingListId") s.id, s."rankingListId", s."asOfDate", s.method, s."eloK", s."eloInitialRating"
   FROM "RankingSnapshot" s
   JOIN "RankingList" l ON l.id = s."rankingListId" AND l."isActive" = true
   WHERE s.status = 'PUBLISHED'
@@ -18,7 +18,8 @@ export async function publicPlayerRanks(prisma: PrismaService, playerIds: string
     WITH latest AS (${PUBLIC_LATEST_SNAPSHOTS})
     SELECT r."playerId", jsonb_build_object(
       'list', jsonb_build_object(
-        'code', l.code, 'name', l.name, 'nameEn', l."nameEn", 'competitorKind', l."competitorKind", 'genderRule', l."genderRule",
+        'code', l.code, 'name', l.name, 'nameEn', l."nameEn", 'competitorKind', l."competitorKind", 'genderRule', l."genderRule", 'method', s.method,
+        'elo', CASE WHEN s.method = 'ELO' THEN jsonb_build_object('k', s."eloK", 'initialRating', s."eloInitialRating") ELSE NULL END,
         'category', CASE WHEN c.id IS NULL THEN NULL ELSE jsonb_build_object('code', c.code, 'name', c.name, 'nameEn', c."nameEn") END
       ),
       'rank', r.rank, 'points', r.points, 'movement', r.movement, 'asOfDate', s."asOfDate"::text

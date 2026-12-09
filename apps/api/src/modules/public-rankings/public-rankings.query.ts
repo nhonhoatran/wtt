@@ -9,7 +9,7 @@ import { dateOnly } from '../public-events/public-event.serializer.js';
 import { pageWindow, parsePublicPage, parsePublicSearch } from '../public-scope/public-query-params.js';
 import { publicScope } from '../public-scope/public-scope.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
-import { breakdownEventIds, PUBLIC_RANKING_LIST_SELECT, PUBLIC_RANKING_ROW_SELECT, toPublicRankingList, toPublicRankingRow, type RankingRow } from './public-ranking.serializer.js';
+import { breakdownEventIds, PUBLIC_RANKING_LIST_SELECT, PUBLIC_SNAPSHOT_METHOD_SELECT, PUBLIC_RANKING_ROW_SELECT, toPublicRankingList, toPublicRankingRow, type RankingRow } from './public-ranking.serializer.js';
 
 export interface PublicRankingParams { q?: unknown; club?: unknown; page?: unknown; pageSize?: unknown }
 
@@ -43,7 +43,7 @@ export class PublicRankingsQuery {
           where: { status: 'PUBLISHED' },
           orderBy: [...SNAPSHOT_ORDER],
           take: 1,
-          select: { asOfDate: true, publishedAt: true, rows: {
+          select: { ...PUBLIC_SNAPSHOT_METHOD_SELECT, asOfDate: true, publishedAt: true, rows: {
             orderBy: [{ rank: 'asc' }, { playerId: 'asc' }], take: topN,
             select: { ...PUBLIC_RANKING_ROW_SELECT, breakdown: false },
           } },
@@ -56,7 +56,7 @@ export class PublicRankingsQuery {
       items: lists.map((list) => {
         const snapshot = list.snapshots[0];
         return {
-          list: toPublicRankingList(list),
+          list: toPublicRankingList(list, snapshot),
           asOfDate: snapshot ? dateOnly(snapshot.asOfDate) : null,
           publishedAt: snapshot?.publishedAt?.toISOString() ?? null,
           // Compact overview cards do not render breakdowns; fetch them only on the full list page.
@@ -71,14 +71,14 @@ export class PublicRankingsQuery {
       where: { code, isActive: true },
       select: {
         ...PUBLIC_RANKING_LIST_SELECT,
-        snapshots: { where: { status: 'PUBLISHED' }, orderBy: [...SNAPSHOT_ORDER], take: 1, select: { id: true, asOfDate: true, publishedAt: true } },
+        snapshots: { where: { status: 'PUBLISHED' }, orderBy: [...SNAPSHOT_ORDER], take: 1, select: { ...PUBLIC_SNAPSHOT_METHOD_SELECT, id: true, asOfDate: true, publishedAt: true } },
       },
     });
     if (!list) return null;
     const page = parsePublicPage(query.page);
     const pageSize = publicPageSize(query.pageSize, await this.settings.get(tournamentSettings.publicListPageSize));
     const snapshot = list.snapshots[0];
-    if (!snapshot) return { list: toPublicRankingList(list), asOfDate: null, publishedAt: null, items: [], page, pageSize, total: 0, clubs: [] };
+    if (!snapshot) return { list: toPublicRankingList(list, snapshot), asOfDate: null, publishedAt: null, items: [], page, pageSize, total: 0, clubs: [] };
 
     const player: Prisma.PlayerWhereInput = {};
     const search = parsePublicSearch(query.q);
@@ -93,7 +93,7 @@ export class PublicRankingsQuery {
     ]);
     const publicEvents = await this.publicEvents(rows);
     return {
-      list: toPublicRankingList(list),
+      list: toPublicRankingList(list, snapshot),
       asOfDate: dateOnly(snapshot.asOfDate),
       publishedAt: snapshot.publishedAt?.toISOString() ?? null,
       items: rows.map((row) => toPublicRankingRow(row, mediaPublicBaseUrl(this.env), publicEvents)),

@@ -4,16 +4,21 @@ import { Alert, Form, Input, Modal, Typography, theme } from 'antd';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError, apiFetch } from '../api/http-client';
+import { pickCopy, useCopy } from '../i18n/define-copy';
 import { setReloginHandler } from '../api/relogin-request';
-import { REASON_MESSAGES } from '../pages/login-page';
+import { LOGIN_COPY } from '../pages/login-copy';
 import { loginErrorMessage } from '../providers/auth-provider';
 import { forgetCurrentUser, loadCurrentUser, rememberSignedOutReason, type CurrentUser } from '../providers/current-user';
+import { COMMON_COPY } from './common-copy';
 import { STEP_UP_Z_INDEX } from './step-up-modal';
 
 type Waiter = (signedBack: boolean) => void;
 
 /** The sentence for a lost session; codes without their own text (UNAUTHORIZED) read as an expired session. */
-export const signedOutText = (code: string): string => REASON_MESSAGES[code] ?? REASON_MESSAGES['SESSION_EXPIRED'] ?? '';
+export const signedOutText = (code: string): string => {
+  const reasons = pickCopy(LOGIN_COPY).reasons;
+  return reasons[code] ?? reasons['SESSION_EXPIRED'] ?? '';
+};
 
 /**
  * Opens when a call finds the session gone (idle, expired): asks for the password of the same account and
@@ -22,6 +27,8 @@ export const signedOutText = (code: string): string => REASON_MESSAGES[code] ?? 
  */
 export function ReloginProvider({ children }: { children: ReactNode }) {
   const { token } = theme.useToken();
+  const t = useCopy(COMMON_COPY);
+  useCopy(LOGIN_COPY); // re-render (reason text) when the language changes
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
@@ -130,9 +137,9 @@ export function ReloginProvider({ children }: { children: ReactNode }) {
       {children}
       <Modal
         open={open}
-        title="Đăng nhập lại để tiếp tục"
-        okText="Đăng nhập"
-        cancelText="Đăng xuất"
+        title={t.reloginTitle}
+        okText={t.signIn}
+        cancelText={t.signOut}
         confirmLoading={submitting}
         onOk={submit}
         onCancel={cancel}
@@ -143,11 +150,11 @@ export function ReloginProvider({ children }: { children: ReactNode }) {
         destroyOnHidden
       >
         <Alert type="info" showIcon message={reason} style={{ marginBottom: token.margin }} />
-        <Typography.Paragraph>Tài khoản: {user?.email}</Typography.Paragraph>
+        <Typography.Paragraph>{t.account(user?.email ?? '')}</Typography.Paragraph>
         <Form form={form} layout="vertical" preserve={false} onFinish={submit}>
           {/* Lets password managers pair the saved password with this account. */}
           <input hidden readOnly autoComplete="username" value={user?.email ?? ''} />
-          <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+          <Form.Item name="password" label={t.password} rules={[{ required: true, message: t.enterPassword }]}>
             <Input.Password autoFocus autoComplete="current-password" />
           </Form.Item>
         </Form>

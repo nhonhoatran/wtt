@@ -3,6 +3,7 @@ import type { PublicRankingTop } from '@kamito/shared';
 import { format, type Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
 import { pickLocalized } from '../../i18n/pick-localized';
+import { rankingScoreLabels } from '../../i18n/ranking-score-labels';
 import { InitialsAvatar } from '../common/initials-avatar';
 import { ScrollRegion } from '../common/scroll-region';
 import styles from './home-top-rankings.module.css';
@@ -45,7 +46,7 @@ export function HomeTopRankings({ lists, active, locale, t }: { lists: PublicRan
               <th scope="col">{t.rankings.rank}</th>
               <th scope="col" className={styles.left}>{t.rankings.player}</th>
               <th scope="col" className={`${styles.left} ${styles.clubCol}`}>{t.rankings.club}</th>
-              <th scope="col">{t.rankings.points}</th>
+              <th scope="col">{rankingScoreLabels(t.rankings, active.list.method).score}</th>
               <th scope="col">{t.home.rankingsMovement}</th>
             </tr></thead>
             <tbody>

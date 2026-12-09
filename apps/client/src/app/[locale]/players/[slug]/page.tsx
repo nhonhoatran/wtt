@@ -57,7 +57,7 @@ export default async function PlayerPage({ params, searchParams }: PlayerProps) 
   const bio = pickLocalizedOrNull(locale, player.bio, player.bioEn);
   return (
     <main id="content">
-      <PlayerHero player={player} locale={locale} t={t.players} />
+      <PlayerHero player={player} locale={locale} t={t.players} rankings={t.rankings} />
       <div className="container">
         {matchday && <AutoRefresh periodSeconds={serverEnv.matchdayRevalidateSeconds()} renderedAt={new Date().toISOString()} timeZone={matchday.event.timezone} locale={locale} label={t.common.updatedAt} />}
         {bio && <section><h2 className="section-title">{t.players.profile.bio}</h2><p className={styles.bio}>{bio}</p></section>}

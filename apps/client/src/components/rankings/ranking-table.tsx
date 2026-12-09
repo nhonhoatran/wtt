@@ -1,13 +1,14 @@
-import type { PublicRankingRow } from '@kamito/shared';
+import type { PublicRankingListInfo, PublicRankingRow } from '@kamito/shared';
 import type { Dictionary } from '../../i18n/get-dictionary';
 import type { Locale } from '../../i18n/locales';
+import { rankingScoreLabels } from '../../i18n/ranking-score-labels';
 import { ScrollRegion } from '../common/scroll-region';
 import { PlayerIdentity } from '../players/player-identity';
 import { RankMovement } from './rank-movement';
 import styles from './rankings.module.css';
 
 /** Compact top-N table for the overview cards; the full list uses RankingAccordionList. */
-export function RankingTable({ items, caption, locale, t }: { items: PublicRankingRow[]; caption: string; locale: Locale; t: Dictionary }) {
+export function RankingTable({ items, caption, locale, t, method }: { items: PublicRankingRow[]; caption: string; locale: Locale; t: Dictionary; method?: PublicRankingListInfo['method'] }) {
   return (
     <ScrollRegion label={caption}>
       <table className={styles.table}>
@@ -15,7 +16,7 @@ export function RankingTable({ items, caption, locale, t }: { items: PublicRanki
         <thead><tr>
           <th scope="col">{t.rankings.rank}</th>
           <th scope="col" className={styles.playerCol}>{t.rankings.player}</th>
-          <th scope="col">{t.rankings.points}</th>
+          <th scope="col">{rankingScoreLabels(t.rankings, method).score}</th>
         </tr></thead>
         <tbody>{items.map((row, i) => (
           <tr key={row.rank + ':' + i}>

@@ -15,10 +15,17 @@ export interface UnitRule {
   includeHidden: boolean;
 }
 
+/** Method frozen on the snapshot; absent = PLACEMENT, written as before. */
+export interface EloMethod {
+  kind: 'ELO';
+  k: number;
+  initialRating: number;
+}
+
 /** Replaces the DRAFT of the same (list, asOf) with a new one holding `rows`; returns the new snapshot id. */
 export async function replaceDraftSnapshot(
   tx: Tx,
-  input: { listId: string; asOf: string; rows: SnapshotRowDraft[]; unitRows?: UnitSnapshotRowDraft[]; unitRule?: UnitRule | null; batchSize?: number },
+  input: { listId: string; asOf: string; rows: SnapshotRowDraft[]; unitRows?: UnitSnapshotRowDraft[]; unitRule?: UnitRule | null; method?: EloMethod; batchSize?: number },
 ): Promise<string> {
   const asOfDate = fromIsoDate(input.asOf);
   await tx.rankingSnapshot.deleteMany({ where: { rankingListId: input.listId, asOfDate, status: 'DRAFT' } });
@@ -26,6 +33,7 @@ export async function replaceDraftSnapshot(
       rankingListId: input.listId,
       asOfDate,
       status: 'DRAFT',
+      ...(input.method && { method: input.method.kind, eloK: input.method.k, eloInitialRating: input.method.initialRating }),
       ...(input.unitRule && { unitAggregation: input.unitRule.aggregation, unitTopN: input.unitRule.topN, unitTableKind: input.unitRule.kind,
         unitPairCounting: input.unitRule.pairCounting, unitKindFallback: input.unitRule.kindFallback, unitIncludeHidden: input.unitRule.includeHidden }),
     },

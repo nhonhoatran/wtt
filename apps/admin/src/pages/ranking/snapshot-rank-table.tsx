@@ -3,7 +3,7 @@ import { Table } from 'antd';
 import { ListFilterBar } from '../../components/list-filter-bar';
 import { useListPageSize } from '../../providers/use-list-page-size';
 import { playerCodeName } from '../../resources/players/player-labels';
-import { SnapshotBreakdownTable, type BreakdownItem } from './snapshot-breakdown-table';
+import { SnapshotBreakdownTable, type BreakdownItem, type SnapshotMethod } from './snapshot-breakdown-table';
 import { SnapshotMovementCell } from './snapshot-movement-cell';
 import { useTableScroll } from '../../components/use-table-scroll';
 
@@ -18,7 +18,8 @@ interface SnapshotRankRow {
 }
 
 /** Server-side paged and sorted rows of one snapshot, with the point breakdown expandable per player. */
-export function SnapshotRankTable({ snapshotId }: { snapshotId: string }) {
+export function SnapshotRankTable({ snapshotId, method = 'PLACEMENT' }: { snapshotId: string; method?: SnapshotMethod }) {
+  const elo = method === 'ELO';
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
   const { tableProps, searchFormProps, sorters, filters, setFilters, setCurrentPage } = useTable<SnapshotRankRow>({
@@ -34,13 +35,13 @@ export function SnapshotRankTable({ snapshotId }: { snapshotId: string }) {
       <Table<SnapshotRankRow>
         {...tableProps}
         rowKey="playerId" scroll={tableScroll}
-        expandable={{ rowExpandable: (row) => row.breakdown.length > 0, expandedRowRender: (row) => <SnapshotBreakdownTable items={row.breakdown} /> }}
+        expandable={{ rowExpandable: (row) => row.breakdown.length > 0, expandedRowRender: (row) => <SnapshotBreakdownTable items={row.breakdown} method={method} /> }}
       >
         <Table.Column<SnapshotRankRow> dataIndex="rank" title="Hạng" sorter defaultSortOrder={getDefaultSortOrder('rank', sorters)} />
         <Table.Column<SnapshotRankRow> dataIndex="movement" title="Biến động" sorter defaultSortOrder={getDefaultSortOrder('movement', sorters)} render={(movement: number | null) => <SnapshotMovementCell movement={movement} />} />
         <Table.Column<SnapshotRankRow> key="player" title="VĐV" render={(_, row) => playerCodeName(row.player)} />
-        <Table.Column<SnapshotRankRow> dataIndex="points" title="Điểm" align="right" sorter defaultSortOrder={getDefaultSortOrder('points', sorters)} />
-        <Table.Column<SnapshotRankRow> dataIndex="resultsCounted" title="Số kết quả" align="right" sorter defaultSortOrder={getDefaultSortOrder('resultsCounted', sorters)} />
+        <Table.Column<SnapshotRankRow> dataIndex="points" title={elo ? 'Điểm ELO' : 'Điểm'} align="right" sorter defaultSortOrder={getDefaultSortOrder('points', sorters)} />
+        <Table.Column<SnapshotRankRow> dataIndex="resultsCounted" title={elo ? 'Số trận' : 'Số kết quả'} align="right" sorter defaultSortOrder={getDefaultSortOrder('resultsCounted', sorters)} />
       </Table>
     </div>
   );

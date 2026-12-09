@@ -5,14 +5,17 @@ import { PageHeader } from '../../components/page-header';
 import { CreateButton } from '../../components/crud-page';
 import { ListFilterBar } from '../../components/list-filter-bar';
 import { useTableScroll } from '../../components/use-table-scroll';
+import { useCopy } from '../../i18n/define-copy';
 import { useListPageSize } from '../../providers/use-list-page-size';
+import { EVENT_LIST_COPY } from './event-list-copy';
 import { eventListColumns } from './event-list-columns';
 import { EventLifecycleTabs } from './event-lifecycle-tabs';
-import { PUBLISH_OPTIONS, yearOptions, type EventRecord } from './event-labels';
+import { yearOptions, type EventRecord } from './event-labels';
 import { useCatalogSelect } from './use-catalog-options';
 import { useEventLifecycleCounts } from './use-event-lifecycle-counts';
 
 export function EventList() {
+  const t = useCopy(EVENT_LIST_COPY);
   const tableScroll = useTableScroll();
   const pageSize = useListPageSize();
   const canUpdate = useCan({ resource: 'tournaments', action: 'update' }).data?.can ?? false;
@@ -34,11 +37,11 @@ export function EventList() {
   return (
     <>
       <PageHeader
-        title="Giải đấu"
-        subtitle="Quản lý tất cả giải"
+        title={t.title}
+        subtitle={t.subtitle}
         actions={
           <CanAccess resource="tournaments" action="create">
-            <CreateButton>Thêm giải</CreateButton>
+            <CreateButton>{t.add}</CreateButton>
           </CanAccess>
         }
       />
@@ -50,10 +53,10 @@ export function EventList() {
           setFilters={setFilters}
           setCurrentPage={setCurrentPage}
           fields={[
-            { kind: 'search', field: 'q', placeholder: 'Tìm theo tên hoặc slug' },
-            { kind: 'select', field: 'year', placeholder: 'Năm', options: yearOptions() },
-            { kind: 'select', field: 'eventTypeId', placeholder: 'Hạng giải', options: eventTypes.options, showSearch: true, onSearch: eventTypes.selectProps.onSearch },
-            { kind: 'select', field: 'publishStatus', placeholder: 'Công bố', options: PUBLISH_OPTIONS },
+            { kind: 'search', field: 'q', placeholder: t.searchPlaceholder },
+            { kind: 'select', field: 'year', placeholder: t.year, options: yearOptions() },
+            { kind: 'select', field: 'eventTypeId', placeholder: t.eventType, options: eventTypes.options, showSearch: true, onSearch: eventTypes.selectProps.onSearch },
+            { kind: 'select', field: 'publishStatus', placeholder: t.publication, options: [{ value: 'DRAFT', label: t.draft }, { value: 'PUBLISHED', label: t.published }] },
           ]}
         />
       </Card>
@@ -66,7 +69,7 @@ export function EventList() {
             setFilters([{ field: 'lifecycle', operator: 'eq', value: lifecycle }], 'merge');
           }}
         />
-        <Table {...tableProps} rowKey="id" scroll={tableScroll} columns={eventListColumns(sorters, canUpdate)} />
+        <Table {...tableProps} rowKey="id" scroll={tableScroll} columns={eventListColumns(sorters, canUpdate, t)} />
       </Card>
     </>
   );

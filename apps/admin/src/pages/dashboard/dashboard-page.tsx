@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Col, Result, Row, Tag, theme } from 'antd';
 import { Link } from 'react-router';
 import { apiFetch } from '../../api/http-client';
+import { useCopy } from '../../i18n/define-copy';
+import { DASHBOARD_COPY } from './dashboard-copy';
+import { useAdminLocale } from '../../i18n/admin-locale-store';
 import { PageHeader } from '../../components/page-header';
 import { StatCard } from '../../components/stat-card';
 import type { CurrentUser } from '../../providers/current-user';
@@ -18,6 +21,8 @@ import { RecentActivityCard } from './recent-activity-card';
 /** Home for roles that manage tournaments: every number comes from /admin/dashboard, nothing is counted in the browser. */
 export function DashboardPage({ user }: { user: CurrentUser }) {
   const { token } = theme.useToken();
+  const t = useCopy(DASHBOARD_COPY);
+  const locale = useAdminLocale();
   const has = (key: CurrentUser['permissions'][number]) => user.permissions.includes(key);
   const canSeeSummary = has('tournaments.list');
   const summary = useQuery({
@@ -28,39 +33,39 @@ export function DashboardPage({ user }: { user: CurrentUser }) {
   });
   const data = summary.data;
   const subtitle = [
-    todayText(new Date()),
-    data && (data.liveEvents > 0 ? `Hôm nay có ${data.liveEvents} giải đang diễn ra` : 'Hôm nay chưa có giải nào đang diễn ra'),
+    todayText(new Date(), undefined, locale),
+    data && (data.liveEvents > 0 ? t.liveToday(data.liveEvents) : t.noLiveToday),
   ].filter(Boolean).join(' · ');
 
   return (
     <>
       <PageHeader
-        title="Tổng quan"
+        title={t.title}
         subtitle={subtitle}
         actions={
           <>
-            {has('matches.list') && <Link to="/results"><Button icon={<EditOutlined />}>Nhập kết quả</Button></Link>}
-            {has('tournaments.create') && <Link to="/events/create"><Button type="primary" icon={<PlusOutlined />}>Thêm giải đấu</Button></Link>}
+            {has('matches.list') && <Link to="/results"><Button icon={<EditOutlined />}>{t.enterResults}</Button></Link>}
+            {has('tournaments.create') && <Link to="/events/create"><Button type="primary" icon={<PlusOutlined />}>{t.addEvent}</Button></Link>}
           </>
         }
       />
       {summary.isError && (
-        <Result status="warning" title="Không tải được số liệu tổng quan" extra={<Button onClick={() => summary.refetch()}>Thử lại</Button>} />
+        <Result status="warning" title={t.summaryFailed} extra={<Button onClick={() => summary.refetch()}>{t.retry}</Button>} />
       )}
       {canSeeSummary && !summary.isError && (
         <Row gutter={[token.margin, token.margin]} style={{ marginBottom: token.margin }}>
-          <Col xs={24} sm={12} xl={6}><StatCard label="Giải đang diễn ra" value={data?.liveEvents ?? 0} icon={<TrophyOutlined />} loading={!data} /></Col>
+          <Col xs={24} sm={12} xl={6}><StatCard label={t.statLive} value={data?.liveEvents ?? 0} icon={<TrophyOutlined />} loading={!data} /></Col>
           <Col xs={24} sm={12} xl={6}>
             <StatCard
-              label="Trận chờ kết quả hôm nay"
+              label={t.statPending}
               value={data?.pendingToday ?? 0}
               icon={<ClockCircleOutlined />}
               loading={!data}
-              note={data && data.overdueToday > 0 ? <Tag color="gold" style={{ marginInlineEnd: 0, width: 'fit-content' }}>Cần xử lý: {data.overdueToday} trận quá giờ</Tag> : undefined}
+              note={data && data.overdueToday > 0 ? <Tag color="gold" style={{ marginInlineEnd: 0, width: 'fit-content' }}>{t.needsAttention(data.overdueToday)}</Tag> : undefined}
             />
           </Col>
-          <Col xs={24} sm={12} xl={6}><StatCard label="Trận đã xong hôm nay" value={data?.finishedToday ?? 0} icon={<CheckCircleOutlined />} loading={!data} /></Col>
-          <Col xs={24} sm={12} xl={6}><StatCard label="VĐV đang thi đấu" value={data?.activePlayers ?? 0} icon={<TeamOutlined />} loading={!data} /></Col>
+          <Col xs={24} sm={12} xl={6}><StatCard label={t.statFinished} value={data?.finishedToday ?? 0} icon={<CheckCircleOutlined />} loading={!data} /></Col>
+          <Col xs={24} sm={12} xl={6}><StatCard label={t.statPlayers} value={data?.activePlayers ?? 0} icon={<TeamOutlined />} loading={!data} /></Col>
         </Row>
       )}
       <Row gutter={[token.margin, token.margin]} align="top">

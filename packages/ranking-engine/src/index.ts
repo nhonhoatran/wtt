@@ -9,3 +9,5 @@ export * from './pair-seed-points.js';
 export * from './stage-code-rows.js';
 export * from './unit-table.js';
 export * from './unit-snapshot-builder.js';
+export * from './elo-rating.js';
+export * from './elo-snapshot-builder.js';

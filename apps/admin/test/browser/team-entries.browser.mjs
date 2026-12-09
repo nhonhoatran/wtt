@@ -13,7 +13,8 @@ test('disciplines offer "Đồng đội"; ranking lists keep only singles and do
     await expect(page.locator('.ant-select-item-option').getByText('Đồng đội', { exact: true })).toBeVisible();
     await page.goto(`${harness.origin}/ranking-lists/create`);
     await expect(page.getByRole('radio', { name: 'Đôi' })).toBeVisible();
-    await expect(page.getByRole('radio')).toHaveCount(2);
+    // Count only the singles/doubles group: the form also has the ranking method radios.
+    await expect(page.locator('.ant-radio-group').filter({ has: page.getByRole('radio', { name: 'Đôi' }) }).getByRole('radio')).toHaveCount(2);
     await expect(page.getByText('Đồng đội')).toHaveCount(0);
     assert.deepEqual(state.errors, []);
   } finally { await page.close(); }

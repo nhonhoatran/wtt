@@ -583,6 +583,8 @@ return this.committed.run(
 - **Ràng buộc nghiệp vụ kiểm ở API.** Lưu ma trận từ chối `effectiveFrom < today`; điểm thủ công từ chối `earnedAt > today`; dựng bản nháp và công bố kỳ chốt từ chối `asOfDate > today`. Lỗi 422 gắn đúng trường. Kiểm khi công bố áp dụng cả bản nháp cũ đã tồn tại trước guard; `disabledDate` của admin hỗ trợ người nhập.
 - **Theo dõi tác vụ dựng bản nháp:** chỉ `completed` kèm `snapshotId` của đúng job là thành công. Giữ lỗi worker, lỗi mạng/HTTP, 404 và completed thiếu kết quả trên màn hình; cho hỏi lại cùng job hoặc mở lịch sử kỳ chốt. Không tự tạo job mới hoặc chuyển sang bản nháp khác khi trạng thái chưa rõ.
 
+- **Phương pháp xếp hạng (09b).** `RankingList.method` chọn nguồn số: `PLACEMENT` từ sổ điểm, `ELO` từ phát lại trận (`replayElo` trong `packages/ranking-engine/src/elo-rating.ts`, hàm thuần). Nhãn và luật hiển thị đọc từ `RankingSnapshot.method`, không đọc từ cấu hình đang sửa. Chỗ so kỳ trước (tóm tắt, dòng, `previousRank` của worker) lọc cùng phương pháp; riêng bước công bố so với mọi phương pháp. Không thêm nhánh ELO vào luồng PLACEMENT.
+
 ## Xếp hạng và hồ sơ công khai (phase 10)
 
 - Điểm công khai chỉ đọc kỳ `PUBLISHED` mới nhất của bảng đang bật. Dùng breakdown đã lưu trong snapshot; không đọc ledger sống để dựng chi tiết điểm, không cắt khoản điểm theo ngân sách payload.
@@ -614,6 +616,7 @@ return this.committed.run(
   - Mọi trang hiển thị nội dung gọi `pageMetadata()` hoặc `eventPageMetadata()` (`lib/page-metadata.ts`). Trang chỉ chuyển hướng và `not-found` được miễn. Không tự viết `metadata` lẻ trong từng trang.
   - Trang có `q` (tìm kiếm tự do) dùng policy `none`, không cache. Trang còn lại chọn `standard` hoặc `matchday` trong `publicGet()`.
   - Trận đang và sắp diễn ra (trang chủ, trang giải) đi qua `loadNowAndNext()` (`lib/load-now-and-next.ts`) và một component `NowAndNextMatches`. Không viết lại cặp fetch live/upcoming trong từng trang (phase 40d).
+  - Chữ trang giải có nhắc ván hoặc bàn dùng token `{@Game}`, `{@game}`, `{@Games}`, `{@games}`, `{@Court}`, `{@court}` trong `vi.json`/`en.json`; `getDictionary(locale, event.sport)` thay token một lần khi nạp (`fillSportTermsDeep` của `@kamito/shared`). Không viết cứng "ván"/"bàn" vào component. Môn lạ hoặc thiếu = bóng bàn.
   - `error.tsx` và `not-found.tsx` là client component: chữ lấy từ `i18n/boundary-copy.ts`, không import `getDictionary()`, để không đưa cả `vi.json` và `en.json` vào trình duyệt. Test so sánh với hai file JSON, nên đổi chữ phải sửa cả hai nơi (phase 40d).
   - Env client đọc theo request (`lib/server-env.ts`), không lúc build: Docker build không có env runtime.
   - Route nội bộ (`/api/revalidate`) kiểm Host ở `proxy.ts` và ở route. Secret so bằng `timingSafeEqual` trên SHA-256.
@@ -638,6 +641,13 @@ return this.committed.run(
 - CSP client mặc định report-only (`CSP_MODE`). Job `client-e2e` chạy `enforce` trên build production nên lỗi CSP bị bắt trước deploy. Bật enforce trên staging hay production vẫn là quyết định vận hành, không chỉ dựa vào test header. Cần nonce/script policy, nguồn media hợp lệ và báo cáo staging sạch. Collector chỉ giữ origin/scheme marker/directive cho phép, không ghi nguyên báo cáo.
 - Fixture CMS/public browser phải nhận `DATABASE_URL` process-only là PostgreSQL local có tên kết thúc `_test` và `MIGRATE_CONFIRM_TARGET` khớp chính xác `host:port/database`; root `.env` trỏ dev bị từ chối có chủ đích. Đặt `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, không sửa root `.env` hoặc chạy fixture ghi đồng thời trên cùng DB. Migrate/seed theo [deployment guide](./deployment-e2e-testing.md#playwright-e2e-client), không dùng `prisma db push`.
 - Báo cáo phải tách unit, API tích hợp, browser, mock và staging; không cộng các lượt chạy đè cùng test. Kết quả local không thay cho Lighthouse/axe/load, container, S3/CDN, rollback/restore hoặc luồng giải 8 bước.
+
+## Chữ song ngữ ở admin
+
+- Admin có hai ngôn ngữ, `vi` (mặc định) và `en`, không dùng thư viện i18n. Mỗi màn có một object chữ viết bằng `defineCopy({ vi: {...}, en: {...} })` (`apps/admin/src/i18n/define-copy.ts`); thiếu key tiếng Anh thì typecheck báo lỗi. Component gọi `useCopy(COPY)`, code ngoài React (http client, auth provider) gọi `pickCopy(COPY)`.
+- Giữ nguyên chuỗi tiếng Việt đang có, chỉ thêm bản `en` bên cạnh. Không dịch tên giải, tên người, nhãn setting và lỗi API.
+- File chữ có test chạy bằng node phải import bằng đuôi `.ts`. Mục menu mới cần nhãn trong `layout/menu-labels-en.ts`; thiếu thì menu giữ nhãn tiếng Việt và unit test `admin-locale.test.mjs` báo thiếu.
+- Thuật ngữ: Giải đấu = Tournaments, Nội dung = Events, Vận động viên = Players, Xếp hạng = Rankings. Câu viết sentence case, có dấu chấm cuối như bản tiếng Việt.
 
 ## Theo dõi lỗi và job (nhóm D, E)
 

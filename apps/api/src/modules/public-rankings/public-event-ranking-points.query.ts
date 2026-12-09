@@ -19,7 +19,7 @@ export class PublicEventRankingPointsQuery {
         eventTypeId: true,
         endDate: true,
         subEvents: {
-          where: { rankingList: { isActive: true } },
+          where: { rankingList: { isActive: true, method: 'PLACEMENT' } },
           orderBy: [{ order: 'asc' }, { code: 'asc' }],
           select: { code: true, name: true, nameEn: true, discipline: NAMED, category: NAMED, rankingList: { select: PUBLIC_RANKING_LIST_SELECT } },
         },
