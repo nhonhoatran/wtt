@@ -1,4 +1,4 @@
-import { UNIT_AGGREGATIONS, UNIT_KINDS, UNIT_PAIR_COUNTINGS, UNIT_TOP_N_MAX, UNIT_TOP_N_MIN } from '@kamito/shared';
+import { ELO_INITIAL_MAX, ELO_INITIAL_MIN, ELO_K_MAX, ELO_K_MIN, RANKING_METHODS, UNIT_AGGREGATIONS, UNIT_KINDS, UNIT_PAIR_COUNTINGS, UNIT_TOP_N_MAX, UNIT_TOP_N_MIN } from '@kamito/shared';
 import { z } from 'zod';
 import { codeField, nameField, optionalText, orderField } from '../../common/crud/catalog-fields.js';
 
@@ -30,6 +30,15 @@ export const createRankingListBody = z.object({
   unitPairCounting: z.enum(UNIT_PAIR_COUNTINGS).optional(),
   unitKindFallback: z.boolean().optional(),
   unitIncludeHidden: z.boolean().optional(),
+  // Phase 09b: how points are built; applies from the next draft. Omitted = keep (create: PLACEMENT, 32, 1500).
+  method: z.enum(RANKING_METHODS).optional(),
+  eloK: z.number().int('Nhập số nguyên').min(ELO_K_MIN, `Tối thiểu ${ELO_K_MIN}`).max(ELO_K_MAX, `Tối đa ${ELO_K_MAX}`).optional(),
+  eloInitialRating: z
+    .number()
+    .int('Nhập số nguyên')
+    .min(ELO_INITIAL_MIN, `Tối thiểu ${ELO_INITIAL_MIN} điểm`)
+    .max(ELO_INITIAL_MAX, `Tối đa ${ELO_INITIAL_MAX} điểm`)
+    .optional(),
   order: orderField.optional(),
   isActive: z.boolean().optional(),
 });

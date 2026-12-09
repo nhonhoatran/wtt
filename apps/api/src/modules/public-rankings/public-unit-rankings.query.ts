@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { dateOnly } from '../public-events/public-event.serializer.js';
 import { pageWindow, parsePublicPage } from '../public-scope/public-query-params.js';
 import { AppSettingsService } from '../settings/app-settings.service.js';
-import { PUBLIC_RANKING_LIST_SELECT, toPublicRankingList } from './public-ranking.serializer.js';
+import { PUBLIC_RANKING_LIST_SELECT, PUBLIC_SNAPSHOT_METHOD_SELECT, toPublicRankingList } from './public-ranking.serializer.js';
 import { publicPageSize, SNAPSHOT_ORDER, type PublicRankingParams } from './public-rankings.query.js';
 import { UNIT_ROW_ORDER } from '../ranking-snapshots/ranking-unit-contributors.js';
 import { PUBLIC_PLAYER_SELECT } from '../public-players/public-player.serializer.js';
@@ -29,7 +29,7 @@ export class PublicUnitRankingsQuery {
       select: {
         ...PUBLIC_RANKING_LIST_SELECT,
         ...UNIT_RULE_SELECT,
-        snapshots: { where: { status: 'PUBLISHED' }, orderBy: [...SNAPSHOT_ORDER], take: 1, select: { id: true, asOfDate: true, publishedAt: true, ...UNIT_RULE_SELECT } },
+        snapshots: { where: { status: 'PUBLISHED' }, orderBy: [...SNAPSHOT_ORDER], take: 1, select: { id: true, asOfDate: true, publishedAt: true, ...PUBLIC_SNAPSHOT_METHOD_SELECT, ...UNIT_RULE_SELECT } },
       },
     });
     if (!list) return null;
@@ -37,7 +37,7 @@ export class PublicUnitRankingsQuery {
     const pageSize = publicPageSize(query.pageSize, await this.settings.get(tournamentSettings.publicListPageSize));
     const snapshot = list.snapshots[0];
     const rule = resolveUnitRule(snapshot, list);
-    const head = { list: toPublicRankingList(list), page, pageSize, aggregation: rule.aggregation, topN: rule.topN, unitKind: rule.kind, pairCounting: rule.pairCounting, kindFallback: rule.kindFallback, includeHidden: rule.includeHidden };
+    const head = { list: toPublicRankingList(list, snapshot), page, pageSize, aggregation: rule.aggregation, topN: rule.topN, unitKind: rule.kind, pairCounting: rule.pairCounting, kindFallback: rule.kindFallback, includeHidden: rule.includeHidden };
     if (!snapshot) return { ...head, asOfDate: null, publishedAt: null, items: [], total: 0 };
 
     const where = { snapshotId: snapshot.id };
