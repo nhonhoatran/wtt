@@ -9,7 +9,7 @@ export interface Copy<T extends CopyTable> {
 }
 
 /** `en` must have exactly the keys and shapes of `vi`, so a missing English text fails the typecheck. */
-export function defineCopy<T extends CopyTable>(copy: Copy<T>): Copy<T> {
+export function defineCopy<T extends CopyTable>(copy: { vi: T; en: NoInfer<T> }): Copy<T> {
   return copy;
 }
 
