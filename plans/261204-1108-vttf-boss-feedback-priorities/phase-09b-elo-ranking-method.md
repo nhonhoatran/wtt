@@ -1,6 +1,6 @@
 # Phase 09b — Cách xếp hạng ELO (P3 lane B, `RankingList.method`)
 
-**Status:** implemented on v9/09b (2026-12-09), awaiting browser gate · **Priority:** P3 (gap C8: "ELO sau, sếp nói chưa cần" → bật theo từng bảng, mặc định tắt) · **Effort:** ~2–2,5 ngày · **Migration:** 1, slot `20261209130000` (dự phòng `20261209130001` không dùng)
+**Status:** done on v9/int (2026-12-09; review 7.5 → 9.2 READY sau vòng sửa, `reports/code-reviewer-261209-p09b.md`; gate chờ, chưa gộp main) · **Priority:** P3 (gap C8: "ELO sau, sếp nói chưa cần" → bật theo từng bảng, mặc định tắt) · **Effort:** ~2–2,5 ngày · **Migration:** 1, slot `20261209130000` (dự phòng `20261209130001` không dùng)
 Cook: `/ck:cook f:\wtt\plans\261204-1108-vttf-boss-feedback-priorities\phase-09b-elo-ranking-method.md`
 Blocked by: phase 08 trên `main` (b9aecec: `rankings.prisma` có tùy chọn BXH CLB). Chạy song song lane A (admin EN), C (`sport`), D (05b theme) — xem "File dùng chung".
 
@@ -126,11 +126,11 @@ DELETE FROM "_prisma_migrations" WHERE "migration_name" = '20261209130000_add_ra
 Thứ tự: revert code trước, rồi SQL. Rollback mềm không SQL: đặt `method=PLACEMENT`, dựng + công bố kỳ mới.
 
 ## Todo List
-- [ ] F tests đỏ trên HEAD · [ ] schema + migration + rollback tập dượt trên `_test`
-- [ ] engine ELO · [ ] shared · [ ] worker loader + nhánh processor + write method
-- [ ] API admin kiểm tra · [ ] API công khai (list info, player ranks, trang giải)
-- [ ] admin form + preview (checklist → verifying) · [ ] client nhãn + panel + ghi chú + i18n (checklist → verifying)
-- [ ] admin browser spec, client Playwright · [ ] bàn giao docs-manager
+- [x] F tests đỏ trên HEAD · [x] schema + migration + rollback tập dượt trên `_test`
+- [x] engine ELO · [x] shared · [x] worker loader + nhánh processor + write method
+- [x] API admin kiểm tra · [x] API công khai (list info, player ranks, trang giải)
+- [x] admin form + preview · [x] client nhãn + panel + ghi chú + i18n (verifying bằng checklist: chờ gate lead)
+- [x] viết admin browser spec và client Playwright (chưa chạy: gate lead) · [x] bàn giao docs-manager
 
 ## Success Criteria
 Engine **F** `elo-rating.test.ts`: `expectedScore(1500,1500)=0.5`; thắng đều điểm K=32 → +16/−16; NORMAL tính; RETIRED 0 ván bỏ, ≥1 ván tính; WALKOVER/DISQUALIFIED/BYE/voided/không OFFICIAL/thiếu bên/cùng VĐV bỏ; trong một giải đảo thứ tự trận → kết quả y hệt; hai giải đảo thứ tự đầu vào → xếp theo `endDate` cho cùng kết quả; giải cùng `endDate` xếp theo `startDate` rồi `eventId`; tổng `Δ` theo giải + initial = điểm hiển thị. `elo-snapshot-builder.test.ts`: hạng 1,2,2,4; previousRank/movement; breakdown ≤20 mới trước; VĐV chỉ có trận không tính → không có dòng; danh sách rỗng → `[]`.
