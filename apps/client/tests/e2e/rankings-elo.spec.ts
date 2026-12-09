@@ -68,8 +68,11 @@ test.describe('ELO ranking method', () => {
 
   test('home and player profile relabel the score for an ELO list', async ({ page }) => {
     const { code, topSlug } = world.elo;
-    await page.goto(`/vi?ranking=${encodeURIComponent(code)}`);
-    await expect(page.getByRole('columnheader', { name: 'Điểm ELO' })).toBeVisible();
+    // The seed writes straight to the database, so the home payload (matchday cache, 30 s) may predate it: reload until it catches up.
+    await expect(async () => {
+      await page.goto(`/vi?ranking=${encodeURIComponent(code)}`);
+      await expect(page.getByRole('columnheader', { name: 'Điểm ELO' })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000, intervals: [2_000, 5_000, 10_000] });
     await page.goto(`/vi/players/${topSlug}`);
     await expect(page.getByText('1.516 điểm ELO', { exact: false })).toBeVisible();
     await expect(page.locator('dl dt', { hasText: 'Điểm ELO' }).first()).toBeVisible();
