@@ -128,9 +128,19 @@ export function errorTrackingOptions({ dsn, environment, service }: ErrorTrackin
   };
 }
 
-/** Node runtimes: a rejection nobody handled still crashes the process (strict), exactly as without the SDK. */
-export function nodeErrorTrackingOptions<I>(input: ErrorTrackingOptionsInput, sdk: { onUnhandledRejectionIntegration(options: { mode: 'strict' }): I }) {
-  return { ...errorTrackingOptions(input), integrations: [sdk.onUnhandledRejectionIntegration({ mode: 'strict' })] };
+/** Node runtimes keep error handlers, disable release-health sessions and retain strict unhandled rejections. */
+export function nodeErrorTrackingOptions<I extends { name: string }>(input: ErrorTrackingOptionsInput, sdk: {
+  onUnhandledRejectionIntegration(options: { mode: 'strict' }): I;
+  httpIntegration(options: { sessions: false }): I;
+}) {
+  return {
+    ...errorTrackingOptions(input),
+    integrations: (defaults: I[]): I[] => [
+      ...defaults.filter((integration) => !['ProcessSession', 'Http', 'OnUnhandledRejection'].includes(integration.name)),
+      sdk.httpIntegration({ sessions: false }),
+      sdk.onUnhandledRejectionIntegration({ mode: 'strict' }),
+    ],
+  };
 }
 
 /** Browsers: no session tracking (it posts to the collector on every page view, with the user agent). */

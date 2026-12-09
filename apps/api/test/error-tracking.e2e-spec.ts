@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { gunzipSync } from 'node:zlib';
 import { BadRequestException, type ArgumentsHost } from '@nestjs/common';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { apiErrorReporter, initApiErrorTracking } from '../src/common/error-tracking/api-error-tracking.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
 
@@ -38,11 +38,17 @@ describe('API error tracking against a local collector', () => {
   let collector: Awaited<ReturnType<typeof startCollector>>;
 
   beforeAll(async () => {
+    // CI discovers GITHUB_SHA as a release; without one the SDK silently discards session envelopes.
+    vi.stubEnv('SENTRY_RELEASE', 'wtt-error-tracking-regression');
     collector = await startCollector();
   });
 
   afterAll(async () => {
-    await new Promise((resolve) => collector.server.close(resolve));
+    try {
+      await new Promise((resolve) => collector.server.close(resolve));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('with no DSN nothing is initialised and no request is made', async () => {
@@ -71,10 +77,12 @@ describe('API error tracking against a local collector', () => {
     expect(collector.bodies.filter((envelope) => !envelope.includes('"type":"event"'))).toEqual([]);
   });
 
-  it('installs no tracing integrations and adds no trace headers to outgoing requests', async () => {
+  it('installs no tracing integrations, starts no HTTP sessions and adds no outgoing trace headers', async () => {
     const sdk = await import('@sentry/node');
     const options = sdk.getClient()?.getOptions();
     const names = options?.integrations.map((integration) => integration.name) ?? [];
+    expect(options?.release).toBe('wtt-error-tracking-regression');
+    expect(names).not.toContain('ProcessSession');
     expect(options?.tracesSampleRate).toBeUndefined();
     for (const tracing of ['Postgres', 'PostgresJs', 'Redis', 'Prisma', 'Graphql', 'Mysql', 'Mongo']) expect(names).not.toContain(tracing);
     expect(names).toContain('OnUnhandledRejection');
@@ -90,6 +98,8 @@ describe('API error tracking against a local collector', () => {
     } finally {
       await new Promise((resolve) => target.close(resolve));
     }
+    expect(await apiErrorReporter.flush(5000)).toBe(true);
+    expect(collector.bodies.filter((envelope) => !envelope.includes('"type":"event"'))).toEqual([]);
     expect(seen['sentry-trace']).toBeUndefined();
     expect(seen.baggage).toBeUndefined();
   });

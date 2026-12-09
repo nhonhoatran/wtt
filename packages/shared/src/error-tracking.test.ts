@@ -74,12 +74,22 @@ describe('errorTrackingOptions', () => {
 describe('runtime options', () => {
   const input = { dsn: 'http://public@127.0.0.1:1/1', environment: 'production', service: 'api' } as const;
 
-  it('node: installs the strict unhandled-rejection integration', () => {
-    const integration = { name: 'OnUnhandledRejection' };
-    const onUnhandledRejectionIntegration = vi.fn().mockReturnValue(integration);
-    const options = nodeErrorTrackingOptions(input, { onUnhandledRejectionIntegration });
+  it.each(['api', 'worker', 'client'] as const)('node %s: keeps error integrations without process or HTTP sessions', (service) => {
+    const strictRejection = { name: 'OnUnhandledRejection' };
+    const noSessionHttp = { name: 'Http' };
+    const onUnhandledRejectionIntegration = vi.fn().mockReturnValue(strictRejection);
+    const httpIntegration = vi.fn().mockReturnValue(noSessionHttp);
+    const defaults = [
+      { name: 'ProcessSession' }, { name: 'Http' }, { name: 'OnUnhandledRejection' },
+      { name: 'OnUncaughtException' }, { name: 'LinkedErrors' }, { name: 'Dedupe' },
+    ];
+    const options = nodeErrorTrackingOptions({ ...input, service }, { onUnhandledRejectionIntegration, httpIntegration });
+    const integrations = options.integrations(defaults);
     expect(onUnhandledRejectionIntegration).toHaveBeenCalledWith({ mode: 'strict' });
-    expect(options.integrations).toEqual([integration]);
+    expect(httpIntegration).toHaveBeenCalledWith({ sessions: false });
+    expect(integrations).toEqual([...defaults.slice(3), noSessionHttp, strictRejection]);
+    expect(integrations.map((integration) => integration.name)).not.toContain('ProcessSession');
+    expect(defaults.map((integration) => integration.name)).toContain('ProcessSession');
   });
 
   it('browser: drops only the session integration', () => {
