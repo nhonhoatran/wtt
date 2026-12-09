@@ -93,14 +93,14 @@ export class PublicMatchesQuery {
         startedAt: true,
         officialAt: true,
         session: { select: { code: true, name: true, nameEn: true } },
-        event: { select: { slug: true, name: true, nameEn: true, timezone: true } },
+        event: { select: { slug: true, name: true, nameEn: true, timezone: true, sport: true } },
       },
     });
     if (!row) return null;
     const stream = toPublicStream(row.streamUrl, row.streamLabel);
     return {
       ...withForecast(toPublicMatchCard(row), (await this.forecasts.forSessions(row.sessionId ? [row.sessionId] : [])).get(row.id)),
-      event: { slug: row.event.slug, name: row.event.name, nameEn: row.event.nameEn, timezone: row.event.timezone },
+      event: { slug: row.event.slug, name: row.event.name, nameEn: row.event.nameEn, timezone: row.event.timezone, sport: row.event.sport },
       startedAt: row.startedAt?.toISOString() ?? null,
       officialAt: row.officialAt?.toISOString() ?? null,
       session: row.session ? { code: row.session.code, name: row.session.name, nameEn: row.session.nameEn } : null,
