@@ -60,12 +60,13 @@ export default async function RankingPage({ params, searchParams }: RankingProps
       <RankingPageHeader locale={locale} t={t} name={name} updated={data.asOfDate ? format(t.rankings.updated, { date: formatFullDate(data.asOfDate, locale) }) : t.rankings.pending} guideHref={guide ? `/${locale}/pages/${guide.slug}` : null} />
       {overview && <RankingListSwitcher lists={overview.items} current={data.list} locale={locale} t={t.rankings} />}
       {data.list.hasUnitTable && <RankingViewSwitch listCode={listCode} current="players" locale={locale} t={t.rankings} />}
+      {data.list.method === 'ELO' && data.list.elo && <p className={styles.intro}>{format(t.rankings.elo.rule, { initial: data.list.elo.initialRating, k: data.list.elo.k })}</p>}
       <FilterForm action={base} label={t.rankings.filters} t={t.common} fields={[
         { kind: 'search', name: 'q', label: t.rankings.search, value: selected.get('q') ?? '', maxLength: PUBLIC_SEARCH_MAX_LENGTH },
         { kind: 'select', name: 'club', label: t.rankings.club, value: selected.get('club') ?? '', options: data.clubs.map((club) => ({ value: club, label: club })) },
       ]} />
       <h2 className="result-count">{format(t.common.resultCount, { n: data.total })}</h2>
-      {data.items.length ? <RankingAccordionList items={data.items} label={name} locale={locale} t={t} today={todayIn(timezone)} expiringSoonDays={expiringSoonDays} /> : <EmptyState text={data.asOfDate ? t.rankings.filteredEmpty : t.rankings.pending} />}
+      {data.items.length ? <RankingAccordionList items={data.items} label={name} locale={locale} t={t} today={todayIn(timezone)} expiringSoonDays={expiringSoonDays} method={data.list.method} /> : <EmptyState text={data.asOfDate ? t.rankings.filteredEmpty : t.rankings.pending} />}
       {data.items.length > 0 && <p className={styles.snapshot}>{t.rankings.snapshotNote}</p>}
       <PaginationLinks {...data} t={t.common} hrefFor={(page) => {
         const next = new URLSearchParams(filterQuery);
