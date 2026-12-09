@@ -1,5 +1,6 @@
 # Kiến trúc: dữ liệu và media
 
+> Bổ sung 2026-12-09 (wave 9, 09b, 09c): hai migration `20261209130000` (cách xếp hạng ELO trên bảng và snapshot) và `20261209130100` (môn thi đấu `Event.sport`). Thứ tự, rollback và bước 0: [runbook V9](./deployment-migration-runbooks.md#migration-v9-2026-12-09).
 > Bổ sung 2026-12-07 (V4, 04a, 04b, 04c-1): ba migration `20261207130200`–`20261207130400` (link trực tiếp, nhật ký điểm `MatchPoint`, giờ kết thúc và bàn trễ). Xem [Migration V4](#migration-v4-2026-12-07).
 > Bổ sung 2026-12-03 (W7): bảng đội và trận đồng đội, [Migration W7](#migration-w7-2026-12-03) kèm rollback và thứ tự khóa.
 > Cập nhật: 2026-11-30 · Nguồn đối chiếu: nội dung tách nguyên văn từ [system-architecture](./system-architecture.md) tại `206ec6b`; chỉ đổi đường dẫn liên kết.
@@ -54,7 +55,8 @@ Migration theo thứ tự:
 43. `packages/db/prisma/migrations/20261208130100_add_ranking_unit_table` (V5, 06a: enum `UnitAggregation`, cột đơn vị trên `RankingList`, bảng `RankingSnapshotUnitRow`)
 44. `packages/db/prisma/migrations/20261208130101_add_ranking_snapshot_unit_rule` (V5, 06a: 3 cột luật đơn vị null trên `RankingSnapshot`)
 45. `packages/db/prisma/migrations/20261208140000_add_ranking_unit_rule_options` (phase 08: enum `UnitPairCounting`, 3 cột luật trên `RankingList` và `RankingSnapshot`)
-46. `packages/db/prisma/migrations/20261209130100_add_event_sport` (wave 9, 09c: enum `Sport` (chỉ `TABLE_TENNIS`), cột `Event.sport` mặc định `TABLE_TENNIS`; chỉ thêm, runbook ở [migration 09c](./deployment-migration-runbooks.md#migration-09c-2026-12-09))
+46. `packages/db/prisma/migrations/20261209130000_add_ranking_method_elo` (wave 9, 09b: enum `RankingMethod` (`PLACEMENT`, `ELO`); `RankingList.method`, `eloK`, `eloInitialRating` có mặc định và CHECK; `RankingSnapshot.method` mặc định `PLACEMENT`, `eloK`, `eloInitialRating` null; chỉ thêm; runbook ở [migration V9](./deployment-migration-runbooks.md#migration-v9-2026-12-09))
+47. `packages/db/prisma/migrations/20261209130100_add_event_sport` (wave 9, 09c: enum `Sport` (chỉ `TABLE_TENNIS`), cột `Event.sport` mặc định `TABLE_TENNIS`; chỉ thêm, runbook ở [migration V9](./deployment-migration-runbooks.md#migration-v9-2026-12-09))
 
 Schema tách file: `base.prisma`, `app-setting.prisma`, `audit-log.prisma`, `auth.prisma`, `tournament-catalog.prisma`, `tournament-event.prisma`, `media.prisma`, `players-and-entries.prisma`, `imports.prisma`, `draws-and-matches.prisma`, `groups-and-standings.prisma`, `sessions.prisma`, `content.prisma`, `teams.prisma` (W7: đội, thành viên, đội hình và trận con), `online-registration.prisma` (`Registration`, `PlayerClaim`, cột thanh toán, cột đối tác tự nhập và `answers`; `Event.registrationQuestions` nằm trong `tournament-event.prisma`).
 

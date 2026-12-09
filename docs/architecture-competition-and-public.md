@@ -151,6 +151,22 @@ Serializer whitelist tôn trọng tên thay thế; hồ sơ ẩn không link/ả
 - **Hiệu năng:** tắt bảng thì không có truy vấn đơn vị. Test `ranking-unit-table-performance.e2e-spec.ts` đo dựng bản nháp với 3000 VĐV và 60 đơn vị; mức chênh lệch đo được nhiễu, khoảng 5% thường gặp. Mục tiêu 10%.
 - **Đã đóng (phase 08):** L2 (`unitKindFallback`), L6 (`unitIncludeHidden`) và đôi cùng đơn vị (`unitPairCounting`) thành tùy chọn từng bảng; mặc định giữ hành vi cũ.
 
+### Bảng xếp hạng ELO (wave 9, 09b)
+
+Mặc định mọi bảng là `PLACEMENT` (như trên). Bảng `ELO` đổi cách tính điểm, không đổi luồng duyệt, công bố và khóa bất biến.
+
+- **Chọn và giới hạn:** `RankingList.method` (`PLACEMENT` | `ELO`, mặc định `PLACEMENT`). ELO chỉ cho bảng đơn (`competitorKind = SINGLES`): bảng đôi bị 422 `ELO_SINGLES_ONLY`. ELO không dùng bảng đơn vị: 422 khi `unitTableEnabled = true`, và form admin tự tắt công tắc khi chọn ELO. Đồng đội không có bảng xếp hạng.
+- **Tham số:** `eloK` (mặc định 32, 1–100) và `eloInitialRating` (mặc định 1500, 100–3000), có CHECK trong DB. Đổi tham số hoặc phương pháp không đánh dấu dựng lại; bản nháp kế tiếp mới dùng.
+- **Trận được tính** (`apps/worker/src/ranking/load-elo-matches.ts`, `isRatedResult` trong `packages/ranking-engine/src/elo-rating.ts`): trận đơn `OFFICIAL`, không bị hủy, thuộc nội dung gắn bảng, giải không hủy, `endDate` không sau ngày dựng. `NORMAL` được tính. `RETIRED` chỉ được tính khi đã có ít nhất một ván (`games1 + games2 ≥ 1`). Không tính: `WALKOVER`, `DISQUALIFIED`, `BYE`, thiếu một bên, hai bên cùng một VĐV. Điểm thủ công (`MANUAL`) không đi vào ELO.
+- **Cách cập nhật:** `expectedScore(r, o) = 1 / (1 + 10^((o − r) / 400))`, mỗi trận đổi `K × (S − E)` cho mỗi bên. Các giải xếp theo `(endDate, startDate, eventId)`. Trong một giải mọi trận dùng điểm trước giải; phần thay đổi cộng dồn và áp cuối giải, trận trong giải xếp theo `(matchNo, matchId)`. Điểm giữ số thực khi tính và chỉ làm tròn khi ghi (`points = round(rating)`). Thay đổi của mỗi giải là `round(sau) − round(trước)`, nên tổng khớp điểm hiển thị.
+- **Đóng băng:** bản nháp ghi `RankingSnapshot.method`, `eloK`, `eloInitialRating`. Trang công khai lấy phương pháp và tham số từ kỳ đang hiện, không từ cấu hình đang sửa. Kỳ `PUBLISHED` bất biến như các bảng khác.
+- **So kỳ trước:** `previousRank` và biến động chỉ so với kỳ `PUBLISHED` gần nhất **cùng phương pháp** (`findPreviousSnapshot(..., { sameMethod: true })` ở tóm tắt và danh sách dòng của admin; worker lọc `method` khi dựng). Riêng bước công bố vẫn so với kỳ gần nhất của mọi phương pháp, vì danh sách cache cần làm mới là phần trang công khai đang hiện thực sự đổi.
+- **Chi tiết theo giải:** tối đa 20 giải gần nhất, mới trước, cùng hình `BreakdownItem`: `ledgerId = "elo:<eventId>"`, `stageCode = null`, `points` là thay đổi đã làm tròn, thêm `matches`, `wins`, `ratingAfter`. Công khai gửi `matches` và `wins` khi đủ cả hai; `ratingAfter` chỉ có trong dữ liệu admin.
+- **Công khai:** `PublicRankingListInfo.method` và `elo: { k, initialRating } | null` lấy từ kỳ đang hiện. Trang bảng có nhãn "Điểm ELO", ghi chú luật và panel chi tiết theo giải. Trang giải bỏ bảng ELO khỏi bảng điểm theo vòng (`method: 'PLACEMENT'`). Trang chủ và hồ sơ VĐV đổi nhãn theo phương pháp của kỳ hiện.
+- **Quay về PLACEMENT:** đặt `method = PLACEMENT`, dựng bản nháp, công bố. Không cần SQL. Kỳ ELO đã công bố vẫn giữ nguyên trong lịch sử.
+- **Giới hạn đã biết:** serializer công khai thiếu tham số trong snapshot (không xảy ra với kỳ ELO dựng bằng code hiện tại) sẽ lấy tham số hiện tại của bảng (ghi nhận L1 của review 09b, đã chấp nhận). Sửa kết quả sau khi dựng làm điểm dựng lại đổi; kỳ đã công bố không đổi. Không lọc VĐV lâu không đấu (`validityDays` không áp dụng cho ELO). Chưa có ELO đôi, K tạm thời hay sàn điểm.
+- **Tham chiếu:** [phase 09b](../plans/261204-1108-vttf-boss-feedback-priorities/phase-09b-elo-ranking-method.md) (quyết định E1–E11), [runbook V9](./deployment-migration-runbooks.md#migration-v9-2026-12-09).
+
 ### Trận tranh hạng Ba và giai đoạn đạt được (W5)
 
 `packages/ranking-engine/src/stage-reached.ts` (phase 29a, trên `main`):

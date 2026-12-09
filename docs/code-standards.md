@@ -583,6 +583,8 @@ return this.committed.run(
 - **Ràng buộc nghiệp vụ kiểm ở API.** Lưu ma trận từ chối `effectiveFrom < today`; điểm thủ công từ chối `earnedAt > today`; dựng bản nháp và công bố kỳ chốt từ chối `asOfDate > today`. Lỗi 422 gắn đúng trường. Kiểm khi công bố áp dụng cả bản nháp cũ đã tồn tại trước guard; `disabledDate` của admin hỗ trợ người nhập.
 - **Theo dõi tác vụ dựng bản nháp:** chỉ `completed` kèm `snapshotId` của đúng job là thành công. Giữ lỗi worker, lỗi mạng/HTTP, 404 và completed thiếu kết quả trên màn hình; cho hỏi lại cùng job hoặc mở lịch sử kỳ chốt. Không tự tạo job mới hoặc chuyển sang bản nháp khác khi trạng thái chưa rõ.
 
+- **Phương pháp xếp hạng (09b).** `RankingList.method` chọn nguồn số: `PLACEMENT` từ sổ điểm, `ELO` từ phát lại trận (`replayElo` trong `packages/ranking-engine/src/elo-rating.ts`, hàm thuần). Nhãn và luật hiển thị đọc từ `RankingSnapshot.method`, không đọc từ cấu hình đang sửa. Chỗ so kỳ trước (tóm tắt, dòng, `previousRank` của worker) lọc cùng phương pháp; riêng bước công bố so với mọi phương pháp. Không thêm nhánh ELO vào luồng PLACEMENT.
+
 ## Xếp hạng và hồ sơ công khai (phase 10)
 
 - Điểm công khai chỉ đọc kỳ `PUBLISHED` mới nhất của bảng đang bật. Dùng breakdown đã lưu trong snapshot; không đọc ledger sống để dựng chi tiết điểm, không cắt khoản điểm theo ngân sách payload.
