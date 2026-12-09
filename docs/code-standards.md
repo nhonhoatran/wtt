@@ -639,6 +639,13 @@ return this.committed.run(
 - Fixture CMS/public browser phải nhận `DATABASE_URL` process-only là PostgreSQL local có tên kết thúc `_test` và `MIGRATE_CONFIRM_TARGET` khớp chính xác `host:port/database`; root `.env` trỏ dev bị từ chối có chủ đích. Đặt `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, không sửa root `.env` hoặc chạy fixture ghi đồng thời trên cùng DB. Migrate/seed theo [deployment guide](./deployment-e2e-testing.md#playwright-e2e-client), không dùng `prisma db push`.
 - Báo cáo phải tách unit, API tích hợp, browser, mock và staging; không cộng các lượt chạy đè cùng test. Kết quả local không thay cho Lighthouse/axe/load, container, S3/CDN, rollback/restore hoặc luồng giải 8 bước.
 
+## Chữ song ngữ ở admin
+
+- Admin có hai ngôn ngữ, `vi` (mặc định) và `en`, không dùng thư viện i18n. Mỗi màn có một object chữ viết bằng `defineCopy({ vi: {...}, en: {...} })` (`apps/admin/src/i18n/define-copy.ts`); thiếu key tiếng Anh thì typecheck báo lỗi. Component gọi `useCopy(COPY)`, code ngoài React (http client, auth provider) gọi `pickCopy(COPY)`.
+- Giữ nguyên chuỗi tiếng Việt đang có, chỉ thêm bản `en` bên cạnh. Không dịch tên giải, tên người, nhãn setting và lỗi API.
+- File chữ có test chạy bằng node phải import bằng đuôi `.ts`. Mục menu mới cần nhãn trong `layout/menu-labels-en.ts`; thiếu thì menu giữ nhãn tiếng Việt và unit test `admin-locale.test.mjs` báo thiếu.
+- Thuật ngữ: Giải đấu = Tournaments, Nội dung = Events, Vận động viên = Players, Xếp hạng = Rankings. Câu viết sentence case, có dấu chấm cuối như bản tiếng Việt.
+
 ## Theo dõi lỗi và job (nhóm D, E)
 
 Vận hành và endpoint: [deployment-guide](./deployment-guide.md#theo-dõi-lỗi-và-cảnh-báo-job). Quy tắc khi sửa code:

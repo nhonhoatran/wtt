@@ -3,6 +3,16 @@
 > Cập nhật: 2026-12-08. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-09 — Phase 09a: trang quản trị chọn được tiếng Anh
+
+Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-09a-admin-english-locale.md`. Nhánh `v9/09a`. Không có migration.
+
+- Setting mới `admin.englishEnabled` (mặc định **tắt**, nhóm "Giao diện quản trị", đứng trước nhóm Thanh toán). `GET /auth/me` thêm `adminEnglishEnabled`.
+- Khi bật: menu tài khoản ở header có mục "English" / "Tiếng Việt" (đứng đầu); lựa chọn nhớ theo trình duyệt (`kamito.admin.locale`), đổi ngay không tải lại trang, `html[lang]`, lịch và chữ của antd đổi theo. Trang đăng nhập theo lựa chọn đã nhớ. Tắt setting thì lần `/auth/me` kế tiếp mọi người về tiếng Việt và xóa lựa chọn đã nhớ.
+- Đã dịch: menu, header, breadcrumb, thông báo mất kết nối, đăng nhập, đổi mật khẩu, nhập lại mật khẩu, nút và thông báo chung của Refine, khung trang Cài đặt, Tổng quan, danh sách Giải đấu ("Giải đấu" = Tournaments, "Nội dung" = Events). Chưa dịch: các màn khác, nhãn và mô tả từng setting, thông báo lỗi của API (vẫn tiếng Việt).
+- Tắt (mặc định): giao diện và chữ y như trước; mọi chuỗi tiếng Việt giữ nguyên.
+- Hoàn tác: tắt `admin.englishEnabled` ở `/settings`, hiệu lực tức thì, không cần deploy.
+
 ## 2026-12-08 — Phase 08 (làn E): khóa điểm sau kết thúc mặc định bật, trang trọng tài vừa màn 360×640
 
 Plan: `plans/261204-1108-vttf-boss-feedback-priorities/phase-08-owner-decisions-umpire-lock-on-club-rules-reveal-stage.md`. Nhánh `v8/08e`. Không có migration.
