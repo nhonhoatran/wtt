@@ -45,3 +45,34 @@ Score: **7.5/10**. 0 Critical, 2 High, 3 Medium, 6 Low.
 ## Unresolved questions
 1. M2: extend the public breakdown contract, or amend E8 and the checklist?
 2. L6: keep the placement points guide link on ELO lists?
+
+## Re-review (fix round) — 2026-12-09
+
+Range `b1c30cb..cb4098b6` (5 commits, 23 files, +158/−44). Score: **9.2/10**. 0 Critical, 0 High, 0 Medium, 4 Low (new).
+
+### Fix verification
+- **H1 fixed.** The board page passes `snapshot.method` to `RankingBoardStats` and `RankingBoardTable`. The table uses ELO titles ("Điểm ELO", "Điểm ELO kỳ trước", "Số trận") and hands `method` to `SnapshotBreakdownTable`. The stats hide the expiring-points card for ELO and widen the other three cards (lg 8). `BoardSummary.expiredPoints` is now `number | null`, and its only consumer handles null (`?? undefined`). Two browser cases were added, ELO and PLACEMENT (not run here).
+- **H2 fixed as decided.** `findPreviousSnapshot(client, snapshot, { sameMethod })` is additive: the option defaults to off, and so does a missing `method`. Summary and rows select `method` and pass `sameMethod: true`. `ranking-snapshot-publish.service.ts` is unchanged, so the `changedPlayerIds` cache diff stays any-method. The e2e covers ELO → PLACEMENT → ELO for both the any-method and same-method lookups, plus the rows' `previousPoints`.
+- **M1 fixed.** The worker PLACEMENT build calls `loadPreviousRanks(…, 'PLACEMENT')`. Legacy lists are unaffected because every old snapshot defaults to PLACEMENT. The e2e checks that the PLACEMENT draft's `previousRank` comes from the PLACEMENT period.
+- **M2 fixed, additive.** `matches?`/`wins?` are optional in `PublicPointsBreakdown`, and the serializer emits them only when both are numbers. PLACEMENT breakdown JSON has no such keys (the ledger has no `wins`), so the PLACEMENT payload shape is unchanged; the `public-rankings` key-set e2e is green. Cached payloads without the keys render no record text. The panel meta line appends `{wins} thắng / {matches} trận`.
+- **M3 fixed.** A `useEffect` on `competitorKind` drops `method` from ELO to PLACEMENT when the kind becomes DOUBLES.
+- **Hidden `unitTableEnabled` item:** correct. Only one `Form.Item name="unitTableEnabled"` is mounted at a time (ELO branch or unit block). antd's default `preserve` keeps the value, and browser line 86 asserts that an ELO save of a unit-table list sends `false`.
+- **L3/L4/L5/L6 fixed:** `scoreInline` (PLACEMENT still lowercases `r.points`); a `placementScore` override, so the hero keeps `t.profile.points` for PLACEMENT; code-unit `cmp` replaces `localeCompare`; the guide link and `snapshotNote` are hidden on ELO lists. L1/L2 were accepted.
+
+### PLACEMENT regression check
+- Summary for PLACEMENT: `expiredPoints` uses the same aggregate, now gated on `previous && method === 'PLACEMENT'`. For lists that never used ELO the previous period is the same snapshot, so values are identical. For a list with an ELO period in between, the window now starts at the last PLACEMENT period, which is more correct.
+- Publish cache refresh: no change. Public labels and hero text for PLACEMENT give the same strings as before.
+
+### Tests run (`kamito_tt_w1p36c_test`, verified via `db:print-target`)
+- API e2e: ranking-elo-method, public-rankings-elo, public-rankings, ranking-admin-snapshots, ranking-snapshot-immutability, public-ranking-payload, ranking-unit-table: **56/56**.
+- ranking-engine 89/89. Client vitest 486/486 (with test.env for REDIS_URL). Typecheck of api, admin, client, worker, engine and shared is green. ESLint on the touched dirs is clean.
+- Not run: admin browser .mjs and client Playwright (the lead runs them).
+
+### New Low findings
+- **N1** `player-current-ranks` text for ELO is now "1.516 Điểm ELO" and, in EN, "1,516 Rating": a capital letter mid-sentence. Before this round the EN text was "1,516 rating". Fix: add `rankings.elo.scoreInline` keys ("điểm ELO" / "rating") and have `scoreInline` read them.
+- **N2** EN `elo.record` "{wins} wins / {matches} matches" reads "1 wins / 1 matches". Fix: a neutral form such as "W {wins} / {matches}", or plural handling.
+- **N3** `loadPreviousUnitRanks` (`apps/worker/src/ranking/load-unit-contributions.ts:65`) still takes the newest published snapshot of any method. After ELO → PLACEMENT with the unit table re-enabled, every unit shows as new for one period. This matches the existing behaviour after a PLACEMENT period with the unit table off, so it is informational. A one-line method filter would fix it if wanted.
+- **N4** The browser test at `ranking-elo-method.browser.mjs:191` is titled "…sends unitTableEnabled=false…" but asserts `writes.length === 0` (it never saves). It should be renamed or given a save step. Side effect worth knowing: ELO then Đôi leaves the unit switch off, because choosing ELO cleared it. `ranking-elo-method.e2e-spec.ts` is now 204 lines (a test file, slightly over 200).
+
+### Verdict
+**READY.** N1–N4 are optional polish.
