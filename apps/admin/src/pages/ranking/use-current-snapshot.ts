@@ -10,7 +10,8 @@ export interface BoardSummary {
   rows: number;
   changed: number;
   newcomers: number;
-  expiredPoints: number;
+  /** null for ELO periods (no expiring ledger points). */
+  expiredPoints: number | null;
   previous: BoardPrevious | null;
 }
 
