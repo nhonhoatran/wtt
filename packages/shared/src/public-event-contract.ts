@@ -1,4 +1,4 @@
-import type { Sport } from './sport-terminology.js';
+import type { SportCode } from './sport-terminology.js';
 import type { EventLifecycle } from './lifecycle-from-dates.js';
 import type { PublicDrawKind, PublicSide } from './public-bracket-contract.js';
 
@@ -110,7 +110,7 @@ export interface PublicEventDetail extends PublicEventCard {
   /** Free-text chief referee shown on the public event page. */
   chiefRefereeName: string | null;
   /** Absent (older cached JSON) = table tennis. */
-  sport?: Sport;
+  sport?: SportCode;
   /** Only set while the organiser shows the ticket link. */
   ticketUrl: string | null;
   subEvents: PublicSubEventSummary[];

@@ -1,4 +1,4 @@
-import { fillSportTermsDeep, sportTerms } from '@kamito/shared';
+import { fillSportTermsDeep, resolveSport, sportTerms } from '@kamito/shared';
 import en from './en.json';
 import vi from './vi.json';
 import type { Locale } from './locales';
@@ -14,7 +14,7 @@ const filled = new Map<string, Dictionary>();
  */
 export const getDictionary = (locale: Locale, sport?: string | null): Dictionary => {
   const terms = sportTerms(sport, locale);
-  const memoKey = `${locale}:${terms.sportName}`;
+  const memoKey = `${locale}:${resolveSport(sport)}`;
   let dictionary = filled.get(memoKey);
   if (!dictionary) {
     dictionary = fillSportTermsDeep(dictionaries[locale], terms);

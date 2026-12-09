@@ -1,4 +1,4 @@
-import type { Sport } from './sport-terminology.js';
+import type { SportCode } from './sport-terminology.js';
 import type { PublicCoded, PublicNamed } from './public-event-contract.js';
 import type { PublicDrawKind, PublicGame, PublicPlayerName, PublicSide, PublicSideSource, PublicTable, PublicTeamName } from './public-bracket-contract.js';
 import type { PublicMatchState } from './public-event-contract.js';
@@ -54,7 +54,7 @@ export interface PublicMatchList {
 
 export interface PublicMatchDetail extends PublicMatchCard {
   /** sport absent (older cached JSON) = table tennis. */
-  event: PublicNamed & { slug: string; timezone: string; sport?: Sport };
+  event: PublicNamed & { slug: string; timezone: string; sport?: SportCode };
   startedAt: string | null;
   officialAt: string | null;
   session: { code: string; name: string | null; nameEn: string | null } | null;

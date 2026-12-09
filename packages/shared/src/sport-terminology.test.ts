@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SPORT, SPORTS, fillSportTerms, fillSportTermsDeep, sportTerms, type SportTerms } from './sport-terminology';
+import { DEFAULT_SPORT, SPORTS, fillSportTerms, resolveSport, fillSportTermsDeep, sportTerms, type SportTerms } from './sport-terminology';
 
 describe('sportTerms', () => {
   it('lists table tennis as the only sport and the default', () => {
@@ -16,6 +16,13 @@ describe('sportTerms', () => {
   it('has the Vietnamese and English words', () => {
     expect(sportTerms('TABLE_TENNIS', 'vi')).toEqual({ sportName: 'Bóng bàn', Game: 'Ván', game: 'ván', Games: 'Ván', games: 'ván', Court: 'Bàn', court: 'bàn' });
     expect(sportTerms('TABLE_TENNIS', 'en')).toEqual({ sportName: 'Table tennis', Game: 'Game', game: 'game', Games: 'Games', games: 'games', Court: 'Table', court: 'table' });
+  });
+});
+
+describe('resolveSport', () => {
+  it('keeps a known sport and maps anything else to the default', () => {
+    expect(resolveSport('TABLE_TENNIS')).toBe('TABLE_TENNIS');
+    for (const sport of ['XYZ', null, undefined, '', 'constructor']) expect(resolveSport(sport)).toBe(DEFAULT_SPORT);
   });
 });
 

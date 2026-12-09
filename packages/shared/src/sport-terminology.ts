@@ -1,7 +1,7 @@
 /** Sports an event can be played in; one entry per Prisma `Sport` enum value. */
 export const SPORTS = ['TABLE_TENNIS'] as const;
-export type Sport = (typeof SPORTS)[number];
-export const DEFAULT_SPORT: Sport = 'TABLE_TENNIS';
+export type SportCode = (typeof SPORTS)[number];
+export const DEFAULT_SPORT: SportCode = 'TABLE_TENNIS';
 
 export type SportLocale = 'vi' | 'en';
 
@@ -16,19 +16,19 @@ export interface SportTerms {
   court: string;
 }
 
-/** Record over Sport: adding a sport without its words is a compile error. */
-const TERMS: Record<Sport, Record<SportLocale, SportTerms>> = {
+/** Record over SportCode: adding a sport without its words is a compile error. */
+const TERMS: Record<SportCode, Record<SportLocale, SportTerms>> = {
   TABLE_TENNIS: {
     vi: { sportName: 'Bóng bàn', Game: 'Ván', game: 'ván', Games: 'Ván', games: 'ván', Court: 'Bàn', court: 'bàn' },
     en: { sportName: 'Table tennis', Game: 'Game', game: 'game', Games: 'Games', games: 'games', Court: 'Table', court: 'table' },
   },
 };
 
-const isSport = (value: unknown): value is Sport => typeof value === 'string' && (SPORTS as readonly string[]).includes(value);
+const isSport = (value: unknown): value is SportCode => typeof value === 'string' && (SPORTS as readonly string[]).includes(value);
 
 /** Unknown or missing sport falls back to the default (table tennis). */
 export function sportTerms(sport: string | null | undefined, locale: SportLocale): SportTerms {
-  return TERMS[isSport(sport) ? sport : DEFAULT_SPORT][locale];
+  return TERMS[resolveSport(sport)][locale];
 }
 
 /** Replaces `{@Key}` tokens; unknown tokens and `{name}` placeholders stay as written. */
@@ -46,4 +46,9 @@ export function fillSportTermsDeep<T>(value: T, terms: SportTerms): T {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fillSportTermsDeep(item, terms)])) as T;
   }
   return value;
+}
+
+/** The sport a value stands for: itself when known, otherwise the default. */
+export function resolveSport(sport: string | null | undefined): SportCode {
+  return isSport(sport) ? sport : DEFAULT_SPORT;
 }
