@@ -2,6 +2,8 @@ import { useCan } from '@refinedev/core';
 import { useQuery } from '@tanstack/react-query';
 import { Card, Flex, Skeleton, Typography } from 'antd';
 import { apiFetch } from '../../api/http-client';
+import { useCopy } from '../../i18n/define-copy';
+import { DASHBOARD_COPY } from './dashboard-copy';
 import { CountRow } from './count-row';
 
 const PENDING_REGISTRATIONS_PATH = '/admin/registrations?page=1&pageSize=1&filter%5Bstatus%5D=PENDING';
@@ -12,6 +14,7 @@ const countOf = async (path: string) => (await apiFetch<{ total: number }>(path)
 
 /** Visitor requests waiting for the organiser; hidden from roles that can decide neither kind. */
 export function OnlineRequestsCard() {
+  const t = useCopy(DASHBOARD_COPY);
   const canRegistrations = useCan({ resource: 'tournaments', action: 'update' }).data?.can ?? false;
   const canClaims = useCan({ resource: 'players', action: 'update' }).data?.can ?? false;
   const registrations = useQuery({
@@ -33,15 +36,15 @@ export function OnlineRequestsCard() {
   const failed = queries.some((query) => query.isError);
 
   return (
-    <Card title="Yêu cầu trực tuyến">
+    <Card title={t.requestsTitle}>
       {loading ? (
         <Skeleton active paragraph={{ rows: 1 }} />
       ) : failed ? (
-        <Typography.Text type="secondary">Không tải được yêu cầu trực tuyến.</Typography.Text>
+        <Typography.Text type="secondary">{t.requestsFailed}</Typography.Text>
       ) : (
         <Flex vertical gap="small">
-          {canRegistrations && <CountRow label="Đăng ký thi đấu chờ duyệt" to="/events" unit="đăng ký" count={registrations.data} />}
-          {canClaims && <CountRow label="Liên kết VĐV chờ duyệt" to="/player-claims" unit="yêu cầu" count={claims.data} />}
+          {canRegistrations && <CountRow label={t.pendingRegistrations} to="/events" unit={t.registrationUnit} count={registrations.data} />}
+          {canClaims && <CountRow label={t.pendingClaims} to="/player-claims" unit={t.claimUnit} count={claims.data} />}
         </Flex>
       )}
     </Card>

@@ -3,6 +3,8 @@ import type { PermissionKey } from '@kamito/shared';
 import { Card, Flex, Typography, theme } from 'antd';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useCopy } from '../../i18n/define-copy';
+import { DASHBOARD_COPY } from './dashboard-copy';
 
 interface QuickAction {
   key: string;
@@ -23,17 +25,18 @@ const ACTIONS: QuickAction[] = [
 
 export function QuickActionsCard({ permissions }: { permissions: readonly PermissionKey[] }) {
   const { token } = theme.useToken();
+  const t = useCopy(DASHBOARD_COPY);
   const allowed = ACTIONS.filter((action) => permissions.includes(action.permission));
   if (allowed.length === 0) return null;
   return (
-    <Card title="Thao tác nhanh">
+    <Card title={t.quickTitle}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: token.marginSM }}>
         {allowed.map((action) => (
           <Link key={action.key} to={action.path} style={{ color: 'inherit' }}>
             <Flex vertical gap={token.marginXXS} style={{ height: '100%', padding: token.paddingSM, border: `${token.lineWidth}px ${token.lineType} ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG }}>
               <span style={{ fontSize: token.fontSizeXL, color: token.colorPrimary }}>{action.icon}</span>
-              <Typography.Text strong>{action.label}</Typography.Text>
-              <Typography.Text type="secondary">{action.hint}</Typography.Text>
+              <Typography.Text strong>{t.quickLabels[action.key] ?? action.label}</Typography.Text>
+              <Typography.Text type="secondary">{t.quickHints[action.key] ?? action.hint}</Typography.Text>
             </Flex>
           </Link>
         ))}
