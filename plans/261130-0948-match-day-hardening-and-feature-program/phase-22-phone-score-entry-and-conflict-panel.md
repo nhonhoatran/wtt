@@ -2,7 +2,7 @@
 
 <!-- Updated: Validation Session 2 (2026-12-01) - user: quick mode on phones only (xs); lead: venue model unknown -> phone layout below sm only, tablets keep desktop entry -->
 
-**Status: completed (ac8c08c)**
+**Status: completed (ac8c08c); release follow-up 2026-12-10: focus candidate `8e9add55` has final review 9.5/10 approved and focused tests pass; full admin browser suite/next release HEAD CI pending**
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-22-phone-score-entry-and-conflict-panel.md`
 Blocked by:
@@ -50,7 +50,7 @@ Left for this phase:
 Functional
 - API admin detail and list item: `officialAt: string | null`. Detail: `officialBy: { name: string } | null` (`User.name` by `officialById`; null if the user is gone).
 - Phone rows (xs): "Ván n" label + two `Input size="large" inputMode="numeric" enterKeyHint="next"`. `aria-label`s are unchanged, as are status colours and messages. Desktop grid is unchanged.
-- No auto-focus while `status === 'SCHEDULED'`; LIVE keeps the 80 ms focus.
+- No auto-focus while `status === 'SCHEDULED'`; LIVE keeps the 80 ms initial focus only when the operator has not already focused a control inside that score grid. The mount-time option remains unchanged.
 - Quick mode (conditional on Q3 yes): per game a `Segmented` [side1, side2] + a "Điểm bên thua" input. Typing fills both scores. Switching back to full entry keeps the values.
 - Back while dirty → `useConfirmAction` 'Bỏ tỷ số đang nhập?'; cancel keeps the drawer; OK closes and clears the stored draft.
 - Conflict panel (replaces the conflict `MatchProblemAlert` only):
@@ -151,3 +151,11 @@ Do not overlap P19's API e2e (shared `_test` DB).
 ## PM sync — 2026-12-09
 
 Implementation/test items are backfilled against its completed main commit, current source and W3 GREEN rerun (`reports/tester-261201-w3-regression-gate.md`). Historical red-on-base proof and full visual/physical criteria stay open where no complete hand-back exists. A green browser run alone does not certify keyboard/contrast/real QR/phone checks.
+
+## Release focus follow-up — 2026-12-10
+
+The 80 ms opening callback could steal focus from the second score cell before text insertion, replacing the first score and leaving the amended game incomplete. This surfaced as P11's operator escalation assertion failing in the desktop admin browser step of [CI 48498637257](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) on `6ec619ac`; it is not an operator-permission defect. The unchanged-source diagnostic and new regression reproduce it at both 390 and 1440 px.
+
+The candidate guard checks the active element in this grid's owner document and keeps it when already within the grid; otherwise the existing 80 ms first-cell focus remains. It does not claim to preserve unrelated controls outside the grid. Source and new regression are limited to `game-score-inputs.tsx` and `test/browser/score-drawer-hardening.browser.mjs`.
+
+New regression red on baseline: 2/2. Original operator-escalation plus new regression green on candidate: 4/4, both widths, no retries. Candidate source is committed as `8e9add55`; [final review](../261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-admin-focus-ci.md) approves 9.5/10 with no blocker. Admin lint/typecheck/build exit 0; the full `pnpm test:admin-browser` run is still in progress. Evidence lives in `test-results/ci-fixes-261210/admin-reopen/`. Keep both existing open checklist items: the new focused red/green evidence does not certify historical red-on-base for all P22 cases or the full visual/physical matrix. CI on the next release HEAD remains open.

@@ -1,7 +1,7 @@
 ---
 date: 2026-12-10
 scope: phase-05b-ci-fixes-and-integration
-status: local-qa-passed-ci-pending
+status: admin-focus-focused-pass-full-suite-and-ci-pending
 ---
 
 # Sau tích hợp theme: kiểm giờ chạy và font Linux
@@ -33,5 +33,15 @@ Snapshot trước commit/push ngày 10/12/2026: user đã đồng ý tiếp tụ
 [CI 48496457594](https://github.com/nhonhoatran/wtt/actions/runs/48496457594) trên `30757a5f` bị chặn ở `secret-scan`. Gitleaks 8.30.1 quét 710 commit, 19,50 MB và báo đúng một finding `generic-api-key` tại dòng 11 báo cáo tester. Giá trị được tính lại và khớp SHA-256 của fixture forecast đã commit trong `6384f46a`; đây là checksum của source. Các bản sửa nguồn `6384f46a` và `a92000d9` cùng bằng chứng QA local giữ nguyên.
 
 Bản xử lý local thêm đúng fingerprint commit/file/rule/dòng vào [.gitleaksignore](../../.gitleaksignore), đồng thời đổi nhãn checksum trong báo cáo thành mô tả trung tính. Review đạt 9,5/10; phạm vi quét lịch sử và các rule giữ nguyên. Tại snapshot này, bản xử lý chưa được commit/push; lượt quét toàn lịch sử sau commit và CI mới còn chờ, chưa kết luận scanner hay cổng tích hợp đã đạt.
+
+## CI 5/6: autofocus làm đổi ô nhập tỷ số
+
+[CI 48498637257](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) trên `6ec619ac` đã qua secret-scan, build-test, client-e2e, Docker và mobile full-flow. Desktop full-flow cũng đạt, nhưng bước admin browser tiếp theo chỉ đạt 428/429. Timer focus ô đầu sau 80 ms có thể chạy giữa lúc chọn ô thứ hai và nhập chữ số, biến ván dự định 5–11 thành 11–5; bản nháp BO5 chưa đủ ba ván thắng nên cảnh báo cần mở lại không xuất hiện đúng như phân tích tỷ số hiện có.
+
+Chẩn đoán trên source chưa sửa tái hiện ở cả 390 và 1440 px. Guard giữ mọi control đang có focus bên trong khối nhập điểm bằng `ownerDocument.activeElement`; khi chưa tương tác trong khối vẫn giữ autofocus đầu tiên. Regression mới đỏ 2/2 trên baseline, sau sửa cùng ca cũ xanh 4/4; lint/typecheck/build admin đạt, review chấp thuận 9,5/10. Không thêm retry, tăng timeout hay đổi quyền để né lỗi.
+
+Snapshot QA 15:38:07 ngày 10/12: bộ admin browser đầy đủ còn chạy, đã thấy 113 test case đạt và 5 dòng suite, 0 lỗi, chưa có exit cuối. Local dùng Node 26/Windows; CI dùng Node 24/Linux. Candidate có thể commit/push trong lúc chờ bộ local, nhưng kết quả bộ đầy đủ và CI trên commit mới đều còn mở. Staging, SMTP, backup ngoài máy chủ/RPO và kiểm thiết bị thật vẫn cần nghiệm thu. Bài học: tách thao tác focus/chọn/nhập bằng đồng hồ kiểm thử giúp chứng minh lỗi thời điểm; giữ hành động người dùng đã chọn trong khối nhập điểm.
+
+Tham chiếu focus: [QA](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-admin-autofocus.md), [review](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-admin-focus-ci.md).
 
 Tham chiếu: [chẩn đoán](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/debugger-261210-ci-fixes.md), [review](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-ci-fixes.md), [QA cuối](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-ci-fixes.md).

@@ -19,7 +19,7 @@ Nền tảng quản lý giải bóng bàn, điều hành trận đấu và công
 
 WTT tập trung công việc của ban tổ chức vào một hệ thống: quản lý vận động viên, nhận danh sách đăng ký, bốc thăm, xếp lịch, nhập kết quả và tính điểm xếp hạng. Người xem theo dõi giải, bảng xếp hạng và hồ sơ vận động viên qua website công khai.
 
-**Trạng thái (10/12/2026):** wave 9 (admin tiếng Anh MVP, ELO bảng đơn, trường môn thi đấu) và theme A “Quốc gia” đã gộp/push lên `main` (`ed743f1f`); hiện chỉ có bóng bàn. [CI trên merge](https://github.com/nhonhoatran/wtt/actions/runs/48362898708) còn hai lỗi ở fixture thời gian và font Linux; hai bản sửa đã qua QA production-local và review 9,5/10, còn chờ CI tích hợp trên commit phát hành chứa bản sửa. Staging/production chưa được nghiệm thu; bằng chứng và giới hạn nằm trong [lộ trình](docs/development-roadmap.md).
+**Trạng thái (10/12/2026):** wave 9 và theme A “Quốc gia” đã lên `main`; hiện chỉ có bóng bàn. [CI trên `6ec619ac`](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) đạt 5/6 job, gồm build/test và client E2E sau sửa fixture thời gian/font Linux. Luồng desktop đạt nhưng bước admin browser sau đó còn 1 lỗi trong 429 ca do autofocus đổi ô đang nhập. Bản sửa focus đạt 4/4 ca focused, lint/typecheck/build và review 9,5/10; bộ admin browser đầy đủ và CI trên commit mới còn chờ. Staging/production chưa được nghiệm thu; bằng chứng và giới hạn nằm trong [lộ trình](docs/development-roadmap.md).
 
 ## Tính năng
 

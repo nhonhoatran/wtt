@@ -3,6 +3,12 @@
 > Cập nhật: 2026-12-10. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-10 — CI đạt 5/6 job; giữ focus đang nhập tỷ số
+
+- [CI 48498637257](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) trên `6ec619ac` đạt build-test, client-e2e, Docker, secret-scan và admin full-flow mobile. Full-flow desktop đạt, bước admin browser sau đó đạt 428/429; một ca sửa tỷ số nhận 11–5 thay vì 5–11 vì timer autofocus 80 ms lấy lại ô đầu giữa lúc chọn ô thứ hai và nhập.
+- `GameScoreInputs` giữ focus của control đang hoạt động trong khối nhập điểm, vẫn focus ô đầu nếu chưa tương tác trong khối. Regression tại 390/1440 px đỏ 2/2 trên baseline; focused sau sửa 4/4, lint/typecheck/build admin đạt và review 9,5/10. Không đổi quyền mở lại hay quy tắc tỷ số. [QA](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-admin-autofocus.md), [review](../plans/261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-admin-focus-ci.md).
+- Bộ admin browser đầy đủ còn chạy tại snapshot 15:38:07 (113 test case đạt và 5 dòng suite, 0 lỗi quan sát, chưa có exit cuối); CI trên commit sửa mới còn chờ. Local Node 26/Windows không thay cổng Node 24/Linux của CI. Staging, thiết bị thật và production chưa được nghiệm thu.
+
 ## 2026-12-10 — Theme đã tích hợp; sửa hai lỗi CI và kiểm lại production
 
 - Đã gộp theme `6a14e852` vào `main` qua merge `ed743f1f` và push, bao gồm bản sửa telemetry `1788dc64`, fixture đăng nhập `c51dc608` và dependency override. Các mục ngày 09/12 dưới đây giữ trạng thái tại snapshot trước tích hợp.

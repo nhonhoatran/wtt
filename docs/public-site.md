@@ -525,7 +525,7 @@ API (P34a, `a26b465`): `apps/api/src/modules/public-competition/` (`public-tie-d
 
 ## Giao diện Quốc gia (05b)
 
-Owner đã chọn A “Quốc gia” ngày 09/12/2026. Theme đã qua QA production-local và đã được gộp, push vào `main` qua merge `ed743f1f`. CI của commit này còn lỗi fixture giờ chạy và bố cục khi chuyển font trên Linux; hai bản sửa tiếp theo đã qua QA production-local cuối và review 9,5/10. Còn chờ CI tích hợp trên commit phát hành chứa bản sửa và nghiệm thu staging/thiết bị thật trước khi xác nhận phát hành. Xem [chẩn đoán CI](../plans/261204-1108-vttf-boss-feedback-priorities/reports/debugger-261210-ci-fixes.md) và [QA cuối](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-ci-fixes.md).
+Owner đã chọn A “Quốc gia” ngày 09/12/2026. Theme đã qua QA production-local và đã được gộp, push vào `main` qua merge `ed743f1f`. Sau các bản sửa fixture thời gian/font Linux, [CI trên `6ec619ac`](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) đã đạt build-test, client-e2e và ba job khác; job desktop còn lỗi ở một ca admin browser sau khi full-flow đã đạt. Bản sửa focus admin đã đạt focused QA; bộ browser đầy đủ và CI trên commit mới còn chờ. Nghiệm thu staging/thiết bị thật vẫn mở. Xem [QA theme](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-ci-fixes.md) và [QA focus admin](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-admin-autofocus.md).
 
 ADMIN mở `/settings` → “Hiển thị site công khai” → “Giao diện site công khai”. `CLASSIC` (“Giao diện hiện tại”) là mặc định; `NATIONAL` (“Quốc gia (đỏ – vàng)”) dùng đỏ cờ, vàng sao, nền giấy ấm, Be Vietnam Pro và thẻ bo góc có bóng nhẹ. Cài đặt có audit và chỉ tác động website công khai; không có migration. Đặt lại `CLASSIC` để quay về giao diện cũ.
 
@@ -533,7 +533,7 @@ Trên điện thoại, NATIONAL đặt trạng thái giải ở hàng riêng dư
 
 Theme đi cùng màu thanh trình duyệt, manifest và trang offline khi bật PWA. Manifest có thể được trình duyệt giữ trong tối đa 5 phút. Trang offline của ứng dụng đã cài đổi màu sau khi worker mới hoạt động; worker có thể phải đợi trang đang nhận dữ liệu hoàn tất. Đóng rồi mở lại ứng dụng khi có mạng để hoàn tất lần cập nhật đang chờ; không cam kết đổi tức thì khi đang mất mạng. Nội dung trang/trận và dữ liệu tài khoản vẫn đi qua network như chính sách PWA hiện có. Icon VTTF giữ cùng bộ tài nguyên thương hiệu.
 
-Font được tự host qua build. CLASSIC dùng Archivo và không tải file Be Vietnam Pro; payload cũ thiếu `display.theme` hoặc API tạm không trả lời được sẽ về CLASSIC. Bằng chứng nghiệm thu được cập nhật trong [phase 05b](../plans/261204-1108-vttf-boss-feedback-priorities/phase-05b-public-site-theme-redesign.md). QA cuối gồm `run04` và `run05-tail` trên cùng hash source: lượt đầu dừng ở cấu hình module diagnostic phụ trợ, lượt sau hoàn tất phần còn lại. Kết quả local này không xác nhận CI hay thiết bị thật đã đạt.
+Font được tự host qua build. CLASSIC dùng Archivo và không tải file Be Vietnam Pro; payload cũ thiếu `display.theme` hoặc API tạm không trả lời được sẽ về CLASSIC. Bằng chứng nghiệm thu được cập nhật trong [phase 05b](../plans/261204-1108-vttf-boss-feedback-priorities/phase-05b-public-site-theme-redesign.md). QA local gồm `run04` và `run05-tail` trên cùng source: lượt đầu dừng ở cấu hình module diagnostic phụ trợ, lượt sau hoàn tất phần còn lại. Cổng CI toàn dự án trên bản sửa focus admin và nghiệm thu thiết bị thật vẫn mở.
 
 ## Site cài được như ứng dụng (V5, 05c)
 

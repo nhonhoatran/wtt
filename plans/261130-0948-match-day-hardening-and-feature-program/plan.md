@@ -2,7 +2,7 @@
 title: "Match-day hardening and feature program"
 description: "Harden match-day writes and score entry, add match-day visibility, registration payment, format extensions, umpires and team events from the 2026-11-30 audit."
 status: in-progress
-progress: "291/334 phase checkboxes closed across 75 files; follow-up fixes 6384f46a/a92000d9 passed local QA/review; integration CI on release HEAD plus staging/production gates remain open"
+progress: "291/334 phase checkboxes closed across 75 files; CI 48498637257 on 6ec619ac passed 5/6 jobs, desktop admin-browser 428/429; focus candidate 8e9add55 has final review APPROVED 9.5/10, red 2/2 then focused green 4/4, admin lint/typecheck/build PASS; full browser and next release HEAD CI plus external gates pending"
 priority: P1
 effort: "W1-W2 ~20d (done); W3 ~15d (done); W4 ~17d (done); W5 ~15.5d agent work, ~9d critical path (done); W6 ~7.5d agent work, ~4.5d critical path; W7 ~14.5d agent work, ~8.5d critical path; full program ~80d (estimate)"
 branch: main
@@ -40,7 +40,7 @@ Related, not blocking: [platform](../261111-1512-kamito-table-tennis-tournament-
 | 08 | [Batched auto-schedule apply](phase-08-batched-auto-schedule-apply.md) | C | completed (239bfa7) |
 | 09 | [Live game totals on public pages](phase-09-live-game-totals-on-public-pages.md) | C | completed (1e49206) |
 | 10 | [Results list refresh and server order](phase-10-results-list-refresh-and-server-order.md) | D | completed (7691364) |
-| 11 | [Score drawer hardening](phase-11-score-drawer-hardening.md) | D | completed (1a538fb) |
+| 11 | [Score drawer hardening](phase-11-score-drawer-hardening.md) | D | completed (1a538fb); 10/12 focus follow-up with P22: focused 4/4, full browser/candidate CI pending |
 | 12 | [Observability and failed-job alerting](phase-12-observability-and-failed-job-alerting.md) | D | completed (405bb52) |
 | 13 | [Backup and restore with local drill](phase-13-backup-and-restore-with-local-drill.md) | E | completed (6e8eb5c) |
 | 14 | [Client Playwright job in CI](phase-14-client-playwright-job-in-ci.md) | E | completed (66bd539) |
@@ -63,7 +63,7 @@ Groups run in order A → F; phases inside a group run in parallel. P07 needs P0
 | 19 | [Player next match and follow](phase-19-player-next-match-and-follow.md) | I | completed (946941a) |
 | 20 | [Account my matches, schedule notices](phase-20-account-my-matches-and-schedule-notices.md) | J | completed (85012dc) |
 | 21 | [Player-in-event console, QR check-in](phase-21-player-in-event-console-and-qr-check-in.md) (**migration**) | H | completed (4b062e5) |
-| 22 | [Phone score entry, conflict panel](phase-22-phone-score-entry-and-conflict-panel.md) | I | completed (ac8c08c) |
+| 22 | [Phone score entry, conflict panel](phase-22-phone-score-entry-and-conflict-panel.md) | I | completed (ac8c08c); 10/12 shared-grid focus follow-up: red 2/2 then focused green 4/4, full browser/candidate CI pending |
 
 Groups G → H → I → J. G runs alone (quiet machine for k6). P18/P19/P20 each own the client dictionaries in their group, so they sit in separate groups. P19 needs P16 + P18; P20 needs P19; P22 needs P17. UI rules: [W3 checklist](ui-consistency-checklist-w3.md). Ownership: [matrix § W3](file-ownership-matrix.md#w3--match-day-visibility-groups-g--j). Planner notes: [report](reports/planner-261201-w3-detailing.md).
 
@@ -242,7 +242,7 @@ Groups AB (admin) and AC (post-commit tail migration) are independent. AD follow
 | W8 cleanup | 35a–37b, 39 landed, gate green on 2646eaa (result above); 38 merged (ef9ff45); 40a, 40b, 40d merged (27edbef); 40c merged (9be245e); 40e merged main `e7870f5`, V3/V4 gate GREEN |
 
 ## Owner actions (the plan is not done until W3–W8 ship)
-1. Main push confirmed through theme merge `ed743f1f`, including session/login fixes `1788dc64` and `c51dc608`. [CI 48362898708](https://github.com/nhonhoatran/wtt/actions/runs/48362898708) completed **failure**: `build-test` hit a forecast fixture's wall-clock dependency at HCMC midnight; `client-e2e` hit NATIONAL font layout on Linux. Image builds, secret scan and desktop/mobile admin full-flow passed. Follow-up commits `6384f46a` (fixture) and `a92000d9` (CSS) passed final production-local QA and review (9.5/10) on identical source hashes in `run04` and `run05-tail`: run04 stopped at a supplementary diagnostic config error, then the tail completed the remaining checks without product changes. Integration CI on the release HEAD remains required before claiming release. [Current PM mapping](../261204-1108-vttf-boss-feedback-priorities/reports/pm-261210-ci-follow-up.md).
+1. Main release `6ec619ac` includes the forecast/font follow-ups `6384f46a`/`a92000d9` and reviewed checksum false-positive fix. [CI 48498637257](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) passed `build-test`, `client-e2e`, `secret-scan`, Docker and mobile full-flow. Desktop full-flow itself passed, but its admin browser step failed one operator-amend case (428/429). P11/P22's 80 ms opening focus race was reproduced on unchanged source at 390/1440 px; candidate `8e9add55` has new regression red 2/2 on baseline then original/new cases green 4/4, plus admin lint/typecheck/build exit 0. Final source review is approved 9.5/10 with no blocker; full admin browser validation is running and its receipt plus CI on the next release HEAD remain required. Historical forecast/font CI failures remain unchanged. [Current PM mapping](../261204-1108-vttf-boss-feedback-priorities/reports/pm-261210-ci-follow-up.md).
 2. Full actionlint 1.7.7 with ShellCheck passed after workflow fixes (`abaec8ac`); fresh command/timestamp/exit retained in `test-results/priority-ci-desktop-261209/actionlint-final.log`. P14 actionlint item is closed; the historical skip-count acceptance remains explicit in its phase.
 3. Choose the DSN provider (sentry.io or GlitchTip); re-verify P12 reviewer I1–I4 before setting it.
 4. Backup: off-site copy, encryption, schedule and RPO (P13).

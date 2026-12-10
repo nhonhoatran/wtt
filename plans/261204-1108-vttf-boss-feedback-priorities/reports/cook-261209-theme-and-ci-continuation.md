@@ -1,11 +1,13 @@
 ---
 date: 2026-12-09
 scope: phase-05b-runtime-qa-and-final-ci
-status: in-progress
+status: admin-focus-focused-pass-full-browser-and-release-ci-pending
 updated: 2026-12-10
 ---
 
 # Tiếp tục theme A và cổng CI
+
+Trạng thái hiện tại ngày 10/12: CI `48498637257` trên `6ec619ac` kết thúc failure với 5/6 job đạt. Forecast/font/secret scan đã qua; desktop full-flow đạt nhưng bước admin browser 428/429. Candidate focus P11/P22 đã commit `8e9add55`, final review duyệt 9,5/10 không blocker, red-on-base 2/2 rồi focused green 4/4, lint/typecheck/build admin exit 0; **full `pnpm test:admin-browser` đang chạy**, CI trên HEAD tiếp theo còn mở. Các phần dưới giữ lịch sử từng lượt theo nguồn.
 
 ## Phạm vi đã chốt
 
@@ -60,3 +62,11 @@ Theme commit `6a14e852`, docs `366c88c2`, plan `b5176df0`; gộp/push `main` `ed
 QA cuối có API/client typecheck/lint exit 0, build 8/8, unit 40/40, browser 37 đạt + 1 skip Lighthouse trùng có chủ ý, diagnostic 8/8, 72 axe audit không vi phạm, print 9/9 và 9 Lighthouse report performance 95–99, accessibility/SEO 100. `run04` đạt phần sản phẩm rồi dừng vì config diagnostic bị nạp CommonJS (`completed: false`); `run05-tail` sửa ngữ cảnh runner và đạt các bước còn lại trên cùng source hash, không rebuild/đổi sản phẩm. Tester độc lập đã kiểm raw JSON/log và hash; không có chênh lệch cần chạy lại suite.
 
 [Tester cuối](tester-261210-ci-fixes.md), [review follow-up](code-reviewer-261210-ci-fixes.md), [chẩn đoán](debugger-261210-ci-fixes.md), [PM hiện tại](pm-261210-ci-follow-up.md). QA/review local đã đóng, source đã commit `6384f46a`/`a92000d9`; CI tích hợp trên HEAD phát hành còn mở. Staging/thiết bị thật giữ gate riêng.
+
+## CI trên `6ec619ac` và focus follow-up P11/P22
+
+[CI 48498637257](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) đạt `build-test`, `client-e2e`, `secret-scan`, Docker và mobile full-flow. Job desktop full-flow thất bại ở bước admin browser tiếp theo; bản thân luồng đầy đủ desktop đạt. Browser có 428/429 ca đạt, lỗi operator-amend escalation tại 1440 px.
+
+Debugger tái hiện deterministically trên source cũ ở 390/1440: khi người dùng đã focus/select ô thứ hai, callback opening focus 80 ms chuyển lại ô đầu và khiến dữ liệu nhập sai ô. Candidate giữ active element đã ở trong score grid, vẫn autofocus ô đầu khi chưa có focus trong grid; không đổi quyền operator, draft analysis, API, schema hoặc ngưỡng test. Kế hoạch được review 9,5/10.
+
+Regression mới đỏ 2/2 trên baseline `6ec619ac`; bản sửa cùng test cũ/new xanh 4/4 ở cả hai width, 0 retry/skip. Admin lint/typecheck/build exit 0, source hai file khớp `test-results/ci-fixes-261210/admin-reopen/green-source-start.json`. [Final review](code-reviewer-261210-admin-focus-ci.md) đã duyệt 9,5/10 không blocker; source đã commit `8e9add55`. Bộ `pnpm test:admin-browser` đầy đủ vẫn đang chạy; chỉ bổ sung số tổng khi tester bàn giao receipt cuối. CI đúng HEAD phát hành tiếp theo còn mở. Checklist phase và staging/thiết bị thật/owner giữ nguyên.

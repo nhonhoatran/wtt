@@ -1,6 +1,6 @@
 # Phase 11 — Score drawer hardening (Group D)
 
-**Status: completed (1a538fb)** · reports: `fullstack-developer-261130-p11-score-drawer.md`, `code-reviewer-261130-p11-score-drawer.md` (re-review 8.5/10), `ui-verify-261130-p11-score-drawer.md`
+**Status: completed (1a538fb); release follow-up 2026-12-10: focus candidate committed `8e9add55`, final review approved 9.5/10; full admin browser suite and next release HEAD CI pending** · reports: `fullstack-developer-261130-p11-score-drawer.md`, `code-reviewer-261130-p11-score-drawer.md` (re-review 8.5/10), `ui-verify-261130-p11-score-drawer.md`
 
 Cook: `/ck:cook --parallel f:\wtt\plans\261130-0948-match-day-hardening-and-feature-program\phase-11-score-drawer-hardening.md`
 Blocked by: P04 (hook, re-login, timeout), P07 (match write runner), P05 (edited `results-match-columns.tsx`, `match-drawer-header.tsx`). Parallel with P10, P12.
@@ -102,6 +102,14 @@ Stored draft = scores only (no names/PII) in the operator's own browser; cleared
 
 ## Next Steps
 W3 P22 (phone entry, conflict panel) builds on `base`/banner; P16 keeps saveProgress tags ⊇ start. Docs (after D): match-results lifecycle `SCHEDULED ──save-progress (≥1 ván)──> LIVE`, drawer behaviour. Rollback: revert; API change is additive.
+
+## Release follow-up — 2026-12-10
+
+[CI 48498637257](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) on `6ec619ac` finished with five of six jobs passing. The desktop full-flow itself passed; the following admin browser step passed 428/429 cases and failed the 1440 px operator-amend escalation case. The missing warning came from a changed input value, not an authorization defect: the shared grid's delayed 80 ms initial focus moved from the second score cell back to the first between selection and insertion.
+
+The unchanged-source diagnostic reproduced that focus change at 390 and 1440 px. Candidate `8e9add55` in P22's shared `game-score-inputs.tsx` preserves an active element already inside its own score grid while retaining initial autofocus otherwise. New clock-controlled regression: 2/2 failed on the baseline, then the original escalation and new regression passed 4/4 on the candidate at both widths, without retries. Admin lint/typecheck/build exited 0. Evidence: `test-results/ci-fixes-261210/admin-reopen/{autofocus-baseline.json,regression-base-red-evidence.json,green-focused.log,green-source-start.json}`. The two current source files match the recorded candidate hashes; [final review](../261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-admin-focus-ci.md) approves 9.5/10 with no blocker for normal commit/push. Full browser and next release HEAD CI remain separate pending gates.
+
+At this snapshot `pnpm test:admin-browser` is still running; no full-suite or candidate CI pass is claimed. The compound browser/UI-verification checklist item above stays open because its visual/calibration requirements are broader than this regression. P11/P22 own the follow-up; no permission, API, schema or scoring-rule change is included.
 
 ## Unresolved questions
 1. Copy for the partial-game notice (step 8) — not in the checklist yet.
