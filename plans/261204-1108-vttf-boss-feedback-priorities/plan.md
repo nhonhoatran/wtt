@@ -1,7 +1,7 @@
 ---
 title: VTTF — xếp ưu tiên theo góp ý sếp và luật ITTF/VN
 status: in-progress
-progress: "26/26 implementation phases merged and pushed at ed743f1f; 239/268 phase checkboxes closed; follow-up fixes committed as 6384f46a and a92000d9 with local QA/review PASS; integration CI on release HEAD pending; staging/physical/owner gates remain open"
+progress: "26/26 implementation phases shipped on main through release 30757a5f; 239/268 phase checkboxes closed; product fixes 6384f46a/a92000d9 retain local QA/review PASS; CI 48496457594 has a reviewed checksum false positive in secret-scan, narrow historical-fingerprint follow-up and release CI pending; staging/physical/owner gates remain open"
 branch: main
 tags: [vttf, release, theme]
 priority: P1

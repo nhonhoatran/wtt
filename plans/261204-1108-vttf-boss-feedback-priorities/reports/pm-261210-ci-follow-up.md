@@ -2,15 +2,21 @@
 date: 2026-12-10
 role: project-manager
 scope: full-plan-sync-after-theme-merge-and-ci-failures
-status: local-qa-passed-release-ci-pending
+status: release-ci-pending-secret-scan-false-positive-follow-up
 branch: main
-commit: a92000d9
+commit: 30757a5f
 base_commit: ed743f1f
 ---
 
 # Tiến độ sau tích hợp theme và CI
 
 ## Kết luận hiện tại
+
+Hai bản sửa sản phẩm `6384f46a` (forecast) và `a92000d9` (font NATIONAL), cùng tài liệu đồng bộ, đã push lên `main` trong HEAD phát hành `30757a5f`. [CI 48496457594](https://github.com/nhonhoatran/wtt/actions/runs/48496457594) chạy trên HEAD này; `secret-scan` báo một false positive là checksum source trong báo cáo QA. Các job khác tiếp tục được theo dõi đến kết luận; chưa có kết quả CI xanh đầy đủ.
+
+Bản sửa hẹp đã được debugger và reviewer duyệt 9,5/10: thêm đúng fingerprint lịch sử vào `.gitleaksignore` cho commit `30757a5f`, báo cáo `tester-261210-ci-fixes.md`, rule `generic-api-key`, dòng 11; đổi nhãn checksum hiện tại sang tên trung tính. Không đổi hash source, bỏ qua file/thư mục, tắt rule hoặc nới scanner. Follow-up này và CI trên HEAD tương ứng còn chờ hoàn tất.
+
+## Lịch sử tích hợp và CI trước bản sửa
 
 Theme A đã commit `6a14e852`, gộp/push `main` `ed743f1f`; cả **26/26 phase triển khai** của chương trình VTTF đã có trên main. Git local và `origin/main` khớp tại lúc rà. [CI 48362898708](https://github.com/nhonhoatran/wtt/actions/runs/48362898708) trên đúng merge SHA kết thúc **failure**, không phải phát hành đã đạt mọi cổng.
 
@@ -27,6 +33,10 @@ Cập nhật sau QA, trước push phát hành: source follow-up đã commit loc
 
 Raw kết quả được đọc từ `test-results/priority-ci-desktop-261209/ci-48362898708-final.json`. Không dùng QA local trước merge hoặc replay offline để thay kết luận CI.
 
+## Cảnh báo nhầm của secret scan trên bản phát hành
+
+Lượt full-history bằng Gitleaks đã pin quét **710 commit, 19,50 MB**, exit **1**. Finding duy nhất là SHA-256 đã tính lại từ forecast fixture tại dòng 11 của [báo cáo tester](tester-261210-ci-fixes.md), không phải credential. Đổi nhãn ở source hiện tại chưa loại được finding trong lịch sử Git, nên bản sửa giữ đúng fingerprint commit/path/rule/line của finding đó trong `.gitleaksignore`. Kết quả quét lại sau bản sửa và CI trên commit follow-up vẫn là cổng riêng; kết luận QA local của hai bản sửa sản phẩm bên dưới không thay đổi.
+
 ## Quét và đồng bộ đủ 101 phase
 
 | Kế hoạch | File phase đã đọc | Checkbox đạt | Checkbox mở |
@@ -36,7 +46,7 @@ Raw kết quả được đọc từ `test-results/priority-ci-desktop-261209/ci
 
 Đếm cả checkbox inline trong từng file phase theo cùng quy ước báo cáo trước. Lượt đồng bộ tiếp tục quét đủ 101 file và giữ nguyên số lượng: không có checkbox phase mới nào được đóng bằng bằng chứng ngoài phạm vi. Các mục test 05b đã đánh dấu có QA local `run20-final` trước merge và bằng chứng bổ sung trên source sửa sau CI ở dưới; CI commit mới vẫn mở. Tỷ lệ checkbox/phase không thể hiện mức sẵn sàng production.
 
-Đã cập nhật header/Next Steps của 05b, bảng và progress VTTF, progress/owner action CI của match-day, hai cook report và PM theme cũ. Checklist cook tách rõ theme integration và QA source follow-up đã xong, còn commit/push và CI mới. Các báo cáo review/debugger/tester do vai trò khác sở hữu được đọc và giữ nguyên.
+Lượt đồng bộ trước đã cập nhật header/Next Steps của 05b, bảng và progress VTTF, progress/owner action CI của match-day, hai cook report và PM theme cũ. Checklist cook tách rõ theme integration và QA source follow-up đã xong. Source và tài liệu đã push qua `30757a5f`; lượt hiện tại chỉ cập nhật báo cáo CI này và frontmatter plan theo finding mới, không quét lại 101 phase chưa thay đổi hoặc đóng thêm checkbox. Các báo cáo review/debugger/tester do vai trò khác sở hữu không thuộc phạm vi PM lượt này.
 
 ## Ánh xạ bản sửa đã kiểm local
 
@@ -65,9 +75,9 @@ Candidate badge `min-height:40px` không sửa nguyên nhân nên đã loại. K
 
 ## Cổng còn mở
 
-- CI tích hợp trên HEAD phát hành chứa source follow-up `6384f46a`/`a92000d9` đã qua QA/review. Không đổi lịch sử hai job đỏ của `ed743f1f`.
+- Hoàn tất follow-up fingerprint lịch sử cho false positive checksum của CI `48496457594` trên `30757a5f`; xác nhận quét lại và CI trên đúng HEAD mới. Không đổi lịch sử hai job đỏ của `ed743f1f` hoặc báo CI mới đã xanh khi chưa có kết luận.
 - Staging/production cần target, domain và quyền truy cập thật; SMTP domain, backup off-site/mã hóa/RPO và PWA/QR/chấm điểm trên thiết bị thật còn mở.
 - 05c vẫn giữ sáu tiêu chí mở riêng; kiểm worker/theme không tự đóng PWA-on Lighthouse, head identity, account/live-request matrix hoặc cài máy thật.
 - Các yêu cầu visual đầy đủ, red-on-base, coverage, backfill dev-copy và quyết định owner trước đây chưa có chứng cứ mới được giữ nguyên.
 
-Không có công việc đã hoàn tất trong lượt này chưa ánh xạ được phase. Các checkbox phase visual đầy đủ, red-on-base, coverage và backfill dev-copy chưa có chứng cứ tương ứng giữ nguyên. Quét Unicode/diff trước đây là snapshot của lượt đó; lượt đồng bộ tiếp tục chỉ cập nhật bảy file kế hoạch/báo cáo thuộc phạm vi PM. Sau kết quả commit/push và CI cần đồng bộ lại đúng SHA, giữ mọi cổng ngoài môi trường local.
+Không có công việc đã hoàn tất trong lượt đồng bộ trước chưa ánh xạ được phase. Các checkbox phase visual đầy đủ, red-on-base, coverage và backfill dev-copy chưa có chứng cứ tương ứng giữ nguyên. Quét 101 phase và Unicode/diff trước đây là snapshot của lượt đó; lượt CI mới chỉ cập nhật hai file thuộc phạm vi PM. Sau kết quả follow-up và CI cần đồng bộ lại đúng SHA, giữ mọi cổng ngoài môi trường local.

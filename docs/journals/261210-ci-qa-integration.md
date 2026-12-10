@@ -28,4 +28,10 @@ Giữ font rồi thả chỉ có ý nghĩa khi kiểm đúng font dự phòng c�
 
 Snapshot trước commit/push ngày 10/12/2026: user đã đồng ý tiếp tục sau báo cáo tiến độ; hai bản sửa đã qua QA nhưng chưa commit/push, remote `main` ở `ed743f1f`. Bước tiếp là commit/push và theo CI của commit tương ứng. Giữ bằng chứng trước merge, replay và QA ứng dụng theo phạm vi riêng. Staging, SMTP production, backup ngoài máy chủ/RPO và kiểm PWA/QR/chấm điểm trên thiết bị thật chưa được nghiệm thu trong lượt này.
 
+## CI sau push: checksum trong báo cáo bị nhận nhầm
+
+[CI 48496457594](https://github.com/nhonhoatran/wtt/actions/runs/48496457594) trên `30757a5f` bị chặn ở `secret-scan`. Gitleaks 8.30.1 quét 710 commit, 19,50 MB và báo đúng một finding `generic-api-key` tại dòng 11 báo cáo tester. Giá trị được tính lại và khớp SHA-256 của fixture forecast đã commit trong `6384f46a`; đây là checksum của source. Các bản sửa nguồn `6384f46a` và `a92000d9` cùng bằng chứng QA local giữ nguyên.
+
+Bản xử lý local thêm đúng fingerprint commit/file/rule/dòng vào [.gitleaksignore](../../.gitleaksignore), đồng thời đổi nhãn checksum trong báo cáo thành mô tả trung tính. Review đạt 9,5/10; phạm vi quét lịch sử và các rule giữ nguyên. Tại snapshot này, bản xử lý chưa được commit/push; lượt quét toàn lịch sử sau commit và CI mới còn chờ, chưa kết luận scanner hay cổng tích hợp đã đạt.
+
 Tham chiếu: [chẩn đoán](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/debugger-261210-ci-fixes.md), [review](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-ci-fixes.md), [QA cuối](../../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-ci-fixes.md).
