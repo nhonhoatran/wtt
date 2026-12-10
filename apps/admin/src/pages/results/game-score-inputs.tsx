@@ -44,7 +44,12 @@ export function GameScoreInputs({ draft, analysis, disabled, side1Name, side2Nam
   const focusOnOpen = useRef(autoFocusFirst);
   useEffect(() => {
     if (!focusOnOpen.current) return;
-    const timer = setTimeout(() => focusCell(0, 0), FOCUS_DELAY_MS);
+    const timer = setTimeout(() => {
+      const inputs = root.current;
+      // Keep the score cell or quick-entry control the operator has already reached.
+      if (!inputs || inputs.contains(inputs.ownerDocument.activeElement)) return;
+      focusCell(0, 0);
+    }, FOCUS_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
   /** Enter on a game's last input: the form submits when the result is valid; returns whether it did. */

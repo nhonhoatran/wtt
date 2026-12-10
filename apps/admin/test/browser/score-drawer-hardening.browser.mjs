@@ -257,6 +257,42 @@ for (const width of [390, 1440]) {
       await expect(modal.getByRole('button', { name: /Sao chép|Copy/ })).toBeVisible();
       await context.close();
     });
+
+    it('opening amend keeps the score cell already being edited when its delayed focus runs', async () => {
+      const official = detailOf({ status: 'OFFICIAL', version: 6, resultType: 'NORMAL', winnerSide: 1, games1: 3, games2: 0, games: [game(1, 11, 5), game(2, 11, 6), game(3, 11, 7)] });
+      const { page, context, server } = await open(width, { role: 'RESULTS_OPERATOR', detail: official, clock: true });
+      try {
+        const edit = page.getByRole('button', { name: 'Sửa tỷ số' });
+        await edit.waitFor();
+        await page.clock.pauseAt(new Date(Date.now() + 10_000));
+        await edit.click();
+        const modal = page.getByRole('dialog').filter({ hasText: 'Sửa tỷ số trận #1' });
+        const score = (index, side) => modal.locator(`[data-cell="${index}-${side}"]`);
+        await score(0, 0).fill('5');
+        const second = score(0, 1);
+        await second.focus();
+        await second.evaluate((input) => input.select());
+        // A fill focuses/selects before inserting. Let the opening timer run between those steps.
+        await page.clock.runFor(80);
+        await expect(second).toBeFocused();
+        await page.keyboard.insertText('11');
+        await expect(score(0, 0)).toHaveValue('5');
+        await expect(second).toHaveValue('11');
+        for (const index of [1, 2]) {
+          await score(index, 0).fill('5');
+          await score(index, 1).fill('11');
+        }
+        await expect(modal.getByText('Báo quản trị viên mở lại trận #1')).toBeVisible();
+        await expect(modal).toContainText(`${harness.origin}/results?event=e1&match=m1`);
+        await expect(modal.getByText('— dùng Mở lại')).toHaveCount(0);
+        await expect(modal.getByRole('button', { name: 'Mở lại' })).toHaveCount(0);
+        await expect(modal.getByRole('button', { name: /Sao chép|Copy/ })).toBeVisible();
+        expect(server.writes).toEqual([]);
+        expect(server.errors).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    });
   });
 }
 
