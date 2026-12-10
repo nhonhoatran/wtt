@@ -154,6 +154,12 @@
 
 /* Keep mobile hero rows stable while the national font replaces its fallback. */
 @media screen and (max-width: 767px) {
+  :global(html[data-site-theme='national']) .hero {
+    line-height: 1.5;
+  }
+  :global(html[data-site-theme='national']) .meta {
+    flex-direction: column;
+  }
   :global(html[data-site-theme='national']) .badges {
     display: grid;
     grid-template-columns: minmax(0, 1fr) fit-content(40%);
