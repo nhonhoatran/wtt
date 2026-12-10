@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthTestKit } from './support/auth-test-kit.js';
 import { API } from './support/entries-fixtures.js';
 import { MIN, setupForecastWorld, type ForecastWorld } from './support/forecast-world.js';
@@ -20,6 +20,9 @@ describe('live forecast: display-only, behind schedule.liveForecast (real Postgr
   const noForecast = (value: unknown) => expect(JSON.stringify(value)).not.toContain('"forecast"');
 
   beforeAll(async () => {
+    // Keep the date/time fixture in one daytime window in the event timezone. CI can run
+    // around local midnight, while sessions intentionally store a date plus wall-clock times.
+    vi.setSystemTime(new Date('2099-05-01T04:00:00.000Z'));
     kit = await AuthTestKit.start();
     w = await setupForecastWorld(kit);
     matchC = w.matchC;
@@ -30,15 +33,19 @@ describe('live forecast: display-only, behind schedule.liveForecast (real Postgr
     await w.patch(w.matchD, { scheduledAt: new Date(Date.now() + 25 * MIN) });
   }, 180_000);
 
-  // "Today" is re-evaluated before every test, so a run that crosses midnight in the event timezone cannot flake.
+  // Restore the session after cases that move it to another date or time window.
   beforeEach(async () => {
     await w.alignToday();
   });
 
   afterAll(async () => {
-    await w?.cleanupSwitch();
-    await w?.sf.cleanup();
-    await kit?.close();
+    try {
+      await w?.cleanupSwitch();
+      await w?.sf.cleanup();
+      await kit?.close();
+    } finally {
+      vi.useRealTimers();
+    }
   }, 120_000);
 
   it('setting off: no forecast key on any read', async () => {
@@ -99,7 +106,7 @@ describe('live forecast: display-only, behind schedule.liveForecast (real Postgr
   });
 
   it('a session of another day has no forecast', async () => {
-    await kit.prisma.eventSession.update({ where: { id: w.tm.sessionId }, data: { date: new Date('2099-05-01T00:00:00Z') } });
+    await kit.prisma.eventSession.update({ where: { id: w.tm.sessionId }, data: { date: new Date('2099-04-30T00:00:00Z') } });
     noForecast(await adminList());
     noForecast(await schedule());
   });
