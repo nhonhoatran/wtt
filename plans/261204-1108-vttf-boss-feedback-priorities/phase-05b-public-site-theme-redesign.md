@@ -1,6 +1,6 @@
 # Phase 05b — Đổi giao diện (theme) site công khai (Wave V5, mục 5b)
 
-**Trạng thái (2026-12-09): A “Quốc gia” đã qua QA production-local độc lập; source review 9,5/10. Chưa commit/merge vào `main`; staging và thiết bị thật vẫn là cổng riêng.**
+**Trạng thái (2026-12-10): A “Quốc gia” đã commit `6a14e852` và gộp/push `main` `ed743f1f` sau local QA/review. CI 48362898708 bắt lỗi dịch chuyển font trên Linux; bản sửa `a92000d9` đã đạt QA production-local `run04` + `run05-tail` và review 9,5/10 trên source cuối. Còn CI tích hợp trên HEAD phát hành; staging và thiết bị thật vẫn là cổng riêng.**
 
 Cook (sau khi owner chọn): `/ck:cook --auto F:/wtt/plans/261204-1108-vttf-boss-feedback-priorities/phase-05b-public-site-theme-redesign.md`
 Phụ thuộc: 01b (brand mark, `site.logoStyle`), 05c (manifest đọc màu token). Worktree `F:/wtt-wt/v5-p05b`, nhánh `v5/p05b`. Không migration.
@@ -218,7 +218,15 @@ Rollback: đặt `site.theme` = CLASSIC (tức thì); revert commit nếu cần 
 Chỉ ADMIN sửa setting; giá trị là enum (zod), không có chuỗi CSS tùy ý đi vào trang → không có đường chèn CSS/XSS. Font tải qua `next/font` (tự host lúc build), không thêm nguồn ngoài vào CSP.
 
 ## Next Steps
-QA production-local đã đạt `run20-final`; bước tiếp theo là re-read diff, commit và merge/push có kiểm soát, rồi xác minh CI trên HEAD tích hợp. CLASSIC tiếp tục là mặc định; staging và thiết bị thật giữ gate riêng.
+Theme đã gộp/push `ed743f1f`. QA production-local và review bản sửa font Linux `a92000d9`/fixture forecast `6384f46a` đã đạt trên source cuối; theo CI tích hợp trên chính HEAD phát hành. Giữ lịch sử [run 48362898708 thất bại](https://github.com/nhonhoatran/wtt/actions/runs/48362898708); local pass không thay kết luận này. CLASSIC tiếp tục là mặc định; staging và thiết bị thật giữ gate riêng.
+
+## Follow-up CI sau merge ngày 10/12
+
+Client CI tái hiện vi/390: vị trí nội dung 388 → 372 px. Replay Linux với font fallback thật cho thấy metadata ngày/địa điểm đổi từ hai hàng thành một, đồng thời line box badge/stat thay đổi. Candidate giữ badge tối thiểu 40 px đã bị loại vì không sửa nguyên nhân.
+
+Source được reviewer duyệt thay bằng `line-height:1.5` cho hero và metadata xếp cột, chỉ trong NATIONAL `screen` dưới 768 px. Linux replay trên trace thực đạt delta 0 px ở cả 390 và 412, nhãn dài vừa và không cắt; đây là chẩn đoán offline, tách khỏi QA ứng dụng production thật bên dưới và CI mới. Các assertion giữ nguyên. [Review](reports/code-reviewer-261210-ci-fixes.md), [debugger](reports/debugger-261210-ci-fixes.md), [PM hiện tại](reports/pm-261210-ci-follow-up.md).
+
+QA source cuối đã hoàn tất qua `run04` + `run05-tail`, hash source đầu/cuối khớp source được review. `run04` đạt API 17/17, unit 40/40, typecheck/lint, build 8/8 và browser 37 đạt + 1 skip Lighthouse trùng có chủ ý, rồi dừng ở lỗi config module của diagnostic phụ trợ (`completed: false`). `run05-tail` sửa ngữ cảnh runner và hoàn tất diagnostic 8/8, 72 axe audit không vi phạm và print 9/9 trên cùng source, không rebuild/đổi mã sản phẩm. Có 16 ca font với delta 0 px và 9 Lighthouse report đạt performance 95–99, accessibility/SEO 100. [Tester cuối](reports/tester-261210-ci-fixes.md). Đây là QA local trong phạm vi bản sửa; chưa phải root suite/CI mới xanh. `run20-final` trong bảng dưới vẫn là bằng chứng local trước merge.
 
 ## Bằng chứng QA hiện có
 

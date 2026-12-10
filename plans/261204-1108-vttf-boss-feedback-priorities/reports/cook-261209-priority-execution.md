@@ -7,9 +7,9 @@ Ngày 2026-12-09. User đã yêu cầu “ok cook các việc ưu tiên” sau b
 - [x] Review lại trạng thái wave 9 `e8a2b435`, diff và bằng chứng gate; kiểm thay đổi mới/rủi ro còn mở trước merge (9,5/10, không blocker).
 - [x] Tester xác minh gate gần nhất; bổ sung lượt ELO production 10/10, 0 retry, exit 0 trên candidate chính xác.
 - [x] Gộp wave 9 vào main, push không force, xác nhận remote (`9193c5aa`); GitHub CI đã khởi động.
-- [ ] Theme 05b: user đã chọn A “Quốc gia” trong phiên; áp dụng phase 05b và checklist UI trên nhánh riêng.
+- [x] Theme 05b: A “Quốc gia” đã QA/review local, commit `6a14e852` và gộp/push `main` `ed743f1f`; CI follow-up vẫn mở.
 - [x] Kiểm cấu hình hiện có và rehearsal local: 47 migration, drift hai nhóm có dữ liệu, backup/restore đạt trên DB test riêng; staging chưa có target để nghiệm thu.
-- [ ] Project-manager sync tất cả phase có bằng chứng; docs-manager cập nhật tài liệu hiện hành và journal; git-manager commit/push các thay đổi đã review.
+- [x] Project-manager sync tất cả phase có bằng chứng; docs/journal và plan đã commit `366c88c2`, `b5176df0`, gộp/push cùng theme.
 
 ## Ranh giới vận hành
 
@@ -48,7 +48,7 @@ Scout: API và worker cùng dùng ExcelJS 4.4.0; ExcelJS kéo `unzipper ^0.10.11
 - [x] Sửa nguyên nhân, giữ assertion cũ và thêm hồi quy phông rộng: 10/10 focused browser, exit 0; review 9,5/10. Commit/push `eb40207f`.
 - [ ] Theo dõi GitHub CI trên commit sửa cuối.
 
-Workflow đã sửa kiểm lỗi shell trong `abaec8ac`; full actionlint 1.7.7 có ShellCheck exit 0. Ba commit đã push bình thường lên `origin/main` `eb40207f`. [CI đang chạy](https://github.com/nhonhoatran/wtt/actions/runs/48268422878); chưa suy focused tests thành toàn bộ CI xanh.
+Workflow đã sửa kiểm lỗi shell trong `abaec8ac`; full actionlint 1.7.7 có ShellCheck exit 0. Ba commit đã push bình thường lên `origin/main` `eb40207f`. [CI lịch sử](https://github.com/nhonhoatran/wtt/actions/runs/48268422878) đã kết thúc failure; focused tests không đổi kết luận đó. Kết quả sau tích hợp theme nằm ở phần cập nhật cuối.
 
 ### CI sau `eb40207f`: chẩn đoán và kế hoạch bổ sung đã review
 
@@ -62,8 +62,12 @@ Audit, image và mobile full-flow đạt. Log thật chỉ ra thêm hai nguyên 
 - [x] Public fixture: repro trước/sau, giữ login/cookie assertion và giới hạn thật; production affected Playwright 26/26, 0 retry/skip; typecheck/lint/diff đạt.
 - [ ] Review hai diff, commit/push và xác minh CI trên HEAD cuối gồm theme.
 
-Hai diff đã review READY 9,5/10 và commit local `1788dc64` (Sentry), `c51dc608` (fixture). Chờ gộp/push cùng theme sau QA để tránh hủy lượt CI liên tục.
+Hai diff đã review READY 9,5/10 và commit `1788dc64` (Sentry), `c51dc608` (fixture); đã vào `main` và push cùng theme `ed743f1f` ngày 10/12. CI mới còn lỗi forecast/font độc lập, được theo ở mục dưới.
 
 ### Theme A
 
-Code đã triển khai trên `v5/p05b`; unit/build/typecheck/lint ban đầu đạt theo hand-back. Runtime runner đầu thất bại do truyền sai tham số pnpm và queue prefix không hợp lệ, trước khi kiểm được hành vi theme. Log lỗi được giữ lại; tester tiếp quản runner, chạy production/API/browser/axe/Lighthouse/print sau khi đồng bộ dependency đã vá. Chưa đánh dấu phase hoàn thành trước kết quả runtime, review và kiểm ảnh.
+Theme đã hoàn tất QA/review production-local `run20-final` và gộp/push `ed743f1f`. Các lượt runner lỗi ban đầu vẫn giữ như bằng chứng lịch sử, không cộng với lượt đạt.
+
+### Follow-up CI 10/12
+
+[Run 48362898708](https://github.com/nhonhoatran/wtt/actions/runs/48362898708) kết thúc failure: `build-test` tại forecast fixture phụ thuộc thời gian qua nửa đêm TP.HCM, `client-e2e` tại font-stability vi/390 trên Linux. Bốn job image/secret/admin desktop/admin mobile đạt. Bản sửa fixture `6384f46a` và CSS `a92000d9` đã qua QA production-local và review 9,5/10 trên source cuối: API 17/17, unit 40/40, build 8/8, browser 37 đạt + 1 skip có chủ ý, font delta 0, diagnostic 8/8, axe 72 audit không vi phạm, print 9/9 và 9 Lighthouse report đạt. `run04` dừng ở config diagnostic phụ trợ; `run05-tail` hoàn tất phần còn lại trên cùng hash source, không đổi sản phẩm. Còn CI tích hợp trên HEAD phát hành; chưa có CI mới xanh. [Tester cuối](tester-261210-ci-fixes.md), [cook hiện tại](cook-261209-theme-and-ci-continuation.md), [PM](pm-261210-ci-follow-up.md).

@@ -1,7 +1,15 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-09. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-10. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-10 — Theme đã tích hợp; sửa hai lỗi CI và kiểm lại production
+
+- Đã gộp theme `6a14e852` vào `main` qua merge `ed743f1f` và push, bao gồm bản sửa telemetry `1788dc64`, fixture đăng nhập `c51dc608` và dependency override. Các mục ngày 09/12 dưới đây giữ trạng thái tại snapshot trước tích hợp.
+- [CI 48362898708](https://github.com/nhonhoatran/wtt/actions/runs/48362898708) thất bại ở `build-test` và `client-e2e`; Docker, secret scan, admin full-flow desktop/mobile đều đạt. Lỗi API nằm ở fixture buổi đấu khi CI chạy sát nửa đêm theo giờ sự kiện. Test nay cố định Date trước khi tạo fixture vào 11:00 ngày 01/05/2099 tại Việt Nam, giữ ca khác ngày và khôi phục đồng hồ trong `finally`; quy tắc dự kiến của sản phẩm không đổi.
+- Bản tái hiện Linux khớp lỗi font CI: vị trí nội dung từ 388 về 372 px khi tải Be Vietnam Pro ở màn 390 px. Ngày và địa điểm đổi số hàng, còn chiều cao dòng tự động làm badge và phần thống kê đổi mỗi phần 1 px. Bản sửa NATIONAL dưới 768 px đặt ngày/địa điểm thành hai hàng và dùng `line-height: 1.5` cho đầu trang. Tái hiện Linux sau sửa giữ nguyên vị trí ở cả 390/412 px, nhãn dài không tràn hay bị cắt. [Chẩn đoán](../plans/261204-1108-vttf-boss-feedback-priorities/reports/debugger-261210-ci-fixes.md), [review](../plans/261204-1108-vttf-boss-feedback-priorities/reports/code-reviewer-261210-ci-fixes.md).
+- Review cuối hai bản sửa đạt 9,5/10, không có phát hiện chặn. QA production-local trên source cuối hoàn tất: API liên quan 17/17 (forecast 7, tài khoản 1, kết thúc trận 9), unit theme/PWA 40/40, typecheck/lint API và client, build 8/8; browser theme/runtime 37 đạt, 1 skip Lighthouse trùng có chủ ý, 0 flaky; font 16/16 với độ dịch 0 px; diagnostic bổ sung 8/8; 72 axe audit không vi phạm và 4 audit live POINT cũng không vi phạm; bản in 9/9. Chín Lighthouse report có Performance 95–99, Accessibility/SEO 100, CLS lớn nhất 0,0005923. [QA cuối](../plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-ci-fixes.md).
+- `run04` giữ `completed: false` vì runner diagnostic phụ trợ nạp cấu hình sai ngữ cảnh module. `run05-tail` sửa ngữ cảnh runner và hoàn tất diagnostic, axe, bản in trên cùng hash source, không đổi hay build lại sản phẩm. CI trên commit phát hành chứa hai bản sửa vẫn là cổng tích hợp còn mở. Staging/production, SMTP thật, backup off-site/RPO và thiết bị thật vẫn cần nghiệm thu.
 
 ## 2026-12-09 — Theme 05b “Quốc gia”: QA local đạt, chờ tích hợp
 

@@ -2,6 +2,7 @@
 title: "Match-day hardening and feature program"
 description: "Harden match-day writes and score entry, add match-day visibility, registration payment, format extensions, umpires and team events from the 2026-11-30 audit."
 status: in-progress
+progress: "291/334 phase checkboxes closed across 75 files; follow-up fixes 6384f46a/a92000d9 passed local QA/review; integration CI on release HEAD plus staging/production gates remain open"
 priority: P1
 effort: "W1-W2 ~20d (done); W3 ~15d (done); W4 ~17d (done); W5 ~15.5d agent work, ~9d critical path (done); W6 ~7.5d agent work, ~4.5d critical path; W7 ~14.5d agent work, ~8.5d critical path; full program ~80d (estimate)"
 branch: main
@@ -241,7 +242,7 @@ Groups AB (admin) and AC (post-commit tail migration) are independent. AD follow
 | W8 cleanup | 35a–37b, 39 landed, gate green on 2646eaa (result above); 38 merged (ef9ff45); 40a, 40b, 40d merged (27edbef); 40c merged (9be245e); 40e merged main `e7870f5`, V3/V4 gate GREEN |
 
 ## Owner actions (the plan is not done until W3–W8 ship)
-1. Main push confirmed through `eb40207f` after wave 9. That remote CI passed audit, image builds and desktop/mobile admin full-flow, but failed API session telemetry and client fixture login limits. Local fixes `1788dc64` and `c51dc608` have review/test evidence; verify a fresh CI run on the combined final HEAD with theme before claiming release. [Current PM mapping](../261204-1108-vttf-boss-feedback-priorities/reports/pm-261209-theme-completion.md).
+1. Main push confirmed through theme merge `ed743f1f`, including session/login fixes `1788dc64` and `c51dc608`. [CI 48362898708](https://github.com/nhonhoatran/wtt/actions/runs/48362898708) completed **failure**: `build-test` hit a forecast fixture's wall-clock dependency at HCMC midnight; `client-e2e` hit NATIONAL font layout on Linux. Image builds, secret scan and desktop/mobile admin full-flow passed. Follow-up commits `6384f46a` (fixture) and `a92000d9` (CSS) passed final production-local QA and review (9.5/10) on identical source hashes in `run04` and `run05-tail`: run04 stopped at a supplementary diagnostic config error, then the tail completed the remaining checks without product changes. Integration CI on the release HEAD remains required before claiming release. [Current PM mapping](../261204-1108-vttf-boss-feedback-priorities/reports/pm-261210-ci-follow-up.md).
 2. Full actionlint 1.7.7 with ShellCheck passed after workflow fixes (`abaec8ac`); fresh command/timestamp/exit retained in `test-results/priority-ci-desktop-261209/actionlint-final.log`. P14 actionlint item is closed; the historical skip-count acceptance remains explicit in its phase.
 3. Choose the DSN provider (sentry.io or GlitchTip); re-verify P12 reviewer I1–I4 before setting it.
 4. Backup: off-site copy, encryption, schedule and RPO (P13).
