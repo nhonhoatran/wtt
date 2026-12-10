@@ -8,7 +8,7 @@ Evidence is split between `test-results/ci-fixes-261210/run04` and `run05-tail`.
 
 ## Source and isolation
 
-- API test SHA-256: `188de795d60b9cea51af272f41028d4a1dbe34130627b28744bed24b1c557886`.
+- SHA-256 (forecast fixture): `188de795d60b9cea51af272f41028d4a1dbe34130627b28744bed24b1c557886`.
 - Event hero CSS SHA-256: `5c0dd224ef45647d7299b455a6d46fe64ef283d6f4997329998b8769530692ab`.
 - Both source hashes match at the start and end of run04 and run05-tail.
 - Dedicated database: `localhost:5433/kamito_tt_ci_fixes_261210_test`; created only after asserting it did not exist, then migrated and seeded.

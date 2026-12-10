@@ -10,3 +10,5 @@ fa92311f96831b30d13c699034f32926ad7a0acb:plans/261130-0948-match-day-hardening-a
 8bd27d8756ac141048c11eee826c08c196efd9a9:docs/deployment-guide.md:generic-api-key:484
 b32ad16a7903c19a4c5dce024b4076aac4d0c77c:packages/shared/src/error-tracking.test.ts:generic-api-key:12
 405bb52638854124c3da79fd4e8431c48a04c7bc:packages/shared/src/error-tracking.test.ts:generic-api-key:12
+# Recomputed SHA-256 of schedule-forecast.e2e-spec.ts in the QA report, not a credential.
+30757a5f8bbc94f80075109f09ad974eb8c16c75:plans/261204-1108-vttf-boss-feedback-priorities/reports/tester-261210-ci-fixes.md:generic-api-key:11
