@@ -60,7 +60,7 @@ Quay lại: [plan.md](plan.md)
 - 04b: chỉ hiện giờ dự kiến khi lệch giờ công bố ≥5 phút. Trọng tài có nút "Kết thúc trận". Mã buổi kiểu `D1503-SANG`.
 - 04c: không tự xác nhận khi trận đã phân thắng thua; trọng tài hoặc bàn điều hành bấm xác nhận như hiện nay. Trận đồng đội chưa hỗ trợ chế độ bấm điểm ở v1. Trang công khai hỏi lại mỗi 3 giây. Bảng TV chưa hiện điểm từng pha ở v1.
 
-**Mobile (P3)**: đề xuất **Expo (React Native)** trong `apps/mobile`, dùng lại `packages/shared` và API hiện có; chờ user duyệt. Logic bấm điểm của 04c đặt trong `packages/` để app dùng lại.
+**Mobile (P3)**: dùng **Expo (React Native)** trong `apps/mobile`, dùng lại `packages/shared`, `competition-engine` và API hiện có. Ngày 11/12 user yêu cầu tiếp app, đồng ý hoàn thiện [M1 người xem và M2 trọng tài trên dev](../261211-1040-vttf-mobile-app/plan.md). Cổng public chỉ đọc ở website giữ khóa SSR trên server; cổng staff riêng chuyển explicit bearer có chữ ký và dùng guard/phiên/phân công hiện có. GAME/POINT tái sử dụng luật/contract 04c; POINT queue lưu theo origin/tài khoản/trận, giữ xung đột/đổi phân công để đối soát, finish tách khỏi confirm. Code/local đã kiểm trên `feat/mobile-dev-continuation`, chưa merge/push; native/staging/store và M3/M4 vẫn mở.
 
 ## Session 3 — 2026-12-07 (wave V3: lead-chosen, user --auto)
 

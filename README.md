@@ -23,6 +23,8 @@ WTT tập trung công việc của ban tổ chức vào một hệ thống: qu�
 
 ## Tính năng
 
+**App VTTF (11/12/2026):** Expo/React Native tại `apps/mobile` đã có M1 xem giải và M2 trọng tài trên dev: đăng nhập tài khoản được cấp, trận được phân, nhập GAME/POINT, giữ điểm POINT khi mất mạng và kiểm tra/chốt kết quả. Unit mobile 86/86, gateway 130/130, API liên quan 98/98, preview fixture 16/16 và browser/backend thật 1/1 (16 bước GAME/POINT) đạt. Lát cắt dev ở nhánh `feat/mobile-dev-continuation`, chưa merge/push. [Hướng dẫn và giới hạn](docs/mobile-app.md); chưa có bản ký phát hành hoặc nghiệm thu native trên điện thoại thật.
+
 | Phạm vi | Đã có trong mã nguồn |
 |---|---|
 | **Tổ chức giải** | Giải đấu, nội dung thi đấu, địa điểm, bàn, danh mục và cấu hình nghiệp vụ |

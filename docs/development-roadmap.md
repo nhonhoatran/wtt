@@ -1,5 +1,7 @@
 # Development Roadmap — Kamito
 
+> 11/12/2026 — App VTTF tiếp tục M1 trên nhánh `feat/mobile-dev-continuation`, đã có M2 dev: phiên nhân sự có chữ ký/SecureStore, trận theo quyền và phân công, màn GAME/POINT, queue POINT lưu bền và xử lý xung đột, kết thúc riêng với chốt kết quả. Unit mobile 86/86, gateway 130/130, API liên quan 98/98 và preview fixture 16/16 đạt; toàn client 629/629 trong 91 file, lint/production build client đạt. Browser với API/DB thật đạt 1/1 integration/16 bước UI, xác minh DB và dọn fixture; public hồi quy giải/chi tiết/lịch, chưa thay full 12 bước M1 cũ. Export Web/iOS/Android, build API, dependency check và review độc lập 9,5/10 đạt. [Kế hoạch](../plans/261211-1040-vttf-mobile-app/plan.md), [hướng dẫn/giới hạn](./mobile-app.md), [API + browser thật](../plans/261211-1040-vttf-mobile-app/reports/tester-api-m2-dev.md), [queue/UI fixture](../plans/261211-1040-vttf-mobile-app/reports/tester-debugger-m2-dev.md). Chưa merge/push; còn thiết bị native, HTTPS/staging, APK/IPA ký và M3 hội viên/thông báo. CI web trên nền `aef8bb69` [6/6 job](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) không thay CI source app chưa push.
+
 > Cập nhật: 2026-12-10. Nguồn: `plans/261111-1512-kamito-table-tennis-tournament-platform/plan.md` và đủ 12 file phase, đối chiếu code và báo cáo kiểm thử. Các số liệu gắn ngày trước là snapshot lịch sử.
 > Lịch sử thay đổi: [project-changelog.md](./project-changelog.md).
 >
