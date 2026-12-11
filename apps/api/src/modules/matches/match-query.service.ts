@@ -13,6 +13,7 @@ import { teamIdsNamed } from '../teams/team-name-search.js';
 import { resolveMatchPeople } from './match-people.js';
 import { MATCH_VIEW_INCLUDE, toMatchView } from './match-view.js';
 import { loadTieView } from './tie-view.js';
+import { assertMobileMatchReadable } from './mobile-match-scope.js';
 
 const STATUSES = ['SCHEDULED', 'LIVE', 'OFFICIAL'];
 
@@ -108,6 +109,39 @@ export class MatchQueryService {
     return { ...page, data: items.map((m) => ({ ...m, conflicts: conflicts.get(m.id) ?? [] })) };
   }
 
+  /** All events on the phone, with the same scope and search as desktop result entry. */
+  async listForMobile(query: PaginationQueryShape, viewer: { id: string; role: UserRoleName }, eventId?: string) {
+    const term = searchTerm(query.q);
+    const include = { ...MATCH_RESULT_INCLUDE, event: { select: { name: true, timezone: true } } } as const;
+    type Row = Prisma.MatchGetPayload<{ include: typeof include }>;
+    const base: Prisma.MatchWhereInput = {
+      AND: [
+        { ...(eventId && { eventId }), isVoided: false, draw: { status: 'PUBLISHED' } },
+        NOT_BYE, searchWhere(term, eventId ? await this.teamsNamed(eventId, term) : []),
+        ...(await this.umpireScope(eventId, viewer, undefined)),
+      ],
+    };
+    const page = await prismaListQuery<Row>(
+      this.prisma, this.prisma.match as unknown as ListDelegate<Row>, { ...query, q: undefined },
+      { ...EVENT_MATCH_LIST_SPEC, defaultSort: { field: 'scheduledAt', direction: 'asc' } },
+      { baseWhere: base, include },
+    );
+    const people = await resolveMatchPeople(this.prisma, page.data, { names: false, viewer });
+    return {
+      ...page,
+      data: page.data.map((m) => ({ ...toMatchResultItem(m, people.get(m.id)!), eventName: m.event.name, eventTimezone: m.event.timezone })),
+    };
+  }
+
+  async detailForMobile(id: string, viewer: { id: string; role: UserRoleName }) {
+    return this.prisma.$transaction(async (tx) => {
+      await assertMobileMatchReadable(tx, id, viewer);
+      const data = await this.detail(id, tx);
+      const event = await tx.event.findUniqueOrThrow({ where: { id: data.eventId }, select: { name: true, timezone: true } });
+      return { ...data, eventName: event.name, eventTimezone: event.timezone };
+    }, { isolationLevel: 'RepeatableRead' });
+  }
+
   /** Teams of the event whose name matches the search without accents; empty (and no query) while the switch is off. */
   private async teamsNamed(eventId: string, term: string): Promise<string[]> {
     if (!term || /^[0-9]+$/.test(term) || !(await this.settings.get(tournamentSettings.teamNamesIgnoreAccents))) return [];
@@ -115,7 +149,7 @@ export class MatchQueryService {
   }
 
   /** An umpire sees only the matches they umpire (always ANDed in); any caller may narrow to one umpire with filter[umpireId]. */
-  private async umpireScope(eventId: string, viewer: { id: string; role: UserRoleName } | undefined, umpireIds: string | undefined): Promise<Prisma.MatchWhereInput[]> {
+  private async umpireScope(eventId: string | undefined, viewer: { id: string; role: UserRoleName } | undefined, umpireIds: string | undefined): Promise<Prisma.MatchWhereInput[]> {
     const scope: Prisma.MatchWhereInput[] = [];
     if (viewer && matchScopeOf(viewer.role) === 'assigned') scope.push(await umpireMatchWhere(this.prisma, viewer.id, eventId));
     if (umpireIds) {

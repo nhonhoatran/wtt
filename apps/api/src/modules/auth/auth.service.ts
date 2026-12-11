@@ -3,6 +3,7 @@ import { appSettingRegistry, authSettings, permissionsFor } from '@kamito/shared
 import { verifyPassword } from 'better-auth/crypto';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request, Response } from 'express';
+import type { IncomingHttpHeaders } from 'node:http';
 import { z } from 'zod';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { PaginationLimitsService } from '../../common/pagination/pagination-limits.js';
@@ -38,7 +39,12 @@ export class AuthService {
   }
 
   /** Better Auth revokes every session and issues a fresh cookie, which we relay. */
-  async changePassword({ user }: AuthContext, rawBody: unknown, req: Request, res: Response): Promise<void> {
+  async changePassword(context: AuthContext, rawBody: unknown, req: Request, res: Response): Promise<void> {
+    for (const cookie of await this.changePasswordSession(context, rawBody, req.headers)) res.append('set-cookie', cookie);
+  }
+
+  /** Shared password rotation; the caller chooses cookie or explicit mobile token transport. */
+  async changePasswordSession({ user }: AuthContext, rawBody: unknown, headers: IncomingHttpHeaders): Promise<string[]> {
     const minLength = await this.settings.get(authSettings.passwordMinLength);
     const body = parseBody(
       z.object({
@@ -54,7 +60,7 @@ export class AuthService {
     if (await this.lockout.isLocked(user.email)) throw fieldError('currentPassword', WRONG_CURRENT_PASSWORD);
     const upstream = await this.auth.api.changePassword({
       body: { ...body, revokeOtherSessions: true },
-      headers: fromNodeHeaders(req.headers),
+      headers: fromNodeHeaders(headers),
       asResponse: true,
     });
     if (!upstream.ok) {
@@ -74,7 +80,7 @@ export class AuthService {
       data: { mustChangePassword: false, tempPasswordExpiresAt: null },
     });
     await this.audit.record({ action: 'auth.password.change', entity: 'User', entityId: user.id });
-    for (const cookie of upstream.headers.getSetCookie()) res.append('set-cookie', cookie);
+    return upstream.headers.getSetCookie();
   }
 
   async stepUp({ user, session }: AuthContext, rawBody: unknown): Promise<{ stepUpExpiresAt: Date }> {

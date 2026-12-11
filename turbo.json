@@ -7,6 +7,12 @@
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "src/generated/**"]
     },
     "typecheck": { "dependsOn": ["^build"] },
+    "@kamito/mobile#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "env": ["EXPO_PUBLIC_SITE_URL"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.local", ".env.production", ".env.production.local"]
+    },
     "@kamito/db#typecheck": { "dependsOn": ["@kamito/db#build"] },
     "lint": { "dependsOn": ["^build"] },
     "test": {
