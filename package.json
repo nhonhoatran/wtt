@@ -14,6 +14,7 @@
     "test:admin-full-flow": "node scripts/admin-full-flow.mjs",
     "test:load:matchday": "node scripts/load/run-matchday-load.mjs",
     "test:admin-browser": "node --test --test-concurrency=1 \"apps/admin/test/**/*.browser.mjs\"",
+    "test:mobile-browser": "node scripts/mobile-browser.mjs",
     "check:invisible": "node scripts/check-invisible-characters.mjs",
     "db:print-target": "node scripts/print-db-target.mjs",
     "db:backup": "node scripts/db-backup.mjs",
