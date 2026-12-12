@@ -3,6 +3,12 @@
 > Cập nhật: 2026-12-12. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
 
+## 2026-12-12 — Mobile CI qua browser gate, còn chặn ở audit dependency
+
+- Bản sửa CI môi trường và route audit được push tại `aefe9523`. [Run `48919519835`](https://github.com/nhonhoatran/wtt/actions/runs/48919519835) đạt `mobile-browser`, Docker, secret-scan, client E2E và admin mobile. `build-test` thất bại ở audit vì GHSA-2756-j7rr-9464 liên quan `unzipper` ≤0.12.4 do ExcelJS dùng; admin desktop vẫn đang chạy ở lần kiểm gần nhất.
+- Override và lockfile local đã nâng `unzipper` lên 0.12.5. Audit local không còn high/critical; ExcelJS worker test **4/4**, review độc lập đạt. Diff dependency ở hai file (`pnpm-workspace.yaml`, `pnpm-lock.yaml`) chưa commit/push; CI trên bản vá audit còn chờ.
+- Lượt đầu `48808890114` vẫn được giữ trong mục bên dưới làm lịch sử: khi đó `mobile-browser` và `build-test` cùng lỗi trước khi bản sửa `aefe9523` được đẩy. Các kiểm native, HTTPS/staging, ký phát hành và M3/M4 vẫn mở.
+
 ## 2026-12-12 — Sửa lỗi CI mobile, chờ chạy lại trên source mới
 
 - [CI đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) trên PR app có hai job thất bại: `mobile-browser` do runner không truyền đủ biến timeout/cache nên endpoint giải công khai trả 503; `build-test` do permission audit xem route đăng nhập mobile là public ngoài allowlist hiện có.

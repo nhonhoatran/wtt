@@ -23,7 +23,7 @@ WTT tập trung công việc của ban tổ chức vào một hệ thống: qu�
 
 ## Tính năng
 
-**App VTTF (12/12/2026):** Expo/React Native tại `apps/mobile` đã có M1 xem giải và M2 trọng tài trên dev. Lượt CI đầu `48808890114` thất bại ở `mobile-browser` và `build-test`; nguyên nhân đã được xác định, sửa trong worktree và kiểm local: contract 2/2, bộ API về quyền/đăng nhập/trọng tài 30/30, browser/backend thật 1/1 (16 bước), review không có phát hiện chặn. Bản sửa chưa được đẩy nên CI trên source đã sửa vẫn chờ. Nhánh `feat/mobile-dev-continuation` có [draft PR #1](https://github.com/nhonhoatran/wtt/pull/1), chưa merge `main`; nghiệm thu native/staging và bản ký phát hành còn mở. [Hướng dẫn chạy và giới hạn](docs/mobile-app.md).
+**App VTTF (12/12/2026):** M1 xem giải và M2 trọng tài đã có trên nhánh `feat/mobile-dev-continuation`, draft PR #1. Sau lượt đầu `48808890114`, bản sửa `aefe9523` đã làm CI `48919519835` đạt `mobile-browser`, Docker, secret-scan, client E2E và admin mobile. `build-test` dừng ở audit cảnh báo GHSA-2756-j7rr-9464 trong `unzipper` ≤0.12.4; admin desktop vẫn chạy ở lần kiểm gần nhất. Bản nâng `unzipper` lên 0.12.5 đã qua audit local (không còn high/critical), ExcelJS worker test 4/4 và review; thay đổi lockfile/workspace chưa commit nên CI chạy lại còn chờ. App chưa merge `main`; nghiệm thu native/staging và bản ký phát hành còn mở. [Hướng dẫn chạy và giới hạn](docs/mobile-app.md).
 
 | Phạm vi | Đã có trong mã nguồn |
 |---|---|
