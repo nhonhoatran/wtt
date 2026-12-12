@@ -2,6 +2,29 @@
 
 > Tách từ [Deployment Guide](./deployment-guide.md) ngày 2026-12-07 (nội dung giữ nguyên). Quay về [Deployment Guide](./deployment-guide.md) cho môi trường, biến và quy trình phát hành.
 
+## Lịch chạy unit ở root
+
+`pnpm test` chạy Turbo riêng `@kamito/competition-engine` trước, rồi toàn bộ package có script test còn lại với filter loại đúng engine, cuối cùng giữ `node --test "scripts/**/*.test.mjs"`. Hai lượt giữ dependency build, môi trường `loose` và fail-fast; engine test không chạy lặp. Riêng engine đặt `fileParallelism: false` để các budget placement **200/1000 ms** có CPU riêng. Sweep BYE vẫn đủ **143 hình dạng × 40 seed**, chia thành case theo hình dạng thay cho một timer tổng; không tăng timeout hoặc bỏ assertion. Lịch này có thể kéo dài suite. CI vẫn phải đạt trên đúng SHA; browser/E2E/native là các cổng riêng. [Kế hoạch và bằng chứng placement](../plans/261211-1040-vttf-mobile-app/phase-m2-ci-placement-stability.md).
+
+Root suite có kiểm tích hợp thật. Trước chạy, dùng cấu hình test riêng trong môi trường tiến trình, in target bằng `pnpm db:print-target` và xác nhận `MIGRATE_CONFIRM_TARGET` khớp DB loopback có tên kết thúc `_test`; áp migration/seed đúng target đó. Dùng DB mới khi cần baseline rỗng; giữ `.env` dùng chung và các fixture lỗi cũ để điều tra.
+
+`QUEUE_PREFIX` phải đúng literal **`kamito-tt:test`** theo guard của suite publishing; không thêm hậu tố cho từng lượt. Cách cô lập lượt root là `REDIS_URL` trỏ tới service hoặc logical DB riêng **đã trống**, kiểm `DBSIZE = 0` trước chạy và không có runner khác dùng cùng target. Ví dụ PowerShell, sau khi nạp đầy đủ env test của job `build-test` và chọn Redis DB thuộc lượt này:
+
+```powershell
+$env:QUEUE_PREFIX = 'kamito-tt:test'
+$env:REDIS_URL = 'redis://127.0.0.1:36380/4'
+pnpm db:print-target
+redis-cli -u $env:REDIS_URL DBSIZE
+```
+
+Số DB `/4` là ví dụ của lượt kiểm 12/12, không phải mặc định dùng lại; nếu đã có key thì chọn target khác, không `FLUSHDB` hoặc xóa queue không thuộc lượt chạy. Sau kiểm target, migration/seed, bucket/readiness và baseline fixture, chạy đúng `pnpm test`; giữ log/exit và hash source/env đầu-cuối. Lượt dừng fail-fast chưa chạy Node script tail phải được ghi là chưa hoàn tất.
+
+Với S3/RustFS, tạo bucket test nếu chưa có rồi kiểm `HeadBucket` có xác thực bằng cùng endpoint/region/credentials mà API dùng, cho **mọi bucket đã cấu hình**: `S3_BUCKET` và `S3_INCOMING_BUCKET` nếu có. HTTP health của service chỉ chứng minh tiến trình chạy; không chứng minh bucket tồn tại hoặc API có quyền truy cập. `S3ObjectStorage.ping()` kiểm các bucket này, nên readiness vẫn trả 503 khi bucket thiếu. Probe readiness trước full suite phải có database/migrations/Redis/storage `up`; nếu không chạy worker, worker có thể `degraded` và HTTP vẫn 200 theo hợp đồng. Không đổi assertion health để bỏ qua storage lỗi. [Chẩn đoán và focused 9/9](../plans/261211-1040-vttf-mobile-app/reports/debugger-261212-job-health-readiness.md).
+
+Fixture chạy cùng DB phải chỉ liên kết/xóa row mình sở hữu. Với `CLAIM_EXISTING` trong test retention worker, lấy `playerAId` từ registration do chính instance fixture tạo, không `player.findFirstOrThrow()` toàn cục; xóa claim owned trước teardown Player. Regression thiếu ownership anchor phải reject `P2025` ngay cả khi DB có Player khác; ca apply kiểm persisted claim trỏ đúng owned Player. Giữ FK Restrict và parallelism như cũ. [Review fixture và RED 4/1 → GREEN 12/12](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-worker-fixture-final.md).
+
+Lượt kiểm chứng ngày 12/12 trên source cuối đã chạy đúng `pnpm test`, **06:41:53.694–07:07:56.274 UTC**, Windows/Node **26.13.1**, **exit 0**, source/env không đổi. Engine **632/632**, worker **165/165**, API **1880 đạt/2 skip**, Node script tail **74 đạt/1 skip**; các suite còn lại và số file trong [tester cuối](../plans/261211-1040-vttf-mobile-app/reports/tester-261212-ci-final-validation.md). Hai API skip là timing opt-in `API_TIMING=1`, Node skip là POSIX-only trên Windows; không thêm skip để đạt. Root lint, full typecheck, build **10/10**, audit high, invisible và graph đều đạt. Targeted lint đã kiểm đủ năm file, còn một `no-useless-escape` có sẵn ở normalizer shared, khớp baseline `3bfffdf1`; không có lỗi mới và không gọi targeted lint hoàn toàn xanh. Sau root còn Player/PublicUser/audit/Redis residue được ghi trong receipt, không tuyên bố cleanup toàn target sạch. Local không thay CI Linux/Node24 đúng SHA, browser hoặc native/staging.
+
 ## Playwright e2e (client)
 
 Chạy từ root repo:

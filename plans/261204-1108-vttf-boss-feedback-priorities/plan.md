@@ -55,7 +55,7 @@ blocks: []
 | P3 | 09a | [Admin tiếng Anh (MVP)](phase-09a-admin-english-locale.md) | M | `admin.englishEnabled` (false) | — | **merged + pushed main `9193c5aa`; gate V9 xanh.** Review 8/10, đã sửa H1/M1–M3/L2–L4/L6; lead kiểm lại phần sửa + admin browser 67/67 → READY |
 | P3 | 09b | [ELO (`RankingList.method`)](phase-09b-elo-ranking-method.md) 🗄 | M | `RankingList.method` (PLACEMENT) | 06a, 08 | **merged + pushed main `9193c5aa`; gate V9 xanh.** Review 7.5 → 9.2, READY; N1–N4 đã sửa (`81bfee9a`) (migration `20261209130000`) |
 | P3 | 09c | [Trường `sport` + từ ngữ theo môn](phase-09c-sport-field-and-terminology.md) 🗄 | S+ | `Event.sport` (TABLE_TENNIS) | — | **merged + pushed main `9193c5aa`; gate V9 xanh.** Review 9/10 (migration `20261209130100`) |
-| P3 | — | App riêng (đề xuất **Expo/React Native**, chờ duyệt) | L | — | GĐ1 ổn định | outline |
+| P3 | — | [App riêng Expo/React Native](../261211-1040-vttf-mobile-app/plan.md) | L | — | API hiện có; nghiệm thu môi trường thật trước phát hành | M1 code/local + M2 trọng tài dev đã triển khai/kiểm; review 9,5/10, browser backend thật 1/1 (16 bước). Nhánh `feat/mobile-dev-continuation`, chưa merge/push/remote CI; M3/M4, native/staging/store còn mở |
 
 🗄 = có migration. Phase 40 của plan 261130 chạy song song với V2 và đã gộp.
 

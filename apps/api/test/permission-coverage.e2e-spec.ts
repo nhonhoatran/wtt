@@ -53,7 +53,11 @@ describe('permission coverage', () => {
     expect(routes.length).toBeGreaterThan(10);
     expect(routes.filter((route) => route.rule === 'none')).toEqual([]);
     const publicRoutes = routes.filter((route) => route.rule === 'public').map((route) => route.route);
-    expect(publicRoutes.filter((route) => !['(health/', '(media/public/', '(public/', `(${PUBLIC_AUTH_SEGMENT}/`].some((prefix) => route.includes(prefix)))).toEqual([]);
+    // Sign-in must work before a staff session exists; no other mobile route may be public.
+    const mobileSignIn = 'MobileAuthController.signIn (mobile/auth/sign-in)';
+    expect(publicRoutes.filter((route) => route.includes('(mobile/'))).toEqual([mobileSignIn]);
+    expect(publicRoutes.filter((route) => route !== mobileSignIn
+      && !['(health/', '(media/public/', '(public/', `(${PUBLIC_AUTH_SEGMENT}/`].some((prefix) => route.includes(prefix)))).toEqual([]);
   });
 
   /** `Controller.handler:<bool>` per handler mounted at `segment`; true when every guard in `required` applies (class or method). */

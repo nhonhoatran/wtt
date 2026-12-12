@@ -16,8 +16,9 @@ export function maskCccd(last4: string): string {
   return `${CCCD_MASK_BULLETS}${last4}`;
 }
 
-/** A bare 12-digit run (not part of a longer hex string such as an HMAC), for tests that assert no raw national ID leaked. */
-export const CCCD_LEAK_PATTERN = /(?<![0-9a-f])\d{12}(?![0-9a-f])/;
+/** A bare 12-digit run outside lowercase hex strings and complete UUID tokens, for privacy assertions. */
+// A UUID can end in twelve decimal digits; exclude only a complete, delimited UUID.
+export const CCCD_LEAK_PATTERN = /(?<![0-9a-f])(?!(?<=(?<![0-9A-Za-z])[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-)\d{12}(?![0-9A-Za-z]))\d{12}(?![0-9a-f])/;
 
 /** Real numbers start with a province code 001 to 096 and are never one repeated digit; the template's sample row (000000000000) fails this. */
 export function isPlausibleCccd(digits: string): boolean {

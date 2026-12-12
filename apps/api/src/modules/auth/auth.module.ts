@@ -13,10 +13,13 @@ import { AuthService } from './auth.service.js';
 import { LoginIpRateLimiter } from './login-ip-rate-limiter.service.js';
 import { SessionResolver } from './session-resolver.service.js';
 import { SignInPolicyService } from './sign-in-policy.service.js';
+import { MobileAuthController } from './mobile-auth.controller.js';
+import { MobileAuthService } from './mobile-auth.service.js';
+import { MobileSessionMiddleware } from './mobile-session.middleware.js';
 
 @Global()
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, MobileAuthController],
   providers: [
     AccountLockoutService,
     LoginIpRateLimiter,
@@ -28,6 +31,7 @@ import { SignInPolicyService } from './sign-in-policy.service.js';
     },
     SessionResolver,
     AuthService,
+    MobileAuthService,
     // Order matters: session -> must-change-password -> permission (deny-by-default) -> step-up.
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useClass: MustChangePasswordGuard },
@@ -39,5 +43,6 @@ import { SignInPolicyService } from './sign-in-policy.service.js';
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(TrustedOriginMiddleware).forRoutes('admin/*path', 'auth/*path');
+    consumer.apply(MobileSessionMiddleware).forRoutes('mobile/*path');
   }
 }

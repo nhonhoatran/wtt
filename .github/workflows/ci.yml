@@ -93,6 +93,8 @@ jobs:
           MP_SMTP_AUTH_ALLOW_INSECURE: "1"
         ports: ["1025:1025", "8025:8025"]
     env:
+      # Build a configured HTTPS bundle; this is a CI placeholder, never a release origin.
+      EXPO_PUBLIC_SITE_URL: https://mobile-ci.example.test
       NODE_ENV: test
       APP_ENV: test
       TZ: UTC
@@ -153,8 +155,81 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: node scripts/check-mobile-export.mjs
       - name: No db push anywhere
         run: "! grep -rn --include=package.json 'db push' apps packages package.json"
+
+  mobile-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.11-alpine3.23
+        env:
+          POSTGRES_USER: kamito
+          POSTGRES_PASSWORD: ci-mobile-only-password
+          POSTGRES_DB: kamito_tt_mobile_ci_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kamito -d kamito_tt_mobile_ci_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:8.2.11-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      TZ: UTC
+      LOG_LEVEL: warn
+      DATABASE_URL: postgresql://kamito:ci-mobile-only-password@localhost:5432/kamito_tt_mobile_ci_test
+      MIGRATE_CONFIRM_TARGET: localhost:5432/kamito_tt_mobile_ci_test
+      REDIS_URL: redis://localhost:6379
+      QUEUE_PREFIX: kamito-tt:test
+      STORAGE_DRIVER: local
+      AUTH_SECRET: ci-auth-secret-0000000000000000000000
+      PUBLIC_AUTH_SECRET: ci-public-auth-secret-00000000000000
+      REVALIDATE_SECRET: ci-revalidate-secret-00000000000000000
+      SSR_INTERNAL_SECRET: ci-ssr-internal-secret-000000000000000
+      IP_HASH_SALT: ci-ip-hash-salt-000000000000000000000000
+      CLIENT_INTERNAL_URL: http://localhost:3101
+      PUBLIC_SITE_URL: http://localhost:3101
+      ADMIN_PUBLIC_URL: http://localhost:5173
+      UPLOAD_MAX_IMAGE_BYTES: "5242880"
+      UPLOAD_ALLOWED_IMAGE_TYPES: image/jpeg,image/png,image/webp
+      MEDIA_IMAGE_VARIANT_WIDTHS: 320,640,1280
+      IMPORT_MAX_FILE_BYTES: "5242880"
+      IMPORT_MAX_UNZIPPED_BYTES: "52428800"
+      IMPORT_MAX_ROWS: "5000"
+      NEXT_TELEMETRY_DISABLED: "1"
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24.15.0 }
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kamito/client exec playwright install --with-deps chromium
+      - run: pnpm db:print-target
+      - run: pnpm --filter @kamito/db exec prisma migrate deploy
+      - run: pnpm exec turbo run build --filter='./packages/*'
+      - run: pnpm --filter @kamito/db seed:config
+      # The normal build-test job also runs mobile units and exports all three platforms.
+      - run: pnpm test:mobile-browser
+      - name: Save mobile browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-browser
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            test-results/mobile-browser-*/result.json
+            test-results/mobile-browser-*/process-exits.jsonl
+            test-results/mobile-browser-*/*.log
+            test-results/mobile-m2-real-*/*-receipt.json
+            test-results/mobile-m2-real-*/*.log
+            test-results/mobile-m2-real-*/*.png
 
   admin-full-flow:
     runs-on: ubuntu-24.04

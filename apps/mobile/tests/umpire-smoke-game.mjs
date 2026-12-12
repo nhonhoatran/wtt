@@ -1,0 +1,51 @@
+import { expect } from '../../client/node_modules/@playwright/test/index.mjs';
+import { IDS, PEOPLE } from './umpire-smoke-fixture.mjs';
+import { button, openMatch } from './umpire-smoke-support.mjs';
+
+export async function gameFlow(page, fixture, check) {
+  await openMatch(page, 101);
+  await button(page, 'Start match').click();
+  await expect.poll(() => fixture.matches.get(IDS.game).status).toBe('LIVE');
+  await button(page, 'Add game').click();
+  const first = page.getByLabel(`${PEOPLE[0]} · Score`, { exact: true });
+  const second = page.getByLabel(`${PEOPLE[1]} · Score`, { exact: true });
+  await first.nth(0).fill('12'); await second.nth(0).fill('0');
+  const savedBefore = fixture.writes.filter((call) => call.path.endsWith('/save-progress')).length;
+  await button(page, 'Save game scores').click();
+  await expect(page.getByRole('alert').filter({ hasText: /Check every game/ })).toBeVisible();
+  expect(fixture.writes.filter((call) => call.path.endsWith('/save-progress'))).toHaveLength(savedBefore);
+  check('GAME rejects an overrun score before sending a write');
+  fixture.matches.get(IDS.game).mode = 'POINT';
+  await expect(page.getByRole('alert').filter({ hasText: /The scoring mode changed/ })).toBeVisible({ timeout: 12_000 });
+  await expect(first.nth(0)).toHaveValue('12'); await expect(second.nth(0)).toHaveValue('0');
+  await expect(button(page, 'Save game scores')).toBeDisabled();
+  expect(fixture.writes.filter((call) => call.path.endsWith('/save-progress'))).toHaveLength(savedBefore);
+  fixture.matches.get(IDS.game).mode = 'GAME';
+  await expect(button(page, 'Save game scores')).toBeEnabled({ timeout: 12_000 });
+  check('Changing GAME to POINT preserves typed rows and blocks saving until the mode is restored or edits discarded');
+  await first.nth(0).fill('11'); await second.nth(0).fill('8');
+  await button(page, 'Save game scores').click();
+  await expect(page.getByText('Game scores have been saved.', { exact: true })).toBeVisible();
+  await button(page, 'Add game').click();
+  await first.nth(1).fill('11'); await second.nth(1).fill('7');
+  await button(page, 'Save game scores').click();
+  await expect.poll(() => fixture.matches.get(IDS.game).games.length).toBe(2);
+  await expect(button(page, 'Review result')).toBeDisabled();
+  await button(page, 'Finish match').click(); await button(page, 'Continue').click();
+  await expect(button(page, 'Review result')).toBeEnabled();
+  expect(fixture.matches.get(IDS.game).status).toBe('LIVE');
+  expect(fixture.matches.get(IDS.game).finishedAt).toBeTruthy();
+  check('GAME starts and saves both games; finishing play remains separate from confirmation');
+  await button(page, 'Review result').click();
+  await expect(page.getByRole('heading', { name: 'Review before confirmation', exact: true })).toBeVisible();
+  await expect(page.getByText('Game 1: 11–8', { exact: true })).toBeVisible();
+  await expect(page.getByText('Game 2: 11–7', { exact: true })).toBeVisible();
+  await button(page, 'Confirm result').click();
+  await expect.poll(() => fixture.matches.get(IDS.game).status).toBe('OFFICIAL');
+  await expect(page.getByRole('heading', { name: 'Review before confirmation', exact: true })).toBeHidden();
+  await expect(page.getByRole('alert').filter({ hasText: /read only/ })).toBeVisible();
+  const confirmation = fixture.writes.findLast((call) => call.path.endsWith('/confirm'));
+  expect(confirmation.body).toMatchObject({ resultType: 'NORMAL', winnerSide: 1,
+    games: [{ score1: 11, score2: 8 }, { score1: 11, score2: 7 }] });
+  check('GAME review confirms the validated winner and freezes the official result');
+}

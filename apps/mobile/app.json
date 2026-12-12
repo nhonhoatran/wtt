@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "VTTF",
+    "slug": "vttf",
+    "version": "0.1.0",
+    "scheme": "vttf",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": { "supportsTablet": true },
+    "android": { "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#10243A" } },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icon.png" },
+    "plugins": ["expo-router", "expo-localization", "expo-secure-store"],
+    "experiments": { "autolinkingModuleResolution": true }
+  }
+}

@@ -39,13 +39,14 @@ export class LivePointService {
   ) {}
 
   /** Read-only state for the phone (also its resync after a conflict). */
-  async state(matchId: string, actor: MatchActor): Promise<{ data: AdminLiveState }> {
+  async state(matchId: string, actor: MatchActor, { publishedOnly = false }: { publishedOnly?: boolean } = {}): Promise<{ data: AdminLiveState }> {
     const lock = await this.settings.get(officialsSettings.liveRefuseTapsAfterFinish);
     // One snapshot: the match rows and the log must come from the same commit point.
     const data = await this.prisma.$transaction(
       async (tx) => {
         const m = await tx.match.findUnique({ where: { id: matchId }, include: MATCH_DETAIL_INCLUDE });
         if (!m) throw matchNotFound();
+        if (publishedOnly && (m.isVoided || m.resultType === 'BYE' || m.draw.status !== 'PUBLISHED')) throw matchNotFound();
         // An umpire sees only the matches it may write; the other roles with matches.read are not scoped.
         if (matchScopeOf(actor.role) !== 'all' && !canEnterMatch(actor.role, actor.id, await effectiveUmpireId(tx, m))) throw matchNotAssigned();
         return buildLiveState(m, await this.modeOf(tx, m.eventId), await loadPointLog(tx, matchId), true, lock);

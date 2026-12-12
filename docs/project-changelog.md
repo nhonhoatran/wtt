@@ -1,7 +1,42 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-10. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-12. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-12 — Mobile CI qua browser gate, còn chặn ở audit dependency
+
+- Bản sửa CI môi trường và route audit được push tại `aefe9523`. [Run `48919519835`](https://github.com/nhonhoatran/wtt/actions/runs/48919519835) đạt `mobile-browser`, Docker, secret-scan, client E2E và admin mobile. `build-test` thất bại ở audit vì GHSA-2756-j7rr-9464 liên quan `unzipper` ≤0.12.4 do ExcelJS dùng; admin desktop vẫn đang chạy ở lần kiểm gần nhất.
+- Override và lockfile local đã nâng `unzipper` lên 0.12.5. Audit local không còn high/critical; ExcelJS worker test **4/4**, review độc lập đạt. Diff dependency ở hai file (`pnpm-workspace.yaml`, `pnpm-lock.yaml`) chưa commit/push; CI trên bản vá audit còn chờ.
+- Lượt đầu `48808890114` vẫn được giữ trong mục bên dưới làm lịch sử: khi đó `mobile-browser` và `build-test` cùng lỗi trước khi bản sửa `aefe9523` được đẩy. Các kiểm native, HTTPS/staging, ký phát hành và M3/M4 vẫn mở.
+
+## 2026-12-12 — Sửa lỗi CI mobile, chờ chạy lại trên source mới
+
+- [CI đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) trên PR app có hai job thất bại: `mobile-browser` do runner không truyền đủ biến timeout/cache nên endpoint giải công khai trả 503; `build-test` do permission audit xem route đăng nhập mobile là public ngoài allowlist hiện có.
+- Bản sửa local cung cấp giá trị mặc định cho môi trường test nhưng giữ override, và chỉ cho phép chính xác route sign-in mobile trong permission audit. Kiểm contract **2/2**, API permission/auth/umpire **30/30**, browser/backend thật **1/1 (16 bước)** đạt; review độc lập không tìm thấy blocker. Diff sửa lỗi và tài liệu đang ở worktree, chưa được đẩy, nên CI remote trên source đã sửa còn chờ.
+- Web `main` vẫn có CI **6/6** trên `aef8bb69`; đây là pipeline khác. App chưa merge. Nghiệm thu Android/iPhone/iPad, HTTPS/staging, bản cài ký và M3/M4 còn mở. [Follow-up chẩn đoán và kiểm thử](../plans/261211-1040-vttf-mobile-app/reports/debugger-261211-mobile-ci-follow-up.md), [kế hoạch](../plans/261211-1040-vttf-mobile-app/plan.md).
+
+## 2026-12-11 — CI mobile và runner browser với backend thật
+
+- Đã push nhánh `feat/mobile-dev-continuation`, mở [draft PR #1](https://github.com/nhonhoatran/wtt/pull/1). Commit `63291803` bổ sung `pnpm test:mobile-browser`: kiểm target local `_test`, namespace/cổng trước spawn, tự mở Expo preview và probe Next/Nest/PostgreSQL/Redis, ghi receipt và dọn cây tiến trình của lượt chạy. Metro chỉ nhận env tối thiểu, không đọc dotenv của app hoặc nhận giá trị server.
+- Root CI tiếp tục chạy unit/export mobile qua graph workspace; thêm HTTPS origin mẫu và kiểm bundle không chứa các giá trị server của env. Job browser riêng migrate/seed DB/Redis cô lập rồi chạy luồng GAME/POINT thật, giữ artifact khi lỗi. Bundle export vẫn chưa phải APK/IPA ký.
+- Kiểm local bổ sung: **74 root script test đạt**, một ca POSIX-only skip trên Windows; **1/1 browser/backend thật, 16 bước**, export Web/iOS/Android và checker **79 file** đạt. DB trở về baseline, cổng sạch, `.env` dùng chung không đổi. Review độc lập **9,5/10**, không còn Critical/Important. [Tester](../plans/261211-1040-vttf-mobile-app/reports/tester-261211-mobile-ci.md), [review](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261211-mobile-ci.md).
+- [CI đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) trên source mới đã khởi chạy; probe Linux gặp lỗi đang điều tra. Chưa có remote gate xanh cho app, chưa merge/deploy; native/staging/ký app và M3/M4 giữ mở. [Hướng dẫn](./mobile-app.md), [journal](./journals/261211-mobile-ci-and-acceptance.md).
+
+## 2026-12-11 — M2 trọng tài trong app VTTF trên dev
+
+- Thêm tab trọng tài Việt/Anh: đăng nhập tài khoản được cấp, đổi mật khẩu tạm, danh sách theo quyền/phân công, GAME start/lưu điểm và POINT bấm/sửa/hoàn tác; kết thúc thi đấu riêng với màn kiểm tra/chốt kết quả. Trận đồng đội trong app chỉ xem; M3 hội viên/QR/thông báo chưa triển khai.
+- Thêm API `/api/v1/mobile/auth` và `/api/v1/mobile/umpire/matches`, gateway `/api/mobile/staff/v1` allowlist. Chỉ nhận bearer session có chữ ký, từ chối Cookie; giữ guard phiên, idle, role và scope ghi hiện có. Native dùng SecureStore; preview giữ token trong bộ nhớ, không lưu mật khẩu, không migration hoặc mở rộng quyền web.
+- Queue POINT lưu trước khi gửi, tách origin/tài khoản/trận, đối soát idempotency và sequence sau mất phản hồi, dừng trên blur/background/đăng xuất, giữ thao tác khi xung đột/mất phân công/kết thúc. Sửa race storage giữa hai màn và reload sau khi đổi chủ queue. Draft GAME giữ trong bộ nhớ khi polling đổi phiên bản; không hứa lưu qua đóng app.
+- Sửa hai lỗi được phát hiện khi rà tiến độ: type narrowing UNDO trong queue và Content-Type gateway nhận nhầm `application/jsonp`. Bổ sung kiểm phiên có token sai hình dạng, status 401 không có JSON và kiểm số điểm/độ bền queue.
+- Kiểm dev tại snapshot: **86/86 mobile**, **130/130 gateway**, **98/98 API liên quan**, **629/629 toàn client/91 file**; lint/typecheck mobile/API và lint/production build client đạt. Preview fixture **16/16** tách với **1/1 browser/backend thật, 16 bước UI** ở 390×844 và 820×1180. Probe thật xác nhận GAME/POINT OFFICIAL trong DB, điểm offline đồng bộ đúng một lần, public giải/chi tiết/lịch không gọi staff; dọn sạch fixture/namespace test, không ghi DB demo. Export Web/iOS/Android, API build, dependency check và kiểm ký tự ẩn đạt; audit 0 high/critical, còn 4 moderate/1 low. Review độc lập 9,5/10, không còn lỗi critical/important. [API + browser thật](../plans/261211-1040-vttf-mobile-app/reports/tester-api-m2-dev.md), [queue/gateway/UI fixture](../plans/261211-1040-vttf-mobile-app/reports/tester-debugger-m2-dev.md), [GAME/result](../plans/261211-1040-vttf-mobile-app/reports/ui-implementation-game-result-m2.md), [review cuối](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-m2-dev.md).
+- Lát cắt dev nằm ở nhánh `feat/mobile-dev-continuation`, chưa merge/push; chưa có CI riêng trên source mới. Kiểm native Android/iPhone/iPad, accessibility/deep link, HTTPS/staging, APK/IPA ký và store vẫn mở. [Hướng dẫn chạy và giới hạn](./mobile-app.md).
+
+## 2026-12-11 — M1 app VTTF cho người xem
+
+- Thêm workspace `apps/mobile`: Expo/React Native/Expo Router, tên/icon VTTF, Việt/Anh lưu trên máy, giải/tìm kiếm/phân trang, lịch theo phiên/bàn, trận/điểm live/livestream, nhánh và bảng, BXH, hồ sơ/lịch sử VĐV và tóm tắt tin. Màn người xem không yêu cầu đăng nhập; chưa có tính năng ghi dữ liệu hoặc màn trọng tài native.
+- Thêm cổng GET `/api/mobile/v1/[...parts]` ở website, dùng lại reader/cache/serializer công khai. Route/query dùng allowlist; giữ khóa SSR trên server, giới hạn trang/tìm kiếm và live, xử lý nội dung gỡ công bố/hồ sơ gộp. Không migration, không mở API backend nội bộ.
+- Thêm test cổng đọc, rate limit/503 và cấu hình app; smoke preview có dữ liệu thật local, lỗi mạng/retry và live POINT giả lập trong trình duyệt. Expo Doctor 20/20, bundle Web/iOS/Android và build web đã kiểm local. [Bằng chứng và giới hạn](../plans/261211-1040-vttf-mobile-app/reports/implementation-and-validation.md).
+- Nhánh `feat/mobile-public-mvp`, chưa merge/push; không thay đổi DB hoặc triển khai server. Chưa có APK/IPA ký hoặc nghiệm thu Android/iPhone/iPad thật. [Hướng dẫn](./mobile-app.md).
 
 ## 2026-12-10 — CI đạt 5/6 job; giữ focus đang nhập tỷ số
 

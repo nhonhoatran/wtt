@@ -1,0 +1,49 @@
+{
+  "name": "@kamito/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --port 8082",
+    "android": "expo start --android --port 8082",
+    "ios": "expo start --ios --port 8082",
+    "web": "expo start --web --port 8082",
+    "build": "expo export --platform all --output-dir dist",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:smoke": "node tests/smoke.mjs"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "58.0.19",
+    "@expo/vector-icons": "15.0.2",
+    "@kamito/competition-engine": "workspace:*",
+    "@kamito/shared": "workspace:*",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "58.1.2",
+    "expo-constants": "58.0.16",
+    "expo-crypto": "58.0.9",
+    "expo-font": "58.0.12",
+    "expo-linking": "58.0.17",
+    "expo-localization": "58.0.5",
+    "expo-router": "58.0.35",
+    "expo-secure-store": "58.0.4",
+    "expo-status-bar": "58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.31.0",
+    "react-native-web": "0.21.4"
+  },
+  "devDependencies": {
+    "@kamito/config": "workspace:*",
+    "@react-native/metro-config": "0.88.2",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "eslint": "10.13.0",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}
