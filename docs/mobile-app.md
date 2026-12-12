@@ -1,6 +1,6 @@
 # App VTTF — người xem và trọng tài trên dev
 
-> Ngày 11/12/2026. Nguồn nghiệp vụ: `sep-thuan.txt`, các quyết định VTTF và API công khai hiện có. Mã nguồn tại `apps/mobile`; kế hoạch [app VTTF](../plans/261211-1040-vttf-mobile-app/plan.md).
+> Cập nhật 12/12/2026. Nguồn nghiệp vụ: `sep-thuan.txt`, các quyết định VTTF và API công khai hiện có. Mã nguồn tại `apps/mobile`; kế hoạch [app VTTF](../plans/261211-1040-vttf-mobile-app/plan.md).
 
 App dùng Expo SDK 58, React Native và Expo Router, cùng kho mã với web. M1 cho người xem và M2 cho trọng tài nằm ở workspace `apps/mobile`, nhánh phát triển `feat/mobile-dev-continuation`. Các kiểu dữ liệu dùng `import type` từ `@kamito/shared`; xác thực, phân quyền, truy vấn và luật ghi kết quả tiếp tục do backend hiện có kiểm tra. Bộ chấm điểm dùng chung `@kamito/competition-engine`, không sao chép luật sang màn hình.
 
@@ -127,13 +127,53 @@ Receipt/log runner nằm ở `test-results/mobile-browser-<uuid>/`; GAME/POINT r
 
 ### CI của app
 
-Root lint/typecheck/test/build đã nhận workspace mobile. Job `build-test` chạy mobile unit cùng các package khác và export Web/iOS/Android với origin HTTPS mẫu `https://mobile-ci.example.test`, không phải địa chỉ phát hành. `scripts/check-mobile-export.mjs` yêu cầu origin đó có trong web JS và quét mọi file export theo giá trị cấu hình server đang có trong env; lỗi chỉ ghi tên biến/path, không in giá trị. Đây là kiểm rò giá trị theo cấu hình của lượt chạy, không thay quét bí mật toàn lịch sử.
+Root lint/typecheck/test/build đã nhận workspace mobile. Job `build-test` chạy toàn bộ workspace unit và export Web/iOS/Android với origin HTTPS mẫu `https://mobile-ci.example.test`, không phải địa chỉ phát hành. `scripts/check-mobile-export.mjs` yêu cầu origin đó có trong web JS và quét mọi file export theo giá trị cấu hình server đang có trong env; lỗi chỉ ghi tên biến/path, không in giá trị. Đây là kiểm rò giá trị theo cấu hình của lượt chạy, không thay quét bí mật toàn lịch sử.
 
 Job `mobile-browser` riêng dùng Linux/Node 24.15, PostgreSQL/Redis riêng job, migrate/seed rồi gọi runner ở trên; receipt/log/ảnh được lưu qua artifact kể cả khi lỗi. Smoke fixture mô phỏng, browser/backend thật và nghiệm thu native có phạm vi riêng. Workflow chạy khi có PR hoặc push `main`; push feature đơn thuần không tạo CI.
 
+Snapshot remote đối chiếu **06:29 UTC ngày 12/12**: main `aef8bb69` có [CI `48509719239`](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) **6/6**; nhánh mobile `3bfffdf1` có [CI `48922324643`](https://github.com/nhonhoatran/wtt/actions/runs/48922324643) **6/7**, [PR #1 vẫn nháp](https://github.com/nhonhoatran/wtt/pull/1), chưa merge. Bản sửa local dưới đây chưa có CI trên SHA phát hành mới.
+
 Source CI `63291803` đã push; bản sửa môi trường và route audit được commit/push thành `aefe9523`. [Lượt đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) thất bại ở `mobile-browser` và `build-test`: runner thiếu biến timeout/cache nên API sự kiện công khai trả 503; permission audit chưa nhận diện đúng route đăng nhập mobile là public. Bản sửa bổ sung giá trị mặc định test nhưng giữ override, chỉ cho phép chính xác route sign-in đó trong audit. Kiểm contract **2/2**, API quyền/đăng nhập/trọng tài **30/30**, browser/backend thật **1/1 (16 bước)** đạt; review không có phát hiện chặn.
 
-[Lượt CI `48919519835`](https://github.com/nhonhoatran/wtt/actions/runs/48919519835) trên `aefe9523` đạt `mobile-browser`, Docker, secret-scan, client E2E và admin mobile. `build-test` thất bại ở `pnpm audit --audit-level high` do advisory GHSA-2756-j7rr-9464 trong `unzipper` phiên bản ≤0.12.4 do ExcelJS dùng. Cập nhật override và lockfile lên 0.12.5; kiểm audit local không còn high/critical, ExcelJS worker test **4/4**, review độc lập đạt. Diff chỉ gồm `pnpm-workspace.yaml` và `pnpm-lock.yaml`, hiện chưa commit/push nên CI chạy lại còn chờ; admin desktop vẫn chạy ở lần kiểm gần nhất. Giữ gate CI mở và đối chiếu SHA mới; CI web hoặc kết quả local không thay thế được. Nghiệm thu native, HTTPS/staging, bản cài ký và M3/M4 vẫn mở.
+Bản vá override `exceljs>unzipper` lên 0.12.5 đã **commit và push trong `3bfffdf1`**; audit local không còn high/critical, ExcelJS worker test **4/4** và review độc lập đạt. [CI `48919519835`](https://github.com/nhonhoatran/wtt/actions/runs/48919519835) trước đó bị hủy khi nhánh có lượt mới, không còn là lượt CI hiện hành.
+
+[CI `48922324643`](https://github.com/nhonhoatran/wtt/actions/runs/48922324643) trên đúng `3bfffdf1` đã kết thúc **6/7 job đạt**: mobile-browser, Docker, secret-scan, client E2E và admin full-flow cả desktop/mobile. `build-test` qua audit nhưng dừng ở hai test thời gian engine: một draw 26 bảng × 3 suất + 25 suất tốt nhất mất **1159,5 ms** so với ngân sách **1000 ms**; sweep BYE gồm **143 hình dạng × 40 seed** dùng chung một timeout **5000 ms**. Source engine không đổi so với main; cạnh tranh CPU giữa Turbo package và Vitest file là chẩn đoán hiện hành, chưa đo được đóng góp riêng từng lớp trên GitHub runner.
+
+Bản sửa local theo [kế hoạch placement](../plans/261211-1040-vttf-mobile-app/phase-m2-ci-placement-stability.md) cho `pnpm test` chạy engine trước, các package còn lại sau, cuối cùng giữ Node script tests. Riêng engine đặt `fileParallelism: false`; sweep chuyển thành 143 test theo hình dạng, mỗi test vẫn đủ 40 seed, cùng **5720 draw** và điều kiện forced-BYE cũ. Giữ toàn bộ suite, fail-fast, budget từng draw **200/1000 ms**, timeout mặc định và source thuật toán. Số test báo cáo tăng do tách case, không tăng phạm vi thuật toán. [Review độc lập 9,5/10](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-placement-ci.md) không có Critical/Important.
+
+Lượt engine riêng sau sửa đã đạt **632/632 test trong 49 file**, không skip/retry: Vitest **25,13 giây**, cả lượt Turbo **30,641 giây**; [log engine-first](../test-results/placement-ci-261212/engine-first.log). Baseline trước sửa trên Windows mất **23,89 giây** khi tuần tự file so với **11,52 giây** mặc định; đây là đánh đổi lịch chạy, không phải phép so trực tiếp thời gian toàn root.
+
+Lượt root đầu kết thúc **exit 1**: API **1877 đạt / 3 lỗi / 2 skip vốn có**, gồm một readiness trong `health.e2e-spec.ts` và hai trong `job-health.e2e-spec.ts`; Node script tests cuối chuỗi chưa chạy. RustFS local trả HTTP health tốt nhưng chưa có bucket, `HeadBucket` có xác thực trả 404 nên readiness báo storage `down`/503 đúng hợp đồng. Đã tạo đúng bucket test riêng, xác nhận `HeadBucket` 200 và chạy lại hai file gốc đạt **9/9, 0 fail/skip/retry**, không sửa code API hoặc assertion. [Chẩn đoán storage](../plans/261211-1040-vttf-mobile-app/reports/debugger-261212-job-health-readiness.md), [review tiếp tục 9,5/10](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-cook-resume.md).
+
+Hai lỗi fixture khác được sửa sau đó với regression riêng. `CCCD_LEAK_PATTERN` từng nhận đuôi 12 số của UUID là CCCD; sửa chỉ loại UUID hoàn chỉnh có delimiter, giữ hai boundary lowercase-hex ngoài và không thêm cờ regex. **43/43** ca shared đạt sau RED **11 lỗi / 32 đạt**, cùng test; CCCD độc lập, malformed UUID và CCCD cạnh UUID vẫn được bắt. Không đổi crypto, API, serializer hoặc assertion privacy của consumer. [Review source](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-final-source.md).
+
+Fixture retention worker từng lấy Player bất kỳ từ DB dùng chung rồi giữ FK sang Player của suite expiry. Giờ helper lấy `playerAId` từ registration owned, giữ cleanup/parallelism và mọi assertion nghiệp vụ; regression missing-owner **4 đạt / 1 lỗi** trên baseline rồi hai file đạt **12/12**, gồm kiểm claim đã lưu trỏ đúng owned Player. Source retention sản phẩm và FK không đổi. [Review fixture](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-worker-fixture-final.md).
+
+**Full root local cuối đã đạt:** nguyên lệnh `pnpm test` kết thúc **exit 0**, **06:41:53.694–07:07:56.274 UTC ngày 12/12** (26 phút 02,580 giây), Windows/Node **26.13.1**. Target `127.0.0.1:35433/kamito_tt_mobile_ci_final_verified_test`, Redis logical DB **4** trống trước readiness, prefix literal `kamito-tt:test`; migration/seed, `HeadBucket` và readiness đạt. Bảy hash source và ba file môi trường giữ nguyên suốt lượt; kiểm độc lập sau đó vẫn khớp. [Receipt root](../test-results/placement-ci-261212-final-verified/root-test.json), [tester cuối](../plans/261211-1040-vttf-mobile-app/reports/tester-261212-ci-final-validation.md).
+
+| Suite trong cùng lượt cuối | Kết quả |
+|---|---|
+| competition-engine | **632/632**, 49 file, Vitest **24,14 giây** |
+| shared / client / mobile | **483/483** / **629/629** / **86/86** |
+| ranking-engine / ui-tokens | **89/89** / **40/40** |
+| worker | **165/165**, 26 file, gồm retention **5/5** và expiry **7/7**, không lỗi teardown |
+| admin unit | **379/379**, không skip |
+| API | **1880 đạt / 2 skip / 0 lỗi**, 306 file đạt/1 file skip |
+| Node script tail | **74 đạt / 1 skip / 0 lỗi**, đã thực sự chạy tới cuối |
+
+Hai API skip là phép đo timing vốn opt-in bằng `API_TIMING=1`; một Node skip là POSIX process-group trên Windows. Không thêm skip/retry hoặc nới budget/timeout. Root lint **10/10 task**, full typecheck **15/15**, build **10/10** (gồm export Web/iOS/Android), audit high, kiểm ký tự ẩn và đồ thị suite đều đạt; audit còn **4 moderate/1 low**, không high/critical. Đồ thị xác nhận đủ 11 task test, engine chạy đúng một lần, cùng 143 shape/5720 draw. [Review cuối **9,5/10**, không Critical/Important](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-ci-local-complete.md).
+
+Targeted lint cũ exit 0 nhưng bỏ qua cả năm file do sai base path, nên không được tính là đạt. Tester kiểm lại đúng config/cwd cho đủ năm file: bốn file sạch, `cccd-format.ts:10:39` có một `no-useless-escape` tại normalizer **không đổi so với baseline `3bfffdf1`**; lint baseline sinh đúng lỗi đó, không có lỗi mới từ delta. Root lint đạt nhưng engine/shared không có script lint riêng; không gọi targeted lint hoàn toàn xanh.
+
+Sau root còn **1 Player, 1 PublicUser, 5 AuditLog và 4178 Redis key** trên target riêng; không tuyên bố toàn fixture/Redis đã sạch. Các lượt resume/isolated lỗi trước giữ làm lịch sử, không ghép với focused pass thành root pass. Hướng dẫn [kiểm thử root](./deployment-e2e-testing.md#lịch-chạy-unit-ở-root) ghi rõ literal namespace, Redis riêng trống và bucket có xác thực. Chưa chạy lại browser/native trong lượt kiểm receipt cuối.
+
+Giữ gate CI mở đến khi **7/7 trên đúng SHA mới**. Local pass và CI nền web không thay kết quả đó; native, HTTPS/staging, bản cài ký và M3/M4 tiếp tục mở. [Chẩn đoán và baseline](../plans/261211-1040-vttf-mobile-app/reports/debugger-261212-placement-ci.md).
+
+### M3a — thiết kế đã duyệt, chưa triển khai
+
+[Phase M3a](../plans/261211-1040-vttf-mobile-app/phase-m3-athlete-account-and-membership.md) được [review 9,5/10](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261212-m3-plan.md), chỉ đóng bước thiết kế **1/13** tiêu chí; chưa có source chức năng. Lát cắt dự kiến là tài khoản public đã xác minh → nhận hồ sơ có sẵn → xem hội viên/QR, với session public tách staff M2 và công tắc `publicAccounts.enabled` hiện có. Chỉ bắt đầu implementation trên nền M2 ổn định và worktree riêng sau khi đóng gói; nghiệm thu vẫn cần CI đúng SHA.
+
+Tạo/xác minh/khôi phục tài khoản, email deep link, hồ sơ mới, đăng ký/biên lai và thông báo cần phase M3 sau; danh tính/chứng chỉ/bản cài ký thuộc M4. Duyệt kế hoạch không xác nhận native/SecureStore, quét QR ngân hàng hay HTTPS staging.
 
 ## Phiên bản và giới hạn
 
@@ -149,7 +189,7 @@ Browser với API/DB/Redis thật đạt **1/1 integration, 16 bước UI** (GAM
 
 M1 trước đó có receipt **12/12** preview; probe thật M2 mới hồi quy public giải/chi tiết/lịch, chưa chạy lại đủ 12 bước M1 cũ. Export Web/iOS/Android, API build và `expo install --check` đạt local; việc export là bundle JS/Hermes, chưa phải APK/IPA ký. Audit 0 high/critical, còn 4 moderate và 1 low; kiểm ký tự ẩn đạt. Review độc lập **9,5/10**, không còn lỗi critical/important trong phạm vi dev.
 
-Lượt bổ sung CI/runner local đạt **74 root script test**, một ca POSIX được bỏ qua có chủ ý trên Windows; contract 2/2 nằm trong số đó. Runner được track đạt **1/1 backend thật, 16 bước**, export ba nền và checker **79 file** đạt; DB trở về baseline, cổng được giải phóng, `.env` dùng chung không đổi. Sau lỗi CI đầu, contract **2/2**, API quyền/đăng nhập/trọng tài **30/30** và browser/backend thật **1/1 (16 bước)** đạt trên bản sửa local. Bản sửa audit hiện dùng `unzipper` 0.12.5; audit không còn high/critical, ExcelJS worker test **4/4**, review đạt. Các thay đổi dependency chưa commit, nên remote rerun chưa có. [Tester CI local](../plans/261211-1040-vttf-mobile-app/reports/tester-261211-mobile-ci.md), [review CI](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261211-mobile-ci.md), [follow-up](../plans/261211-1040-vttf-mobile-app/reports/debugger-261211-mobile-ci-follow-up.md).
+Lượt bổ sung CI/runner local trước sửa placement đạt **74 root script test**, một ca POSIX được bỏ qua có chủ ý trên Windows; contract 2/2 nằm trong số đó. Runner được track đạt **1/1 backend thật, 16 bước**, export ba nền và checker **79 file** đạt; DB trở về baseline, cổng được giải phóng, `.env` dùng chung không đổi. Sau lỗi CI đầu, contract **2/2**, API quyền/đăng nhập/trọng tài **30/30** và browser/backend thật **1/1 (16 bước)** đạt trên bản sửa local. Dependency 0.12.5 đã push trong `3bfffdf1`; kết quả CI hiện hành và gate placement ghi ở trên. [Tester CI local](../plans/261211-1040-vttf-mobile-app/reports/tester-261211-mobile-ci.md), [review CI](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261211-mobile-ci.md), [follow-up](../plans/261211-1040-vttf-mobile-app/reports/debugger-261211-mobile-ci-follow-up.md).
 
 - Chưa cài/nghiệm thu Android/iPhone/iPad thật: SecureStore, restart/kill app, safe area, screen reader, phông lớn, bàn phím, deep link, pin/hiệu năng và mạng thực tế còn mở.
 - Chưa có identifier chính thức, EAS project, tài khoản/chứng chỉ, APK/IPA ký, TestFlight/internal track hoặc publish store.
