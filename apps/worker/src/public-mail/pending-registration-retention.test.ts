@@ -22,11 +22,16 @@ const setSettings = async (mode: string, days = 365) => {
   }
 };
 
+async function existingClaimPlayerId(registrationId: string): Promise<string> {
+  const owned = await f.prisma.registration.findUniqueOrThrow({ where: { id: registrationId }, select: { playerAId: true } });
+  return owned.playerAId;
+}
+
 async function claim(label: string, { kind = 'NEW_PROFILE', ageDays = 400, status = 'PENDING' }: { kind?: 'NEW_PROFILE' | 'CLAIM_EXISTING'; ageDays?: number; status?: 'PENDING' | 'REJECTED' } = {}) {
   const publicUserId = randomUUID();
   await f.prisma.publicUser.create({ data: { id: publicUserId, email: `retention-${publicUserId}-${label}@example.test`, name: 'Retention', emailVerified: true, privacyAcceptedAt: new Date() } });
   claimUserIds.push(publicUserId);
-  const player = kind === 'CLAIM_EXISTING' ? await f.prisma.player.findFirstOrThrow({ select: { id: true } }) : null;
+  const playerId = kind === 'CLAIM_EXISTING' ? await existingClaimPlayerId(regIds[0]!) : null;
   const id = randomUUID();
   claimIds.push(id);
   await f.prisma.playerClaim.create({
@@ -34,12 +39,12 @@ async function claim(label: string, { kind = 'NEW_PROFILE', ageDays = 400, statu
       id, publicUserId, kind, status, locale: 'vi', createdAt: new Date(Date.now() - ageDays * DAY),
       ...(kind === 'NEW_PROFILE'
         ? { proposedFullName: 'New Kid', proposedClub: 'CLB', ...(status === 'PENDING' ? { proposedGender: 'MALE' as const, proposedBirthDate: new Date('2012-05-05') } : {}) }
-        : { playerId: player!.id }),
+        : { playerId }),
     },
   });
   return id;
 }
-const claimState = (id: string) => f.prisma.playerClaim.findUniqueOrThrow({ where: { id }, select: { status: true, proposedGender: true, proposedBirthDate: true, notifiedAt: true, reviewedAt: true } });
+const claimState = (id: string) => f.prisma.playerClaim.findUniqueOrThrow({ where: { id }, select: { playerId: true, status: true, proposedGender: true, proposedBirthDate: true, notifiedAt: true, reviewedAt: true } });
 const audits = (entity: string, ids: string[]) => f.prisma.auditLog.findMany({ where: { entity, entityId: { in: ids }, action: { endsWith: '.retentionClose' } } });
 
 describe('purgeStalePending (real Postgres)', () => {
@@ -71,6 +76,11 @@ describe('purgeStalePending (real Postgres)', () => {
       await f.prisma.publicUser.deleteMany({ where: { id: { in: claimUserIds } } });
     }
     await teardown();
+  });
+
+  it('refuses a missing owned registration even when other players exist', async () => {
+    expect(await f.prisma.player.count()).toBeGreaterThan(0);
+    await expect(existingClaimPlayerId(randomUUID())).rejects.toMatchObject({ code: 'P2025' });
   });
 
   it('default setting (no row) is off: nothing is read from the data tables, nothing changes', async () => {
@@ -119,6 +129,8 @@ describe('purgeStalePending (real Postgres)', () => {
     expect(await claimState(stale)).toMatchObject({ status: 'REJECTED', proposedGender: null, proposedBirthDate: null, notifiedAt: expect.any(Date), reviewedAt: expect.any(Date) });
     expect(await claimState(fresh)).toMatchObject({ status: 'PENDING', proposedGender: 'MALE' });
     expect(await claimState(existing)).toMatchObject({ status: 'PENDING' });
+    const owned = await f.prisma.registration.findUniqueOrThrow({ where: { id: regIds[0]! }, select: { playerAId: true } });
+    expect((await claimState(existing)).playerId).toBe(owned.playerAId);
     expect(await claimState(rejected)).toMatchObject({ status: 'REJECTED', notifiedAt: null });
 
     const regAudit = await audits('Registration', [reg.partner!, reg.plain!, reg.paid!, reg.receipt!]);
