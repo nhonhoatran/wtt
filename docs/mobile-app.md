@@ -131,7 +131,9 @@ Root lint/typecheck/test/build đã nhận workspace mobile. Job `build-test` ch
 
 Job `mobile-browser` riêng dùng Linux/Node 24.15, PostgreSQL/Redis riêng job, migrate/seed rồi gọi runner ở trên; receipt/log/ảnh được lưu qua artifact kể cả khi lỗi. Smoke fixture mô phỏng, browser/backend thật và nghiệm thu native có phạm vi riêng. Workflow chạy khi có PR hoặc push `main`; push feature đơn thuần không tạo CI.
 
-Snapshot remote đối chiếu **06:29 UTC ngày 12/12**: main `aef8bb69` có [CI `48509719239`](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) **6/6**; nhánh mobile `3bfffdf1` có [CI `48922324643`](https://github.com/nhonhoatran/wtt/actions/runs/48922324643) **6/7**, [PR #1 vẫn nháp](https://github.com/nhonhoatran/wtt/pull/1), chưa merge. Bản sửa local dưới đây chưa có CI trên SHA phát hành mới.
+**Cập nhật push 08:27:11 UTC ngày 12/12:** năm commit đã được đẩy tới nhánh mobile trong [PR nháp #1](https://github.com/nhonhoatran/wtt/pull/1), HEAD **`198df2ef6b49873abf53c4e15032f8ef3e5997db`**; cây mã sạch và `ls-remote` khớp sau push, quét secret không có finding. Bản sửa đã có full root local **4457 đạt/3 skip**, CI trên source mới **chưa có kết luận**; chưa merge hoặc deploy.
+
+Snapshot remote **lịch sử 06:29 UTC**: main `aef8bb69` có [CI `48509719239`](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) **6/6**; mobile `3bfffdf1` có [CI `48922324643`](https://github.com/nhonhoatran/wtt/actions/runs/48922324643) **6/7**. Lượt 6/7 đó không phải kết quả CI của candidate `198df2ef`.
 
 Source CI `63291803` đã push; bản sửa môi trường và route audit được commit/push thành `aefe9523`. [Lượt đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) thất bại ở `mobile-browser` và `build-test`: runner thiếu biến timeout/cache nên API sự kiện công khai trả 503; permission audit chưa nhận diện đúng route đăng nhập mobile là public. Bản sửa bổ sung giá trị mặc định test nhưng giữ override, chỉ cho phép chính xác route sign-in đó trong audit. Kiểm contract **2/2**, API quyền/đăng nhập/trọng tài **30/30**, browser/backend thật **1/1 (16 bước)** đạt; review không có phát hiện chặn.
 

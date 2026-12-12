@@ -2,7 +2,7 @@
 type: journal
 date: 2026-12-12
 plan: plans/261211-1040-vttf-mobile-app
-status: final-source-reviewed-full-root-local-pass-remote-ci-open
+status: final-source-pushed-full-root-local-pass-remote-ci-open
 tags: [mobile, ci, competition-engine, privacy, fixture-ownership, testing]
 ---
 
@@ -25,3 +25,5 @@ Giữ namespace literal `kamito-tt:test` cho guard publishing, cô lập bằng 
 Full typecheck, root lint, build **10/10**, audit high, invisible và graph đều đạt; audit còn **4 moderate/1 low**. Raw lint cũng cho thêm một bài học: exit 0 không đủ nếu mọi file bị bỏ qua vì sai base path. Kiểm lại đúng config/cwd đã phủ đủ năm file, bốn sạch và một `no-useless-escape` trong normalizer shared không đổi; baseline `3bfffdf1` sinh đúng lỗi đó, không có lỗi mới. Giữ source bất biến và ghi nợ lint cũ, không gọi targeted lint hoàn toàn xanh. Root sau kiểm còn **1 Player, 1 PublicUser, 5 AuditLog và 4178 Redis key**, nên không tuyên bố cleanup toàn target sạch. Preflight cần kiểm tài nguyên và ownership thật; body test xanh không che được lỗi teardown, receipt chất lượng phải chứng minh đúng phạm vi.
 
 [M3a](../../plans/261211-1040-vttf-mobile-app/phase-m3-athlete-account-and-membership.md) đã duyệt thiết kế **9,5/10**, chỉ **1/13** bước thiết kế được đóng, chưa code. Public session riêng, bounded gateway/QR và logout best effort đã được chốt ở kế hoạch. Bước sau là đóng gói nền M2 đã kiểm, đồng bộ kế hoạch và xác nhận CI **7/7 đúng SHA mới**; implementation M3a dùng worktree riêng. Snapshot remote **06:29 UTC** vẫn main **6/6 `aef8bb69`**, mobile **6/7 `3bfffdf1`**, PR #1 nháp. Native/SecureStore/mạng thật, HTTPS staging, bản cài ký và phần M3/M4 chưa triển khai tiếp tục mở.
+
+**Bổ sung 08:27:11 UTC:** đã push năm commit tới PR nháp #1, HEAD **`198df2ef6b49873abf53c4e15032f8ef3e5997db`**; cây mã sạch/remote SHA khớp và secret scan không finding tại mốc push. Full root local **4457 đạt/3 skip**; candidate mới chờ kết luận CI riêng. Mốc mobile **6/7 `3bfffdf1`** ở đoạn trước là lịch sử, không xác nhận candidate đã xanh. Không merge/deploy hoặc thay trạng thái M3a.
