@@ -5,6 +5,14 @@ import { placeGroupsInKnockout, type GroupKnockoutDraw } from './group-to-knocko
 import { createRng } from './seeded-random.js';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => `wb${i}`);
+const SHAPES: [number, number, number][] = [];
+for (let g = 1; g <= 8; g++) {
+  for (let n = 1; n <= 4; n++) {
+    for (let m = 0; m <= g - 1; m++) {
+      if (g * n + m >= 2) SHAPES.push([g, n, m]);
+    }
+  }
+}
 /**
  * Shapes (groups-places-best) where no layout can give every winner a BYE (or keep best slots off BYEs) without breaking a hard
  * rule. 2 groups x 3 places: both winners with a BYE puts 2nd and 3rd of the other group in one round-1 match (Q6: they play
@@ -74,25 +82,16 @@ describe('BYEs go to the winners first', () => {
     },
   );
 
-  it('a winner lacks a BYE (or a best slot faces one) only in proven forced shapes, on all 40 seeds', () => {
-    const lacking: string[] = [];
-    const bestFacing: string[] = [];
-    for (let g = 1; g <= 8; g++) {
-      for (let n = 1; n <= 4; n++) {
-        for (let m = 0; m <= g - 1; m++) {
-          if (g * n + m < 2) continue;
-          const all = draws(g, n, m);
-          const lackCount = all.filter((d) => { const f = byeFacing(d); return f.winnerByes < Math.min(f.winnerCount, f.byeCount); }).length;
-          const bestCount = all.filter((d) => d.byeCount <= g * n && bestOnBye(d)).length;
-          // A forced shape lacks on every seed; a partial count would mean the search, not the bracket, gave the BYE away.
-          expect([0, SEEDS.length], `${g}-${n}-${m} winner BYEs`).toContain(lackCount);
-          expect([0, SEEDS.length], `${g}-${n}-${m} best on BYE`).toContain(bestCount);
-          if (lackCount > 0) lacking.push(`${g}-${n}-${m}`);
-          if (bestCount > 0) bestFacing.push(`${g}-${n}-${m}`);
-        }
-      }
-    }
-    expect(lacking).toEqual(WINNER_WITHOUT_BYE_FORCED);
-    expect(bestFacing).toEqual(BEST_FACES_BYE_FORCED);
-  });
+  it.each(SHAPES)(
+    '%i groups x %i places + %i best: only proven forced shapes give away winner BYEs on all 40 seeds',
+    (g, n, m) => {
+      const shape = `${g}-${n}-${m}`;
+      const all = draws(g, n, m);
+      const lackCount = all.filter((d) => { const f = byeFacing(d); return f.winnerByes < Math.min(f.winnerCount, f.byeCount); }).length;
+      const bestCount = all.filter((d) => d.byeCount <= g * n && bestOnBye(d)).length;
+      // A forced shape fails on every seed; partial failures would reveal a search regression.
+      expect(lackCount, `${shape} winner BYEs`).toBe(WINNER_WITHOUT_BYE_FORCED.includes(shape) ? SEEDS.length : 0);
+      expect(bestCount, `${shape} best on BYE`).toBe(BEST_FACES_BYE_FORCED.includes(shape) ? SEEDS.length : 0);
+    },
+  );
 });
