@@ -33,7 +33,10 @@ export function createMobileBrowserRun(root, source) {
     throw new Error('Mobile API, site and preview need distinct unprivileged ports');
   const directory = path.join(root, 'test-results', `mobile-browser-${randomUUID()}`);
   const env = { ...source, NODE_ENV: 'test', MOBILE_BROWSER_RUN: '1', MOBILE_API_PORT: String(apiPort),
-    MOBILE_SITE_URL: site.origin, MOBILE_PREVIEW_URL: preview.origin };
+    MOBILE_SITE_URL: site.origin, MOBILE_PREVIEW_URL: preview.origin,
+    API_FETCH_TIMEOUT_MS: source.API_FETCH_TIMEOUT_MS ?? '5000',
+    PUBLIC_REVALIDATE_SECONDS: source.PUBLIC_REVALIDATE_SECONDS ?? '60',
+    MATCHDAY_REVALIDATE_SECONDS: source.MATCHDAY_REVALIDATE_SECONDS ?? '30' };
   // Metro needs OS/tool paths, not server credentials or the root dotenv configuration.
   const previewEnv = Object.fromEntries(Object.entries(source).filter(([key]) =>
     /^(path|systemroot|windir|comspec|temp|tmp|tmpdir|userprofile|home|localappdata|appdata|lang|lc_.*|term|pathext|number_of_processors|processor_architecture)$/i.test(key)));

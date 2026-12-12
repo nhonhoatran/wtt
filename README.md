@@ -19,11 +19,11 @@ Nền tảng quản lý giải bóng bàn, điều hành trận đấu và công
 
 WTT tập trung công việc của ban tổ chức vào một hệ thống: quản lý vận động viên, nhận danh sách đăng ký, bốc thăm, xếp lịch, nhập kết quả và tính điểm xếp hạng. Người xem theo dõi giải, bảng xếp hạng và hồ sơ vận động viên qua website công khai.
 
-**Trạng thái (10/12/2026):** wave 9 và theme A “Quốc gia” đã lên `main`; hiện chỉ có bóng bàn. [CI trên `6ec619ac`](https://github.com/nhonhoatran/wtt/actions/runs/48498637257) đạt 5/6 job, gồm build/test và client E2E sau sửa fixture thời gian/font Linux. Luồng desktop đạt nhưng bước admin browser sau đó còn 1 lỗi trong 429 ca do autofocus đổi ô đang nhập. Bản sửa focus đạt 4/4 ca focused, lint/typecheck/build và review 9,5/10; bộ admin browser đầy đủ và CI trên commit mới còn chờ. Staging/production chưa được nghiệm thu; bằng chứng và giới hạn nằm trong [lộ trình](docs/development-roadmap.md).
+**Trạng thái web (11/12/2026):** wave 9 và theme A “Quốc gia” đã lên `main`; hiện chỉ có bóng bàn. [CI trên `aef8bb69`](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) đạt **6/6 job**; bộ admin browser local sau sửa focus đạt **431/431**. Staging/production và thiết bị thật chưa được nghiệm thu; bằng chứng và giới hạn nằm trong [lộ trình](docs/development-roadmap.md).
 
 ## Tính năng
 
-**App VTTF (11/12/2026):** Expo/React Native tại `apps/mobile` đã có M1 xem giải và M2 trọng tài trên dev: đăng nhập tài khoản được cấp, trận được phân, nhập GAME/POINT, giữ điểm POINT khi mất mạng và kiểm tra/chốt kết quả. Unit mobile 86/86, gateway 130/130, API liên quan 98/98, preview fixture 16/16 và browser/backend thật 1/1 (16 bước GAME/POINT) đạt. Lát cắt dev ở nhánh `feat/mobile-dev-continuation`, chưa merge/push. [Hướng dẫn và giới hạn](docs/mobile-app.md); chưa có bản ký phát hành hoặc nghiệm thu native trên điện thoại thật.
+**App VTTF (12/12/2026):** Expo/React Native tại `apps/mobile` đã có M1 xem giải và M2 trọng tài trên dev. Lượt CI đầu `48808890114` thất bại ở `mobile-browser` và `build-test`; nguyên nhân đã được xác định, sửa trong worktree và kiểm local: contract 2/2, bộ API về quyền/đăng nhập/trọng tài 30/30, browser/backend thật 1/1 (16 bước), review không có phát hiện chặn. Bản sửa chưa được đẩy nên CI trên source đã sửa vẫn chờ. Nhánh `feat/mobile-dev-continuation` có [draft PR #1](https://github.com/nhonhoatran/wtt/pull/1), chưa merge `main`; nghiệm thu native/staging và bản ký phát hành còn mở. [Hướng dẫn chạy và giới hạn](docs/mobile-app.md).
 
 | Phạm vi | Đã có trong mã nguồn |
 |---|---|

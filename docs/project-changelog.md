@@ -1,7 +1,20 @@
 # Project Changelog — Kamito
 
-> Cập nhật: 2026-12-11. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
+> Cập nhật: 2026-12-12. Mục mới nhất ở trên. Trạng thái commit ghi theo lịch sử git tại ngày cập nhật. Dòng "chưa commit" trong các mục cũ là trạng thái tại thời điểm mục đó được viết. Các mục từ 2026-11-12 đến 2026-11-20 nằm ở [lưu trữ](./project-changelog-archive-2026-11-12-to-2026-11-20.md); các mục từ 2026-11-27 đến 2026-11-30 nằm ở [lưu trữ 2026-11](./project-changelog-archive-2026-11.md).
 > Lộ trình và trạng thái phase: [development-roadmap.md](./development-roadmap.md).
+
+## 2026-12-12 — Sửa lỗi CI mobile, chờ chạy lại trên source mới
+
+- [CI đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) trên PR app có hai job thất bại: `mobile-browser` do runner không truyền đủ biến timeout/cache nên endpoint giải công khai trả 503; `build-test` do permission audit xem route đăng nhập mobile là public ngoài allowlist hiện có.
+- Bản sửa local cung cấp giá trị mặc định cho môi trường test nhưng giữ override, và chỉ cho phép chính xác route sign-in mobile trong permission audit. Kiểm contract **2/2**, API permission/auth/umpire **30/30**, browser/backend thật **1/1 (16 bước)** đạt; review độc lập không tìm thấy blocker. Diff sửa lỗi và tài liệu đang ở worktree, chưa được đẩy, nên CI remote trên source đã sửa còn chờ.
+- Web `main` vẫn có CI **6/6** trên `aef8bb69`; đây là pipeline khác. App chưa merge. Nghiệm thu Android/iPhone/iPad, HTTPS/staging, bản cài ký và M3/M4 còn mở. [Follow-up chẩn đoán và kiểm thử](../plans/261211-1040-vttf-mobile-app/reports/debugger-261211-mobile-ci-follow-up.md), [kế hoạch](../plans/261211-1040-vttf-mobile-app/plan.md).
+
+## 2026-12-11 — CI mobile và runner browser với backend thật
+
+- Đã push nhánh `feat/mobile-dev-continuation`, mở [draft PR #1](https://github.com/nhonhoatran/wtt/pull/1). Commit `63291803` bổ sung `pnpm test:mobile-browser`: kiểm target local `_test`, namespace/cổng trước spawn, tự mở Expo preview và probe Next/Nest/PostgreSQL/Redis, ghi receipt và dọn cây tiến trình của lượt chạy. Metro chỉ nhận env tối thiểu, không đọc dotenv của app hoặc nhận giá trị server.
+- Root CI tiếp tục chạy unit/export mobile qua graph workspace; thêm HTTPS origin mẫu và kiểm bundle không chứa các giá trị server của env. Job browser riêng migrate/seed DB/Redis cô lập rồi chạy luồng GAME/POINT thật, giữ artifact khi lỗi. Bundle export vẫn chưa phải APK/IPA ký.
+- Kiểm local bổ sung: **74 root script test đạt**, một ca POSIX-only skip trên Windows; **1/1 browser/backend thật, 16 bước**, export Web/iOS/Android và checker **79 file** đạt. DB trở về baseline, cổng sạch, `.env` dùng chung không đổi. Review độc lập **9,5/10**, không còn Critical/Important. [Tester](../plans/261211-1040-vttf-mobile-app/reports/tester-261211-mobile-ci.md), [review](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261211-mobile-ci.md).
+- [CI đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) trên source mới đã khởi chạy; probe Linux gặp lỗi đang điều tra. Chưa có remote gate xanh cho app, chưa merge/deploy; native/staging/ký app và M3/M4 giữ mở. [Hướng dẫn](./mobile-app.md), [journal](./journals/261211-mobile-ci-and-acceptance.md).
 
 ## 2026-12-11 — M2 trọng tài trong app VTTF trên dev
 

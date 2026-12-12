@@ -16,16 +16,25 @@ blocks: []
 
 Người dùng yêu cầu tiếp tục các yêu cầu đầu tiên của app theo `sep-thuan.txt` sau phần web. File chốt làm app riêng tên VTTF, Việt/Anh, ưu tiên giải Quốc gia, xem công khai không bắt đăng nhập, phát triển cuốn chiếu để demo. M1 người xem đã có code/local; ngày 11/12 người dùng đồng ý tiếp tục M2 trọng tài trên dev theo [kế hoạch chi tiết](phase-m2-dev-umpire.md). Code hiện tại ở `F:/wtt/.worktrees/mobile-dev`, kế thừa M1 từ worktree gốc `C:/Users/Midomax/.codex/worktrees/94ad/wtt`; giữ [báo cáo M1 gốc](reports/implementation-and-validation.md) làm bằng chứng lịch sử.
 
-API web nền đã trên `main`; [CI nền `aef8bb69`](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) từng đạt 6/6. Đây không phải CI của source mobile mới: app còn local, chưa push và chưa chạy remote CI. Staging/production và thiết bị thật vẫn chưa nghiệm thu.
+API web nền đã trên `main`; [CI nền `aef8bb69`](https://github.com/nhonhoatran/wtt/actions/runs/48509719239) đạt 6/6. Nhánh app đã push tại `63291803`, PR #1 còn ở dạng draft; [CI đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) thất bại ở `mobile-browser` và `build-test`. Hai nguyên nhân đã được xác định; bản sửa local đạt kiểm tra focused và review nhưng chưa commit/push, nên CI mới còn chờ. Staging/production và thiết bị thật vẫn chưa nghiệm thu.
 
 ## Các đợt
 
 | Đợt | Phạm vi | Trạng thái |
 |---|---|---|
-| M1 | Nền Expo, cổng API chỉ đọc, Việt/Anh, giải/lịch/trận/live/nhánh/bảng/BXH/VĐV | Code/local 7/7; nghiệm thu 7/10, còn native/accessibility/staging. Chưa merge/push |
-| M2 | [Trọng tài trên dev](phase-m2-dev-umpire.md): tài khoản được cấp, trận được phân, GAME/POINT, finish/confirm, xung đột và offline queue | Đã code, kiểm local và commit `06f19e1`; review độc lập 9,5/10. Remote CI và nghiệm thu native/staging mở |
+| M1 | Nền Expo, cổng API chỉ đọc, Việt/Anh, giải/lịch/trận/live/nhánh/bảng/BXH/VĐV | Code/local 7/7; nghiệm thu 7/10, còn native/accessibility/staging. Nhánh đã push, chưa merge |
+| M2 | [Trọng tài trên dev](phase-m2-dev-umpire.md): tài khoản được cấp, trận được phân, GAME/POINT, finish/confirm, xung đột và offline queue | Đã code, kiểm local và commit `06f19e1`; review độc lập 9,5/10. CI đầu trên `63291803` lỗi 2 job; bản sửa local đạt focused tests/review, đang chờ push và CI mới. Nghiệm thu native/staging còn mở |
 | M3 | Tài khoản VĐV/hội viên/QR khi mở chức năng; thông báo/deep link | Chưa triển khai; giữ công tắc và quy trình cấp tài khoản của Liên đoàn |
 | M4 | Cài trên Android/iPhone/iPad, cấu hình danh tính app, package ký, TestFlight/internal track, phát hành | Chưa triển khai; cần môi trường HTTPS và tài khoản/chứng chỉ của chủ app |
+
+## CI follow-up — 2026-12-12
+
+- Nhánh remote `feat/mobile-dev-continuation` hiện ở `63291803`; draft PR #1 vẫn mở. CI `48808890114` có 5/7 job đạt; `mobile-browser` lỗi vì job thiếu ba biến timeout/cache bắt buộc, còn `build-test` lỗi do audit quyền nhận nhầm route đăng nhập mobile là public ngoài danh sách cho phép.
+- Worktree đang có bản sửa: runner đặt giá trị test mặc định cho `API_FETCH_TIMEOUT_MS`, `PUBLIC_REVALIDATE_SECONDS`, `MATCHDAY_REVALIDATE_SECONDS` và vẫn giữ override; permission audit chỉ cho phép đúng route sign-in của mobile công khai.
+- Kiểm chứng local cho bản sửa: contract **2/2**, permission/auth/umpire API **30/30**; báo cáo tester giữ bằng chứng browser/backend thật **1/1 với 16 bước**. Review độc lập không thấy blocker. Các thay đổi chưa commit/push; không đánh dấu CI remote hoàn tất cho tới khi có kết quả trên SHA mới.
+- Giữ checklist app ở **20/26** (M1 7/10, M2 13/16), M3/M4 chưa triển khai; native/staging/bản cài ký vẫn là nghiệm thu riêng. Bước kế tiếp là commit/push phần sửa và kiểm CI Linux mới.
+
+Chi tiết đồng bộ: [báo cáo tiến độ 12/12](reports/project-manager-261212-mobile-ci.md), [debug CI](reports/debugger-261211-mobile-ci-follow-up.md), [tester](reports/tester-261211-mobile-ci.md), [review](reports/code-reviewer-261211-mobile-ci.md).
 
 ## M1 — tiêu chí
 

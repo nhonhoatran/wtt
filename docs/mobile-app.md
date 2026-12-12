@@ -4,7 +4,7 @@
 
 App dùng Expo SDK 58, React Native và Expo Router, cùng kho mã với web. M1 cho người xem và M2 cho trọng tài nằm ở workspace `apps/mobile`, nhánh phát triển `feat/mobile-dev-continuation`. Các kiểu dữ liệu dùng `import type` từ `@kamito/shared`; xác thực, phân quyền, truy vấn và luật ghi kết quả tiếp tục do backend hiện có kiểm tra. Bộ chấm điểm dùng chung `@kamito/competition-engine`, không sao chép luật sang màn hình.
 
-Màn người xem không yêu cầu đăng nhập. Tab **Trọng tài** dùng tài khoản nhân sự do ban tổ chức cấp; đây chưa phải tài khoản VĐV/hội viên M3. Lát cắt dev chưa merge/push; chưa có bản cài ký hoặc nghiệm thu native/staging.
+Màn người xem không yêu cầu đăng nhập. Tab **Trọng tài** dùng tài khoản nhân sự do ban tổ chức cấp; đây chưa phải tài khoản VĐV/hội viên M3. Nhánh dev đã push và mở [draft PR #1](https://github.com/nhonhoatran/wtt/pull/1), chưa merge `main`; chưa có bản cài ký hoặc nghiệm thu native/staging.
 
 ## M1 — người xem
 
@@ -102,6 +102,37 @@ Smoke M1 cần bản preview ở `http://localhost:8082`, website ở `http://lo
 
 Build xuất bundle JS/Hermes Web/iOS/Android. Đây chưa phải APK/IPA đã ký. Chưa cấu hình tài khoản store, bundle/package identifier chính thức, EAS project hoặc gửi xét duyệt.
 
+### Kiểm browser với backend thật
+
+`pnpm test:mobile-browser` ở root tự mở Expo web preview rồi chạy probe Vitest riêng. Probe mở Next gateway/Nest, tạo tài khoản và trận test, thao tác GAME/POINT qua UI rồi kiểm kết quả trong PostgreSQL. Không cần khởi động preview/API/website thủ công cho lệnh này.
+
+Chuẩn bị PostgreSQL/Redis test riêng và nạp cấu hình test vào môi trường tiến trình trước các lệnh chuẩn bị. DB phải ở loopback, tên kết thúc `_test`; `MIGRATE_CONFIRM_TARGET` phải khớp chính xác `host:port/database`. Bắt buộc `APP_ENV=test`, `QUEUE_PREFIX=kamito-tt:test`, Redis loopback và đủ cấu hình API theo [biến môi trường](./deployment-env-reference.md). Dùng secret test riêng theo từng mục đích, không dùng dữ liệu giải hoặc secret production. Giữ cấu hình riêng ở file local bị Git bỏ qua; không sửa `.env` dùng chung hoặc in toàn bộ env ra log.
+
+Với các biến test đã có trong shell:
+
+```powershell
+pnpm db:print-target
+pnpm --filter @kamito/db exec prisma migrate deploy
+pnpm exec turbo run build --filter='./packages/*'
+pnpm --filter @kamito/db seed:config
+pnpm --filter @kamito/client exec playwright install chromium
+pnpm test:mobile-browser
+```
+
+Xác nhận target in ra trước khi migrate/seed. Runner không tự migrate hoặc seed. Nếu dùng file cấu hình test riêng, lệnh chạy tương đương là `node --env-file=.env.mobile-browser.local scripts/mobile-browser.mjs`; các bước chuẩn bị cũng cần cùng cấu hình test.
+
+Mặc định runner sở hữu preview `localhost:8082`, site `localhost:3101`, API `127.0.0.1:35431`. Có thể đổi bằng `MOBILE_PREVIEW_URL`, `MOBILE_SITE_URL`, `MOBILE_API_PORT`, nhưng cả ba phải là cổng loopback riêng và đang trống. Runner từ chối target/cổng sai trước khi mở tiến trình; chờ có giới hạn và dừng đúng cây tiến trình của lượt chạy khi hoàn tất, lỗi hoặc bị ngắt. Metro nhận env OS tối thiểu và origin HTTP dev do runner đặt; không nhận cấu hình DB/server hoặc đọc dotenv của app.
+
+Receipt/log runner nằm ở `test-results/mobile-browser-<uuid>/`; GAME/POINT receipt và ảnh của probe ở `test-results/mobile-m2-real-<uuid>/`. Cả hai được Git bỏ qua. Dữ liệu fixture và Redis namespace của probe được dọn sau chạy; giữ DB/Redis test để dùng tiếp. Chromium cùng backend thật kiểm được transport/DB/offline trình duyệt, chưa xác minh SecureStore, đóng/mở app hoặc mạng native.
+
+### CI của app
+
+Root lint/typecheck/test/build đã nhận workspace mobile. Job `build-test` chạy mobile unit cùng các package khác và export Web/iOS/Android với origin HTTPS mẫu `https://mobile-ci.example.test`, không phải địa chỉ phát hành. `scripts/check-mobile-export.mjs` yêu cầu origin đó có trong web JS và quét mọi file export theo giá trị cấu hình server đang có trong env; lỗi chỉ ghi tên biến/path, không in giá trị. Đây là kiểm rò giá trị theo cấu hình của lượt chạy, không thay quét bí mật toàn lịch sử.
+
+Job `mobile-browser` riêng dùng Linux/Node 24.15, PostgreSQL/Redis riêng job, migrate/seed rồi gọi runner ở trên; receipt/log/ảnh được lưu qua artifact kể cả khi lỗi. Smoke fixture mô phỏng, browser/backend thật và nghiệm thu native có phạm vi riêng. Workflow chạy khi có PR hoặc push `main`; push feature đơn thuần không tạo CI.
+
+Source CI `63291803` đã push. [Lượt đầu `48808890114`](https://github.com/nhonhoatran/wtt/actions/runs/48808890114) trên draft PR thất bại ở `mobile-browser` và `build-test`: runner thiếu biến timeout/cache bắt buộc nên API sự kiện công khai trả 503; permission audit chưa nhận diện đúng route đăng nhập mobile là public. Bản sửa local bổ sung giá trị mặc định cho môi trường test nhưng giữ override, đồng thời chỉ cho phép chính xác route đăng nhập đó trong audit. Kiểm contract **2/2**, API quyền/đăng nhập/trọng tài **30/30**, browser/backend thật **1/1 (16 bước)** đều đạt; review độc lập không có phát hiện chặn. Bản sửa chưa được đẩy nên source đã sửa chưa có kết quả CI remote. Giữ gate CI mở và đối chiếu SHA mới; CI web hoặc kết quả local không thay thế được.
+
 ## Phiên bản và giới hạn
 
 Expo `58.1.2`, React Native `0.88.2`, React/React DOM `19.3.0` theo ma trận Expo; web/admin tiếp tục dùng React `19.3.1`. App không nhập UI React của web; package competition-engine dùng lại luật tính điểm hiện có. `expo-font` khai trực tiếp để autolink font icon trong bản native. Kiểm `expo install --check`, peer dependency và Expo Doctor đã đạt (20/20). Các package mới được ghim phiên bản trong lockfile.
@@ -114,7 +145,9 @@ Snapshot ngày 11/12/2026: unit mobile **86/86**, cổng mobile **130/130**, API
 
 Browser với API/DB/Redis thật đạt **1/1 integration, 16 bước UI** (GAME 8 + POINT 8), 0 page error, 25,41 giây. Probe mở public giải/chi tiết/lịch khi chưa đăng nhập với 0 request staff; kiểm đổi mật khẩu, GAME start/lưu/finish/unfinish/review/confirm, POINT/UNDO/sửa điểm và tắt/bật mạng browser để đồng bộ thao tác thật. Sau UI đọc DB xác nhận OFFICIAL, bên thắng, số ván, trọng tài và khóa POINT duy nhất; dữ liệu fixture và Redis namespace được dọn sạch. Chi tiết/lệnh chạy tại [báo cáo API + browser thật](../plans/261211-1040-vttf-mobile-app/reports/tester-api-m2-dev.md#browser-qua-backend-thật-chạy-lại-được).
 
-M1 trước đó có receipt **12/12** preview; probe thật M2 mới hồi quy public giải/chi tiết/lịch, chưa chạy lại đủ 12 bước M1 cũ. Export cuối Web/iOS/Android, API build và `expo install --check` đạt; việc export là bundle JS/Hermes, chưa phải APK/IPA ký. Audit 0 high/critical, còn 4 moderate và 1 low; kiểm ký tự ẩn đạt. Review độc lập **9,5/10**, không còn lỗi critical/important. CI xanh trên nền web `aef8bb69` không được coi là CI của source app chưa push.
+M1 trước đó có receipt **12/12** preview; probe thật M2 mới hồi quy public giải/chi tiết/lịch, chưa chạy lại đủ 12 bước M1 cũ. Export Web/iOS/Android, API build và `expo install --check` đạt local; việc export là bundle JS/Hermes, chưa phải APK/IPA ký. Audit 0 high/critical, còn 4 moderate và 1 low; kiểm ký tự ẩn đạt. Review độc lập **9,5/10**, không còn lỗi critical/important trong phạm vi dev.
+
+Lượt bổ sung CI/runner local đạt **74 root script test**, một ca POSIX được bỏ qua có chủ ý trên Windows; contract 2/2 nằm trong số đó. Runner được track đạt **1/1 backend thật, 16 bước**, export ba nền và checker **79 file** đạt; DB trở về baseline, cổng được giải phóng, `.env` dùng chung không đổi. Sau lỗi CI đầu, contract **2/2**, API quyền/đăng nhập/trọng tài **30/30** và browser/backend thật **1/1 (16 bước)** đạt trên bản sửa local; review độc lập không có phát hiện chặn. Các kết quả này chưa thay remote Linux rerun. [Tester CI local](../plans/261211-1040-vttf-mobile-app/reports/tester-261211-mobile-ci.md), [review CI](../plans/261211-1040-vttf-mobile-app/reports/code-reviewer-261211-mobile-ci.md), [follow-up](../plans/261211-1040-vttf-mobile-app/reports/debugger-261211-mobile-ci-follow-up.md).
 
 - Chưa cài/nghiệm thu Android/iPhone/iPad thật: SecureStore, restart/kill app, safe area, screen reader, phông lớn, bàn phím, deep link, pin/hiệu năng và mạng thực tế còn mở.
 - Chưa có identifier chính thức, EAS project, tài khoản/chứng chỉ, APK/IPA ký, TestFlight/internal track hoặc publish store.

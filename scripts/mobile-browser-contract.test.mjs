@@ -28,5 +28,13 @@ test('preview receives a matching dev origin and OS paths without server/provide
     assert.equal(key in run.previewEnv, false, key);
   assert.equal(run.env.MOBILE_BROWSER_RUN, '1');
   assert.equal(run.env.NODE_ENV, 'test');
+  assert.equal(run.env.API_FETCH_TIMEOUT_MS, '5000');
+  assert.equal(run.env.PUBLIC_REVALIDATE_SECONDS, '60');
+  assert.equal(run.env.MATCHDAY_REVALIDATE_SECONDS, '30');
   assert.equal(new Set(run.ports).size, 3);
+  const custom = createMobileBrowserRun('/repo', { ...valid, API_FETCH_TIMEOUT_MS: '8000',
+    PUBLIC_REVALIDATE_SECONDS: '120', MATCHDAY_REVALIDATE_SECONDS: '15' });
+  assert.equal(custom.env.API_FETCH_TIMEOUT_MS, '8000');
+  assert.equal(custom.env.PUBLIC_REVALIDATE_SECONDS, '120');
+  assert.equal(custom.env.MATCHDAY_REVALIDATE_SECONDS, '15');
 });
